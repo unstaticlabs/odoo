@@ -34,6 +34,23 @@ test("native Projects input offers direct task matches beside ordinary project f
     expect('.o_searchview_autocomplete').toHaveText(/Search.*Project.*Indigo bridge/s);
 });
 
+test("direct Projects suggestions label similar titles and keep the ordinary filters", async () => {
+    onRpc("usl.home.service", "search_records", ({ kwargs }) => {
+        expect(kwargs.context.usl_title_suggestions).toBe(true);
+        return kwargs.categories.includes("projects") ? { groups: [] } : {
+            groups: [{ key: "tasks", label: "Tasks", records: [
+                { model: "project.task", id: 32, title: "Recherche Odoo", title_suggestion: true },
+            ] }],
+        };
+    });
+    await mountProjects();
+    await contains(".o_searchview_input").edit("Rechrche Odoo");
+    await advanceTime(250);
+    await animationFrame();
+    expect('[id="usl-content-project.task-32"]').toHaveText(/Tasks: Recherche Odoo\s+Similar title/);
+    expect(".o_searchview_autocomplete").toHaveText(/Search.*Project.*Rechrche Odoo/s);
+});
+
 test("clicking a direct suggestion opens its authorized native record", async () => {
     onRpc("usl.home.service", "search_records", () => direct);
     onRpc("usl.home.service", "get_search_result_action", ({ args }) => {

@@ -111,6 +111,27 @@ test("live page overlaps keep one current row per record and preserve selection"
     expect("#usl-home-search-result-project-task-6").toHaveAttribute("aria-selected", "true");
 });
 
+test("Home labels a similar title separately and opens the record without a chatter link", async () => {
+    onRpc("usl.home.service", "search_records", ({ kwargs }) => {
+        expect(kwargs.context.usl_title_suggestions).toBe(true);
+        return kwargs.categories?.includes("tasks") ? { groups: [{ key: "tasks", label: "Tasks", offset: 0,
+            has_more: false, records: [{ model: "project.task", id: 32, title: "Recherche Odoo", title_suggestion: true }],
+        }] } : { groups: [] };
+    });
+    onRpc("usl.home.service", "search_documents", () => documents);
+    onRpc("usl.home.service", "get_search_result_action", ({ args }) => {
+        expect(args).toEqual(["project.task", 32]);
+        return { type: "ir.actions.act_window", res_model: "project.task", res_id: 32 };
+    });
+    mockService("action", { doAction: (action) => expect.step(`${action.res_model}:${action.res_id}`) });
+    await mountSearch("Rechrche Odoo");
+    await animationFrame();
+    expect(".o_usl_search_group[data-category=tasks] h3").toHaveText("Similar titles");
+    expect("#usl-home-search-result-project-task-32").toHaveText("Recherche Odoo");
+    await contains("#usl-home-search-result-project-task-32").click();
+    expect.verifySteps(["project.task:32"]);
+});
+
 test("task results remain available while other business categories are pending", async () => {
     const pending = new Deferred();
     onRpc("usl.home.service", "search_records", ({ kwargs }) =>

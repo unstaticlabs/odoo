@@ -3041,7 +3041,7 @@
         "rpc:usl.home.service.get_search_result_action",
         "rpc:usl.home.service.search_records"
       ],
-      "digest": "fabc5adbe5c001532a9634eeb73560c1a0443d13453d4ca141181faffcd7526b",
+      "digest": "ece83813f8d3961b18a31c01a2f2eaa7a50f164bab6dada21b69fe04bc770acf",
       "handler": "if",
       "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1",
       "kind": "client",
@@ -3054,11 +3054,11 @@
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 288,
+          "line": 290,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 333,
+          "line": 337,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3067,7 +3067,7 @@
       "delegates": [
         "rpc:usl.home.service.search_records"
       ],
-      "digest": "1f22146774247720c0aa6dff88854a76d16438e4e3ea7515fb22915998830ea9",
+      "digest": "59e1ab90faaf3f6604fbc46c89b50ba6617990c80ac3193d73afb25d3f7fa093",
       "handler": "if",
       "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2",
       "kind": "client",
@@ -3076,7 +3076,7 @@
       ],
       "sources": [
         {
-          "line": 312,
+          "line": 314,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3094,7 +3094,7 @@
       ],
       "sources": [
         {
-          "line": 264,
+          "line": 266,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3189,7 +3189,7 @@
       ],
       "sources": [
         {
-          "line": 93,
+          "line": 95,
           "path": "custom-addons/usl_home/static/src/project_search/project_search.js"
         }
       ]
@@ -3198,7 +3198,7 @@
       "delegates": [
         "rpc:usl.home.service.search_records"
       ],
-      "digest": "cf91808b8322c4b0937b69f6820ae28e4f8990d301dc2ac500d3b570176ee841",
+      "digest": "8f14dd29eaa1572b69c2b056ad751f2e5d2fabf3bab04bd78960e193a4e6b311",
       "handler": "loadContentCategory",
       "key": "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1",
       "kind": "client",
@@ -898368,7 +898368,7 @@
           "path": "addons/project_sms/models/project_task.py"
         },
         {
-          "line": 24,
+          "line": 25,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         },
         {
@@ -908844,7 +908844,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 29,
+          "line": 30,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         },
         {
@@ -1429358,7 +1429358,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 184,
+          "line": 238,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1429948,7 +1429948,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 163,
+          "line": 217,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1430056,7 +1430056,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "21f5330712edb2b8384179e6635e618437d59343d5c485f69bb2462b2125c5bc",
+      "digest": "5790681361ce6ff8d274d4808337f840000e89db5746342a2f648bf4b73ebf11",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1430067,11 +1430067,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "a7e4adfc1f9447de16e29ffaa2feb139fd65adb7ba134788c85087b9f9269944",
+      "runtime_digest": "e20d75ce5c9e5e079638f52d0361d72eff885804c5cf6857fa2aa823bfe4574e",
       "sinks": [],
       "sources": [
         {
-          "line": 129,
+          "line": 174,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1707028,7 +1707028,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 24,
+          "line": 25,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         }
       ]
@@ -1707046,7 +1707046,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 29,
+          "line": 30,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         }
       ]
@@ -1776203,7 +1776203,7 @@
       "manifest_sha256": "f87983cbe090d109e66ac4b2d74f9bd6090dcaac06f2b620a8a8cd54707f4b72",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "5da2a0417f401f907142144be45d2fc2a543dd0b5ab582d579c79d0f0774581a",
+      "source_sha256": "d976e594720fd494a3204c7f910f35c0c0d43ed13d04614aca12819a53e52574",
       "version": "saas~19.3.1.0.19"
     },
     {
@@ -1776245,7 +1776245,7 @@
       "manifest_sha256": "3dbeb71efa48a3fcdb937907ab7d5adcf38d68afe21984ad5b050b7d3e5821ad",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "99cd17acd8c7c2cfc1f3acbc0bd966fe2b08201ed701af9db4b89583c49033ac",
+      "source_sha256": "3b6757479740cf29a841911e95225f1c728e0105a87eb8b8b9dc9ae3f297e9a9",
       "version": "saas~19.3.1.0.24"
     },
     {
