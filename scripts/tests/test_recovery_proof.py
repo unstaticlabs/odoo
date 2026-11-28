@@ -702,25 +702,42 @@ class RecoveryProofContractTests(unittest.TestCase):
 
     def test_recovery_preserves_only_supported_paperless_conversion_settings(self) -> None:
         gotenberg = "USL_PAPERLESS_GOTENBERG_API_MAJOR"
+        image_hint = "USL_PAPERLESS_GOTENBERG_IMAGE"
+        gotenberg_8 = f"gotenberg/gotenberg:8.36@sha256:{'a' * 64}"
+        gotenberg_9 = f"gotenberg/gotenberg:9.8@sha256:{'b' * 64}"
+        unknown = f"gotenberg/gotenberg:custom@sha256:{'c' * 64}"
         tika_path = "/opt/usl/tika-client-v4"
         cases = (
-            ("historical Compose", {}, {}),
-            ("explicit Gotenberg 8", {gotenberg: "8"}, {gotenberg: "8"}),
-            ("explicit Gotenberg 9 and Tika 4",
+            ("historical Compose", None, {}, {}),
+            ("explicit Gotenberg 8 takes precedence", gotenberg_9,
+             {gotenberg: "8", image_hint: gotenberg_9}, {gotenberg: "8"}),
+            ("explicit Gotenberg 9 and Tika 4", None,
              {gotenberg: "9", "PYTHONPATH": tika_path},
              {gotenberg: "9", "PYTHONPATH": tika_path}),
-            ("Tika 4 alone", {"PYTHONPATH": tika_path}, {"PYTHONPATH": tika_path}),
-            ("arbitrary values", {gotenberg: "10", "PYTHONPATH": "/opt/other"}, {}),
-            ("composite Python path",
+            ("Tika 4 alone", None, {"PYTHONPATH": tika_path}, {"PYTHONPATH": tika_path}),
+            ("arbitrary values", None, {gotenberg: "10", "PYTHONPATH": "/opt/other"}, {}),
+            ("composite Python path", None,
              {gotenberg: "9", "PYTHONPATH": f"{tika_path}:/opt/other"},
              {gotenberg: "9"}),
-            ("empty settings", {gotenberg: "", "PYTHONPATH": ""}, {}),
+            ("empty settings", None, {gotenberg: "", "PYTHONPATH": ""}, {}),
+            ("Gotenberg 9 from exact image", gotenberg_9,
+             {image_hint: gotenberg_9}, {gotenberg: "9"}),
+            ("empty explicit major uses exact image", gotenberg_9,
+             {gotenberg: "", image_hint: gotenberg_9}, {gotenberg: "9"}),
+            ("Gotenberg 8 from exact image", gotenberg_8,
+             {image_hint: gotenberg_8}, {gotenberg: "8"}),
+            ("image does not match renderer", gotenberg_8,
+             {image_hint: gotenberg_9}, {}),
+            ("renderer missing", None, {image_hint: gotenberg_9}, {}),
+            ("unknown renderer tag", unknown, {image_hint: unknown}, {}),
+            ("unknown explicit major does not use hint", gotenberg_9,
+             {gotenberg: "10", image_hint: gotenberg_9}, {}),
         )
         endpoints = {
             "PAPERLESS_TIKA_ENDPOINT": "http://paperless-tika:9998",
             "PAPERLESS_TIKA_GOTENBERG_ENDPOINT": "http://paperless-gotenberg:3000",
         }
-        for name, conversion_settings, expected in cases:
+        for name, renderer_image, conversion_settings, expected in cases:
             with self.subTest(name=name):
                 runner = ResourceRunner()
                 rendered = {"services": {
@@ -733,6 +750,8 @@ class RecoveryProofContractTests(unittest.TestCase):
                         **conversion_settings,
                     }},
                 }}
+                if renderer_image is not None:
+                    rendered["services"]["paperless-gotenberg"] = {"image": renderer_image}
                 paths, _receipt = _recovery_proof_environment(
                     self.target, runner, f"/var/lib/usl-recovery-proofs/{PROOF_ID}",
                     rendered, "a" * 64, "b" * 64,
@@ -745,6 +764,7 @@ class RecoveryProofContractTests(unittest.TestCase):
                     expected,
                 )
                 self.assertEqual({key: environment[key] for key in endpoints}, endpoints)
+                self.assertNotIn(image_hint, environment)
 
     def test_failure_receipt_hashes_error_without_persisting_secret(self) -> None:
         runner = ResourceRunner()

@@ -9825,6 +9825,18 @@ def _recovery_proof_environment(
         if key in allow["paperless"] or key.startswith("PAPERLESS_")
     }
     gotenberg_api_major = paperless_environment.get("USL_PAPERLESS_GOTENBERG_API_MAJOR")
+    if gotenberg_api_major in (None, ""):
+        renderer = services.get(target.value["services"].get("paperless_gotenberg"), {})
+        renderer_image = renderer.get("image")
+        image_hint = paperless_environment.get("USL_PAPERLESS_GOTENBERG_IMAGE")
+        # Standalone Compose shares one pin between the client and renderer.
+        # Copy only its API major, and only if the recovered renderer uses that same pin.
+        if isinstance(renderer_image, str) and renderer_image == image_hint:
+            renderer_name = renderer_image.partition("@")[0].rsplit("/", 1)[-1]
+            tag = renderer_name.partition(":")[2]
+            major = re.match(r"^(8|9)(?:[.-]|$)", tag)
+            if major:
+                gotenberg_api_major = major[1]
     if gotenberg_api_major in ("8", "9"):
         selected["paperless"]["USL_PAPERLESS_GOTENBERG_API_MAJOR"] = gotenberg_api_major
     tika_client_path = paperless_environment.get("PYTHONPATH")
