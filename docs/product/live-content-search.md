@@ -245,7 +245,8 @@ every task search of that project into "all tasks".
 - **Project.** Tasks that match only through their project's description are
   not listed one by one. One row, **N tasks in project X**, opens the project's
   task list filtered to exactly those tasks; the project itself stays in the
-  Projects group. At most three such rows appear, on the first page.
+  Projects group. At most three such rows close the Tasks list, after the last
+  own or parent match, so a page full of own matches never pays for them.
 
 Own matches (title, description, chatter, activity) rank before any row reached
 through a related record, so a parent is listed before its child.

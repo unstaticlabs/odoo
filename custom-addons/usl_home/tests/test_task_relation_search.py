@@ -78,6 +78,17 @@ class TestTaskRelationSearch(TransactionCase):
             source_relation="project_tasks", source_record_id=self.project.id, source_query="heliograph indigo")
         self.assertEqual(action["domain"], [("id", "in", other.ids)])
 
+    def test_the_grouping_row_closes_the_list_after_every_own_match(self):
+        self.project.description = "<p>Fit the indigo heliograph.</p>"
+        own = [self._task("[QA] Indigo heliograph %s" % i) for i in range(3)]
+        self._task("[QA] Workshop step")
+        self._index()
+        first = self._home("heliograph indigo", limit=2)
+        self.assertEqual([row.get("kind") for row in first], [None, None])
+        last = self._home("heliograph indigo", limit=2, offset=2)
+        self.assertEqual([row.get("kind") for row in last], [None, "task_group"])
+        self.assertEqual({row["id"] for row in first + last if not row.get("kind")}, {task.id for task in own})
+
     def test_native_search_keeps_matching_only_a_tasks_own_text(self):
         self.project.description = "<p>Reclaim the TVA balance.</p>"
         parent = self._task("[QA] Parent plan", description="<p>Audit the TVA balance.</p>")

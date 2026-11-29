@@ -3,6 +3,7 @@
 from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 from odoo.addons.usl_project.models.content_index import Projection
 from odoo.addons.usl_project.models.content_search import company_domain, task_content_execution
@@ -28,11 +29,18 @@ class ProjectTask(models.Model):
                     and target.has_field_access(target._fields["description"], "read")):
                 yield relation, target, projection
 
+    def _usl_has_rows(self, query):
+        """Whether a native query returns anything, without ordering or reading it."""
+        probe = query.select(query.table.id)
+        return bool(self.env.execute_query(SQL("SELECT 1 FROM (%s) probe LIMIT 1", probe)))
+
     @api.model
     def _usl_relation_content_domain(self, query, relations=None):
         clauses = []
         for relation, target, projection in self._usl_description_relations(relations):
             source = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, query))
+            if not self._usl_has_rows(source):
+                continue
             clauses.append(Domain(relation, "any", source))
         return Domain.OR(clauses)
 
@@ -50,7 +58,7 @@ class ProjectTask(models.Model):
         return own, company_domain(self) & (own | self._usl_relation_content_domain(query, ("parent_id",)))
 
     @api.model
-    def _usl_project_only_domain(self, query, listed_domain):
+    def _usl_project_only_domain(self, query):
         """Tasks reached only through their project's description, not listed one by one."""
         text = _query_text(query, self.env)
         specification = next(((target, projection) for edge, target, projection
@@ -59,17 +67,21 @@ class ProjectTask(models.Model):
             return Domain.FALSE
         target, projection = specification
         projects = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, text))
+        if not self._usl_has_rows(projects):
+            return Domain.FALSE
+        _own, listed = self._usl_home_task_domain(text)
         return (company_domain(self) & Domain("project_id", "in", projects)
-            & Domain("id", "not in", self._search(listed_domain)))
+            & Domain("id", "not in", self._search(listed)))
 
     @api.model
-    def _usl_project_task_groups(self, query, listed_domain, limit=3):
+    def _usl_project_task_groups(self, query, limit=3):
         """One (project, task count) entry per project reached only through its description."""
         tasks = self.with_context(active_test=False)
-        domain = tasks._usl_project_only_domain(query, listed_domain)
-        with task_content_execution(tasks, listed_domain):
-            groups = tasks._read_group(domain, ["project_id"], ["__count"], order="__count desc, project_id", limit=limit)
-        return groups
+        domain = tasks._usl_project_only_domain(query)
+        if domain.is_false():
+            return []
+        with task_content_execution(tasks, Domain("usl_search_text", "ilike", query)):
+            return tasks._read_group(domain, ["project_id"], ["__count"], order="__count desc, project_id", limit=limit)
 
     def _usl_matching_relation_sources(self, query, relations=None):
         text = _query_text(query, self.env)
@@ -140,9 +152,8 @@ class HomeRelationSearch(models.AbstractModel):
         text = _query_text(query, self.env)
         if not text or project.id != source_id:
             raise UserError(error)
-        _own, listed = Task._usl_home_task_domain(text)
-        with task_content_execution(Task, listed):
-            tasks = Task.search(Task._usl_project_only_domain(text, listed) & Domain("project_id", "=", project.id))
+        with task_content_execution(Task, Domain("usl_search_text", "ilike", text)):
+            tasks = Task.search(Task._usl_project_only_domain(text) & Domain("project_id", "=", project.id))
         if not tasks:
             raise UserError(error)
         return {
