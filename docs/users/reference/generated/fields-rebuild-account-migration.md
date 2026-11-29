@@ -305,6 +305,7 @@ false
 | **Finding** (`review_finding`) | text |  |  |
 | **Control** (`review_name`) | char |  |  |
 | **Result** (`review_result`) | char |  |  |
+| **Saved Result** (`saved_result`) | boolean |  |  |
 | **Sequence** (`sequence`) | integer |  |  |
 | **Status** (`status`) | selection | yes | Values: **Passed**, **Information**, **Warning**, **Blocking**, **Technical Failure**, **Not Applicable**. |
 | **Summary** (`summary`) | text | yes |  |
