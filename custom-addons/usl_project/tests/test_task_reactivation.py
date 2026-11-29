@@ -260,6 +260,32 @@ class TestTaskReactivation(TransactionCase):
         self.assertEqual(reopened.state, "02_changes_requested")
         self.assertEqual(archived.stage_id, self.stage_a)
 
+    def test_adding_waiting_reason_keeps_task_in_both_later_stages(self):
+        self.stage_a.usl_reactivation_role = "later"
+        self.stage_b.sequence = -10
+        task = self._task("Waiting for a supplier").with_user(self.user_a)
+        link = self._put_in_role(task, self.user_a, "later")
+        waiting = {
+            "stage_id": self.stage_a.id,
+            "state": "04_waiting_normal",
+            "usl_waiting_reason": "Supplier quote",
+        }
+
+        for attempt in ("enter waiting", "repeat the same write"):
+            with self.subTest(attempt=attempt):
+                task.write(waiting)
+                self.assertEqual(task.stage_id, self.stage_a)
+                self.assertEqual(link.stage_id, self._role_stage(self.user_a, "later"))
+                self.assertEqual(task.state, "04_waiting_normal")
+                self.assertEqual(task.usl_waiting_reason, "Supplier quote")
+
+        task.write({"usl_waiting_reason": False})
+        self.assertEqual(task.state, "01_in_progress")
+        self.assertEqual(task.stage_id, self.stage_b)
+        self.assertEqual(link.stage_id, self._role_stage(self.user_a, "inbox"))
+        self.assertEqual(task.usl_project_return_badge, ["unblocked"])
+        self.assertEqual(task.usl_personal_return_badge, ["unblocked"])
+
     def test_project_reactivation_when_the_waiting_reason_is_cleared(self):
         self.stage_a.usl_reactivation_role = "later"
         self.stage_b.sequence = -10
@@ -349,6 +375,12 @@ class TestTaskReactivation(TransactionCase):
                     link.stage_id,
                     self._role_stage(self.user_a, "inbox"),
                 )
+
+        reopened_waiting = self._task("Reopened with a blocker", state="1_done")
+        waiting_link = self._put_in_role(reopened_waiting, self.user_a, "later")
+        reopened_waiting.write({"state": "04_waiting_normal", "usl_waiting_reason": "Supplier quote"})
+        self.assertEqual(waiting_link.stage_id, self._role_stage(self.user_a, "inbox"))
+        self.assertEqual(reopened_waiting.with_user(self.user_a).usl_personal_return_badge, ["reopened"])
 
     def test_open_status_change_reactivates_but_noop_does_not(self):
         task = self._task("Changed task status")
