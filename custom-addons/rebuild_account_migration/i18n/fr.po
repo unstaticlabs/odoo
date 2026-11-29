@@ -14194,20 +14194,44 @@ msgstr "Numéro de TVA"
 #. module: rebuild_account_migration
 #. odoo-python
 #: code:addons/rebuild_account_migration/models/closing_controls.py:0
-msgid "The saved check found %(count)s declarations to review."
-msgstr "Le contrôle enregistré indique un total de %(count)s déclarations à traiter."
+msgid " on %(date)s"
+msgstr " du %(date)s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "At the last calculation%(when)s, no declaration was to be handled."
+msgstr "Au dernier calcul%(when)s, aucune déclaration n'était à traiter."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "At the last calculation%(when)s, 1 declaration was to be handled."
+msgstr "Au dernier calcul%(when)s, 1 déclaration était à traiter."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "At the last calculation%(when)s, %(count)s declarations were to be handled."
+msgstr "Au dernier calcul%(when)s, %(count)s déclarations étaient à traiter."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Click Review to see the current list."
+msgstr "Cliquez sur Vérifier pour voir la liste actuelle."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Saved result"
+msgstr "Résultat enregistré"
 
 #. module: rebuild_account_migration
 #. odoo-python
 #: code:addons/rebuild_account_migration/models/closing_controls.py:0
 msgid "Saved finding. %(finding)s"
 msgstr "Constat enregistré. %(finding)s"
-
-#. module: rebuild_account_migration
-#. odoo-python
-#: code:addons/rebuild_account_migration/models/closing_controls.py:0
-msgid "Open Review to see the current list for this period."
-msgstr "Ouvrez Vérifier pour consulter la liste actuelle de cette clôture."
 
 #. module: rebuild_account_migration
 #. odoo-python

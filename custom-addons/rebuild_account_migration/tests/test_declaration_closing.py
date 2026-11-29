@@ -12,6 +12,7 @@ from lxml import etree
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import format_date
 
 from odoo.addons.rebuild_account_migration.models.closing import (
     CLOSING_CONTROL_DEFINITIONS,
@@ -405,17 +406,27 @@ class TestDeclarationAndClosing(TransactionCase):
         })
         reviewed = control.with_user(reviewer).with_context(allowed_company_ids=company.ids)
         stored_fields = ["status", "record_count", "summary", "write_date"]
+        fr_date = format_date(self.env(context={"lang": "fr_FR"}), date(2026, 10, 23))
+        en_date = format_date(self.env(context={"lang": "en_US"}), date(2026, 10, 23))
         saved = control.read(stored_fields)
         refresh_time = closing.last_refreshed_at
 
         with patch.object(type(closing), "_filings_requiring_attention", side_effect=AssertionError("Presentation recalculated filings")):
             french = reviewed.with_context(lang="fr_FR").read(["review_finding"])[0]["review_finding"]
             english = reviewed.with_context(lang="en_US").read(["review_finding"])[0]["review_finding"]
-        self.assertIn("Le contrôle enregistré indique un total de 0 déclarations à traiter.", french)
-        self.assertIn("Ouvrez Vérifier pour consulter la liste actuelle de cette clôture.", french)
-        self.assertIn("The saved check found 0 declarations to review.", english)
-        self.assertIn("Open Review to see the current list for this period.", english)
+        self.assertIn(f"Au dernier calcul du {fr_date}, aucune déclaration n'était à traiter.", french)
+        self.assertIn("Cliquez sur Vérifier pour voir la liste actuelle.", french)
+        self.assertIn(f"At the last calculation on {en_date}, no declaration was to be handled.", english)
+        self.assertIn("Click Review to see the current list.", english)
+        self.assertEqual(reviewed.with_context(lang="en_US").review_result, "Saved result")
+        self.assertEqual(reviewed.with_context(lang="fr_FR").review_result, "Résultat enregistré")
+        self.assertTrue(reviewed.saved_result)
+        company.fiscalyear_lock_date = False
+        reviewed.invalidate_recordset()
+        self.assertFalse(reviewed.saved_result)
         self.assertEqual(reviewed.with_context(lang="en_US").review_result, "Passed")
+        company.fiscalyear_lock_date = closing.date_to
+        reviewed.invalidate_recordset()
         french_control = reviewed.with_context(lang="fr_FR")
         self.assertEqual(french_control.review_name, "Préparation fiscale")
         action = french_control.action_open_records()
@@ -423,6 +434,26 @@ class TestDeclarationAndClosing(TransactionCase):
         self.assertEqual(reviewed.env[action["res_model"]].search(action["domain"]).ids, current.ids)
         self.assertEqual(control.read(stored_fields), saved)
         self.assertEqual(closing.last_refreshed_at, refresh_time)
+
+        # One, several, and an empty refresh date (the date clause is left out).
+        summary = "%s due or annual declaration obligation(s) are not ready/complete."
+        cases = (
+            (1, True, f"Au dernier calcul du {fr_date}, 1 déclaration était à traiter.",
+             f"At the last calculation on {en_date}, 1 declaration was to be handled."),
+            (2, True, f"Au dernier calcul du {fr_date}, 2 déclarations étaient à traiter.",
+             f"At the last calculation on {en_date}, 2 declarations were to be handled."),
+            (2, False, "Au dernier calcul, 2 déclarations étaient à traiter.",
+             "At the last calculation, 2 declarations were to be handled."),
+            (0, False, "Au dernier calcul, aucune déclaration n'était à traiter.",
+             "At the last calculation, no declaration was to be handled."),
+        )
+        for count, dated, expected_fr, expected_en in cases:
+            control.sudo().write({"record_count": count, "summary": summary % count})
+            closing.sudo().write({"last_refreshed_at": "2026-10-23 12:00:00" if dated else False})
+            with self.subTest(count=count, dated=dated):
+                reviewed.invalidate_recordset()
+                self.assertIn(expected_fr, reviewed.with_context(lang="fr_FR").review_finding)
+                self.assertIn(expected_en, reviewed.with_context(lang="en_US").review_finding)
 
     def test_recorded_exclusion_removes_filing_from_calendar_and_close_until_superseded(self):
         company = self._company("Reviewed exclusion for the open year")

@@ -5,6 +5,7 @@ from ast import literal_eval
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
+from odoo.tools import format_date
 
 from .closing import (
     CLOSING_CONTROL_CATEGORIES,
@@ -450,6 +451,7 @@ class RebuildAccountClosingControl(models.Model):
     review_name = fields.Char(string="Control", compute="_compute_review_presentation")
     review_result = fields.Char(string="Result", compute="_compute_review_presentation")
     review_finding = fields.Text(string="Finding", compute="_compute_review_presentation")
+    saved_result = fields.Boolean(compute="_compute_review_presentation")
     next_action = fields.Text(required=True)
     owner = fields.Selection(
         CLOSING_CONTROL_OWNERS,
@@ -459,8 +461,9 @@ class RebuildAccountClosingControl(models.Model):
     )
     accountant_visible = fields.Boolean(default=True)
 
-    @api.depends("code", "name", "status", "summary", "record_count")
-    @api.depends_context("lang")
+    @api.depends("code", "name", "status", "summary", "record_count", "closing_period_id.last_refreshed_at",
+                  "closing_period_id.date_to", "closing_period_id.company_id.fiscalyear_lock_date")
+    @api.depends_context("lang", "tz")
     def _compute_review_presentation(self):
         statuses = dict(self._fields["status"]._description_selection(self.env))
         standard_names = {
@@ -473,6 +476,14 @@ class RebuildAccountClosingControl(models.Model):
         for control in self:
             control.review_name = standard_names.get(control.name, control.name)
             result = statuses.get(control.status, False)
+            closing = control.closing_period_id
+            lock_date = closing.company_id.fiscalyear_lock_date
+            control.saved_result = bool(
+                control.code == "tax_declarations" and control.status == "pass"
+                and lock_date and closing.date_to and lock_date >= closing.date_to
+            )
+            if control.saved_result:
+                result = self.env._("Saved result")
             finding = control.summary
             if control.status != "technical_error":
                 if control.code in ("reports", "fec"):
@@ -485,12 +496,10 @@ class RebuildAccountClosingControl(models.Model):
                     finding = self.env._("Open findings through the closing date, including undated findings.") + " " + control._localized_saved_finding()
                 elif control.code == "tax_declarations":
                     if re.fullmatch(r"[0-9]+ due or annual declaration obligation\(s\) are not ready/complete\.", finding or ""):
-                        finding = self.env._(
-                            "The saved check found %(count)s declarations to review.", count=control.record_count,
-                        )
+                        finding = control._localized_saved_tax_count()
                     else:
                         finding = self.env._("Saved finding. %(finding)s", finding=finding or "")
-                    finding += " " + self.env._("Open Review to see the current list for this period.")
+                    finding += " " + self.env._("Click Review to see the current list.")
             control.review_result = result
             control.review_finding = finding
 
@@ -615,6 +624,21 @@ class RebuildAccountClosingControl(models.Model):
             "domain": domain,
             "context": {"create": False, "delete": False},
         }
+
+    def _localized_saved_tax_count(self):
+        """Say how many filings the saved check counted, and when it was calculated."""
+        refreshed = self.closing_period_id.last_refreshed_at
+        when = ""
+        if refreshed:
+            when = self.env._(" on %(date)s", date=format_date(self.env, fields.Datetime.context_timestamp(self, refreshed).date()))
+        count = self.record_count
+        if not count:
+            return self.env._("At the last calculation%(when)s, no declaration was to be handled.", when=when)
+        if count == 1:
+            return self.env._("At the last calculation%(when)s, 1 declaration was to be handled.", when=when)
+        return self.env._(
+            "At the last calculation%(when)s, %(count)s declarations were to be handled.", when=when, count=count,
+        )
 
     def _localized_saved_finding(self):
         """Render counts from older snapshots without refreshing the closing period."""
