@@ -1192,3 +1192,15 @@ msgstr "Sujet d’un message"
 #: code:addons/usl_home/static/src/home/content_search.js:0
 msgid "Subject of a message · %s"
 msgstr "Sujet d’un message · %s"
+
+#. module: usl_home
+#. odoo-javascript
+#: code:addons/usl_home/static/src/home/content_search.xml:0
+msgid "Similar titles"
+msgstr "Titres proches"
+
+#. module: usl_home
+#. odoo-javascript
+#: code:addons/usl_home/static/src/project_search/project_search.xml:0
+msgid "Similar title"
+msgstr "Titre proche"

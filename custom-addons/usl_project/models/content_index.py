@@ -151,6 +151,11 @@ class ContentIndexMixin(models.AbstractModel):
                                   WHERE fragment.partner_id = source.id AND fragment.words IS NOT NULL)
                 ON CONFLICT (partner_id) DO NOTHING
             """)
+        if self.env.registry.has_trigram:
+            # Title suggestions rank similar titles; keep descriptions out of that index.
+            cr.execute(SQL(
+                "CREATE INDEX IF NOT EXISTS %s ON %s USING gin (content gin_trgm_ops) WHERE field_name = 'name'",
+                SQL.identifier(projection.prefix + "_fragment_title_idx"), projection.fragments))
 
     def _usl_queue_projection(self, projection, *, all_records=False):
         self._usl_validate_projection(projection)
@@ -245,13 +250,7 @@ class ContentIndexMixin(models.AbstractModel):
                     self._usl_insert_fragment(projection, record_id, name, content, language)
         self._usl_remove_queue(projection, ids)
 
-    def _usl_indexed_projection_domain(self, projection, text):
-        self._usl_validate_projection(projection)
-        fields = tuple(name for name in projection.fields
-                       if self.has_field_access(self._fields[name], "read"))
-        if not fields or not text or not self.has_access("read"):
-            return Domain.FALSE
-        self.flush_model(list(projection.fields))
+    def _usl_fragment_language(self, projection):
         language = SQL("")
         if projection.translated:
             current = self.env.lang or "en_US"
@@ -263,6 +262,16 @@ class ContentIndexMixin(models.AbstractModel):
                     )
                 )
             )""", current, projection.fragments, projection.identity, projection.identity, current)
+        return language
+
+    def _usl_indexed_projection_domain(self, projection, text):
+        self._usl_validate_projection(projection)
+        fields = tuple(name for name in projection.fields
+                       if self.has_field_access(self._fields[name], "read"))
+        if not fields or not text or not self.has_access("read"):
+            return Domain.FALSE
+        self.flush_model(list(projection.fields))
+        language = self._usl_fragment_language(projection)
         indexed = Domain("id", "in", SQL("""
             WITH needle AS MATERIALIZED (SELECT %s AS text),
                  query AS MATERIALIZED (SELECT text, %s AS words FROM needle)
@@ -277,3 +286,18 @@ class ContentIndexMixin(models.AbstractModel):
         pending = Domain("id", "in", SQL("SELECT %s FROM %s", projection.identity, projection.queue))
         live = Domain.OR([Domain(name, "ilike", text) for name in fields])
         return indexed | (pending & live)
+
+    def _usl_title_suggestion_query(self, text):
+        projection = self._usl_projection
+        self._usl_validate_projection(projection)
+        return SQL("""
+            SELECT fragment.%s AS record_id, strict_word_similarity(%s, fragment.content) AS similarity
+            FROM %s fragment
+            WHERE fragment.field_name = 'name' %s
+              AND fragment.content %%>> %s
+              AND NOT EXISTS (
+                  SELECT 1 FROM %s pending WHERE pending.%s = fragment.%s
+              )
+        """, projection.identity, folded_text(self.env.registry, text), projection.fragments,
+            self._usl_fragment_language(projection), folded_text(self.env.registry, text),
+            projection.queue, projection.identity, projection.identity)

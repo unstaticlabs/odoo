@@ -16,6 +16,7 @@
                     <section t-if="group.records.length or (group.key === 'tasks' and state.meaningLoading)" class="o_usl_search_group" t-att-data-category="group.key">
                         <h2 class="o_usl_search_group_title" t-esc="group.label"/>
                         <t t-foreach="group.records" t-as="record" t-key="this.resultKey(record)">
+                            <h3 t-if="record.title_suggestion and (!record_index or !group.records[record_index - 1].title_suggestion)" class="o_usl_search_subgroup">Similar titles</h3>
                             <h3 t-if="group.key === 'tasks' and group.relatedStart and record_index === group.relatedStart" class="o_usl_search_subgroup">Related by subject</h3>
                             <button type="button" class="o_usl_search_result text-start w-100" t-att-class="{ 'active': state.selected === this.resultKey(record) }" t-att-id="this.resultDomId(record)" role="option" t-att-aria-selected="state.selected === this.resultKey(record) ? 'true' : 'false'" t-on-click="() => this.open(record)">
                                 <span class="o_usl_result_title">
