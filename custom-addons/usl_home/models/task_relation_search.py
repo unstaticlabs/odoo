@@ -66,7 +66,17 @@ class ProjectTask(models.Model):
         return []
 
     @api.model
-    def _usl_project_only_domain(self, query, listed_ids=None):
+    def _usl_project_only_predicate(self, query):
+        """What the grouped list evaluates on the server: no own match and no matching parent.
+
+        A parent matched by its description is itself an own match, so a task
+        listed through its parent always has an own-matching parent.
+        """
+        own = Domain("usl_search_text", "ilike", query)
+        return Domain("usl_search_text", "not ilike", query) & Domain("parent_id", "not any", own)
+
+    @api.model
+    def _usl_project_only_domain(self, query, listed_ids=None, own_ids=None):
         """Tasks reached only through their project's description, not listed one by one.
 
         On the first page every listed row is known, so ``listed_ids`` excludes
@@ -81,17 +91,17 @@ class ProjectTask(models.Model):
         projects = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, text))
         if not self._usl_has_rows(projects):
             return Domain.FALSE
-        if listed_ids is None:
-            _own, listed = self._usl_home_task_domain(text)
-            listed_ids = self._search(listed)
-        return (company_domain(self) & Domain("project_id", "in", projects)
-            & Domain("id", "not in", listed_ids))
+        if listed_ids is None or own_ids is None:
+            exclusion = self._usl_project_only_predicate(text)
+        else:
+            exclusion = Domain("id", "not in", listed_ids) & Domain("parent_id", "not in", own_ids)
+        return company_domain(self) & Domain("project_id", "in", projects) & exclusion
 
     @api.model
-    def _usl_project_task_groups(self, query, limit=3, listed_ids=None):
+    def _usl_project_task_groups(self, query, limit=3, listed_ids=None, own_ids=None):
         """One (project, task count) entry per project reached only through its description."""
         tasks = self.with_context(active_test=False)
-        domain = tasks._usl_project_only_domain(query, listed_ids)
+        domain = tasks._usl_project_only_domain(query, listed_ids, own_ids)
         if domain.is_false():
             return []
         with task_content_execution(tasks, Domain("usl_search_text", "ilike", query)):
@@ -104,7 +114,7 @@ class ProjectTask(models.Model):
         ids = [record.id for record in self if type(record.id) is int]
         if not ids:
             return {}
-        tasks = self.search(company_domain(self) & Domain("id", "in", ids))
+        tasks = self.with_context(active_test=False).search(company_domain(self) & Domain("id", "in", ids))
         # Preserve native own-text/activity results before relation explanations.
         direct = tasks._usl_own_text_matches(text)
         tasks -= direct
@@ -114,7 +124,7 @@ class ProjectTask(models.Model):
             ids = remaining.mapped(relation).ids
             if not ids:
                 continue
-            sources = target.search(company_domain(target) & Domain("id", "in", ids)
+            sources = target.with_context(active_test=False).search(company_domain(target) & Domain("id", "in", ids)
                 & target._usl_indexed_projection_domain(projection, text), order="id")
             can_read_name = target.has_field_access(target._fields["name"], "read")
             sources.fetch(["description", "name"] if can_read_name else ["description"])
@@ -167,7 +177,7 @@ class HomeRelationSearch(models.AbstractModel):
         if not text or project.id != source_id:
             raise UserError(error)
         with task_content_execution(Task, Domain("usl_search_text", "ilike", text)):
-            tasks = Task.search(Task._usl_project_only_domain(text) & Domain("project_id", "=", project.id))
+            tasks = Task.search(Task._usl_project_only_domain(text) & Domain("project_id", "=", project.id), limit=1)
         if not tasks:
             raise UserError(error)
         return {
@@ -175,11 +185,16 @@ class HomeRelationSearch(models.AbstractModel):
             "name": self.env._("Tasks in project %(name)s", name=project.display_name)
                 if project.has_field_access(project._fields["name"], "read") else self.env._("Tasks in this project"),
             "res_model": "project.task", "views": [(False, "list"), (False, "form")],
-            "domain": [("id", "in", tasks.ids)], "target": "current",
+            # Evaluated by the server when the list loads: no id list travels.
+            "domain": [("project_id", "=", project.id), *self._usl_project_only_predicate_list(text)], "target": "current",
             # The group counts archived tasks too, so its list must show them.
             "context": {**{key: value for key, value in self.env.context.items()
                 if key in {"lang", "tz", "allowed_company_ids"}}, "active_test": False},
         }
+
+    @staticmethod
+    def _usl_project_only_predicate_list(text):
+        return [("usl_search_text", "not ilike", text), ("parent_id", "not any", [("usl_search_text", "ilike", text)])]
 
     def _get_search_relation_action(self, task, relation, source_id, query):
         error = self.env._("This search source is no longer available. Refresh the search and try again.")
@@ -193,7 +208,7 @@ class HomeRelationSearch(models.AbstractModel):
         if not text or not specification or task[relation].id != source_id:
             raise UserError(error)
         target, projection = specification
-        source = target.search(company_domain(target) & Domain("id", "=", source_id)
+        source = target.with_context(active_test=False).search(company_domain(target) & Domain("id", "=", source_id)
             & target._usl_indexed_projection_domain(projection, text), limit=1, order="id")
         if not source:
             raise UserError(error)

@@ -57,7 +57,8 @@ export class ProjectsContentSearchBar extends SearchBar {
                 return;
             }
             for (const group of groups) {
-                this.contentGroups[group.key] = group.records.map((record) => ({
+                // A task grouping row is a Home shortcut; this bar already lists the project itself.
+                this.contentGroups[group.key] = group.records.filter((record) => record.kind !== "task_group").map((record) => ({
                     id: `usl-content-${record.model}-${record.id}`,
                     title: record.title, record,
                     label: `${group.label}: ${record.title}`,

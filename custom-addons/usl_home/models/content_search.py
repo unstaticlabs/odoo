@@ -167,28 +167,28 @@ class HomeContentSearch(models.AbstractModel):
         own = Domain("usl_search_text", "ilike", query)
         records = self._search_ranked_records(model, own, query, limit + 1, offset)
         if len(records) > limit:
-            return records
+            return records, None
         if not offset:
             # A parent matched by its description is itself an own match, so on the
             # first page the whole own set is `records` and nothing else is scanned.
             parents = model._usl_parent_matches_among(query, records.ids) if records else []
             if not parents:
-                return records
+                return records, records.ids
             related_only = company_domain(model) & Domain("parent_id", "in", parents) & Domain("id", "not in", records.ids)
-            return records | self._search_ranked_records(model, related_only, query, limit + 1 - len(records), 0)
+            return (records | self._search_ranked_records(model, related_only, query, limit + 1 - len(records), 0)), records.ids
         related = model._usl_relation_content_domain(query, ("parent_id",))
         if related.is_false():
-            return records
+            return records, None
         with task_content_execution(model, own):
             own_total = offset + len(records) if records else (model.search_count(own) if offset else 0)
             related_only = company_domain(model) & related & Domain("id", "not in", model._search(own))
             return records | self._search_ranked_records(
-                model, related_only, query, limit + 1 - len(records), max(0, offset - own_total))
+                model, related_only, query, limit + 1 - len(records), max(0, offset - own_total)), None
 
-    def _search_project_group_rows(self, tasks, query, listed_ids=None):
+    def _search_project_group_rows(self, tasks, query, listed_ids=None, own_ids=None):
         """One row per project whose description alone reached tasks, never one row per task."""
         rows = []
-        for project, count in tasks._usl_project_task_groups(query, listed_ids=listed_ids):
+        for project, count in tasks._usl_project_task_groups(query, listed_ids=listed_ids, own_ids=own_ids):
             can_read_name = project.has_field_access(project._fields["name"], "read")
             if count == 1:
                 title = (self.env._("1 task in project %(name)s", name=project.display_name)
@@ -239,7 +239,7 @@ class HomeContentSearch(models.AbstractModel):
             model_name, label = catalog[key]
             model = self.env[model_name].with_context(active_test=False)
             if model_name == "project.task":
-                records = self._search_task_records(model, query, limit, offset)
+                records, own_ids = self._search_task_records(model, query, limit, offset)
                 exact = None
             else:
                 exact = Domain("usl_search_text", "ilike", query) if model_name in _TITLE_SEARCH_MODELS else readable_content_domain(model, query)
@@ -248,7 +248,7 @@ class HomeContentSearch(models.AbstractModel):
             if model_name == "project.task" and len(records) <= limit:
                 # Project-only matches rank last: they join the list once every own
                 # and parent match has been shown, so a full page never pays for them.
-                group_rows = self._search_project_group_rows(model, query, None if offset else records.ids)
+                group_rows = self._search_project_group_rows(model, query, None if offset else records.ids, own_ids)
             # An exhausted exact page does not switch into a different result set.
             use_suggestions = (not records and not group_rows and suggest_titles and model_name in _TITLE_SEARCH_MODELS
                                and model.has_field_access(model._fields["name"], "read")

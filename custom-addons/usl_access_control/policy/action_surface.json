@@ -3238,7 +3238,7 @@
       ],
       "sources": [
         {
-          "line": 95,
+          "line": 96,
           "path": "custom-addons/usl_home/static/src/project_search/project_search.js"
         }
       ]
@@ -1431862,7 +1431862,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "834ad2536cb3b4752349f5d0c1968bc3c7d9861ca158fa0516fe45a06486f3bc",
+      "digest": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1431873,7 +1431873,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "0edc1cd0458c840faff6a2dd5e7fa5ad1686f73b6f7d6dfa241e97e049d5858e",
+      "runtime_digest": "72a2c1b6f393e769c792c310777c348dc698136af4a72dbb55489a833918e80d",
       "sinks": [],
       "sources": [
         {
@@ -1778449,7 +1778449,7 @@
       "manifest_sha256": "0d4ed19db3b7d8bfd17a974e51447d97f7acd6a772cde4560bbb0018d79e3910",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "693bc988ebda0bc7f9a517d2fe265d3ab4ce1738c89eaf056fbe3b9e9f82606f",
+      "source_sha256": "74c3beea1616a648c7af1453ae4f21053c8791073eae16db45848b563711d3f7",
       "version": "saas~19.3.1.0.20"
     },
     {

@@ -34,6 +34,22 @@ test("native Projects input offers direct task matches beside ordinary project f
     expect('.o_searchview_autocomplete').toHaveText(/Search.*Project.*Indigo bridge/s);
 });
 
+test("a task grouping row is left out of the native Projects suggestions", async () => {
+    onRpc("usl.home.service", "search_records", ({ kwargs }) => kwargs.categories.includes("projects")
+        ? { groups: [{ key: "projects", label: "Projects", records: [{ model: "project.project", id: 8, title: "Parcel workshop", excerpt: "" }] }] }
+        : { groups: [{ key: "tasks", label: "Tasks", records: [
+            { model: "project.task", id: 5, title: "Launch checklist", excerpt: "" },
+            { model: "project.project", id: 8, kind: "task_group", count: 7, title: "7 tasks in project Parcel workshop", excerpt: "" },
+        ] }] });
+    await mountProjects();
+    await contains(".o_searchview_input").edit("Indigo bridge");
+    await advanceTime(250);
+    await animationFrame();
+    expect('[id="usl-content-project.task-5"]').toHaveCount(1);
+    expect('[id="usl-content-project.project-8"]').toHaveCount(1);
+    expect(".o_searchview_autocomplete").not.toHaveText(/7 tasks in project/);
+});
+
 test("direct Projects suggestions label similar titles and keep the ordinary filters", async () => {
     onRpc("usl.home.service", "search_records", ({ kwargs }) => {
         expect(kwargs.context.usl_title_suggestions).toBe(true);
