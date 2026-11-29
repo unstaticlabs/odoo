@@ -111,7 +111,7 @@ class HrExpense(models.Model):
         views never read file contents again, and images or PDFs are not parsed.
         """
         pending = attachments.filtered(
-            lambda attachment: attachment.res_model == self._name and not attachment.usl_receipt_kind
+            lambda attachment: attachment.res_model == self._name and attachment.res_id in self.ids and not attachment.usl_receipt_kind
             and attachment.mimetype in TEXT_MIMETYPES and 0 < attachment.file_size <= MAX_SOURCE_BYTES
         )
         incidental = pending.browse()

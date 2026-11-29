@@ -223291,8 +223291,8 @@
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1": "8428da4cfb3dcdcd5661191cabd38fa9098a6e7f5e99b2415dc3b59d66f53f7a",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1": "b0f47528d0cd824e6e51a6e4d6f71f6260e78046f4c33045e1ae7866b2f0e5c3",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:2": "4a431548008953b59d7eff588662a95eebe327cbcf223e1bd93192040c7f71b4",
-        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1": "49bb5ca7edaca0a85b912650b00347c3e7ede9879a68071c06ef88d43fb28e83",
-        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1": "2c82f1e45bb33e2d467a168d3cba5d0f7df271706bbe7545355f0458acad7e36",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1": "7a4f591fbbfd5d9e39a0e27dcbeac7de7ee9fc60241879a50af1f1c736462343",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1": "15da4050e87fde2cc54f0ee944f3c7fd416bc7098bb88219eae9f528bbac3fa2",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1": "d9dbf6db2acb6a25a040c6172b98379863353dca017e41591d4e9a0821ec7e05",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1": "6b981f6b7e8d76d1cf0d6dafb58bbdde402439b38a2b4eed312340ef71fca657"
       }

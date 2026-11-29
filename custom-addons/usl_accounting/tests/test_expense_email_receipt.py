@@ -350,6 +350,39 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
             self.assertFalse(expense.same_receipt_expense_ids)
         parse.assert_not_called()
 
+    def test_migration_classifies_terms_files_that_predate_the_receipt_file_role(self):
+        import importlib.util
+        from odoo.tools import file_path
+        expenses = self.create_expenses([{"name": "Atelier Lune legacy one"}, {"name": "Atelier Lune legacy two"}])
+        terms = self.env["ir.attachment"]
+        for expense in expenses:
+            attachment = self.env["ir.attachment"].create({
+                "name": "source-details.dat", "mimetype": "text/plain", "raw": BinaryBytes(TERMS),
+                "res_model": "hr.expense", "res_id": expense.id, "company_id": expense.company_id.id,
+            })
+            expense._message_set_main_attachment_id(attachment, force=True)
+            terms |= attachment
+        # Simulate rows written before the column existed.
+        self.env.flush_all()
+        self.env.cr.execute("UPDATE ir_attachment SET usl_receipt_kind = NULL WHERE id IN %s", [tuple(terms.ids)])
+        self.env.invalidate_all()
+        self.assertEqual(expenses[0].same_receipt_expense_ids, expenses[1])
+        columns = "SELECT * FROM ir_attachment WHERE id IN %s ORDER BY id"
+        self.env.cr.execute(columns, [tuple(terms.ids)])
+        before = [{key: value for key, value in row.items() if key != "usl_receipt_kind"} for row in self.env.cr.dictfetchall()]
+        path = file_path("usl_accounting/migrations/saas~19.3.2.2.26/post-classify-receipt-terms.py")
+        spec = importlib.util.spec_from_file_location("usl_receipt_terms_migration", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.env.flush_all()
+        module.migrate(self.env.cr, "saas~19.3.2.2.25")
+        self.env.invalidate_all()
+        self.assertEqual(terms.mapped("usl_receipt_kind"), ["terms", "terms"])
+        self.assertFalse(expenses.same_receipt_expense_ids)
+        self.env.cr.execute(columns, [tuple(terms.ids)])
+        after = [{key: value for key, value in row.items() if key != "usl_receipt_kind"} for row in self.env.cr.dictfetchall()]
+        self.assertEqual(after, before)
+
     def test_native_split_keeps_original_email_available_without_duplicate_warning(self):
         expense = self._ingest(REFERENCES[0], token="split-source")
         source = self._message(expense)
