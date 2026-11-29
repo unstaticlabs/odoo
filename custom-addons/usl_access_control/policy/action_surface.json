@@ -500196,7 +500196,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 196,
+          "line": 197,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -500666,7 +500666,7 @@
           "path": "custom-addons/usl_access_control/models/readonly_accounting_report.py"
         },
         {
-          "line": 170,
+          "line": 171,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965797,7 +965797,7 @@
       ],
       "sources": [
         {
-          "line": 804,
+          "line": 825,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965842,7 +965842,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 685,
+          "line": 706,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965881,7 +965881,7 @@
       ],
       "sources": [
         {
-          "line": 646,
+          "line": 667,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965911,7 +965911,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 740,
+          "line": 761,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965944,7 +965944,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 840,
+          "line": 861,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966016,7 +966016,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 829,
+          "line": 850,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966052,7 +966052,7 @@
       ],
       "sources": [
         {
-          "line": 629,
+          "line": 650,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966085,7 +966085,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 661,
+          "line": 682,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966118,7 +966118,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 504,
+          "line": 525,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966151,7 +966151,7 @@
       ],
       "sources": [
         {
-          "line": 634,
+          "line": 655,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -967382,7 +967382,7 @@
       ],
       "sources": [
         {
-          "line": 406,
+          "line": 412,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -967854,7 +967854,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 389,
+          "line": 395,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -968085,7 +968085,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 922,
+          "line": 943,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -969141,6 +969141,10 @@
       ],
       "sources": [
         {
+          "line": 1012,
+          "path": "custom-addons/rebuild_account_migration/models/closing.py"
+        },
+        {
           "line": 3550,
           "path": "odoo/orm/models.py"
         },
@@ -969151,10 +969155,6 @@
         {
           "line": 663,
           "path": "custom-addons/usl_access_control/models/base.py"
-        },
-        {
-          "line": 991,
-          "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
@@ -969569,16 +969569,16 @@
       ],
       "sources": [
         {
+          "line": 1006,
+          "path": "custom-addons/rebuild_account_migration/models/closing.py"
+        },
+        {
           "line": 3696,
           "path": "odoo/orm/models.py"
         },
         {
           "line": 632,
           "path": "custom-addons/usl_access_control/models/base.py"
-        },
-        {
-          "line": 985,
-          "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
@@ -1653721,7 +1653721,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 155,
+          "line": 156,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653739,7 +1653739,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 196,
+          "line": 197,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653757,7 +1653757,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 170,
+          "line": 171,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653772,7 +1653772,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 759,
+          "line": 780,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653787,7 +1653787,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 759,
+          "line": 780,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653802,7 +1653802,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 511,
+          "line": 532,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653817,7 +1653817,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 485,
+          "line": 506,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653832,7 +1653832,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 485,
+          "line": 506,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653853,7 +1653853,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 685,
+          "line": 706,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653874,7 +1653874,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 685,
+          "line": 706,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653892,7 +1653892,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 646,
+          "line": 667,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653910,7 +1653910,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 629,
+          "line": 650,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653928,7 +1653928,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 634,
+          "line": 655,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653946,7 +1653946,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 389,
+          "line": 395,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653964,7 +1653964,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 922,
+          "line": 943,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1776043,7 +1776043,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "14e0fbe07c07b3f38169f3c347bbbc602351d675f349cf1d580a69496ccf0260",
+      "source_sha256": "09b27517975473ec1c5754377ed5e2ba2baa581d6963c12b5ec5597a4138863f",
       "version": "saas~19.3.1.13.58"
     },
     {
