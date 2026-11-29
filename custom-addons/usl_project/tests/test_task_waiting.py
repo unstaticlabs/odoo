@@ -128,6 +128,11 @@ class TestTaskWaitingReason(TransactionCase):
         self.assertEqual(by_reason.usl_waiting_partner_id, self.supplier)
 
     def test_disabling_dependencies_saves_task_edits_in_the_same_project_write(self):
+        # Keep dependencies enabled globally while the manager saves this project.
+        self.env["project.project"].create({
+            "name": "[QA] Another project with dependencies",
+            "allow_task_dependencies": True,
+        })
         blocker = self._task()
         by_task = self._task()
         by_task.depend_on_ids = blocker
