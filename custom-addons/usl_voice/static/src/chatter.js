@@ -260,8 +260,8 @@ patch(Composer.prototype, {
             await forgetRecording(kept.id);
             this.uslVoiceNotify.add(_t("Voice note attached to %s.", kept.destination.name || _t("the record")), { type: "success" });
         } else if (this.uslGone) {
-            this.releaseUslKept(kept); // offered again at the start of the next page, or kept in memory
-            this.uslVoiceNotify.add(_t("The voice note could not be uploaded. Your recording is kept."), { type: "warning" });
+            // The native uploader reports the failure. The recovery panel offers the recording again.
+            this.releaseUslKept(kept);
         }
         if (!this.uslGone) {
             if (saved) {

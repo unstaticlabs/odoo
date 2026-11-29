@@ -1,7 +1,7 @@
 import { after, describe, expect, test } from "@odoo/hoot";
-import { advanceTime, animationFrame } from "@odoo/hoot-mock";
+import { advanceTime, animationFrame, Deferred } from "@odoo/hoot-mock";
 import { waitUntil } from "@odoo/hoot-dom";
-import { patchWithCleanup } from "@web/../tests/web_test_helpers";
+import { onRpc, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { user } from "@web/core/user";
 import {
     click, contains, defineMailModels, openFormView, start, startServer,
@@ -331,6 +331,51 @@ test("closing the composer during upload keeps the reload warning", async () => 
             await forgetRecording(entry.id);
         }
     }
+});
+
+test("failed native voice uploads show one notice and keep the audio recoverable", async () => {
+    fakeMicrophone();
+    await openNote();
+    patchWithCleanup(indexedDB, { open() { throw Error("no storage"); } });
+    const first = new Deferred();
+    let uploads = 0;
+    const unavailable = () => new Response("<p>Upload temporarily unavailable</p>", { status: 503 });
+    after(async () => {
+        first.resolve(unavailable());
+        for (const entry of await keptRecordings(user.userId)) {
+            await forgetRecording(entry.id);
+        }
+    });
+    onRpc("/mail/attachment/upload", () => ++uploads === 1 ? first : unavailable());
+
+    await record();
+    await stop();
+    await waitUntil(() => uploads === 1);
+    await click("button:text('Log note')");
+    await contains(".o-mail-Composer", { count: 0 });
+    first.resolve(unavailable());
+
+    const recovery = ".o-usl-stored";
+    await contains(`${recovery} button[data-usl-action='download']`);
+    const [entry] = await keptRecordings(user.userId);
+    expect(await entry.blob.text()).toBe("synthetic-voice-note");
+    await contains(".o_notification:contains('Upload temporarily unavailable')");
+    expect(".o_notification").toHaveCount(1);
+    await click(".o_notification_close");
+    await contains(".o_notification", { count: 0 });
+
+    await click(`${recovery} button[data-usl-action='retry']`);
+    await waitUntil(() => uploads === 2);
+    await contains(".o_notification:contains('Upload temporarily unavailable')");
+    await contains(`${recovery} button[data-usl-action='download']`);
+    expect(uploads).toBe(2);
+    expect(".o_notification").toHaveCount(1);
+    await waitForKeptVoiceNotes(1);
+    const [retry] = await keptRecordings(user.userId);
+    expect(retry.id).toBe(entry.id);
+    const reload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(reload);
+    expect(reload.defaultPrevented).toBe(true);
 });
 
 test("two unstored voice notes stay recoverable after closing their composers", async () => {

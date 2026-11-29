@@ -553,8 +553,7 @@ export class FieldDictation extends Component {
             await forgetRecording(entry.id);
             this.notify.add(_t("Voice note attached to %s.", entry.destination.name), { type: "success" });
         } else {
-            this.notify.add(_t("The voice note could not be attached. Your recording is kept."), { type: "warning" });
-            disownRecording(entry.id);
+            disownRecording(entry.id); // native upload error already shown; restore the recovery actions
         }
     }
     collapseStored() {

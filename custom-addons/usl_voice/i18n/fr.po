@@ -291,21 +291,9 @@ msgstr "Note vocale jointe à %s."
 
 #. module: usl_voice
 #. odoo-javascript
-#: code:addons/usl_voice/static/src/dictation.js:0
-msgid "The voice note could not be attached. Your recording is kept."
-msgstr "La note vocale n’a pas pu être jointe. Votre enregistrement est conservé."
-
-#. module: usl_voice
-#. odoo-javascript
 #: code:addons/usl_voice/static/src/chatter.js:0
 msgid "the record"
 msgstr "la fiche"
-
-#. module: usl_voice
-#. odoo-javascript
-#: code:addons/usl_voice/static/src/chatter.js:0
-msgid "The voice note could not be uploaded. Your recording is kept."
-msgstr "La note vocale n’a pas pu être envoyée. Votre enregistrement est conservé."
 
 #. module: usl_voice
 #. odoo-javascript
