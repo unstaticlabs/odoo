@@ -2,6 +2,8 @@ import os
 from unittest.mock import patch
 
 from odoo.tests import tagged
+from odoo.tools import file_open
+from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.usl_docs.tests.journey import JourneyCase
 
@@ -22,6 +24,9 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
         super().setUpClass()
         # The fixture's generated name would show in the screenshots.
         cls.user.name = "Journey Reader"
+        # The default avatar color depends on the contact creation time.
+        with file_open("base/static/img/avatar_grey.png", "rb") as avatar:
+            cls.user.partner_id.image_1920 = BinaryBytes(avatar.read())
         # The draft includes deployment details. Give the disposable release
         # the same identity whether the tour runs on a workstation or in CI.
         cls.enterClassContext(patch.dict(os.environ, {
@@ -37,18 +42,30 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
         cls.env["ir.config_parameter"].sudo().set_str("usl_feedback.gemini_enabled", "True")
 
     def test_send_feedback_from_any_page(self):
-        self.run_journey("usl_feedback_desktop_journey", "/odoo", login=self.user.login)
-        task = self.env["project.task"].sudo().search(
-            [("usl_feedback_reporter_id", "=", self.user.id)],
-            limit=1,
+        self.run_journey(
+            "usl_feedback_desktop_journey",
+            "/odoo/action-base.action_partner_form",
+            login=self.user.login,
         )
         expected = (
             "Le statut est difficile à comprendre après le rechargement."
             if self.journey_language == "fr"
             else "After I reload the page, the status is unclear."
         )
-        self.assertEqual(task.name, expected)
+        task = self.env["project.task"].sudo().search([
+            ("usl_feedback_reporter_id", "=", self.user.id),
+            ("name", "=", expected),
+        ])
+        self.assertEqual(len(task), 1)
         self.assertEqual(task.usl_feedback_agent_state, "triaged")
+        self.assertTrue(task.usl_feedback_screenshot_attachment_id, "The separately selected page preview was not saved")
+        for suffix in (
+            "context_included", "navigation_context", "source_action_id",
+            "source_model_id", "source_res_id", "source_section",
+            "viewport_width", "viewport_height",
+        ):
+            field = f"usl_feedback_{suffix}"
+            self.assertFalse(task[field], f"{field} was saved with Page details switched off")
 
     def test_send_feedback_from_any_page_in_french(self):
         self.journey_language = "fr"

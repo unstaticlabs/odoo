@@ -7,16 +7,17 @@ persona: everyone
 app: Feedback
 models:
   - project.task
-screen: /odoo
+screen: /odoo/action-base.action_partner_form
 journey: send-feedback-from-any-page
 tour: usl_feedback_desktop_journey
 source:
   - custom-addons/usl_feedback/tests/test_feedback_journeys.py
-screenshot_01-open_drawer_png: a63e9056708d0b7cea97071e4fed309fd53e550d94fa7c2130e350e49f82e319
-screenshot_02-conversation_png: f996286ca0ff35b8b147504cd51938b9507e39ccbf77fdcb365cff6d6274eb3e
-screenshot_03-chatter_png: 06de7dc0c7ad3a10f2c5793e48395e3fe55d73bf26876bccb897e0ccb4e4a444
-screenshot_04-team_received_png: 7f5e9d0ab373cc8c9014b77ce5dbd58b1eaa06908064cee1db94f6c5c086c89c
-screenshot_05-recent_list_png: d908e6763f7171e52f11343d374d1921e3e12a002776207461617c13ae8d5f9d
+screenshot_01-open_drawer_png: 06a7184e9d26f2b0a74035c199cf77cd8d8a66c4e28229ff8282c3434a3c8027
+screenshot_02-conversation_png: 10bc9804a9b6dccae284446bd9efd77f51d4fbec372ef264155e8b69074ce431
+screenshot_03-context_off_png: d4843ba33c76c623355ec86462bb265ae841607de59acb669785172c7814e206
+screenshot_04-chatter_png: d66459795fec56a6f7eadba1886ba283d678f833271e50701b6a90a6633aef05
+screenshot_05-team_received_png: c2ec928c0b1900b1f70afc19cdf3d285218f7a9e12b0d585665a54ae8ae093d5
+screenshot_06-recent_list_png: 2f57a4995a5a4bb87aebfc815a00f21eb8365a15819ce07d9f67fdfbc951c30c
 generated: true
 ---
 
@@ -38,19 +39,21 @@ Report a problem, suggest an improvement or ask a question without leaving the s
 
 4. Describe what you saw and what you expected, in your own words. One message is enough; the product team asks if it needs more.
 
-5. **Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter.
+5. Switch off **Page details** if the screen does not help explain your feedback. When it is on, Odoo shares the screen you are on, the record you are viewing, the settings section, up to five recent navigation steps and your window size. It never shares the address, form values or passwords. **Include page preview** controls the image separately.
+
+   ![Switch off Page details if the screen does not help explain your feedback](send-feedback-from-any-page/03-context_off.png)
 
 6. Choose **Send feedback** to start the conversation. The assistant prepares a draft for your review.
 
 7. Read the draft in the conversation. You can add a clarification or edit it before sharing it with the product team.
 
-   ![Read the draft in the conversation](send-feedback-from-any-page/03-chatter.png)
+   ![Read the draft in the conversation](send-feedback-from-any-page/04-chatter.png)
 
 8. When the draft describes what you meant, choose **Send feedback** on the draft.
 
 9. The conversation confirms that the product team has received your feedback. Further replies appear here.
 
-   ![The conversation confirms that the product team has received your feedback](send-feedback-from-any-page/04-team_received.png)
+   ![The conversation confirms that the product team has received your feedback](send-feedback-from-any-page/05-team_received.png)
 
 10. **New** starts another conversation. The card you just sent is kept.
 
@@ -60,4 +63,4 @@ Report a problem, suggest an improvement or ask a question without leaving the s
 
 13. Come back to **My feedback** at any time from the same drawer to see where each report stands.
 
-   ![Come back to My feedback at any time from the same drawer to see where each report stands](send-feedback-from-any-page/05-recent_list.png)
+   ![Come back to My feedback at any time from the same drawer to see where each report stands](send-feedback-from-any-page/06-recent_list.png)
