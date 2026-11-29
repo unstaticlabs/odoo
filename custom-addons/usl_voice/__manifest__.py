@@ -1,7 +1,7 @@
 {
     "name": "USL Voice",
     "summary": "Dictate text and share transcribed voice notes",
-    "version": "saas~19.3.1.0.0",
+    "version": "saas~19.3.1.0.1",
     "category": "Productivity",
     "author": "Unstatic Labs",
     "license": "LGPL-3",

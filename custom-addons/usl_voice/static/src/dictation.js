@@ -9,7 +9,7 @@ import { captionBox, captureTarget, caretRect, dictationTarget, typeHost, wantsM
 import { requestDictation } from "./dictation_request";
 import { VoiceMeter } from "./meter";
 import {
-    claimRecording, disownRecording, downloadRecording, forgetRecording, keepRecording, keptBus, keptRecordings, listenOtherTabs, newRecordingId,
+    claimRecording, disownRecording, downloadRecording, forgetRecording, hasUnstoredRecordings, keepRecording, keptBus, keptRecordings, listenOtherTabs, newRecordingId,
     offerUndo, ownRecording, recordingTime,
 } from "./recording_store";
 import { uploadVoiceNote } from "./voice_note_upload";
@@ -140,7 +140,7 @@ export class FieldDictation extends Component {
     }
     /** Audio a reload would lose: a recording under way, or a finished one that is not in the browser's storage. */
     unsafe() {
-        return Boolean(this.capture || (this.pendingAudio && !this.persisted) || this.spares.length);
+        return Boolean(this.capture || (this.pendingAudio && !this.persisted) || this.spares.length || hasUnstoredRecordings(user.userId));
     }
     /**
      * The only copy of this recording is in memory (the browser could not store it) and the page is
@@ -162,7 +162,7 @@ export class FieldDictation extends Component {
             close();
         };
         const close = this.notify.add(
-            _t("The recording from %s is not saved in this browser. Download it or transcribe it again.", recordingTime(kept.at)),
+            _t("The recording from %s could not be kept in this browser. Download it or transcribe it again.", recordingTime(kept.at)),
             {
                 type: "warning",
                 sticky: true,
@@ -203,10 +203,28 @@ export class FieldDictation extends Component {
     }
     /** The recordings kept in this browser that no screen is handling: the ones to offer again. */
     async loadStored() {
+        const recoverable = [];
+        const attachedDrafts = [];
+        // Reads can overlap: only the latest one may write, or an old answer would hide a newer one.
+        const turn = (this.loadTurn = (this.loadTurn || 0) + 1);
+        const kept = await keptRecordings(user.userId);
+        if (turn !== this.loadTurn) {
+            return;
+        }
+        for (const entry of kept) {
+            if (!this.hasPendingVoiceAttachment(entry)) {
+                recoverable.push(entry);
+            } else {
+                attachedDrafts.push(entry);
+            }
+        }
+        // A note waiting in a closed composer stays in view, stored or not: nobody should believe it was sent.
+        // It can be downloaded, but it must not hide a recording that needs recovery.
+        this.state.stored = [...recoverable, ...attachedDrafts].map(markRaw);
+    }
+    hasPendingVoiceAttachment(entry) {
         const store = this.env.services["mail.store"];
-        // A voice note whose pending attachment is still in this page belongs to its composer.
-        const pending = (entry) => Boolean(entry.attachmentId && store?.["ir.attachment"]?.get(entry.attachmentId));
-        this.state.stored = (await keptRecordings(user.userId)).filter((entry) => !pending(entry)).map(markRaw);
+        return Boolean(entry.attachmentId && store?.["ir.attachment"]?.get(entry.attachmentId));
     }
     setTarget(element) {
         this.target = element;
@@ -335,7 +353,7 @@ export class FieldDictation extends Component {
     /** Discard the recording (or its transcript), with ten seconds to change one's mind. */
     discard(id) {
         const entry = id && this.state.stored.find((stored) => stored.id === id);
-        if (id && !entry) {
+        if (id && (!entry || this.hasPendingVoiceAttachment(entry))) {
             return;
         }
         const kept = entry
@@ -534,12 +552,15 @@ export class FieldDictation extends Component {
     }
     /** An unused voice note goes where it was recorded: the attachments of its record. */
     async attach(entry) {
+        if (this.hasPendingVoiceAttachment(entry)) {
+            disownRecording(entry.id);
+            return;
+        }
         if (await uploadVoiceNote(this.env, entry.destination, entry.blob)) {
             await forgetRecording(entry.id);
             this.notify.add(_t("Voice note attached to %s.", entry.destination.name), { type: "success" });
         } else {
-            this.notify.add(_t("The voice note could not be attached. Your recording is kept."), { type: "warning" });
-            disownRecording(entry.id);
+            disownRecording(entry.id); // native upload error already shown; restore the recovery actions
         }
     }
     collapseStored() {
@@ -550,9 +571,16 @@ export class FieldDictation extends Component {
     }
     get storedBody() {
         const [entry, ...others] = this.state.stored;
-        const text = entry?.kind === "voice_note"
-            ? _t("It was not attached to %s. Your recording is kept.", entry.destination.name)
-            : _t("Your recording is kept. Transcribe it again, or download it.");
+        let text;
+        if (entry && this.hasPendingVoiceAttachment(entry)) {
+            text = _t("This voice note is waiting in the message in progress on %s. Reopen “Send message” or “Log note” on that record to send it, or download the audio.", entry.destination?.name || _t("the record"));
+        } else if (entry?.volatile) {
+            text = _t("It could not be attached to %s. It is only kept in this tab: attach it or download it before closing the tab.", entry.destination?.name || _t("the record"));
+        } else if (entry?.kind === "voice_note") {
+            text = _t("It was not attached to %s. Your recording is kept.", entry.destination.name);
+        } else {
+            text = _t("Your recording is kept. Transcribe it again, or download it.");
+        }
         return others.length ? `${text} ${_t("Other recordings are waiting.")}` : text;
     }
     get storedTitle() {
@@ -562,7 +590,7 @@ export class FieldDictation extends Component {
         }
         const time = recordingTime(entry.createdAt);
         return entry.kind === "voice_note"
-            ? _t("Unused voice note (%s)", time)
+            ? _t("Voice note not sent (%s)", time)
             : _t("Unused dictation (%s)", time);
     }
     async copyText() {
