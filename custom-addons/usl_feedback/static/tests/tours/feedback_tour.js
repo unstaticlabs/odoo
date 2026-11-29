@@ -3,7 +3,10 @@ import { user } from "@web/core/user";
 import { _t } from "@web/core/l10n/translation";
 
 
-const journey = (message, { foldWindow = false, verifyDrawerTabs = false, sendToTeam = false } = {}) => [
+const journey = (message, {
+    foldWindow = false, verifyDrawerTabs = false, sendToTeam = false, omitPageContext = false,
+} = {}) => [
+    ...(omitPageContext ? [{ trigger: ".o_list_view, .o_form_view .o_field_widget[name='name']" }] : []),
     {
         id: "open_drawer",
         content: "Open the native notifications drawer",
@@ -88,11 +91,19 @@ const journey = (message, { foldWindow = false, verifyDrawerTabs = false, sendTo
               },
           ]
         : []),
-    {
-        id: "context_off",
-        content: "The page-details choice is explicit before sending",
-        trigger: ".o-usl-FeedbackPanel input#usl_feedback_context:not(:checked), .o-usl-FeedbackPanel textarea",
-    },
+    ...(omitPageContext
+        ? [
+              {
+                  trigger: ".o-usl-FeedbackPanel #usl_feedback_context:checked",
+                  run: "click",
+              },
+              {
+                  id: "context_off",
+                  content: "Page details are switched off before sending",
+                  trigger: ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)",
+              },
+          ]
+        : []),
     {
         id: "send",
         content: "Send the saved feedback",
@@ -157,6 +168,7 @@ registry.category("web_tour.tours").add("usl_feedback_desktop_journey", {
     steps: () =>
         journey(user.lang.startsWith("fr") ? "Le statut est difficile à comprendre après le rechargement." : "After I reload the page, the status is unclear.", {
             foldWindow: true,
+            omitPageContext: true,
             verifyDrawerTabs: true,
             sendToTeam: true,
         }),
@@ -198,7 +210,8 @@ registry.category("usl_docs.journeys").add("usl_feedback_desktop_journey", {
             text: "Describe what you saw and what you expected, in your own words. One message is enough; the product team asks if it needs more.",
         },
         context_off: {
-            text: "**Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter.",
+            text: "Switch off **Page details** if the screen does not help explain your feedback. When it is on, Odoo shares the screen you are on, the record you are viewing, the settings section, up to five recent navigation steps and your window size. It never shares the address, form values or passwords. **Include page preview** controls the image separately.",
+            screenshot: true,
         },
         send: { text: "Choose **Send feedback** to start the conversation. The assistant prepares a draft for your review." },
         chatter: {
@@ -304,7 +317,7 @@ registry.category("usl_docs.journey_translations").add("usl_feedback_desktop_jou
         open_feedback: "Cliquez sur le bouton de retour.",
         conversation: "Une conversation s’ouvre. Odoo prépare un aperçu de la page. Il reste sur votre appareil jusqu’à ce que vous choisissiez de l’envoyer.",
         describe: "Décrivez ce que vous vouliez faire, puis ce que vous avez observé.",
-        context_off: "Vérifiez **Détails de la page**. Cette option joint la page de travail, la fiche accessible, la société et la version. Décochez-la si la page n’aide pas à comprendre le retour.",
+        context_off: "Désactivez **Détails de la page** si l’écran n’aide pas à comprendre le retour. Lorsqu’elle est activée, cette option partage l’écran affiché, la fiche consultée, la section des paramètres, jusqu’à cinq étapes de navigation récentes et la taille de la fenêtre. Elle ne partage jamais l’adresse, les valeurs de formulaire ni les mots de passe. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.",
         send: "Cliquez sur **Envoyer un retour** pour démarrer la conversation. L’assistant prépare un brouillon à relire.",
         chatter: "Relisez le brouillon dans la conversation. Vous pouvez ajouter une précision ou modifier le texte avant de le transmettre à l’équipe produit.",
         confirm_draft: "Lorsque le brouillon exprime bien votre demande, cliquez sur **Envoyer un retour** sur la fiche du brouillon.",

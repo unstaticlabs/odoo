@@ -1,7 +1,7 @@
 {
     "name": "USL Documents — B2C Contexts",
     "summary": "Paperless evidence on B2C orders, events, and accounting sessions",
-    "version": "saas~19.3.1.0.0",
+    "version": "saas~19.3.1.0.1",
     "category": "Sales/Sales",
     "author": "Unstatic Labs",
     "license": "LGPL-3",

@@ -356,6 +356,9 @@ false
 | --- | --- | --- | --- |
 | **Accountant Information** (`accountant_information`) | text |  |  |
 | **Actions Awaiting Valentin** (`actions_awaiting_valentin`) | text |  |  |
+| **Archived Journals Used in the Annual Close** (`annual_archived_journal_count`) | integer |  |  |
+| **Journals Used in the Annual Close** (`annual_journal_count`) | integer |  |  |
+| **Posted Entries in the Annual Close** (`annual_posted_move_count`) | integer |  |  |
 | **Of Which Export Availability Checks** (`available_export_count`) | integer |  |  |
 | **Blocking Count** (`blocking_count`) | integer |  |  |
 | **Closed At** (`closed_at`) | datetime |  |  |

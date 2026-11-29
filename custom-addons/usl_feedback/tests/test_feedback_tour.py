@@ -26,7 +26,11 @@ class TestFeedbackDesktopTour(FeedbackTourCommon):
 
     def test_desktop_feedback_tour(self):
         self.env["ir.config_parameter"].sudo().set_str("usl_feedback.gemini_enabled", "True")
-        self.start_tour("/odoo", "usl_feedback_desktop_journey", login=self.user.login)
+        self.start_tour(
+            f"/odoo/res.partner/{self.user.partner_id.id}",
+            "usl_feedback_desktop_journey",
+            login=self.user.login,
+        )
         task = self.env["project.task"].sudo().search(
             [("usl_feedback_reporter_id", "=", self.user.id)],
             limit=1,
