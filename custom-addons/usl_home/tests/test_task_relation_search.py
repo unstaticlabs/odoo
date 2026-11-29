@@ -64,6 +64,21 @@ class TestTaskRelationSearch(TransactionCase):
             with self.assertRaises(UserError):
                 self.service.get_search_result_action("project.project", self.project.id, **(kwargs | forged))
 
+    def test_grouping_row_and_parent_label_are_translated_to_french(self):
+        if not self.env["res.lang"].with_context(active_test=False).search([("code", "=", "fr_FR"), ("active", "=", True)]):
+            self.skipTest("French is not installed in this database")
+        self.project.description = "<p>Fit the indigo heliograph.</p>"
+        parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")
+        self._task("[QA] Prepare the table", parent_id=parent.id)
+        self._task("[QA] Workshop step 1")
+        self._task("[QA] Workshop step 2")
+        self._index()
+        french = self.service.with_context(lang="fr_FR")
+        rows = french.search_records("heliograph indigo", categories=["tasks"])["groups"][0]["records"]
+        self.assertEqual(rows[0]["title"], "4 tâches dans le projet [QA] Parcel workshop")
+        rows = french.search_records("copper sextant", categories=["tasks"])["groups"][0]["records"]
+        self.assertEqual(rows[1]["source"]["label"], "Par la tâche parente : [QA] Assemble the canopy")
+
     def test_the_project_stays_visible_and_listed_tasks_leave_the_group(self):
         self.project.description = "<p>Fit the indigo heliograph.</p>"
         own = self._task("[QA] Indigo heliograph plan")
