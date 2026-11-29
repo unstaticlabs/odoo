@@ -574,6 +574,7 @@ false
 | **Linked Receipt Queue Stale** (`linked_receipt_queue_stale`) | boolean |  |  |
 | **Linked Receipt State** (`linked_receipt_state`) | selection |  | Values: **Selection required**, **Queued**, **Running**, **Retrying**, **Succeeded**, **Needs attention**, **Superseded**, **Dismissed**. |
 | **Linked Receipt Suggested Label** (`linked_receipt_suggested_label`) | char |  |  |
+| **Receipt email** (`receipt_email_url`) | char |  |  |
 | **Usl Bank Match Accepted Count** (`usl_bank_match_accepted_count`) | integer |  |  |
 | **Usl Bank Match Available Count** (`usl_bank_match_available_count`) | integer |  |  |
 | **Company Payment Matches** (`usl_bank_match_candidate_ids`) | one2many → `usl.expense.bank.match.candidate` |  |  |
@@ -596,6 +597,30 @@ false
 | **Usl Review Expense** (`usl_review_expense_ids`) | many2many → `hr.expense` |  |  |
 | **Usl Review Fingerprint** (`usl_review_fingerprint`) | char |  |  |
 | **Usl Review Stage** (`usl_review_stage`) | selection |  | Values: **Submit**, **Approve**, **Post**, **Post entry**. |
+
+## Attachment
+
+`ir.attachment`, extended by this module (defined by `rebuild_account_migration`).
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Incidental receipt terms** (`usl_incidental_receipt`) | boolean |  | Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt. |
+
+## Product Document
+
+`product.document`, extended by this module (defined by `Odoo`).
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Incidental receipt terms** (`usl_incidental_receipt`) | boolean |  | Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt. |
+
+## Quotation's Headers & Footers
+
+`quotation.document`, extended by this module (defined by `Odoo`).
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Incidental receipt terms** (`usl_incidental_receipt`) | boolean |  | Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt. |
 
 ## Company
 
