@@ -37,18 +37,30 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
         cls.env["ir.config_parameter"].sudo().set_str("usl_feedback.gemini_enabled", "True")
 
     def test_send_feedback_from_any_page(self):
-        self.run_journey("usl_feedback_desktop_journey", "/odoo", login=self.user.login)
-        task = self.env["project.task"].sudo().search(
-            [("usl_feedback_reporter_id", "=", self.user.id)],
-            limit=1,
+        self.run_journey(
+            "usl_feedback_desktop_journey",
+            f"/odoo/res.partner/{self.user.partner_id.id}",
+            login=self.user.login,
+            screen="/odoo",
         )
         expected = (
             "Le statut est difficile à comprendre après le rechargement."
             if self.journey_language == "fr"
             else "After I reload the page, the status is unclear."
         )
-        self.assertEqual(task.name, expected)
+        task = self.env["project.task"].sudo().search([
+            ("usl_feedback_reporter_id", "=", self.user.id),
+            ("name", "=", expected),
+        ])
+        self.assertEqual(len(task), 1)
         self.assertEqual(task.usl_feedback_agent_state, "triaged")
+        for suffix in (
+            "context_included", "navigation_context", "source_action_id",
+            "source_model_id", "source_res_id", "source_section",
+            "viewport_width", "viewport_height",
+        ):
+            field = f"usl_feedback_{suffix}"
+            self.assertFalse(task[field], f"{field} was saved with Page details switched off")
 
     def test_send_feedback_from_any_page_in_french(self):
         self.journey_language = "fr"

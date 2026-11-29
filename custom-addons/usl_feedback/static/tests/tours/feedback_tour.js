@@ -3,7 +3,10 @@ import { user } from "@web/core/user";
 import { _t } from "@web/core/l10n/translation";
 
 
-const journey = (message, { foldWindow = false, verifyDrawerTabs = false, sendToTeam = false } = {}) => [
+const journey = (message, {
+    foldWindow = false, verifyDrawerTabs = false, sendToTeam = false, omitPageContext = false,
+} = {}) => [
+    ...(omitPageContext ? [{ trigger: ".o_form_view .o_field_widget[name='name']" }] : []),
     {
         id: "open_drawer",
         content: "Open the native notifications drawer",
@@ -88,11 +91,19 @@ const journey = (message, { foldWindow = false, verifyDrawerTabs = false, sendTo
               },
           ]
         : []),
-    {
-        id: "context_off",
-        content: "The page-details choice is explicit before sending",
-        trigger: ".o-usl-FeedbackPanel input#usl_feedback_context:not(:checked), .o-usl-FeedbackPanel textarea",
-    },
+    ...(omitPageContext
+        ? [
+              {
+                  trigger: ".o-usl-FeedbackPanel #usl_feedback_context:checked",
+                  run: "click",
+              },
+              {
+                  id: "context_off",
+                  content: "Page details are switched off before sending",
+                  trigger: ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)",
+              },
+          ]
+        : []),
     {
         id: "send",
         content: "Send the saved feedback",
@@ -157,6 +168,7 @@ registry.category("web_tour.tours").add("usl_feedback_desktop_journey", {
     steps: () =>
         journey(user.lang.startsWith("fr") ? "Le statut est difficile à comprendre après le rechargement." : "After I reload the page, the status is unclear.", {
             foldWindow: true,
+            omitPageContext: true,
             verifyDrawerTabs: true,
             sendToTeam: true,
         }),

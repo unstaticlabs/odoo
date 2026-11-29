@@ -10,7 +10,7 @@
     "path": "custom-addons/usl_feedback/tests/test_feedback_journeys.py"
   },
   "source_tour_file": {
-    "line": 156,
+    "line": 167,
     "path": "custom-addons/usl_feedback/static/tests/tours/feedback_tour.js",
     "steps": {}
   },
@@ -21,7 +21,7 @@
       "index": 1,
       "run": "click",
       "screenshot": "01-open_drawer.png",
-      "sha256": "a63e9056708d0b7cea97071e4fed309fd53e550d94fa7c2130e350e49f82e319",
+      "sha256": "2a7f8bdf6e2c1b7ea6400922f59b4b4e03b5abf5455ed1b9682839b4bf9ec6bc",
       "text": "Open the **Messages** drawer from the top bar. **Feedback** sits beside **New Message** in every tab.",
       "trigger": ".o_menu_systray i[aria-label='Messages']"
     },
@@ -41,7 +41,7 @@
       "index": 3,
       "run": "",
       "screenshot": "02-conversation.png",
-      "sha256": "f996286ca0ff35b8b147504cd51938b9507e39ccbf77fdcb365cff6d6274eb3e",
+      "sha256": "d1406b34f1c65e10f6a86aa177f04d9c9d32638702a1e7015fb49410b9932c16",
       "text": "The drawer closes and a floating conversation opens, like a chat. Odoo prepares a preview of the page you are on; it stays on your computer until you decide to send it.",
       "trigger": ".o-usl-FeedbackChatWindow .o-usl-FeedbackPanel textarea"
     },
@@ -56,14 +56,14 @@
       "trigger": ".o-usl-FeedbackPanel textarea"
     },
     {
-      "assertion": "The page-details choice is explicit before sending",
+      "assertion": "Page details are switched off before sending",
       "id": "context_off",
       "index": 5,
       "run": "",
       "screenshot": null,
       "sha256": null,
       "text": "**Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter.",
-      "trigger": ".o-usl-FeedbackPanel input#usl_feedback_context:not(:checked), .o-usl-FeedbackPanel textarea"
+      "trigger": ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)"
     },
     {
       "assertion": "Send the saved feedback",
@@ -81,7 +81,7 @@
       "index": 7,
       "run": "",
       "screenshot": "03-chatter.png",
-      "sha256": "06de7dc0c7ad3a10f2c5793e48395e3fe55d73bf26876bccb897e0ccb4e4a444",
+      "sha256": "e252f4a733cbf70b2f0a260480097c165f41e8e39c96b5d02eee0d5a8d6b1159",
       "text": "Read the draft in the conversation. You can add a clarification or edit it before sharing it with the product team.",
       "trigger": ".o-usl-FeedbackPanel-conversation .o-mail-Chatter"
     },
@@ -101,7 +101,7 @@
       "index": 9,
       "run": "",
       "screenshot": "04-team_received.png",
-      "sha256": "7f5e9d0ab373cc8c9014b77ce5dbd58b1eaa06908064cee1db94f6c5c086c89c",
+      "sha256": "dc97db2dbb62d757ab0f2c2560dbb62f8f6f742a2041472f1ea34f8534487723",
       "text": "The conversation confirms that the product team has received your feedback. Further replies appear here.",
       "trigger": ".o-usl-FeedbackPanel-sentBar"
     },
@@ -141,7 +141,7 @@
       "index": 13,
       "run": "",
       "screenshot": "05-recent_list.png",
-      "sha256": "d908e6763f7171e52f11343d374d1921e3e12a002776207461617c13ae8d5f9d",
+      "sha256": "5cc30a085516079a31c3adbe3993376af0fc744405cdb46502b1f3abcef972f2",
       "text": "Come back to **My feedback** at any time from the same drawer to see where each report stands.",
       "trigger": ".o-usl-FeedbackPanel button:contains('After I reload the page, the status is unclear.')"
     }
