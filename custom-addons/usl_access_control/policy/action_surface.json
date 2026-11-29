@@ -9317,14 +9317,14 @@
       ]
     },
     {
-      "digest": "c92e35b3e2c43635efbdaf7effbe8f12bc6fdc70dcec9a9e02e0775fde379e48",
+      "digest": "8bbbf23fa28f638611bb7e0e9e90ff69ce6c82d9a7c26b2af88452447e4aa60d",
       "key": "route:http:GET,POST:/usl/agent-access/connect",
       "kind": "route",
       "modules": [
         "usl_access_control"
       ],
       "route": "/usl/agent-access/connect",
-      "runtime_digest": "c92e35b3e2c43635efbdaf7effbe8f12bc6fdc70dcec9a9e02e0775fde379e48",
+      "runtime_digest": "8bbbf23fa28f638611bb7e0e9e90ff69ce6c82d9a7c26b2af88452447e4aa60d",
       "sources": [
         {
           "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
@@ -1677955,7 +1677955,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 150,
+          "line": 179,
           "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
         }
       ]
@@ -1777973,11 +1777973,11 @@
       "version": ""
     },
     {
-      "manifest_sha256": "f8532068ae6bba571b257022ef2c3071b17654397f14a775345d8ad91dfbb08d",
+      "manifest_sha256": "a0f32ea2cb882a4dfdb46f2c5a076d8cd1c926ff0a6e5cddefb306b82f81cdfe",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "0b45ad324e6bb2417c87794e6e00d643176d9be706c834f9efb072298cccfef1",
-      "version": "saas~19.3.1.8.18"
+      "source_sha256": "17e94c09e6582e7e2bb0492d6c3b29380df6bc3b3a217b265f9027019b65e1a6",
+      "version": "saas~19.3.1.8.19"
     },
     {
       "manifest_sha256": "a6831aca894a6978275295706d7aa7f481d62233fd76c6d21224988b7e42bdbb",

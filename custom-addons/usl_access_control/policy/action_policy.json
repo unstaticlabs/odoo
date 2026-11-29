@@ -2464,7 +2464,7 @@
       },
       "rationale": "Native ACLs, owner/company ceilings, step-up checks where applicable, audit evidence, and the Agent platform safety policy constrain the exact reviewed operation.",
       "reviewed_digests": {
-        "route:http:GET,POST:/usl/agent-access/connect": "c92e35b3e2c43635efbdaf7effbe8f12bc6fdc70dcec9a9e02e0775fde379e48",
+        "route:http:GET,POST:/usl/agent-access/connect": "8bbbf23fa28f638611bb7e0e9e90ff69ce6c82d9a7c26b2af88452447e4aa60d",
         "route:http:POST:/usl/agent-access/token": "a516f0296f6e79fb38ad3abc7552f41f9d0f1a1a06d0aa86882b5c1d32c692c6",
         "rpc:usl.agent.action_acknowledge_authority_reduction": "de545fe208e9bf748fc6e72846702edd268fea1923623492df75248f7cca1caf",
         "rpc:usl.agent.action_grant_all_read": "cba216ae17b60eff37f370decfb19bc74440f578bf383e2097f4ae62521adf02",

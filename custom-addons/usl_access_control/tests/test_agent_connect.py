@@ -195,6 +195,91 @@ class TestAgentConnect(HttpCase):
         self.assertIn("Synthetic Hub", response.text)
         self.assertNotIn(self.foreign_agent.name, response.text)
 
+    def _solo_owner(self):
+        """An owner with one active Agent that can read and edit one application."""
+        privilege = self.env["res.groups.privilege"].create({"name": "[QA connect] Ledger"})
+        group = self.env["res.groups"].create({"name": "[QA connect] Ledger user", "privilege_id": privilege.id})
+        owner = self._user("qa.connect.solo", self.company)
+        owner.write({"group_ids": [Command.link(group.id)]})
+        agent = self.env["usl.agent"].with_user(owner).create(
+            {
+                "name": "[QA connect] Solo",
+                "purpose": "Exercise the consent page",
+                "company_id": self.company.id,
+                "company_ids": [Command.set(self.company.ids)],
+                "delegated_group_ids": [Command.set(group.ids)],
+                "access_mode": "read_write",
+            },
+        )
+        return owner, agent
+
+    def test_the_page_names_the_applications_each_agent_can_use(self):
+        owner, agent = self._solo_owner()
+        self._sign_in(owner)
+        page = html.fromstring(self._page().text)
+        text = " ".join(" ".join(page.xpath("//*[@class and contains(@class, 'list-group')]//text()")).split())
+        self.assertIn("[QA connect] Ledger (read and edit)", text)
+        self.assertNotIn("delegated apps", text)
+        agent.with_user(owner).write({"read_only_group_ids": [Command.set(agent.delegated_group_ids.ids)]})
+        text = " ".join(" ".join(html.fromstring(self._page().text).xpath("//body//text()")).split())
+        self.assertIn("[QA connect] Ledger (read only)", text)
+
+    def test_the_only_active_agent_is_preselected_and_names_the_button(self):
+        owner, agent = self._solo_owner()
+        self._sign_in(owner)
+        page = html.fromstring(self._page().text)
+        self.assertEqual(page.xpath("//input[@name='agent' and @checked]/@value"), [str(agent.id)])
+        self.assertEqual(
+            page.xpath("normalize-space(//button[@type='submit'])"),
+            "Connect [QA connect] Solo",
+        )
+        self.assertEqual(
+            page.xpath("//input[@id='usl_agent_new']/@data-connect-label"),
+            ["Connect a new Agent"],
+        )
+
+    def test_several_active_agents_are_not_preselected(self):
+        self._sign_in(self.owner)
+        page = html.fromstring(self._page().text)
+        self.assertFalse(page.xpath("//input[@name='agent' and @checked]"))
+        self.assertEqual(page.xpath("normalize-space(//button[@type='submit'])"), "Connect")
+
+    def test_a_suspended_agent_does_not_count_for_the_preselection(self):
+        owner, agent = self._solo_owner()
+        suspended = self.env["usl.agent"].with_user(owner).create(
+            {"name": "[QA connect] Parked", "purpose": "Exercise the consent page"},
+        )
+        suspended.action_suspend()
+        self._sign_in(owner)
+        page = html.fromstring(self._page().text)
+        self.assertEqual(page.xpath("//input[@name='agent' and @checked]/@value"), [str(agent.id)])
+
+    def test_the_page_says_who_acts_as_the_agent_and_links_to_my_agents(self):
+        self._sign_in(self.owner)
+        page = html.fromstring(self._page().text)
+        text = " ".join(" ".join(page.xpath("//body//text()")).split())
+        self.assertIn("Synthetic Hub will act in Odoo as this Agent, with its access.", text)
+        self.assertNotIn("directly to the MCP server", text)
+        self.assertEqual(
+            page.xpath("//a[normalize-space()='Manage in My Agents']/@href"),
+            ["/odoo/action-usl_access_control.action_usl_agent"],
+        )
+        page = html.fromstring(self._page(client_name="").text)
+        text = " ".join(" ".join(page.xpath("//body//text()")).split())
+        self.assertIn("This MCP client will act in Odoo as this Agent, with its access.", text)
+
+    def test_the_page_speaks_french_to_a_french_owner(self):
+        self.env["res.lang"]._activate_lang("fr_FR")
+        owner, agent = self._solo_owner()
+        owner.lang = "fr_FR"
+        self._sign_in(owner)
+        page = html.fromstring(self._page().text)
+        text = " ".join(" ".join(page.xpath("//body//text()")).split())
+        self.assertIn("(lecture et modification)", text)
+        self.assertIn("agira dans Odoo", text)
+        self.assertEqual(page.xpath("normalize-space(//button[@type='submit'])"), "Connecter [QA connect] Solo")
+        self.assertTrue(page.xpath("//a[normalize-space()='Gérer dans Mes agents']"))
+
     def test_the_owner_connects_an_agent_and_the_mcp_gets_a_working_key(self):
         self._sign_in(self.owner)
         code = self._code(self._submit(agent=str(self.second_agent.id)))

@@ -329,6 +329,7 @@ msgstr "Annuler"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
+#: code:addons/usl_access_control/controllers/agent_connect.py:0
 msgid "Connect"
 msgstr "Connecter"
 
@@ -434,10 +435,13 @@ msgstr "Vos agents"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
-msgid ""
-"asks for access through one of your Agents.\n"
-"                Odoo creates a new API key for the Agent that you select. The key goes directly to the MCP server."
-msgstr "demande à se connecter avec l’un de vos agents. Odoo crée une clé pour l’agent choisi et la transmet directement au serveur MCP."
+msgid "asks for access through one of your Agents. Odoo creates a new API key for the Agent that you select."
+msgstr "demande à se connecter avec l’un de vos agents. Odoo crée une nouvelle clé pour l’agent choisi."
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
+msgid "will act in Odoo as this Agent, with its access."
+msgstr "agira dans Odoo en tant que cet agent, avec ses accès."
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect_sign_in
@@ -453,15 +457,39 @@ msgstr "Aucun accès aux applications"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
-msgid "Can read delegated apps"
-msgstr "Consultation des applications déléguées"
+msgid "read and edit"
+msgstr "lecture et modification"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
-msgid "Can read and edit delegated apps"
-msgstr "Consultation et modification des applications déléguées"
+msgid "read only"
+msgstr "lecture seule"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
-msgid "Access varies by application"
-msgstr "Droits différents selon l’application"
+msgid "Manage in My Agents"
+msgstr "Gérer dans Mes agents"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/agent_connect.py:0
+msgid "Connect %s"
+msgstr "Connecter %s"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/agent_connect.py:0
+msgid "Connect a new Agent"
+msgstr "Connecter un nouvel agent"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/agent_connect.py:0
+msgid "This MCP client"
+msgstr "Ce client MCP"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/agent_connect.py:0
+msgid "Settings"
+msgstr "Paramètres"

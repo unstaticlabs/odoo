@@ -87,6 +87,19 @@ class AgentConnectController(Controller):
         response.headers.update(_PAGE_HEADERS)
         return response
 
+    def _application_access(self, agent):
+        """The applications an Agent can use, as sorted ``(name, can_edit)`` pairs."""
+        settings_group = request.env.ref("base.group_system", raise_if_not_found=False)
+        applications = {}
+        for group in agent.delegated_group_ids:
+            if group == settings_group:
+                continue
+            name = group.privilege_id.name or group.name
+            applications[name] = applications.get(name, False) or group not in agent.read_only_group_ids
+        if agent.settings_access != "no_access":
+            applications[_("Settings")] = agent.settings_access == "read_write"
+        return sorted(applications.items())
+
     def _owned_agents(self):
         # The backend list hides an Agent when its default company is not
         # selected in the company switcher. This page reads with every company
@@ -137,12 +150,28 @@ class AgentConnectController(Controller):
                 response = request.redirect(self._return(parameters, code=code), 303, local=False)
                 response.headers.update(_PAGE_HEADERS)
                 return response
+        agents = self._owned_agents()
+        selected = values.get("agent") or ""
+        active = agents.filtered(lambda record: record.state == "active")
+        if not selected and len(active) == 1:
+            selected = str(active.id)
+        connect_labels = {str(agent.id): _("Connect %s", agent.name) for agent in agents}
+        connect_labels["new"] = _("Connect a new Agent")
         return self._render(
             "usl_access_control.agent_connect",
             parameters,
-            agents=self._owned_agents(),
+            agents=agents,
+            access={agent.id: self._application_access(agent) for agent in agents},
+            connect_labels=connect_labels,
+            connect_label=connect_labels.get(selected or ("" if agents else "new"), _("Connect")),
+            client_label=(
+                _("This MCP client")
+                if parameters["client_name"] == _("MCP client")
+                else parameters["client_name"]
+            ),
+            agents_url="/odoo/action-usl_access_control.action_usl_agent",
             error=error,
-            selected=values.get("agent") or "",
+            selected=selected,
             new_name=values.get("name") or "",
             new_purpose=values.get("purpose") or "",
         )
