@@ -111,5 +111,7 @@ shared analytics or accounting context. Explicit line exceptions are
 preserved. Adding alone does not submit, post or pay anything; the explicit
 create-and-submit choice advances only ready Draft expenses.
 
-See [Expense Batches](expense-batches.md) for the employee, manager
-and accounting workflow.
+See [Understanding expense batches](../explanation/understand-expense-batches.md)
+for which value wins, what blocks and what only warns, mixed payers and the
+audit trail, and [Prepare a batch's context before submitting](expense-batches.md)
+for the steps (in French).

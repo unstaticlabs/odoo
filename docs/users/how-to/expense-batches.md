@@ -33,6 +33,10 @@ generated: false
    l’approbation et la comptabilisation. Archivez le lot lorsque vous n’avez
    plus de dépense à ajouter. Vous pouvez le rouvrir ensuite.
 
+Pour comprendre la priorité des valeurs, ce qui bloque la soumission et le
+suivi d’une écriture jusqu’au justificatif, lisez
+[Comprendre les lots de dépenses](../explanation/comprendre-les-lots-de-depenses.md).
+
 En anglais, consultez
 [Group related expenses](group-expenses-into-a-batch.md) et
 [Review a batch](review-a-batch-before-submitting.md).
