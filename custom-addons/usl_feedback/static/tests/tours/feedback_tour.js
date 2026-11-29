@@ -210,7 +210,8 @@ registry.category("usl_docs.journeys").add("usl_feedback_desktop_journey", {
             text: "Describe what you saw and what you expected, in your own words. One message is enough; the product team asks if it needs more.",
         },
         context_off: {
-            text: "**Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter.",
+            text: "**Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter. **Include page preview** controls the image separately.",
+            screenshot: true,
         },
         send: { text: "Choose **Send feedback** to start the conversation. The assistant prepares a draft for your review." },
         chatter: {
@@ -316,7 +317,7 @@ registry.category("usl_docs.journey_translations").add("usl_feedback_desktop_jou
         open_feedback: "Cliquez sur le bouton de retour.",
         conversation: "Une conversation s’ouvre. Odoo prépare un aperçu de la page. Il reste sur votre appareil jusqu’à ce que vous choisissiez de l’envoyer.",
         describe: "Décrivez ce que vous vouliez faire, puis ce que vous avez observé.",
-        context_off: "Vérifiez **Détails de la page**. Cette option joint la page de travail, la fiche accessible, la société et la version. Décochez-la si la page n’aide pas à comprendre le retour.",
+        context_off: "Vérifiez **Détails de la page**. Cette option joint la page de travail, la fiche accessible, la société et la version. Décochez-la si la page n’aide pas à comprendre le retour. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.",
         send: "Cliquez sur **Envoyer un retour** pour démarrer la conversation. L’assistant prépare un brouillon à relire.",
         chatter: "Relisez le brouillon dans la conversation. Vous pouvez ajouter une précision ou modifier le texte avant de le transmettre à l’équipe produit.",
         confirm_draft: "Lorsque le brouillon exprime bien votre demande, cliquez sur **Envoyer un retour** sur la fiche du brouillon.",

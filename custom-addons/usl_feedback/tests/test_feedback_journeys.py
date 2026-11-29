@@ -2,6 +2,8 @@ import os
 from unittest.mock import patch
 
 from odoo.tests import tagged
+from odoo.tools import file_open
+from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.usl_docs.tests.journey import JourneyCase
 
@@ -22,6 +24,9 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
         super().setUpClass()
         # The fixture's generated name would show in the screenshots.
         cls.user.name = "Journey Reader"
+        # The default avatar color depends on the contact creation time.
+        with file_open("base/static/img/avatar_grey.png", "rb") as avatar:
+            cls.user.partner_id.image_1920 = BinaryBytes(avatar.read())
         # The draft includes deployment details. Give the disposable release
         # the same identity whether the tour runs on a workstation or in CI.
         cls.enterClassContext(patch.dict(os.environ, {

@@ -12,11 +12,12 @@ journey: send-feedback-from-any-page
 tour: usl_feedback_desktop_journey
 source:
   - custom-addons/usl_feedback/tests/test_feedback_journeys.py
-screenshot_01-open_drawer_png: 2a7f8bdf6e2c1b7ea6400922f59b4b4e03b5abf5455ed1b9682839b4bf9ec6bc
-screenshot_02-conversation_png: d1406b34f1c65e10f6a86aa177f04d9c9d32638702a1e7015fb49410b9932c16
-screenshot_03-chatter_png: e252f4a733cbf70b2f0a260480097c165f41e8e39c96b5d02eee0d5a8d6b1159
-screenshot_04-team_received_png: dc97db2dbb62d757ab0f2c2560dbb62f8f6f742a2041472f1ea34f8534487723
-screenshot_05-recent_list_png: 5cc30a085516079a31c3adbe3993376af0fc744405cdb46502b1f3abcef972f2
+screenshot_01-open_drawer_png: 0826d13f6e82e7708adae34086e464de0c7524b97fb441c7f4a0bd166a014483
+screenshot_02-conversation_png: 723fd498d2e2e4fe51ad88627a59f098128c0b7b2ad643c098bcf5e155fef070
+screenshot_03-context_off_png: 6b4fdc8ab836194ded39e07d26769658998a45e150fb228f0904033f5f039fe5
+screenshot_04-chatter_png: 563fc2e93acdebb26d0d28bc47c6a1720a8bfbc7423d2ae5546e7607ccc7c7a8
+screenshot_05-team_received_png: 00b8df943a6640d7f71a2d09a0352bb606960d1fd149bc9ebb4926ad2d1f005e
+screenshot_06-recent_list_png: 5118d671b9aa7ff14168721ad466a4306e27db0258f2d7909265a15a14cd52cc
 generated: true
 ---
 
@@ -38,19 +39,21 @@ Report a problem, suggest an improvement or ask a question without leaving the s
 
 4. Describe what you saw and what you expected, in your own words. One message is enough; the product team asks if it needs more.
 
-5. **Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter.
+5. **Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter. **Include page preview** controls the image separately.
+
+   ![Page details is ticked when the screen you are on gives useful context: the action, the record you can read, the company](send-feedback-from-any-page/03-context_off.png)
 
 6. Choose **Send feedback** to start the conversation. The assistant prepares a draft for your review.
 
 7. Read the draft in the conversation. You can add a clarification or edit it before sharing it with the product team.
 
-   ![Read the draft in the conversation](send-feedback-from-any-page/03-chatter.png)
+   ![Read the draft in the conversation](send-feedback-from-any-page/04-chatter.png)
 
 8. When the draft describes what you meant, choose **Send feedback** on the draft.
 
 9. The conversation confirms that the product team has received your feedback. Further replies appear here.
 
-   ![The conversation confirms that the product team has received your feedback](send-feedback-from-any-page/04-team_received.png)
+   ![The conversation confirms that the product team has received your feedback](send-feedback-from-any-page/05-team_received.png)
 
 10. **New** starts another conversation. The card you just sent is kept.
 
@@ -60,4 +63,4 @@ Report a problem, suggest an improvement or ask a question without leaving the s
 
 13. Come back to **My feedback** at any time from the same drawer to see where each report stands.
 
-   ![Come back to My feedback at any time from the same drawer to see where each report stands](send-feedback-from-any-page/05-recent_list.png)
+   ![Come back to My feedback at any time from the same drawer to see where each report stands](send-feedback-from-any-page/06-recent_list.png)
