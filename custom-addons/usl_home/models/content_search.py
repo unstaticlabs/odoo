@@ -232,8 +232,13 @@ class HomeContentSearch(models.AbstractModel):
             else:
                 exact = Domain("usl_search_text", "ilike", query) if model_name in _TITLE_SEARCH_MODELS else readable_content_domain(model, query)
                 records = self._search_ranked_records(model, exact, query, limit + 1, offset)
+            group_rows = []
+            if model_name == "project.task" and len(records) <= limit:
+                # Project-only matches rank last: they join the list once every own
+                # and parent match has been shown, so a full page never pays for them.
+                group_rows = self._search_project_group_rows(model, query)
             # An exhausted exact page does not switch into a different result set.
-            use_suggestions = (not records and suggest_titles and model_name in _TITLE_SEARCH_MODELS
+            use_suggestions = (not records and not group_rows and suggest_titles and model_name in _TITLE_SEARCH_MODELS
                                and model.has_field_access(model._fields["name"], "read")
                                and (not offset or not model.search(
                                    model._usl_home_task_domain(query)[1] if exact is None else exact, limit=1)))
@@ -258,10 +263,7 @@ class HomeContentSearch(models.AbstractModel):
                         "source": source,
                         "context_label": self._search_context_label(record),
                     })
-                if model_name == "project.task" and len(records) <= limit:
-                    # Project-only matches rank last: they join the list once every own
-                    # and parent match has been shown, so a full page never pays for them.
-                    rows += self._search_project_group_rows(model, query)
+                rows += group_rows
             groups.append({"key": key, "label": label, "records": rows, "has_more": len(records) > limit, "offset": offset})
         return {"groups": groups}
 
