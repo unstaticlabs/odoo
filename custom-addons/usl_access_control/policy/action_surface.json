@@ -962269,7 +962269,7 @@
       "delegates": [
         "rpc:rebuild.account.closing.control.ensure_one"
       ],
-      "digest": "5adc4cd75b0eb08b87f571d0b48744ed00d80ffda9d32da7e7f839a9714ee3bc",
+      "digest": "bae635fa4a485d46261d70e14df6d7a099ffde57e1560e3cf1b89fa028e186b8",
       "guards": [],
       "key": "rpc:rebuild.account.closing.control.action_open_records",
       "kind": "rpc",
@@ -962280,11 +962280,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c21c200bbe6065507f9bcb52a6eda59e47c30a64433b6f3efec3155c5ee80b9b",
+      "runtime_digest": "471fae14678963f7154b47c46028d5e42b5f738d39497b237ef2f9737a125128",
       "sinks": [],
       "sources": [
         {
-          "line": 505,
+          "line": 523,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -962549,7 +962549,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 382,
+          "line": 383,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -962576,7 +962576,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 392,
+          "line": 393,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -962607,7 +962607,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 353,
+          "line": 354,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -964258,7 +964258,7 @@
       ],
       "sources": [
         {
-          "line": 260,
+          "line": 261,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -1655701,7 +1655701,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 496,
+          "line": 514,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1655716,7 +1655716,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 496,
+          "line": 514,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1655731,7 +1655731,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1655746,7 +1655746,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1655761,7 +1655761,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1655776,7 +1655776,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1655794,7 +1655794,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 260,
+          "line": 261,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1777900,7 +1777900,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "09b27517975473ec1c5754377ed5e2ba2baa581d6963c12b5ec5597a4138863f",
+      "source_sha256": "6e93097ba7be0ee0673dba1a8ef6ce8b85528004a03ebbaf78491443f22e15f7",
       "version": "saas~19.3.1.13.58"
     },
     {
