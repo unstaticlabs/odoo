@@ -187,6 +187,20 @@ The feature is off by default. To activate it:
    `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT`, `PAPERLESS_AI_LLM_EMBEDDING_MODEL` and
    `USL_OLLAMA_MANIFEST_SHA256`, with the same Ollama endpoint, model and manifest
    digest used by Documents.
+4. Verify that the effective cron policy and worker count allow the task indexer
+   to run. In staging qualification, check that eligible tasks acquire vectors
+   on the approved model.
+
+Use a dedicated Odoo process and PostgreSQL database for synthetic qualification.
+Set cron threads to zero for that process, load only invented records and run
+the native indexer explicitly. The feature flag applies to the whole Odoo
+process. Jobs classified as always active can still run on neutralized databases.
+A separate process and database keep the evaluation confined to its fixture.
+
+Production activation remains separate from the staging evaluation. For a
+feature rollback, disable the semantic search flag and retain the
+pgvector-capable database image. Qualify restoration separately before changing
+that image while vector data or its extension remain.
 
 The service checks the model identity before sending text, and remembers that check for five
 minutes in each worker, so a search makes one HTTP call. The background job indexes
@@ -195,3 +209,26 @@ each minute; a task with only a title is found too. The vector sits on the task'
 title fragment. Edits immediately remove stale suggestions until the task is indexed
 again. Changing the model starts a fresh pass. The reader's current task and field
 access governs each result. No messages, files or transcripts enter this index.
+
+### Relevance qualification
+
+Freeze the intended matches before computing scores. Include short French and
+English paraphrases, information present only in a title or description, and
+queries that share a topic but have no intended match. Compare first and
+top-three matches separately from how often an unrelated query receives a
+suggestion. Verify selected-company filtering, revoked access, an edit waiting
+for reindexing and the lexical fallback. Report latency including the model
+request and name the environment that was measured.
+
+On 29 November 2026, the isolated test with all 169 modules, 10,597 synthetic
+messages and the approved BGE-M3 model returned the expected first task for
+39 of 40 queries. One of six unrelated queries received a suggestion. The
+95th-percentile response time was 47.3 ms in that fixture.
+
+A separate preregistered comparison used 48 positive and 24 negative queries.
+The current 0.40 floor and trial floors of 0.42 and 0.46 each retained 44
+correct first results and 46 correct top-three results. The number of negative
+queries showing any suggestion was 20, 18 and 12, respectively. Even at
+0.46, ten of twelve close-but-unrelated queries showed a suggestion.
+These scores describe candidate thresholds for another blind evaluation.
+The current floor stays at 0.40.
