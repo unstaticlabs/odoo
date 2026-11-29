@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -43,7 +43,7 @@ class TestB2cDocumentContexts(TransactionCase):
             document, session._name, session.id,
         )
         self.assertFalse(session.accounting_link_ids)
-        with self.assertRaisesRegex(UserError, "linked accounting evidence"):
+        with self.assertRaisesRegex(UserError, "accounting links or archived documents"):
             session.write({"company_id": target.id})
         self.assertEqual(session.company_id, source)
         self.assertEqual(link.company_id, source)
@@ -52,6 +52,38 @@ class TestB2cDocumentContexts(TransactionCase):
         unlinked = session.create({"period_start": "2033-04-01", "company_id": source.id})
         unlinked.write({"company_id": target.id})
         self.assertEqual(unlinked.company_id, target)
+
+    def test_archive_only_refusal_is_explained_in_french(self):
+        source, target, session = self._company_sessions()
+        document = self._archived_document(source)
+        self.env["usl.document.link"].with_context(usl_documents_defer_access_sync=True).create_for_record(
+            document, session._name, session.id,
+        )
+        self.env["res.lang"]._activate_lang("fr_FR")
+        with self.assertRaises(UserError) as refusal:
+            session.with_context(lang="fr_FR").write({"company_id": target.id})
+        self.assertEqual(
+            refusal.exception.args[0],
+            "Cette session a déjà des liens comptables ou des documents archivés. "
+            "Créez une session distincte dans l'autre société.",
+        )
+
+    def test_cross_company_archive_link_refusal_is_in_french(self):
+        source, target, session = self._company_sessions()
+        foreign = self._archived_document(target)
+        self.env["res.lang"]._activate_lang("fr_FR")
+        links = self.env["usl.document.link"].sudo().with_context(
+            lang="fr_FR", usl_documents_link_policy_write=True,
+        )
+        with self.assertRaises(ValidationError) as refusal:
+            links.create({
+                "document_id": foreign.id, "res_model": session._name, "res_id": session.id,
+                "record_name": "Synthetic session", "company_id": source.id,
+            })
+        self.assertEqual(
+            refusal.exception.args[0],
+            "Le document et l'enregistrement Odoo doivent appartenir à la même société juridique.",
+        )
 
     def test_document_manager_with_session_read_can_link_to_locked_session(self):
         source, _target, session = self._company_sessions()

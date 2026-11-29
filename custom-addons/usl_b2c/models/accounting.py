@@ -510,7 +510,8 @@ class B2cAccountingSession(models.Model):
             moving = changed.filtered(lambda session: session.company_id.id != target_id)
             if moving and moving._has_company_bound_evidence():
                 raise UserError(self.env._(
-                    "This session has linked accounting evidence. Create a separate session in the other company."
+                    "This session already has accounting links or archived documents. "
+                    "Create a separate session in the other company."
                 ))
         # Keep mixed no-op/changed batches atomic, including native validation.
         with self.env.cr.savepoint():

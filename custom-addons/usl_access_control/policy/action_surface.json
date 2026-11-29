@@ -238965,7 +238965,7 @@
       ],
       "sources": [
         {
-          "line": 751,
+          "line": 752,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -239024,7 +239024,7 @@
       ],
       "sources": [
         {
-          "line": 742,
+          "line": 743,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -239152,7 +239152,7 @@
         "rpc:b2c.accounting.session.browse",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "9173e69216c12874f5566fd0e1de4fd97d028270d027091b9ec05b6ef1d54906",
+      "digest": "5988f7005203dd709378c80044f11a4c58615db02af2470cdda7e3a52718b41a",
       "guards": [],
       "key": "rpc:b2c.accounting.link.create",
       "kind": "rpc",
@@ -239165,7 +239165,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "36785f5dacc86235c04d5ea153ec7516884fff43aee6316fadf9c2aee2f5366e",
+      "runtime_digest": "f199fb03201e3fbbeb9d1f5abec0e0a4a2ce3d02a4d931425b4085c1ca5c017a",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -239181,7 +239181,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 772,
+          "line": 773,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -240247,7 +240247,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 805,
+          "line": 806,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -240644,7 +240644,7 @@
         "rpc:b2c.accounting.session.browse",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "1968b8547ca07c68f9811d89ff9e2ba4b7fe3f0c01a35ab3b594b440f19c60fd",
+      "digest": "0df8c2b5d512ced4f35cb2589ceb84a9df9e9410cfc3ed3aac096e1583d7ce93",
       "guards": [],
       "key": "rpc:b2c.accounting.link.write",
       "kind": "rpc",
@@ -240657,7 +240657,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c463719722a65038d86c6c4225cd53597e8cc27fcad6c57794b210ae17682d9b",
+      "runtime_digest": "62789b8b91317114b376e19e86e2819d9a99791238f0b2e9fb30da24d9143425",
       "sinks": [
         "orm_write",
         "sudo"
@@ -240672,7 +240672,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 789,
+          "line": 790,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -243409,7 +243409,7 @@
           "path": "addons/mail/models/models.py"
         },
         {
-          "line": 522,
+          "line": 523,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -243828,7 +243828,7 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.document.link.sudo"
       ],
-      "digest": "39d0793dbeaeae666d68a91582599b40c7818fd909b667edc70734a7763fc315",
+      "digest": "076c38ec25e9ca5b793db19c5d9746d6ceb4ed0efbb95ec38787768d1de04246",
       "guards": [],
       "key": "rpc:b2c.accounting.session.write",
       "kind": "rpc",
@@ -243843,7 +243843,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "025690099e71e7bc7e7c8149d64cde09e865dfbd844b59db9d3a3ea716be159e",
+      "runtime_digest": "39fa1d127d9c7745ff0a39c16d564e9e16e0d1133f4cf34d52d56d974cecb9b7",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1380807,7 +1380807,7 @@
         "rpc:mail.thread.with_context",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "9d7a466d331427f32d66dc0c444925a736e79787dacfffcd323b2d71a8516dcc",
+      "digest": "52f68c5165202a279108779edecddec007f81134538a2c94a1ab90554632bf45",
       "guards": [],
       "key": "rpc:usl.document.link.create",
       "kind": "rpc",
@@ -1380822,7 +1380822,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "b441800a980aec231f501011d73cef5d10351e767f8f1c1921c8e91146dc9dc4",
+      "runtime_digest": "767f8f0ffe9b1ad5ff738219564284596f0a82b71405f1a0d63305811f029343",
       "sinks": [
         "message_send",
         "orm_create",
@@ -1385033,7 +1385033,7 @@
         "rpc:usl.document.link.filtered",
         "rpc:usl.document.link.mapped"
       ],
-      "digest": "ae9ac0cf3491cb1a0f9fc4e78c16a02f0eb888a443d9672caee5fd55e866dc90",
+      "digest": "2dd3d9c6d70f8136dd8e5b4e13ef9edba85634a52835c62c503050c5bab050b0",
       "guards": [],
       "key": "rpc:usl.document.link.write",
       "kind": "rpc",
@@ -1385048,7 +1385048,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5f7b05a4e0fda4cc4b9bb9f3a21e564d473a9b0a81e0e42d3d3b64dea0b4da84",
+      "runtime_digest": "71796d72f3884503cf6b0b2fe160b48a704299d7c7bdc6713491d10a824c7314",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1385079,6 +1385079,9 @@
         },
         {
           "path": "custom-addons/usl_documents/models/document_link.py"
+        },
+        {
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
         },
         {
           "path": "odoo/addons/mail/models/mail_thread.py"
@@ -1686328,7 +1686331,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 764,
+          "line": 765,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686346,7 +1686349,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 751,
+          "line": 752,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686364,7 +1686367,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 742,
+          "line": 743,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686382,7 +1686385,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 772,
+          "line": 773,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686400,7 +1686403,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 805,
+          "line": 806,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686418,7 +1686421,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 789,
+          "line": 790,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686436,7 +1686439,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 789,
+          "line": 790,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686544,13 +1686547,13 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 522,
+          "line": 523,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "1c3d6ab4ec95a11814693654adcc23b238185050d35984f1d4afb95a8b712a66",
+      "digest": "d74f6154dad2bb06174e9a65b5e7ee6a409adacb2f55e37a3db650c71730dd85",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1686568,7 +1686571,7 @@
       ]
     },
     {
-      "digest": "020ce0b6ac50364ceacf09977151ffd3d4ce6bb081e8ccc443a52cc398cfccb1",
+      "digest": "1a0ff36dd56558eb43a65bcb356a1a1535aad2277a56caeecb8110fb0a873f36",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1686586,7 +1686589,7 @@
       ]
     },
     {
-      "digest": "d80f1118a80dfa1b049f6f060ea1071e3cf0b7b6a9be1b0c2c7d5aede0044400",
+      "digest": "d177320d01e19559c5e7834fb32a6dbb3d22ce25d8f2ede4a324a6e9f62d677c",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1686604,7 +1686607,7 @@
       ]
     },
     {
-      "digest": "2f7982478c8b39bb2416c148b5c4f8f9d5304d45610c625c4f820128f207be96",
+      "digest": "bd6593c8b865c33aa01f096581a4842e99a50fdcfb8437f93d155f8e66ac476c",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:4",
       "kind": "sink",
       "modules": [
@@ -1776292,11 +1776295,11 @@
       "version": "saas~19.3.2.2.25"
     },
     {
-      "manifest_sha256": "602d05b4df57f88584db33fa8c77f70806592edc7dd173b96c4a4bd3c2a1295b",
+      "manifest_sha256": "3866a6d676fe5f34345b54cc5865ac10137ac9c28376b1bf4d81089c64142cfd",
       "name": "usl_b2c",
       "origin": "custom",
-      "source_sha256": "d308572de6a3f90573b0837b58ae87b4ed227255cb41072bb4a4622adc868a81",
-      "version": "saas~19.3.1.5.2"
+      "source_sha256": "8025abe0d6c04835bd832ec4f6042e6fb01568b7a25a6fd3989582bbef95547d",
+      "version": "saas~19.3.1.5.3"
     },
     {
       "manifest_sha256": "f00b19686425f4bebc51dfd53bf15850e80773d3ec7c375ac4420356bf7fa1de",
@@ -1776334,11 +1776337,11 @@
       "version": "saas~19.3.1.4.3"
     },
     {
-      "manifest_sha256": "cba076311c42a2ade4bda5f91241010250ca460c675a1043e4886d6937f0b8be",
+      "manifest_sha256": "601ddc295e3c128ab6a8290bf4e5890781c13e766f7c34b518fec3410843aef2",
       "name": "usl_documents_b2c",
       "origin": "custom",
-      "source_sha256": "6376a93ea5742d0880053ff01ac958003ff10b8610ed0c908d5e98268e74555b",
-      "version": "saas~19.3.1.0.0"
+      "source_sha256": "e7472b340ce94cfaaa64254bb328da2cb7296bca5a70b3403e6590b8917989cf",
+      "version": "saas~19.3.1.0.1"
     },
     {
       "manifest_sha256": "3561d7e54b9ea2445d849a5de1dcc5669002f316ff9d6ee8c2d6e547aec3c254",

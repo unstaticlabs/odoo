@@ -130,7 +130,7 @@ class TestSessionSnapshotValidity(TransactionCase):
             "link_state": "verified",
         })
         before = self._snapshot(linked | unlinked)
-        with self.assertRaisesRegex(UserError, "linked accounting evidence"):
+        with self.assertRaisesRegex(UserError, "accounting links or archived documents"):
             (unlinked | linked).write({"company_id": self.other_company.id, "channel_id": False})
         self.assertEqual(self._snapshot(linked | unlinked), before)
         self.assertEqual(evidence.company_id, self.company)
@@ -165,7 +165,7 @@ class TestSessionSnapshotValidity(TransactionCase):
         })
         self.assertEqual(evidence.create_uid.id, agent.user_id.id)
         self.assertEqual(session.write_uid.id, agent.user_id.id)
-        with self.assertRaisesRegex(UserError, "linked accounting evidence"):
+        with self.assertRaisesRegex(UserError, "accounting links or archived documents"):
             session.write({"company_id": self.other_company.id, "channel_id": False})
         self.assertEqual(session.company_id, self.company)
 
