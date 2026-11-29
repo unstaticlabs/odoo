@@ -39,7 +39,8 @@ test("direct Projects suggestions label similar titles and keep the ordinary fil
         expect(kwargs.context.usl_title_suggestions).toBe(true);
         return kwargs.categories.includes("projects") ? { groups: [] } : {
             groups: [{ key: "tasks", label: "Tasks", records: [
-                { model: "project.task", id: 32, title: "Recherche Odoo", title_suggestion: true },
+                { model: "project.task", id: 32, title: "Recherche Odoo", title_suggestion: true,
+                    context_label: "Atelier Aube · Maison Opaline" },
             ] }],
         };
     });
@@ -47,7 +48,7 @@ test("direct Projects suggestions label similar titles and keep the ordinary fil
     await contains(".o_searchview_input").edit("Rechrche Odoo");
     await advanceTime(250);
     await animationFrame();
-    expect('[id="usl-content-project.task-32"]').toHaveText(/Tasks: Recherche Odoo\s+Similar title/);
+    expect('[id="usl-content-project.task-32"]').toHaveText(/Tasks: Recherche Odoo\s+Atelier Aube · Maison Opaline\s+Similar title/);
     expect(".o_searchview_autocomplete").toHaveText(/Search.*Project.*Rechrche Odoo/s);
 });
 

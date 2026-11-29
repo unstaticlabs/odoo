@@ -199,7 +199,8 @@ class HomeContentSearch(models.AbstractModel):
                                and (not offset or not model.search(domain, limit=1)))
             if use_suggestions:
                 records = self._search_title_suggestions(model, query, limit + 1, offset)
-                rows = [{"model": model_name, "id": record.id, "title": record.name, "title_suggestion": True}
+                rows = [{"model": model_name, "id": record.id, "title": record.display_name, "title_suggestion": True,
+                         "context_label": self._search_context_label(record)}
                         for record in records[:limit]]
             else:
                 sources = records[:limit]._usl_matching_message_sources(query) if model_name == "project.task" else {}

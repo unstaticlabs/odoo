@@ -9,6 +9,7 @@
         <xpath expr="//t[@t-if='item.isAddCustomFilterButton']" position="before">
             <t t-if="item.record">
                 <strong t-esc="item.label"/>
+                <small t-if="item.record.context_label" class="d-block text-muted" t-esc="item.record.context_label"/>
                 <small t-if="item.record.title_suggestion" class="d-block text-muted">Similar title</small>
                 <small t-if="item.record.excerpt" class="d-block text-muted text-wrap" t-esc="item.record.excerpt"/>
             </t>

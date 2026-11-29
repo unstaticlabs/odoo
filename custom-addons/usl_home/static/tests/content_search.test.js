@@ -115,7 +115,8 @@ test("Home labels a similar title separately and opens the record without a chat
     onRpc("usl.home.service", "search_records", ({ kwargs }) => {
         expect(kwargs.context.usl_title_suggestions).toBe(true);
         return kwargs.categories?.includes("tasks") ? { groups: [{ key: "tasks", label: "Tasks", offset: 0,
-            has_more: false, records: [{ model: "project.task", id: 32, title: "Recherche Odoo", title_suggestion: true }],
+            has_more: false, records: [{ model: "project.task", id: 32, title: "Recherche Odoo", title_suggestion: true,
+                context_label: "Atelier Aube · Maison Opaline" }],
         }] } : { groups: [] };
     });
     onRpc("usl.home.service", "search_documents", () => documents);
@@ -127,7 +128,7 @@ test("Home labels a similar title separately and opens the record without a chat
     await mountSearch("Rechrche Odoo");
     await animationFrame();
     expect(".o_usl_search_group[data-category=tasks] h3").toHaveText("Similar titles");
-    expect("#usl-home-search-result-project-task-32").toHaveText("Recherche Odoo");
+    expect("#usl-home-search-result-project-task-32").toHaveText(/Recherche Odoo\s+Atelier Aube · Maison Opaline/);
     await contains("#usl-home-search-result-project-task-32").click();
     expect.verifySteps(["project.task:32"]);
 });

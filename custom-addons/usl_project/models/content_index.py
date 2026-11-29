@@ -151,6 +151,11 @@ class ContentIndexMixin(models.AbstractModel):
                                   WHERE fragment.partner_id = source.id AND fragment.words IS NOT NULL)
                 ON CONFLICT (partner_id) DO NOTHING
             """)
+        if self.env.registry.has_trigram:
+            # Title suggestions rank similar titles; keep descriptions out of that index.
+            cr.execute(SQL(
+                "CREATE INDEX IF NOT EXISTS %s ON %s USING gin (content gin_trgm_ops) WHERE field_name = 'name'",
+                SQL.identifier(projection.prefix + "_fragment_title_idx"), projection.fragments))
 
     def _usl_queue_projection(self, projection, *, all_records=False):
         self._usl_validate_projection(projection)

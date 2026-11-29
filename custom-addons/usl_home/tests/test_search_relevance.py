@@ -10,6 +10,7 @@ from psycopg2.errors import DivisionByZero
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools import SQL
 
 from ..models.content_search import _title_similarity_threshold
 
@@ -88,10 +89,44 @@ class TestSearchRelevance(TransactionCase):
                 self._index()
                 self.assertFalse(self._rows("Notes voclaes", category)["records"])
                 rows = self._suggested_rows(category, "Notes voclaes")["records"]
-                self.assertEqual(rows, [{"model": result._name, "id": result.id,
-                                         "title": "Notes vocales", "title_suggestion": True}])
+                context_label = {"tasks": "Carnet des visites · Carnet des ateliers",
+                                 "projects": "Carnet des ateliers", "contacts": "Carnet des ateliers"}[category]
+                self.assertEqual(rows, [{"model": result._name, "id": result.id, "title": "Notes vocales",
+                                         "title_suggestion": True, "context_label": context_label}])
                 for query in ("62800", "#62800", "PDF-015", "Note", "%Notes voclaes%"):
                     self.assertFalse(any(row.get("title_suggestion") for row in self._suggested_rows(category, query)["records"]))
+
+    def test_contact_title_suggestion_uses_the_display_name(self):
+        employer = self._record("contacts", "Maison Opaline")
+        contact = self._record("contacts", "Hélène Corail")
+        contact.parent_id = employer
+        self._index()
+        rows = self._suggested_rows("contacts", "Helne Corail")["records"]
+        self.assertEqual([(row["id"], row["title"]) for row in rows], [(contact.id, "Maison Opaline, Hélène Corail")])
+
+    def test_title_suggestions_use_the_titles_only_trigram_index(self):
+        cr = self.env.cr
+        for category, model in (("tasks", "project.task"), ("projects", "project.project"), ("contacts", "res.partner")):
+            with self.subTest(category=category):
+                self._record(category, "Notes vocales")
+                self._index()
+                table = self.env[model]._usl_projection.prefix + "_fragment"
+                cr.execute("SELECT indexdef FROM pg_indexes WHERE tablename = %s AND indexname = %s",
+                           [table, f"{table}_title_idx"])
+                definition, = cr.fetchone()
+                self.assertIn("gin (content gin_trgm_ops)", definition)
+                self.assertIn("field_name", definition)
+                self.assertIn("'name'", definition)
+                query = self.env[model]._usl_title_suggestion_query("Notes voclaes")
+                # On a table this small the planner has no reason to prefer the partial index
+                # over its siblings, so remove them (the transaction is rolled back).
+                cr.execute(SQL("DROP INDEX %s", SQL.identifier(f"{table}_substring_idx")))
+                cr.execute(SQL("ALTER TABLE %s DROP CONSTRAINT %s", SQL.identifier(table), SQL.identifier(f"{table}_pkey")))
+                cr.execute("SET LOCAL enable_seqscan = off")
+                cr.execute("SET LOCAL enable_bitmapscan = on")
+                cr.execute(SQL("EXPLAIN %s", query))
+                plan = "\n".join(row[0] for row in cr.fetchall())
+                self.assertIn(f"{table}_title_idx", plan)
 
     def test_title_suggestion_paging_keeps_the_exact_set_separate(self):
         similar = [self._record("tasks", "Rendez-vous opaline") for _ in range(5)]
