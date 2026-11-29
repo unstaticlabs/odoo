@@ -5,7 +5,7 @@ from odoo.fields import Domain
 from odoo.exceptions import UserError
 
 from odoo.addons.usl_project.models.content_index import Projection
-from odoo.addons.usl_project.models.content_search import company_domain
+from odoo.addons.usl_project.models.content_search import company_domain, task_content_execution
 
 from .task_message_search import _query_text, _source_excerpt
 
@@ -17,36 +17,61 @@ class ProjectTask(models.Model):
         "Readable chatter and immediate parent/project description evidence for the explicit search_source_query context."
     ))
 
-    def _usl_description_relations(self):
+    def _usl_description_relations(self, relations=None):
         for relation, model, projection in (
             ("parent_id", "project.task", Projection("usl_task_search", "task_id", ("description",))),
             ("project_id", "project.project", Projection("usl_project_search", "project_id", ("description",), translated=True)),
         ):
             target = self.env[model]
-            if (self.has_field_access(self._fields[relation], "read") and target.has_access("read")
+            if ((relations is None or relation in relations)
+                    and self.has_field_access(self._fields[relation], "read") and target.has_access("read")
                     and target.has_field_access(target._fields["description"], "read")):
                 yield relation, target, projection
 
     @api.model
-    def _usl_relation_content_domain(self, query):
+    def _usl_relation_content_domain(self, query, relations=None):
         clauses = []
-        for relation, target, projection in self._usl_description_relations():
+        for relation, target, projection in self._usl_description_relations(relations):
             source = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, query))
             clauses.append(Domain(relation, "any", source))
         return Domain.OR(clauses)
 
     @api.model
-    def _search_usl_search_text(self, operator, value):
-        base = super()._search_usl_search_text(operator, value)
-        # Preserve native scalar/domain searches; the Home/context API bounds
-        # belong to their entry points, not to this existing field searcher.
-        text = str(value or "").strip()
-        if not text or not self.has_access("read"):
-            return base
-        related = self._usl_relation_content_domain(text)
-        return company_domain(self) & (base & ~related if operator.startswith("not ") else base | related)
+    def _usl_home_task_domain(self, query):
+        """The tasks Home lists one by one: own text, or a matching parent description.
 
-    def _usl_matching_relation_sources(self, query):
+        The native ``usl_search_text`` searcher is deliberately not widened: a
+        Tasks search bar or an MCP domain keeps matching a task's own text. Only
+        Home, which explains each row, adds the parent relation. A project
+        description is shown as one grouping row instead (see
+        ``_usl_project_task_groups``).
+        """
+        own = Domain("usl_search_text", "ilike", query)
+        return own, company_domain(self) & (own | self._usl_relation_content_domain(query, ("parent_id",)))
+
+    @api.model
+    def _usl_project_only_domain(self, query, listed_domain):
+        """Tasks reached only through their project's description, not listed one by one."""
+        text = _query_text(query, self.env)
+        specification = next(((target, projection) for edge, target, projection
+            in self._usl_description_relations(("project_id",))), None)
+        if not text or not specification:
+            return Domain.FALSE
+        target, projection = specification
+        projects = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, text))
+        return (company_domain(self) & Domain("project_id", "in", projects)
+            & Domain("id", "not in", self._search(listed_domain)))
+
+    @api.model
+    def _usl_project_task_groups(self, query, listed_domain, limit=3):
+        """One (project, task count) entry per project reached only through its description."""
+        tasks = self.with_context(active_test=False)
+        domain = tasks._usl_project_only_domain(query, listed_domain)
+        with task_content_execution(tasks, listed_domain):
+            groups = tasks._read_group(domain, ["project_id"], ["__count"], order="__count desc, project_id", limit=limit)
+        return groups
+
+    def _usl_matching_relation_sources(self, query, relations=None):
         text = _query_text(query, self.env)
         if not text or not self.has_access("read"):
             return {}
@@ -58,7 +83,7 @@ class ProjectTask(models.Model):
         direct = tasks._usl_own_text_matches(text)
         tasks -= direct
         result = {}
-        for relation, target, projection in self._usl_description_relations():
+        for relation, target, projection in self._usl_description_relations(relations):
             remaining = tasks.filtered(lambda task: task.id not in result)
             ids = remaining.mapped(relation).ids
             if not ids:
@@ -88,9 +113,9 @@ class ProjectTask(models.Model):
 
         return result
 
-    def _usl_matching_search_sources(self, query):
+    def _usl_matching_search_sources(self, query, relations=None):
         messages = self._usl_matching_message_sources(query)
-        relations = (self - self.browse(list(messages)))._usl_matching_relation_sources(query)
+        relations = (self - self.browse(list(messages)))._usl_matching_relation_sources(query, relations)
         return relations | messages
 
     @api.depends("company_id", "active", "parent_id", "parent_id.description", "parent_id.name", "parent_id.active",
@@ -108,8 +133,32 @@ class ProjectTask(models.Model):
 class HomeRelationSearch(models.AbstractModel):
     _inherit = "usl.home.service"
 
+    def _get_search_group_action(self, project, source_id, query):
+        """Open the tasks that matched only through this project's description."""
+        error = self.env._("This search source is no longer available. Refresh the search and try again.")
+        Task = self.env["project.task"].with_context(active_test=False)
+        text = _query_text(query, self.env)
+        if not text or project.id != source_id:
+            raise UserError(error)
+        _own, listed = Task._usl_home_task_domain(text)
+        with task_content_execution(Task, listed):
+            tasks = Task.search(Task._usl_project_only_domain(text, listed) & Domain("project_id", "=", project.id))
+        if not tasks:
+            raise UserError(error)
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Tasks in project %(name)s", name=project.display_name)
+                if project.has_field_access(project._fields["name"], "read") else self.env._("Tasks in this project"),
+            "res_model": "project.task", "views": [(False, "list"), (False, "form")],
+            "domain": [("id", "in", tasks.ids)], "target": "current",
+            "context": {key: value for key, value in self.env.context.items()
+                if key in {"lang", "tz", "allowed_company_ids"}},
+        }
+
     def _get_search_relation_action(self, task, relation, source_id, query):
         error = self.env._("This search source is no longer available. Refresh the search and try again.")
+        if task._name == "project.project" and relation == "project_tasks":
+            return self._get_search_group_action(task, source_id, query)
         if task._name != "project.task" or relation not in ("parent_id", "project_id") or type(source_id) is not int:
             raise UserError(error)
         text = _query_text(query, self.env)

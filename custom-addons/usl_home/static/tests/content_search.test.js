@@ -404,30 +404,82 @@ test("a deployment without meaning search makes no request and shows no loading 
 test("a related description explains the match while the main result still opens its task", async () => {
     const result = local("Prepare the parcel");
     Object.assign(result.groups[0].records[0], {
-        excerpt: "Fit the indigo heliograph.",
-        source: { kind: "relation", relation: "project_id", model: "project.project", id: 8,
-            label: "Via project: Parcel workshop", open_label: "Open project" },
+        excerpt: "Repair the copper sextant.",
+        source: { kind: "relation", relation: "parent_id", model: "project.task", id: 8,
+            label: "Via parent task: Canopy", open_label: "Open parent task" },
     });
     onRpc("usl.home.service", "search_records", () => result);
     onRpc("usl.home.service", "search_documents", () => documents);
     onRpc("usl.home.service", "get_search_result_action", ({ args, kwargs }) => {
         expect(args).toEqual(["project.task", 5]);
         if (kwargs.source_relation) {
-            expect([kwargs.source_relation, kwargs.source_record_id, kwargs.source_query]).toEqual(["project_id", 8, "heliograph indigo"]);
-            return { type: "ir.actions.act_window", res_model: "project.project", res_id: 8 };
+            expect([kwargs.source_relation, kwargs.source_record_id, kwargs.source_query]).toEqual(["parent_id", 8, "sextant copper"]);
+            return { type: "ir.actions.act_window", res_model: "project.task", res_id: 8 };
         }
         return { type: "ir.actions.act_window", res_model: "project.task", res_id: 5 };
     });
     mockService("action", { doAction: (action) => expect.step(`${action.res_model}:${action.res_id}`) });
-    await mountSearch("heliograph indigo", false);
+    await mountSearch("sextant copper", false);
     await animationFrame();
-    expect(".o_usl_search_result").toHaveText(/Via project: Parcel workshop/);
-    expect(".o_usl_search_source").toHaveText("Open project");
+    expect(".o_usl_search_result").toHaveText(/Via parent task: Canopy/);
+    expect(".o_usl_search_source").toHaveText("Open parent task");
     expect(".o_usl_search_result .o_usl_search_source").toHaveCount(0);
     await contains("#usl-home-content-search").press("ArrowDown");
     await contains("#usl-home-content-search").press("Enter");
     await contains(".o_usl_search_source").click();
-    expect.verifySteps(["project.task:5", "project.project:8"]);
+    expect.verifySteps(["project.task:5", "project.task:8"]);
+});
+
+test("Shift+Enter reaches the source button from the keyboard", async () => {
+    const result = local("Prepare the parcel");
+    result.groups[0].records[0].source = { kind: "relation", relation: "parent_id", model: "project.task", id: 8,
+        label: "Via parent task: Canopy", open_label: "Open parent task" };
+    onRpc("usl.home.service", "search_records", () => result);
+    onRpc("usl.home.service", "search_documents", () => documents);
+    onRpc("usl.home.service", "get_search_result_action", ({ kwargs }) => {
+        expect.step(kwargs.source_relation || "task");
+        return { type: "ir.actions.act_window", res_model: "project.task", res_id: 8 };
+    });
+    mockService("action", { doAction: (action) => expect.step(`${action.res_model}:${action.res_id}`) });
+    await mountSearch("sextant copper", false);
+    await animationFrame();
+    await contains("#usl-home-content-search").press("ArrowDown");
+    await contains("#usl-home-content-search").press("Enter", { shiftKey: true });
+    expect.verifySteps(["parent_id", "project.task:8"]);
+});
+
+test("a parent that is already a row of the list gets no second way to open it", async () => {
+    const result = local("Prepare the parcel");
+    result.groups[0].records[0].source = { kind: "relation", relation: "parent_id", model: "project.task", id: 8,
+        label: "Via parent task: Canopy", open_label: "" };
+    onRpc("usl.home.service", "search_records", () => result);
+    onRpc("usl.home.service", "search_documents", () => documents);
+    await mountSearch("sextant copper", false);
+    await animationFrame();
+    expect(".o_usl_search_result").toHaveText(/Via parent task: Canopy/);
+    expect(".o_usl_search_source").toHaveCount(0);
+});
+
+test("tasks reached only through a project description are one grouping row that opens the filtered list", async () => {
+    const result = local("Prepare the parcel");
+    result.groups[0].records = [{ model: "project.project", id: 8, kind: "task_group", count: 7,
+        title: "7 tasks in project Parcel workshop", excerpt: "Fit the indigo heliograph.", context_label: "", source: null }];
+    onRpc("usl.home.service", "search_records", () => result);
+    onRpc("usl.home.service", "search_documents", () => documents);
+    onRpc("usl.home.service", "get_search_result_action", ({ args, kwargs }) => {
+        expect(args).toEqual(["project.project", 8]);
+        expect([kwargs.source_relation, kwargs.source_record_id, kwargs.source_query]).toEqual(["project_tasks", 8, "heliograph indigo"]);
+        return { type: "ir.actions.act_window", res_model: "project.task", domain: [["id", "in", [1, 2]]] };
+    });
+    mockService("action", { doAction: (action) => expect.step(`${action.res_model}:${action.domain[0][2].length}`) });
+    await mountSearch("heliograph indigo", false);
+    await animationFrame();
+    expect(".o_usl_search_result").toHaveCount(1);
+    expect(".o_usl_result_title").toHaveText("7 tasks in project Parcel workshop");
+    expect(".o_usl_search_source").toHaveCount(0);
+    await contains("#usl-home-content-search").press("ArrowDown");
+    await contains("#usl-home-content-search").press("Enter");
+    expect.verifySteps(["project.task:2"]);
 });
 
 test("a parent source has a separate native destination and preserves escaped text", async () => {
@@ -473,10 +525,10 @@ test("a removed relation source offers recovery without opening an unrelated rec
     expect(".o_usl_search_result").toHaveCount(1);
 });
 
-test("a task found through its project is not repeated among automatic subject suggestions", async () => {
+test("a task found through its parent is not repeated among automatic subject suggestions", async () => {
     const result = local("Prepare the parcel");
-    result.groups[0].records[0].source = { kind: "relation", relation: "project_id", id: 8,
-        label: "Via project: Parcel workshop", open_label: "Open project" };
+    result.groups[0].records[0].source = { kind: "relation", relation: "parent_id", id: 8,
+        label: "Via parent task: Canopy", open_label: "Open parent task" };
     onRpc("usl.home.service", "search_records", () => result);
     onRpc("usl.home.service", "search_documents", () => documents);
     onRpc("project.task", "search_by_meaning", () => ({ status: "ok", group: {

@@ -5,13 +5,14 @@ import re
 from odoo import api, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import html2plaintext
+from odoo.tools import SQL, html2plaintext
 
 from odoo.addons.usl_project.models.content_search import (
     _CREDENTIAL_FIELD, company_domain, readable_content_domain, task_content_execution,
 )
 
 from .search_relevance import relevance_order
+from .task_message_search import _source_excerpt
 
 # Business destinations, not a registry scan of configuration or credentials.
 SEARCH_MODELS = (
@@ -107,12 +108,14 @@ class HomeContentSearch(models.AbstractModel):
                 labels.append(company.display_name)
         return " · ".join(labels)
 
-    def _search_ranked_records(self, model, domain, text, limit, offset):
+    def _search_ranked_records(self, model, domain, text, limit, offset, own_domain=None):
         """Order the native authorized match set before applying its page window.
 
         Only a readable own title affects rank. The content domain, source access
         and all native rules remain responsible for membership; no fragments or
-        related labels are read to compute a title score.
+        related labels are read to compute a title score. Rows that match only
+        through a related record (``own_domain`` given) rank after every row
+        whose own text, chatter or activity matches.
         """
         if model._name not in {"project.task", "project.project", "res.partner"} or not model.has_field_access(model._fields["name"], "read"):
             return model.search(domain, limit=limit, offset=offset, order="id desc")
@@ -121,9 +124,26 @@ class HomeContentSearch(models.AbstractModel):
             if native.is_empty():
                 return model.browse()
             native.order = relevance_order(model, native.table, text)
+            if own_domain is not None:
+                own = model._search(own_domain)
+                native.order = SQL("CASE WHEN %s IN %s THEN 0 ELSE 1 END, %s", native.table.id, own.subselect(), native.order)
             native.limit = limit
             native.offset = offset
             return model.browse(row[0] for row in self.env.execute_query(native.select()))
+
+    def _search_project_group_rows(self, tasks, query, listed_domain):
+        """One row per project whose description alone reached tasks, never one row per task."""
+        rows = []
+        for project, count in tasks._usl_project_task_groups(query, listed_domain):
+            can_read_name = project.has_field_access(project._fields["name"], "read")
+            title = (self.env._("%(count)s tasks in project %(name)s", count=count, name=project.display_name)
+                if can_read_name else self.env._("%(count)s tasks in a project", count=count))
+            rows.append({
+                "model": "project.project", "id": project.id, "kind": "task_group", "count": count,
+                "title": title, "context_label": "", "source": None,
+                "excerpt": _source_excerpt(self.env, project.description, query),
+            })
+        return rows
 
     @api.model
     def search_records(self, query, categories=None, limit=5, offset=0, exclude_categories=None):
@@ -144,18 +164,31 @@ class HomeContentSearch(models.AbstractModel):
                 continue
             model_name, label = catalog[key]
             model = self.env[model_name].with_context(active_test=False)
-            domain = Domain("usl_search_text", "ilike", query) if model_name in {"project.task", "project.project", "res.partner"} else readable_content_domain(model, query)
-            records = self._search_ranked_records(model, domain, query, limit + 1, offset)
+            own_domain = None
+            if model_name == "project.task":
+                own_domain, domain = model._usl_home_task_domain(query)
+            elif model_name in {"project.project", "res.partner"}:
+                domain = Domain("usl_search_text", "ilike", query)
+            else:
+                domain = readable_content_domain(model, query)
+            records = self._search_ranked_records(model, domain, query, limit + 1, offset, own_domain)
             rows = []
-            sources = records[:limit]._usl_matching_search_sources(query) if model_name == "project.task" else {}
+            sources = records[:limit]._usl_matching_search_sources(query, ("parent_id",)) if model_name == "project.task" else {}
+            listed = set(records[:limit].ids)
             for record in records[:limit]:
+                source = sources.get(record.id)
+                if source and source.get("relation") == "parent_id" and source["id"] in listed:
+                    # The parent is a row of this very list: no second way to open it.
+                    source = {**source, "open_label": ""}
                 rows.append({
                     "model": model_name, "id": record.id,
                     "title": record.display_name,
-                    "excerpt": sources[record.id]["excerpt"] if record.id in sources else self._search_preview(record, query),
-                    "source": sources.get(record.id),
+                    "excerpt": source["excerpt"] if source else self._search_preview(record, query),
+                    "source": source,
                     "context_label": self._search_context_label(record),
                 })
+            if model_name == "project.task" and not offset:
+                rows += self._search_project_group_rows(model, query, domain)
             groups.append({"key": key, "label": label, "records": rows, "has_more": len(records) > limit, "offset": offset})
         return {"groups": groups}
 

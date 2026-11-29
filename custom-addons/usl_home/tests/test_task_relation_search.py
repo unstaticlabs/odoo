@@ -31,27 +31,99 @@ class TestTaskRelationSearch(TransactionCase):
         self.env["project.project"]._cron_usl_index_content()
 
     def _ids(self, query):
+        """The native search: a task's own text only."""
         return self.Task.search([("usl_search_text", "ilike", query)]).ids
 
-    def test_project_description_retrieves_task_and_explains_the_source(self):
+    def _home(self, query, **kwargs):
+        return self.service.search_records(query, categories=["tasks"], **kwargs)["groups"][0]["records"]
+
+    def _home_ids(self, query):
+        """The tasks Home lists one by one (parent explanations included)."""
+        return [row["id"] for row in self._home(query, limit=25) if row.get("kind") != "task_group"]
+
+    def _groups(self, query):
+        return [row for row in self._home(query, limit=25) if row.get("kind") == "task_group"]
+
+    def test_project_description_is_one_grouping_row_not_one_row_per_task(self):
         self.project.description = "<p>Fit the indigo heliograph.</p>"
-        child = self._task()
+        children = self.env["project.task"].create([{"name": "[QA] Workshop step %s" % i,
+            "project_id": self.project.id, "user_ids": [Command.link(self.actor.id)]} for i in range(7)])
         self._index()
-        self.assertIn(child.id, self._ids("heliograph indigo"))
-        rows = self.service.search_records("heliograph indigo", categories=["tasks"])["groups"][0]["records"]
-        row = next(row for row in rows if row["id"] == child.id)
-        self.assertEqual(row["source"]["kind"], "relation")
-        self.assertEqual((row["source"]["model"], row["source"]["id"]), ("project.project", self.project.id))
-        self.assertIn("indigo heliograph", row["source"]["excerpt"])
+        rows = self._home("heliograph indigo", limit=5)
+        self.assertEqual([row.get("kind") for row in rows], ["task_group"])
+        group = rows[0]
+        self.assertEqual((group["model"], group["id"], group["count"]), ("project.project", self.project.id, 7))
+        self.assertEqual(group["title"], "7 tasks in project [QA] Parcel workshop")
+        self.assertIn("indigo heliograph", group["excerpt"])
+        self.assertFalse(self.Task.search([("usl_search_text", "ilike", "heliograph indigo")]))
+        kwargs = {"source_relation": "project_tasks", "source_record_id": self.project.id, "source_query": "heliograph indigo"}
+        action = self.service.get_search_result_action("project.project", self.project.id, **kwargs)
+        self.assertEqual(action["res_model"], "project.task")
+        self.assertEqual(sorted(action["domain"][0][2]), sorted(children.ids))
+        for forged in ({"source_query": "unrelated"}, {"source_record_id": self.project.id + 1}):
+            with self.assertRaises(UserError):
+                self.service.get_search_result_action("project.project", self.project.id, **(kwargs | forged))
+
+    def test_the_project_stays_visible_and_listed_tasks_leave_the_group(self):
+        self.project.description = "<p>Fit the indigo heliograph.</p>"
+        own = self._task("[QA] Indigo heliograph plan")
+        other = self._task("[QA] Workshop step")
+        self._index()
+        self.assertEqual(self._home_ids("heliograph indigo"), [own.id])
+        group, = self._groups("heliograph indigo")
+        self.assertEqual(group["count"], 1)
+        projects = self.service.search_records("heliograph indigo", categories=["projects"])["groups"][0]["records"]
+        self.assertEqual([row["id"] for row in projects], [self.project.id])
+        action = self.service.get_search_result_action("project.project", self.project.id,
+            source_relation="project_tasks", source_record_id=self.project.id, source_query="heliograph indigo")
+        self.assertEqual(action["domain"], [("id", "in", other.ids)])
+
+    def test_native_search_keeps_matching_only_a_tasks_own_text(self):
+        self.project.description = "<p>Reclaim the TVA balance.</p>"
+        parent = self._task("[QA] Parent plan", description="<p>Audit the TVA balance.</p>")
+        mentions = self._task("[QA] TVA return")
+        silent = self._task("[QA] Pack the parcel")
+        child = self._task("[QA] Wrap parcel", parent_id=parent.id)
+        self._index()
+        in_project = self.Task.search([("project_id", "=", self.project.id), ("usl_search_text", "ilike", "TVA")])
+        self.assertEqual(set(in_project.ids), {parent.id, mentions.id})
+        self.assertFalse((silent | child) & in_project)
+        self.assertEqual(set(self.Task.search([("project_id", "=", self.project.id),
+            ("usl_search_text", "not ilike", "TVA")]).ids), {silent.id, child.id})
+        self.assertEqual(set(self._home_ids("TVA")), {parent.id, mentions.id, child.id})
+
+    def test_relation_matches_rank_after_own_matches(self):
+        self.project.description = "<p>Fit the indigo heliograph.</p>"
+        parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")
+        own = self._task("[QA] Own note", description="<p>Indigo heliograph and copper sextant.</p>")
+        child = self._task("[QA] Prepare the table", parent_id=parent.id)
+        self._index()
+        self.assertGreater(child.id, parent.id)
+        self.assertEqual(self._home_ids("copper sextant"), [own.id, parent.id, child.id])
+        rows = self._home("indigo heliograph", limit=25)
+        self.assertEqual([row.get("kind") for row in rows], [None, "task_group"])
+        self.assertEqual(rows[0]["id"], own.id)
+
+    def test_a_parent_in_the_same_list_is_not_offered_a_second_time(self):
+        parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")
+        child = self._task("[QA] Prepare the table", parent_id=parent.id)
+        self._index()
+        rows = {row["id"]: row for row in self._home("copper sextant", limit=25)}
+        self.assertEqual(rows[child.id]["source"]["id"], parent.id)
+        self.assertFalse(rows[child.id]["source"]["open_label"])
+        paged = self._home("copper sextant", limit=1, offset=1)
+        self.assertEqual([row["id"] for row in paged], [child.id])
+        self.assertTrue(paged[0]["source"]["open_label"])
 
     def test_parent_description_retrieves_only_its_immediate_child(self):
         parent = self._task("[QA] First plan", description="<p>Repair the copper sextant.</p>")
         child = self._task(parent_id=parent.id)
         grandchild = self._task("[QA] Wrap parcel", parent_id=child.id)
         self._index()
-        ids = self._ids("sextant copper")
+        ids = self._home_ids("sextant copper")
         self.assertIn(child.id, ids)
         self.assertNotIn(grandchild.id, ids)
+        self.assertNotIn(child.id, self._ids("sextant copper"))
         sources = child.with_user(self.actor).with_context(search_source_query="sextant copper").read(["usl_search_sources"])[0]["usl_search_sources"]
         self.assertEqual(sources[0]["id"], parent.id)
 
@@ -59,36 +131,38 @@ class TestTaskRelationSearch(TransactionCase):
         parent = self._task(description="<p>Silver astrolabe.</p>")
         child = self._task(parent_id=parent.id)
         self._index()
-        self.assertIn(child.id, self._ids("silver astrolabe"))
+        self.assertIn(child.id, self._home_ids("silver astrolabe"))
         parent.description = "<p>Violet compass.</p>"
-        self.assertNotIn(child.id, self._ids("silver astrolabe"))
+        self.assertNotIn(child.id, self._home_ids("silver astrolabe"))
         self._index()
-        self.assertIn(child.id, self._ids("compass violet"))
+        self.assertIn(child.id, self._home_ids("compass violet"))
         child.parent_id = False
-        self.assertNotIn(child.id, self._ids("compass violet"))
+        self.assertNotIn(child.id, self._home_ids("compass violet"))
 
     def test_hidden_source_field_removes_match_and_raw_source_metadata(self):
         self.project.description = "<p>Amber chronometer.</p>"
         child = self._task()
         self._index()
-        self.assertIn(child.id, self._ids("chronometer amber"))
+        self.assertEqual([row["count"] for row in self._groups("chronometer amber")], [1])
         with patch.object(self.env["project.project"]._fields["description"], "groups", "base.group_system"):
             # Native read permission is memoized for one Environment/request.
-            denied = self.Task.with_context(qa_field_access_phase="hidden-project-description")
-            self.assertNotIn(child.id, denied.search([("usl_search_text", "ilike", "chronometer amber")]).ids)
-            sources = denied.browse(child.id).with_context(search_source_query="chronometer amber").read(["usl_search_sources"])[0]["usl_search_sources"]
+            denied = self.service.with_context(qa_field_access_phase="hidden-project-description")
+            self.assertFalse(denied.search_records("chronometer amber", categories=["tasks"])["groups"][0]["records"])
+            sources = self.Task.with_context(qa_field_access_phase="hidden-project-description-2").browse(child.id).with_context(
+                search_source_query="chronometer amber").read(["usl_search_sources"])[0]["usl_search_sources"]
             self.assertFalse(sources)
-        self.assertIn(child.id, self._ids("chronometer amber"))
+        self.assertEqual([row["count"] for row in self._groups("chronometer amber")], [1])
 
-    def test_negative_domain_is_the_complement_and_two_paths_do_not_duplicate(self):
+    def test_two_paths_do_not_duplicate_and_a_listed_task_is_not_in_a_group(self):
         self.project.description = "<p>Teal pendulum.</p>"
         parent = self._task(description="<p>Teal pendulum.</p>")
         child = self._task(parent_id=parent.id)
         self._index()
-        self.assertIn(child.id, self._ids("pendulum teal"))
-        self.assertNotIn(child.id, self.Task.search([("usl_search_text", "not ilike", "pendulum teal")]).ids)
-        rows = self.service.search_records("pendulum teal", categories=["tasks"])["groups"][0]["records"]
-        self.assertEqual([row["id"] for row in rows].count(child.id), 1)
+        rows = self._home("pendulum teal", limit=25)
+        self.assertEqual([row["id"] for row in rows if not row.get("kind")].count(child.id), 1)
+        self.assertEqual(self._groups("pendulum teal"), [])
+        self.assertNotIn(child.id, self.Task.search([("usl_search_text", "ilike", "pendulum teal")]).ids)
+        self.assertIn(child.id, self.Task.search([("usl_search_text", "not ilike", "pendulum teal")]).ids)
 
     def test_native_source_action_rechecks_edge_query_and_selected_source(self):
         parent = self._task(description="<p>Coral tellurium.</p>")
@@ -114,21 +188,22 @@ class TestTaskRelationSearch(TransactionCase):
         linked = self._task()
         independent = self._task(description="<p>Ochre escapement.</p>")
         self._index()
-        kwargs = {"source_relation": "project_id", "source_record_id": self.project.id, "source_query": "escapement ochre"}
-        self.assertIn(linked.id, self._ids("escapement ochre"))
+        kwargs = {"source_relation": "project_tasks", "source_record_id": self.project.id, "source_query": "escapement ochre"}
+        self.assertEqual(self._home_ids("escapement ochre"), [independent.id])
+        self.assertEqual([row["count"] for row in self._groups("escapement ochre")], [1])
         rule = self.env["ir.rule"].create({"name": "[QA] Withdraw project source",
             "model_id": self.env["ir.model"]._get_id("project.project"),
             "domain_force": repr([("id", "!=", self.project.id)]), "global": True})
         self.env.invalidate_all()
-        self.assertNotIn(linked.id, self._ids("escapement ochre"))
-        self.assertIn(independent.id, self._ids("escapement ochre"))
+        self.assertEqual(self._home_ids("escapement ochre"), [independent.id])
+        self.assertEqual(self._groups("escapement ochre"), [])
         values = self.Task.browse(linked.id).with_context(search_source_query="escapement ochre").read(["usl_search_sources"])[0]
         self.assertFalse(values["usl_search_sources"])
-        with self.assertRaises(UserError):
-            self.service.get_search_result_action("project.task", linked.id, **kwargs)
+        with self.assertRaises((UserError, AccessError)):
+            self.service.get_search_result_action("project.project", self.project.id, **kwargs)
         rule.unlink()
         self.env.invalidate_all()
-        self.assertIn(linked.id, self._ids("escapement ochre"))
+        self.assertEqual([row["count"] for row in self._groups("escapement ochre")], [1])
         self.assertTrue(self.Task.browse(linked.id).with_context(search_source_query="escapement ochre").usl_search_sources)
 
     def test_two_company_scopes_and_source_opening(self):
@@ -138,15 +213,16 @@ class TestTaskRelationSearch(TransactionCase):
             "name": "[QA] Other parcel", "description": "<p>Ivory gnomon.</p>", "company_id": other.id})
         child = self._task(project_id=project.id)
         self._index()
-        domain = [("usl_search_text", "ilike", "gnomon ivory")]
-        self.assertNotIn(child.id, self.Task.with_context(allowed_company_ids=self.company.ids).search(domain).ids)
-        self.assertIn(child.id, self.Task.with_context(allowed_company_ids=other.ids).search(domain).ids)
-        action = self.service.with_context(allowed_company_ids=other.ids).get_search_result_action("project.task", child.id,
-            source_relation="project_id", source_record_id=project.id, source_query="gnomon ivory")
-        self.assertEqual(action["res_id"], project.id)
-        with self.assertRaises(UserError):
-            self.service.with_context(allowed_company_ids=self.company.ids).get_search_result_action("project.task", child.id,
-                source_relation="project_id", source_record_id=project.id, source_query="gnomon ivory")
+        kwargs = {"source_relation": "project_tasks", "source_record_id": project.id, "source_query": "gnomon ivory"}
+        mine = self.service.with_context(allowed_company_ids=self.company.ids)
+        theirs = self.service.with_context(allowed_company_ids=other.ids)
+        self.assertFalse(mine.search_records("gnomon ivory", categories=["tasks"])["groups"][0]["records"])
+        rows = theirs.search_records("gnomon ivory", categories=["tasks"])["groups"][0]["records"]
+        self.assertEqual([(row["id"], row["count"]) for row in rows], [(project.id, 1)])
+        action = theirs.get_search_result_action("project.project", project.id, **kwargs)
+        self.assertEqual(action["domain"], [("id", "in", child.ids)])
+        with self.assertRaises((UserError, AccessError)):
+            mine.get_search_result_action("project.project", project.id, **kwargs)
 
     def test_exact_own_title_and_existing_message_source_keep_their_priority(self):
         exact = self._task("Indigo heliograph")
@@ -164,33 +240,31 @@ class TestTaskRelationSearch(TransactionCase):
         self.assertEqual((action["res_model"], action["res_id"]), ("project.task", child.id))
         self.assertEqual(action["usl_highlight_message_id"], message.id)
 
-    def test_query_count_pagination_and_raw_export_agree_without_writes(self):
-        self.project.description = "<p>Violet armillary.</p>"
-        children = self.env["project.task"].create([{"name": "[QA] Parcel %s" % i,
+    def test_pagination_and_raw_export_agree_without_writes(self):
+        parent = self._task("[QA] Armillary plan", description="<p>Violet armillary.</p>")
+        children = self.env["project.task"].create([{"name": "[QA] Parcel %s" % i, "parent_id": parent.id,
             "project_id": self.project.id, "user_ids": [Command.link(self.actor.id)]} for i in range(7)])
         self._index()
         exporter = new_test_user(self.env, login="qa-relations-export", groups="project.group_project_user,base.group_allow_export",
             company_id=self.company.id, company_ids=[Command.set(self.company.ids)])
         self.env.flush_all()
-        domain = [("usl_search_text", "ilike", "armillary violet")]
-        expected = list(reversed(children.ids))
+        expected = [parent.id, *reversed(children.ids)]
         with patch.object(type(self.env["project.task"]), "_write", side_effect=AssertionError("Search wrote a task")), \
                 patch.object(type(self.env["project.project"]), "_write", side_effect=AssertionError("Search wrote a project")):
-            self.assertEqual(self.Task.search_count(domain), len(children))
             for size in (1, 3, 5):
-                pages = [row["id"] for offset in range(0, len(children), size)
-                    for row in self.service.search_records("armillary violet", categories=["tasks"], limit=size, offset=offset)["groups"][0]["records"]]
+                pages = [row["id"] for offset in range(0, len(expected), size)
+                    for row in self._home("armillary violet", limit=size, offset=offset)]
                 self.assertEqual(pages, expected)
-            rows = self.Task.with_context(search_source_query="armillary violet").search_read(domain, ["usl_search_sources"], order="id desc")
-            self.assertEqual([row["id"] for row in rows], expected)
-            self.assertTrue(all(row["usl_search_sources"][0]["id"] == self.project.id for row in rows))
+            rows = self.Task.with_context(search_source_query="armillary violet").search_read(
+                [("id", "in", children.ids)], ["usl_search_sources"], order="id desc")
+            self.assertTrue(all(row["usl_search_sources"][0]["id"] == parent.id for row in rows))
             with self.assertRaises(UserError):
                 self.Task.browse(children.ids).export_data(["usl_search_sources"])
             exported = children.with_user(exporter).with_context(search_source_query="armillary violet").export_data(["usl_search_sources"])
             self.assertEqual(len(exported["datas"]), len(children))
             action = self.service.get_search_result_action("project.task", children[0].id,
-                source_relation="project_id", source_record_id=self.project.id, source_query="armillary violet")
-            self.assertEqual(action["res_id"], self.project.id)
+                source_relation="parent_id", source_record_id=parent.id, source_query="armillary violet")
+            self.assertEqual(action["res_id"], parent.id)
 
     def test_new_task_and_empty_query_have_no_source(self):
         self.assertFalse(self.Task.new({"name": "[QA] Unsaved parcel"}).usl_search_sources)
@@ -223,26 +297,29 @@ class TestTaskRelationSearch(TransactionCase):
         parent = self._task(description="<p>Bronze tellurion.</p>")
         child = self._task(parent_id=parent.id)
         self._index()
-        self.assertIn(child.id, self._ids("tellurion bronze"))
+        self.assertIn(child.id, self._home_ids("tellurion bronze"))
         rule = self.env["ir.rule"].create({"name": "[QA] Withdraw parent source",
             "model_id": self.env["ir.model"]._get_id("project.task"),
             "domain_force": repr([("id", "!=", parent.id)]), "global": True})
         self.env.invalidate_all()
-        self.assertNotIn(child.id, self._ids("tellurion bronze"))
+        self.assertNotIn(child.id, self._home_ids("tellurion bronze"))
         self.assertFalse(self.Task.browse(child.id).with_context(search_source_query="tellurion bronze").usl_search_sources)
         rule.unlink()
         self.env.invalidate_all()
         with patch.object(self.Task._fields["parent_id"], "groups", "base.group_system"):
             denied = self.Task.with_context(qa_field_access_phase="hidden-parent-relation")
             # The existing generic Content traversal checks child_ids' inverse
-            # parent_id too. Preserve that native refusal; the new source
-            # projection must still return no hidden parent metadata.
+            # parent_id too. Preserve that native refusal, for Home as well; the
+            # source projection must still return no hidden parent metadata.
             self.assertEqual(denied.search([("id", "=", child.id)]).ids, child.ids)
             with self.assertRaises(AccessError):
                 denied.search([("usl_search_text", "ilike", "tellurion bronze")])
             with self.assertRaises(AccessError):
+                self.service.with_context(qa_field_access_phase="hidden-parent-home").search_records(
+                    "tellurion bronze", categories=["tasks"])
+            with self.assertRaises(AccessError):
                 denied.browse(child.id).with_context(search_source_query="tellurion bronze").usl_search_sources
-        self.assertIn(child.id, self._ids("tellurion bronze"))
+        self.assertIn(child.id, self._home_ids("tellurion bronze"))
 
     def test_hidden_source_name_is_absent_from_source_metadata(self):
         self.project.description = "<p>Rose equatorium.</p>"
@@ -255,7 +332,8 @@ class TestTaskRelationSearch(TransactionCase):
             self.assertIn("Rose equatorium", source["excerpt"])
             row = self.service.with_context(qa_field_access_phase="hidden-project-name-home").search_records(
                 "equatorium rose", categories=["tasks"])["groups"][0]["records"][0]
-            self.assertNotIn(self.project.name, row["source"]["label"])
+            self.assertEqual(row["kind"], "task_group")
+            self.assertNotIn(self.project.name, row["title"])
             self.assertNotIn(self.project.name, row["context_label"])
 
     def test_native_domain_keeps_long_legacy_queries_for_related_descriptions(self):
@@ -263,20 +341,19 @@ class TestTaskRelationSearch(TransactionCase):
         self.project.description = "<p>" + query + "</p>"
         child = self._task()
         self._index()
-        self.assertIn(child.id, self._ids(query))
-        self.assertNotIn(child.id, self.Task.search([("usl_search_text", "not ilike", query)]).ids)
+        self.assertNotIn(child.id, self._ids(query))
+        self.assertIn(child.id, self.Task.search([("usl_search_text", "not ilike", query)]).ids)
 
     def test_archived_source_found_on_home_still_opens_natively(self):
         self.project.description = "<p>Rose heliometer.</p>"
         child = self._task()
         self._index()
         self.project.active = False
-        rows = self.service.search_records("heliometer rose", categories=["tasks"])["groups"][0]["records"]
-        row = next(row for row in rows if row["id"] == child.id)
-        self.assertEqual(row["source"]["id"], self.project.id)
-        action = self.service.get_search_result_action("project.task", child.id,
-            source_relation="project_id", source_record_id=self.project.id, source_query="heliometer rose")
-        self.assertEqual((action["res_model"], action["res_id"]), ("project.project", self.project.id))
+        row, = self._home("heliometer rose")
+        self.assertEqual((row["kind"], row["id"], row["count"]), ("task_group", self.project.id, 1))
+        action = self.service.get_search_result_action("project.project", self.project.id,
+            source_relation="project_tasks", source_record_id=self.project.id, source_query="heliometer rose")
+        self.assertEqual(action["domain"], [("id", "in", child.ids)])
 
     def test_existing_activity_match_keeps_its_native_preview(self):
         self.project.description = "<p>Golden tachymeter.</p>"

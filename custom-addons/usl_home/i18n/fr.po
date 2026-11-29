@@ -1239,3 +1239,28 @@ msgstr "Cette source de recherche n’est plus disponible. Actualisez la recherc
 #: model:ir.model.fields,help:usl_home.field_project_task__usl_search_sources
 msgid "Readable chatter and immediate parent/project description evidence for the explicit search_source_query context."
 msgstr "Extraits lisibles du chatter et de la description du parent direct ou du projet pour le contexte explicite search_source_query."
+
+#. module: usl_home
+#: code:addons/usl_home/models/content_search.py:0
+msgid "%(count)s tasks in project %(name)s"
+msgstr "%(count)s tâches dans le projet %(name)s"
+
+#. module: usl_home
+#: code:addons/usl_home/models/content_search.py:0
+msgid "%(count)s tasks in a project"
+msgstr "%(count)s tâches dans un projet"
+
+#. module: usl_home
+#: code:addons/usl_home/models/task_relation_search.py:0
+msgid "Tasks in project %(name)s"
+msgstr "Tâches du projet %(name)s"
+
+#. module: usl_home
+#: code:addons/usl_home/models/task_relation_search.py:0
+msgid "Tasks in this project"
+msgstr "Tâches de ce projet"
+
+#. module: usl_home
+#: code:addons/usl_home/static/src/home/content_search.xml:0
+msgid "Open these tasks"
+msgstr "Ouvrir ces tâches"
