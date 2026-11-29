@@ -71114,11 +71114,11 @@
       "domain": "work_management",
       "evidence_id": "live-content-search-20261014",
       "id": "read_only.work_management.live_content_search",
-      "rationale": "Internal and selected-company validation precedes native caller-scoped reads; native Properties metadata and public identities retain their existing authority. Document reads reuse the governed facade and native form access is rechecked. Validated category exclusion partitions the same authorized catalog for progressive batches; activity matches stay in a native authorized subquery and identical property predicates retain exact owner scopes. The opt-in title suggestion joins only readable own-title fragments into the authorized native query, after an empty exact set, and restores its transaction-local similarity threshold.",
+      "rationale": "Internal and selected-company validation precedes native caller-scoped reads; native Properties metadata and public identities retain their existing authority. Document reads reuse the governed facade and native form access is rechecked. Validated category exclusion partitions the same authorized catalog for progressive batches; activity matches stay in a native authorized subquery and identical property predicates retain exact owner scopes. The opt-in title suggestion joins only readable own-title fragments into the authorized native query, after an empty exact set, and restores its transaction-local similarity threshold. Immediate parent/project description matches reuse current native source ACLs, readable fields and company scopes. Relation openings revalidate the exact current edge and matching readable source; no relation is granted access by the result. Task rows add only a direct parent description relation, run after every own match; tasks reached only through a project description are returned as one grouping row, computed from the same authorized native queries and company scope.",
       "reviewed_digests": {
-        "rpc:usl.home.service.get_search_result_action": "65d837b175d7763987f35cbcb3c49a801b4bd12605ac4ad047d3c489c115f959",
+        "rpc:usl.home.service.get_search_result_action": "9a293e637c8b55b15c34f402f9d0f9ac7deab46cc6aa3f11e6df38d80b1706b0",
         "rpc:usl.home.service.search_documents": "a49109300ed02ed6c7f4fc6fb03b88a6af4f2960b76a2ba8e3b72b86e8401797",
-        "rpc:usl.home.service.search_records": "d2f060ba957ded5d689957f1d781e30e69aae1b8eb91f528cf13855f78a675fe"
+        "rpc:usl.home.service.search_records": "dd855958b8c1e1bce79b661f83a8d390cf22769e52f1c9533e4fc57f1835784b"
       }
     },
     {
@@ -203089,6 +203089,8 @@
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:loadDocuments:rpc:1",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:if:rpc:1",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1"
       ],
@@ -203115,6 +203117,16 @@
             "rpc:usl.home.service.search_documents"
           ]
         },
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1": {
+          "targets": [
+            "rpc:usl.home.service.get_search_result_action"
+          ]
+        },
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1": {
+          "targets": [
+            "rpc:usl.home.service.get_search_result_action"
+          ]
+        },
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:if:rpc:1": {
           "targets": [
             "rpc:usl.home.service.get_search_result_action"
@@ -203126,11 +203138,13 @@
           ]
         }
       },
-      "rationale": "Each frontend entry has only its named readonly RPC delegate; result rendering and native form navigation add no mutation sink. Fixed local batches and cancellation use native RPC promises; the named category loader forwards only to search_records, and partial result rendering adds no mutation sink. Home and direct Projects suggestions opt into the same scoped readonly RPC; native filters remain outside this context.",
+      "rationale": "Each frontend entry has only its named readonly RPC delegate; result rendering and native form navigation add no mutation sink. Fixed local batches and cancellation use native RPC promises; the named category loader forwards only to search_records, and partial result rendering adds no mutation sink. Home and direct Projects suggestions opt into the same scoped readonly RPC; native filters remain outside this context. The separate source button forwards only the current fixed relation, selected source and query to the reviewed source-opening RPC. The grouping row opens its filtered task list through the same reviewed readonly action RPC.",
       "reviewed_digests": {
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1": "ece83813f8d3961b18a31c01a2f2eaa7a50f164bab6dada21b69fe04bc770acf",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2": "59e1ab90faaf3f6604fbc46c89b50ba6617990c80ac3193d73afb25d3f7fa093",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:loadDocuments:rpc:1": "e663c1c551ab15dfe08a5c1575d464e05c0b92a883f3e6c697504ae361e391ec",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:if:rpc:1": "c6f89f06aa43c5df3ee4de9c90a668c3264167ece9309770e4d549c651991b3e",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1": "8f14dd29eaa1572b69c2b056ad751f2e5d2fabf3bab04bd78960e193a4e6b311"
       }

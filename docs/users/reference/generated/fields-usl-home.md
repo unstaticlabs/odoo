@@ -29,7 +29,7 @@ Every field `usl_home` defines or adds to Odoo, by model, with its label, type a
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| **Search sources** (`usl_search_sources`) | json |  | Readable chatter evidence for the explicit search_source_query context. |
+| **Search sources** (`usl_search_sources`) | json |  | Readable chatter and immediate parent/project description evidence for the explicit search_source_query context. |
 | **Task content** (`usl_search_text`) | char |  | Use an ilike content domain. For Home relevance, order by usl_search_text and set search_relevance_query to the same text. Other native orders are unchanged. |
 
 ## Contact
