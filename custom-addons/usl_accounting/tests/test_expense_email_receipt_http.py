@@ -1,4 +1,4 @@
-"""Source-message access also governs the rendered receipt and native download."""
+"""Source-message access governs the rendered report; the PDF copy follows the expense natively."""
 from odoo.tests import HttpCase, tagged
 from odoo.addons.hr_expense.tests.common import TestExpenseCommon
 
@@ -11,7 +11,7 @@ class TestExpenseEmailReceiptHttp(TestExpenseCommon, HttpCase):
     _ingest = TestExpenseEmailReceipt._ingest
     _message = TestExpenseEmailReceipt._message
 
-    def test_native_download_and_report_follow_current_source_visibility(self):
+    def test_native_download_follows_the_expense_and_report_follows_current_source_visibility(self):
         expense = self._ingest(REFERENCES[0], token="native-download")
         source = self._message(expense)
         attachment = expense.message_main_attachment_id
@@ -45,11 +45,8 @@ class TestExpenseEmailReceiptHttp(TestExpenseCommon, HttpCase):
         store = store_response.json()
         self.assertNotIn("error", store)
         self.assertNotIn(REFERENCES[0], store_response.text)
-        source_rows = [item for item in store.get("result", {}).get("ir.attachment", []) if item.get("id") == attachment.id]
-        self.assertFalse(any(item.get("raw_access_token") or item.get("thumbnail_access_token") for item in source_rows))
-        refused = self.url_open(download)
-        self.assertIn(refused.status_code, (403, 404))
-        self.assertNotEqual(refused.content, original_bytes)
+        # The rendered copy belongs to the expense: native access applies to it.
+        self.assertEqual(self.url_open(download).content, original_bytes)
         refused_report = self.url_open(report)
         self.assertNotEqual(refused_report.status_code, 200)
         self.assertNotIn(REFERENCES[0], refused_report.text)

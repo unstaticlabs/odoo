@@ -73,8 +73,24 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         source = expense.message_ids.filtered(lambda message: message.message_type == "email")
         self.assertIn(expense.message_main_attachment_id, source.attachment_ids)
         self.assertTrue(any(REFERENCES[0] in str(message.body) for message in source))
+        main = expense.message_main_attachment_id
+        self.assertEqual((main.res_model, main.res_id), ("hr.expense", expense.id))
         owner = expense.with_user(self.expense_user_employee)
-        self.assertIn(expense.message_main_attachment_id, owner._get_mail_thread_data_attachments())
+        self.assertIn(main, owner._get_mail_thread_data_attachments())
+
+    def test_rendered_receipt_is_copied_to_the_journal_entry_when_posted(self):
+        expense = self._ingest(REFERENCES[0], token="posted-copy")
+        pdf = expense.message_main_attachment_id
+        self.assertIn(pdf, expense.attachment_ids)
+        expense.write({"total_amount_currency": 12.34, "payment_mode": "company_account"})
+        expense.with_user(self.expense_user_employee).action_submit()
+        expense.with_user(self.expense_user_manager).action_approve()
+        expense.action_post()
+        entry = expense.account_move_id
+        self.assertTrue(entry)
+        copies = self.env["ir.attachment"].search([("res_model", "=", "account.move"), ("res_id", "=", entry.id)])
+        self.assertIn(pdf.raw.content, [copy.raw.content for copy in copies])
+        self.assertEqual(copies.filtered(lambda copy: copy.raw.content == pdf.raw.content).mimetype, "application/pdf")
 
     def test_renderer_fallback_never_becomes_a_false_pdf_receipt(self):
         for index, rendered in enumerate(((b"<html>fallback</html>", "html"), (b"not a PDF", "pdf"))):
@@ -211,9 +227,8 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         expense = self._ingest(REFERENCES[0], token="company-source")
         source = self._message(expense)
         pdf = expense.message_main_attachment_id
-        self.assertEqual(pdf.res_model, "mail.message")
-        self.assertEqual(pdf.res_id, source.id)
-        self.assertFalse(pdf.company_id)
+        self.assertEqual((pdf.res_model, pdf.res_id), ("hr.expense", expense.id))
+        self.assertIn(pdf, source.attachment_ids)
         self.assertFalse(pdf.public or pdf.access_token)
         company = self.company_data_2["company"]
         companies = expense.company_id | company
@@ -231,14 +246,13 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         })
         self.assertEqual(expense.company_id, company)
         self.assertEqual(expense.message_main_attachment_id, pdf)
-        self.assertFalse(pdf.company_id)
         self.assertEqual(expense.total_amount_currency, before_gross)
         reader = self.expense_user_manager
         scoped = expense.with_user(reader).with_context(allowed_company_ids=companies.ids)
         self.assertTrue(scoped.has_access("read"))
         self.assertTrue(source.with_env(scoped.env).has_access("read"))
         self.assertTrue(pdf.with_env(scoped.env).has_access("read"))
-        self.assertIn(pdf, scoped.sudo()._get_mail_thread_data_attachments())
+        self.assertIn(pdf, scoped._get_mail_thread_data_attachments())
         self.env["ir.rule"].sudo().create({
             "name": "Synthetic private source message", "model_id": self.env["ir.model"]._get_id("mail.message"),
             "domain_force": repr([("id", "!=", source.id)]),
@@ -247,10 +261,9 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         self.env.invalidate_all()
         self.assertTrue(scoped.has_access("read"))
         self.assertFalse(source.with_env(scoped.env).has_access("read"))
-        self.assertFalse(pdf.with_env(scoped.env).has_access("read"))
-        self.assertNotIn(pdf, scoped.sudo()._get_mail_thread_data_attachments())
-        with self.assertRaises(AccessError):
-            pdf.with_env(scoped.env).read(["raw"])
+        # The rendered copy is the expense's own file: native access applies.
+        self.assertTrue(pdf.with_env(scoped.env).has_access("read"))
+        self.assertIn(pdf, scoped._get_mail_thread_data_attachments())
         self.assertFalse(scoped.receipt_email_url)
         with self.assertRaises(UserError):
             scoped._receipt_email_report_sources()
@@ -295,6 +308,47 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         self.assertEqual(context["docs"], selected)
         values = context["docs"]._receipt_email_report_sources()
         self.assertEqual(values[0]["message"], self._message(expense))
+
+    def _batch_with_image_receipts(self, count, prefix):
+        expenses = self.create_expenses([{"name": f"{prefix} {index}"} for index in range(count)])
+        for index, expense in enumerate(expenses):
+            self.env["ir.attachment"].create({
+                "name": f"{prefix}-{index}.png", "mimetype": "image/png",
+                "raw": BinaryBytes(b"\x89PNG\r\n\x1a\n" + f"{prefix}{index}".encode()),
+                "res_model": "hr.expense", "res_id": expense.id, "company_id": expense.company_id.id,
+            })
+            self.env["mail.message"].create({
+                "model": "hr.expense", "res_id": expense.id, "message_type": "email",
+                "body": Markup("<h1>Google Play</h1><p>Order number: GPA.%04d-0000-0000-%05d</p>") % (len(prefix) * 100 + index, count),
+            })
+        return expenses
+
+    def _duplicate_lookup_queries(self, expenses):
+        expenses.invalidate_recordset()
+        self.env.invalidate_all()
+        before = self.env.cr.sql_log_count
+        expenses.mapped("same_receipt_expense_ids")
+        return self.env.cr.sql_log_count - before
+
+    def test_duplicate_lookup_cost_is_independent_of_the_number_of_rows_and_never_parses_files(self):
+        small = self._batch_with_image_receipts(4, "small")
+        large = self._batch_with_image_receipts(20, "large")
+        with patch("odoo.addons.usl_accounting.models.expense_receipt_email.incidental_terms") as parse:
+            self._duplicate_lookup_queries(large)  # warm the registry and access caches
+            few, many = self._duplicate_lookup_queries(small), self._duplicate_lookup_queries(large)
+        parse.assert_not_called()
+        self.assertEqual(many, few)
+        self.assertFalse(large.same_receipt_expense_ids)
+
+    def test_terms_page_is_classified_once_when_it_arrives_and_never_reparsed(self):
+        expense = self._ingest(REFERENCES[0], token="classified-once")
+        terms = expense.attachment_ids.filtered(lambda attachment: attachment.raw.content == TERMS)
+        self.assertTrue(terms.usl_incidental_receipt)
+        self.assertFalse(expense.message_main_attachment_id.usl_incidental_receipt)
+        with patch("odoo.addons.usl_accounting.models.expense_receipt_email.incidental_terms") as parse:
+            expense.invalidate_recordset()
+            self.assertFalse(expense.same_receipt_expense_ids)
+        parse.assert_not_called()
 
     def test_native_split_keeps_original_email_available_without_duplicate_warning(self):
         expense = self._ingest(REFERENCES[0], token="split-source")

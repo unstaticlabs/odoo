@@ -5,6 +5,7 @@ import logging
 from urllib.parse import urlencode
 
 from odoo import Command, api, fields, models
+from odoo.fields import Domain
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
@@ -12,6 +13,17 @@ from ..tools.expense_receipt_email import MAX_SOURCE_BYTES, incidental_terms, re
 
 _logger = logging.getLogger(__name__)
 REPORT = "usl_accounting.expense_receipt_email"
+# Only readable text can be an incidental terms page; images and PDFs are never parsed.
+TEXT_MIMETYPES = ("text/html", "text/plain")
+
+
+class IrAttachment(models.Model):
+    _inherit = "ir.attachment"
+
+    usl_incidental_receipt = fields.Boolean(
+        string="Incidental receipt terms", readonly=True, copy=False,
+        help="Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt.",
+    )
 
 
 class HrExpense(models.Model):
@@ -55,23 +67,60 @@ class HrExpense(models.Model):
         return sources
 
 
-    def _receipt_email_identity(self):
-        info = self._receipt_email_info()
-        if not info:
-            return None
-        main = self.message_main_attachment_id
-        if main and not self._incidental_receipt_attachment(main) and main not in info["source_attachments"]:
-            # A manual receipt correction remains authoritative.
-            return None
-        return info["provider"], info["reference"]
+    def _receipt_email_identities(self):
+        """Return {expense id: (provider, reference) or None} in a fixed number of queries.
 
-    def _incidental_receipt_attachment(self, attachment):
-        if not attachment.has_access("read") or not 0 < attachment.file_size <= MAX_SOURCE_BYTES:
-            return False
-        try:
-            return incidental_terms(attachment.raw.content)
-        except AccessError:
-            return False
+        Only expenses that hold their own source email are judged; the members
+        of a native split family read the original through `_receipt_email_info`.
+        """
+        result = dict.fromkeys(self.ids)
+        expenses = self.filtered(
+            lambda expense: isinstance(expense.id, int) and expense.id and expense.split_expense_origin_id in (expense, expense.browse())
+        )._filtered_access("read")
+        expenses = expenses.filtered(lambda expense: expense.company_id in expense.env.companies)
+        if not expenses:
+            return result
+        messages = self.env["mail.message"].search([
+            ("model", "=", self._name), ("res_id", "in", expenses.ids), ("message_type", "=", "email"),
+        ], order="id desc")._filtered_access("read")
+        found = {}
+        for message in messages:
+            if info := receipt_email(message.body):
+                found.setdefault(message.res_id, []).append((message, info))
+        for expense in expenses:
+            items = found.get(expense.id)
+            if not items or len({info["reference"] for _message, info in items}) != 1:
+                continue
+            main = expense.message_main_attachment_id
+            if main and not main.usl_incidental_receipt and main not in self.env["mail.message"].concat(*(message for message, _info in items)).attachment_ids:
+                # A manual receipt correction remains authoritative.
+                continue
+            result[expense.id] = ("google_play", items[0][1]["reference"])
+        return result
+
+    def _receipt_email_identity(self):
+        self.ensure_one()
+        return self._receipt_email_identities()[self.id]
+
+    def _classify_receipt_attachments(self, attachments):
+        """Decide once, when a file reaches the expense, whether it is only a terms page.
+
+        The decision is stored on the file. Duplicate detection and the list
+        views never read file contents again, and images or PDFs are not parsed.
+        """
+        pending = attachments.filtered(
+            lambda attachment: attachment.res_model == self._name and not attachment.usl_incidental_receipt
+            and attachment.mimetype in TEXT_MIMETYPES and 0 < attachment.file_size <= MAX_SOURCE_BYTES
+        )
+        incidental = pending.browse()
+        for attachment in pending:
+            try:
+                if incidental_terms(attachment.raw.content):
+                    incidental |= attachment
+            except AccessError:
+                continue
+        if incidental:
+            incidental.sudo().write({"usl_incidental_receipt": True})
 
     @api.depends(
         "company_id", "employee_id", "message_ids.body", "message_ids.message_type", "message_ids.attachment_ids",
@@ -92,16 +141,21 @@ class HrExpense(models.Model):
     @api.depends("company_id", "employee_id", "attachment_ids.checksum", "message_main_attachment_id", "message_ids.body", "message_ids.attachment_ids", "split_expense_origin_id")
     @api.depends_context("uid", "allowed_company_ids")
     def _compute_same_receipt_expense_ids(self):
+        # Replaces hr_expense.models.hr_expense.HrExpense._compute_same_receipt_expense_ids
+        # without calling it: that one only compares attachment checksums and cannot
+        # ignore a terms page or match the same provider reference. Lookups are
+        # batched for the whole recordset, so the cost does not grow with the rows.
         self.same_receipt_expense_ids = [Command.clear()]
         expenses = self.filtered(lambda expense: isinstance(expense.id, int) and expense.id and not expense.split_expense_origin_id)
         if not expenses:
             return
         Expense = self.env["hr.expense"]
         visible = Expense._search([])
+        candidates = expenses.attachment_ids | expenses.message_main_attachment_id
+        readable = candidates.filtered("checksum")._filtered_access("read")
         attachments = {
             expense.id: (expense.attachment_ids | expense.message_main_attachment_id).filtered(
-                lambda attachment: attachment.has_access("read") and attachment.checksum
-                and not expense._incidental_receipt_attachment(attachment)
+                lambda attachment: attachment in readable and not attachment.usl_incidental_receipt
             ) for expense in expenses
         }
         checksums = {attachment.checksum for group in attachments.values() for attachment in group}
@@ -110,53 +164,33 @@ class HrExpense(models.Model):
         ], ["checksum"], ["res_id:array_agg"])) if checksums else {}
         # A source-message attachment can be the native main of an expense,
         # including a shared original. Keep byte-identity warnings symmetric.
-        for peer in Expense.search([("message_main_attachment_id.checksum", "in", list(checksums))]) if checksums else Expense:
-            main = peer.message_main_attachment_id
-            if main.has_access("read"):
-                grouped.setdefault(main.checksum, []).append(peer.id)
-        identities = {}
+        if checksums:
+            peers_by_main = Expense.search([("message_main_attachment_id.checksum", "in", list(checksums))])
+            readable_mains = peers_by_main.message_main_attachment_id._filtered_access("read")
+            for peer in peers_by_main:
+                if peer.message_main_attachment_id in readable_mains:
+                    grouped.setdefault(peer.message_main_attachment_id.checksum, []).append(peer.id)
+        identities = expenses._receipt_email_identities()
+        references = {identity[1] for identity in identities.values() if identity}
+        if references:
+            messages = self.env["mail.message"].search(Domain.AND([
+                [("model", "=", self._name), ("res_id", "in", visible), ("message_type", "=", "email")],
+                Domain.OR([Domain("body", "ilike", reference) for reference in sorted(references)]),
+            ]))
+            known = set(identities)
+            others = Expense.search([("id", "in", messages.mapped("res_id"))]).filtered(lambda peer: peer.id not in known)
+            identities.update(others._receipt_email_identities())
         for expense in expenses:
             peers = {peer for attachment in attachments[expense.id] for peer in grouped.get(attachment.checksum, [])}
-            identity = identities.setdefault(expense.id, expense._receipt_email_identity())
+            identity = identities.get(expense.id)
             if identity:
-                messages = self.env["mail.message"].search([
-                    ("model", "=", self._name), ("res_id", "in", visible),
-                    ("message_type", "=", "email"), ("body", "ilike", identity[1]),
-                ])
-                for peer in Expense.search([("id", "in", messages.mapped("res_id"))]):
-                    if peer.id not in identities:
-                        identities[peer.id] = peer._receipt_email_identity()
-                    if identities[peer.id] == identity:
-                        peers.add(peer.id)
+                peers.update(peer for peer, other in identities.items() if other == identity)
             expense.same_receipt_expense_ids = [Command.set(sorted(peers - {expense.id}))]
 
-    def _get_mail_thread_data_attachments(self):
-        attachments = super()._get_mail_thread_data_attachments()
-        # Mail can pass a sudo thread after checking the expense. Extra source
-        # evidence must still be checked as the actual requesting user.
-        actor = self.sudo(False)
-        if not actor.has_access("read"):
-            return attachments
-        main = actor.message_main_attachment_id
-        if (
-            not main or not main.has_access("read")
-            or main.res_model != "mail.message" or main.mimetype != "application/pdf"
-        ):
-            return attachments
-        origin = actor.split_expense_origin_id or actor
-        if origin != actor and (
-            not origin.has_access("read") or origin.company_id != actor.company_id
-            or origin.split_expense_origin_id != origin
-        ):
-            return attachments
-        source = actor.env["mail.message"].browse(main.res_id).exists()
-        if source and source.has_access("read") and source.model == actor._name and source.res_id == origin.id:
-            attachments |= main
-        return attachments
-
     def _message_set_main_attachment_id(self, attachments, force=False, filter_xml=True):
+        self._classify_receipt_attachments(attachments)
         if not force:
-            attachments = attachments.filtered(lambda attachment: not self._incidental_receipt_attachment(attachment))
+            attachments = attachments.filtered(lambda attachment: not attachment.usl_incidental_receipt)
         return super()._message_set_main_attachment_id(attachments, force=force, filter_xml=filter_xml)
 
     def _auto_receipt_email_copy(self, message):
@@ -189,9 +223,9 @@ class HrExpense(models.Model):
         attachment = self.env["ir.attachment"].create({
             "name": self.env._("Receipt email.pdf"),
             "raw": BinaryBytes(content), "mimetype": "application/pdf", "type": "binary",
-            "res_model": "mail.message", "res_id": message.id, "company_id": False,
+            "res_model": self._name, "res_id": self.id, "company_id": self.company_id.id,
             "public": False, "access_token": False,
-            "description": self.env._("Rendered copy of the original receipt email, retained in the expense chatter."),
+            "description": self.env._("Rendered copy of the original receipt email, kept with the expense."),
         })
         message.write({"attachment_ids": [Command.link(attachment.id)]})
         self._message_set_main_attachment_id(attachment)

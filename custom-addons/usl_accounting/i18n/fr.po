@@ -9039,8 +9039,8 @@ msgstr "Courriel justificatif.pdf"
 #. module: usl_accounting
 #. odoo-python
 #: code:addons/usl_accounting/models/expense_receipt_email.py:0
-msgid "Rendered copy of the original receipt email, retained in the expense chatter."
-msgstr "Copie du courriel justificatif d’origine, conservée dans les échanges de la note de frais."
+msgid "Rendered copy of the original receipt email, kept with the expense."
+msgstr "Copie du courriel justificatif d’origine, conservée avec la note de frais."
 
 #. module: usl_accounting
 #. odoo-python
@@ -9073,3 +9073,13 @@ msgstr "<strong>Numéro de commande :</strong>"
 #: model_terms:ir.ui.view,arch_db:usl_accounting.expense_receipt_email
 msgid "Rendered from the receipt email. The original conversation and files remain available in the expense chatter."
 msgstr "Reproduction du courriel justificatif. La conversation et les fichiers d’origine restent disponibles dans les échanges de la note de frais."
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_ir_attachment__usl_incidental_receipt
+msgid "Incidental receipt terms"
+msgstr "Conditions accessoires du justificatif"
+
+#. module: usl_accounting
+#: model:ir.model.fields,help:usl_accounting.field_ir_attachment__usl_incidental_receipt
+msgid "Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt."
+msgstr "Défini une seule fois, à l’arrivée du fichier sur la note de frais : il s’agit seulement des conditions d’un fournisseur, pas d’un justificatif."
