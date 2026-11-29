@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import tempfile
@@ -9,7 +10,7 @@ from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
-from ..tools import guide
+from ..tools import guide, source_locations
 
 COMMIT = "0801ff5b7cf6a1b2c3d4e5f60718293a4b5c6d7e"
 PNG = bytes.fromhex(
@@ -113,6 +114,7 @@ def _tested_evidence(finished):
     return {
         "schema": "usl-docs-evidence/v1",
         "qualified_commit": COMMIT,
+        "mode": "qualification",
         "workflow_run_id": 77,
         "run_url": "https://github.com/unstaticlabs/odoo/actions/runs/77",
         "chromium": "Chrome/152",
@@ -333,6 +335,29 @@ class TestUserDocsViewer(GuideFixture, HttpCase):
         """At deploy the release stamps usl.docs.evidence; the test record shows it."""
         finished = (datetime.now(timezone.utc) - timedelta(hours=5)).isoformat()
         evidence = _tested_evidence(finished)
+        source_root = self.root / "fixture-addons"
+        test_path = source_root / "usl_docs/tests/test_x.py"
+        test_path.parent.mkdir(parents=True)
+        test_path.write_text("\n" * 40 + "class TestX:\n    def test_y(self):\n        pass\n", encoding="utf-8")
+        tour_path = source_root / "usl_docs/static/tests/tours/x.js"
+        tour_path.parent.mkdir(parents=True)
+        tour_path.write_text(
+            "\n" * 22 + 'registry.category("web_tour.tours").add("usl_docs_example", {\n'
+            '    steps: () => [\n'
+            '        { id: "open", trigger: ".o_list_view" },\n'
+            '    ],\n});\n',
+            encoding="utf-8",
+        )
+        source_patch = patch.object(source_locations, "ADDONS", source_root.resolve())
+        source_patch.start()
+        self.addCleanup(source_patch.stop)
+        self.enterContext(patch.dict(os.environ, {"USL_RELEASE_COMMIT": COMMIT}))
+
+        def seal(value):
+            raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            value["sha256"] = hashlib.sha256(raw).hexdigest()
+
+        seal(evidence)
         self.env["ir.config_parameter"].sudo().set_str(guide.EVIDENCE_PARAMETER, json.dumps(evidence))
         self.env["ir.config_parameter"].sudo().set_str("usl.release.commit", COMMIT)
         self._reader()
@@ -343,8 +368,8 @@ class TestUserDocsViewer(GuideFixture, HttpCase):
         self.assertIn("Test record for “Do the example”", record.text)
         self.assertIn("GitHub run 77", record.text)
         self.assertIn(f"https://github.com/unstaticlabs/odoo/commit/{COMMIT}", record.text)
-        self.assertIn(f"/blob/{COMMIT}/custom-addons/usl_docs/static/tests/tours/x.js#L5", record.text, "each step links to its line in the tour")
-        self.assertIn(f"/blob/{COMMIT}/custom-addons/usl_docs/tests/test_x.py#L12", record.text)
+        self.assertIn(f"/blob/{COMMIT}/custom-addons/usl_docs/static/tests/tours/x.js#L25", record.text, "each step links to its line in the tour")
+        self.assertIn(f"/blob/{COMMIT}/custom-addons/usl_docs/tests/test_x.py#L42", record.text)
         self.assertIn("trigger: .o_list_view", record.text)
         self.assertIn("Open <strong>the screen</strong>.", record.text, "step sentences render their Markdown")
         self.assertIn("identical to the published screen", record.text)
@@ -355,6 +380,33 @@ class TestUserDocsViewer(GuideFixture, HttpCase):
         as_json = self._get("/evidence/usl_docs.example?format=json").json()
         self.assertEqual(as_json["schema"], "usl-docs-test-record/v1")
         self.assertEqual(as_json["steps"][0]["id"], "open")
+        for scenario in ("old", "missing_method", "wrong_tour", "unrelated_commit", "broken_digest", "promoted", "unbound_promotion"):
+            with self.subTest(scenario=scenario):
+                alternate = json.loads(json.dumps(evidence))
+                alternate.pop("sha256")
+                current_entry = alternate["journeys"]["usl_docs.example"]
+                running = "d" * 40 if scenario in {"unrelated_commit", "promoted", "unbound_promotion"} else COMMIT
+                if scenario == "old":
+                    alternate.pop("mode")
+                elif scenario == "missing_method":
+                    current_entry["source_test"] = "odoo.addons.usl_docs.tests.test_x.TestX.nonexistent"
+                elif scenario == "wrong_tour":
+                    current_entry["tour"] = "another_tour"
+                elif scenario in {"promoted", "unbound_promotion"}:
+                    alternate["release_commit"] = running
+                    if scenario == "promoted":
+                        alternate["qualified_tree"] = "e" * 40
+                seal(alternate)
+                if scenario == "broken_digest":
+                    alternate["chromium"] = "tampered"
+                self.env["ir.config_parameter"].sudo().set_str("usl.release.commit", running)
+                with patch.dict(os.environ, {guide.EVIDENCE_JSON_ENV_VAR: json.dumps(alternate), "USL_RELEASE_COMMIT": running}):
+                    proof = self._get("/evidence/usl_docs.example?format=json").json()
+                ref = COMMIT if scenario == "promoted" else running
+                line = "#L42" if scenario == "promoted" else ""
+                self.assertTrue(proof["test_url"].endswith(f"/blob/{ref}/custom-addons/usl_docs/tests/test_x.py{line}"))
+                self.assertEqual(proof["steps"][0]["tour_line"], 25 if scenario == "promoted" else None)
+        self.env["ir.config_parameter"].sudo().set_str("usl.release.commit", COMMIT)
         self.assertEqual(self._get("/evidence/unknown").status_code, 404)
         # The deployment's injected environment outranks the database stamp.
         injected = dict(evidence, journeys={})

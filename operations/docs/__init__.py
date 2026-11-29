@@ -13,8 +13,8 @@ so the rules live in one place and ``scripts/docs`` is the one entry point.
 - ``evidence``: the docs evidence a qualification run produces.
 - ``cli``: the argparse dispatcher ``scripts/docs`` wraps.
 
-The front matter parser is the module the Odoo viewer uses, loaded by path
-so the runtime and the repository share one definition.
+Load the front matter parser and source locator from the Odoo viewer so
+the runtime and the repository share the same definitions.
 """
 
 from __future__ import annotations
@@ -26,11 +26,15 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 USERS = DOCS / "users"
 DECISIONS = DOCS / "product" / "decisions"
-FRONTMATTER_MODULE = ROOT / "custom-addons" / "usl_docs" / "tools" / "frontmatter.py"
+VIEWER_TOOLS = ROOT / "custom-addons" / "usl_docs" / "tools"
 
 
-def frontmatter():
-    spec = importlib.util.spec_from_file_location("usl_docs_frontmatter", FRONTMATTER_MODULE)
+def load_viewer_tool(name):
+    spec = importlib.util.spec_from_file_location(f"usl_docs_{name}", VIEWER_TOOLS / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def frontmatter():
+    return load_viewer_tool("frontmatter")

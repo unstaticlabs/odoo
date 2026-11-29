@@ -103,8 +103,9 @@ of them at once, and that is a normal, one-off pull request.
 4. `make docs` writes `docs/users/how-to/<slug>.md` (or `TUTORIAL.md`), its
    `<slug>/NN-step.png` screenshots, and `<slug>/journey.json`: the committed
    facts of the journey (steps, assertions, triggers, where the tour and the
-   test live, screenshot digests) that the product's test record page shows
-   with deep links into the code at the qualified commit.
+   test live, screenshot digests). The test record uses the source shipped
+   with a qualified release to link to the exact test and tour steps. It
+   links to the files when the exact lines cannot be verified.
 
 Each module owns its journeys; the pages they produce are named after the
 journey, so parallel work on two modules never collides.

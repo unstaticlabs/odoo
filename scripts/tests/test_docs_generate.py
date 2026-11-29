@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from operations.docs import evidence as docs_evidence
+from operations.docs import evidence as docs_evidence, load_viewer_tool
 from operations.docs import generate as docs_generate
 
 PNG_A = bytes.fromhex(
@@ -36,6 +36,12 @@ def write_record(root, *, journey="match-a-line", viewport="desktop", png=PNG_A,
         "viewport": viewport,
         "viewport_size": "1366x768",
         "source_test": "odoo.addons.usl_accounting.tests.test_journeys.TestJourneys.test_match",
+        "source_test_file": {"path": "custom-addons/usl_accounting/tests/test_journeys.py", "line": 12},
+        "source_tour_file": {
+            "path": "custom-addons/usl_accounting/static/tests/tours/match.js",
+            "line": 3,
+            "steps": {"open": 5, "not_documented": 8},
+        },
         "login": "acc",
         "started": "2026-09-08T10:00:00Z",
         "finished": "2026-09-08T10:00:30Z",
@@ -73,6 +79,8 @@ class DocsGenerateTests(unittest.TestCase):
         self.assertEqual(sidecar["steps"][0]["screenshot"], "01-open.png")
         self.assertEqual(sidecar["steps"][0]["sha256"], hashlib.sha256(PNG_A).hexdigest())
         self.assertNotIn("started", sidecar)
+        self.assertEqual(sidecar["source_test_file"], {"path": "custom-addons/usl_accounting/tests/test_journeys.py"})
+        self.assertEqual(sidecar["source_tour_file"], {"path": "custom-addons/usl_accounting/static/tests/tours/match.js"})
         page = (self.docs / "how-to" / "match-a-line.md").read_text(encoding="utf-8")
         self.assertTrue(page.startswith("---\ntitle: Match a line\ntype: how-to\n"))
         self.assertIn("journey: match-a-line\n", page)
@@ -162,6 +170,96 @@ class DocsGenerateTests(unittest.TestCase):
         self.assertIn("differs from what the journey produces", findings[0][1])
         self.assertIn("the screen changed materially", findings[1][1])
         self.assertTrue(findings[2][0].endswith("journey.json"), "the sidecar carries the new digest too")
+
+    def test_legacy_sidecar_ignores_only_source_line_movement(self):
+        record = write_record(self.records)
+        record["source_test_file"] = {
+            "path": "custom-addons/usl_accounting/tests/test_journeys.py", "line": 12,
+        }
+        record["source_tour_file"] = {
+            "path": "custom-addons/usl_accounting/static/tests/tours/match.js",
+            "line": 3, "steps": {"open": 5},
+        }
+        record_path = self.records / "tour_match/desktop/journey.json"
+        record_path.write_text(json.dumps(record), encoding="utf-8")
+        docs_generate.render_all(self.records, self.docs)
+        sidecar_path = self.docs / "how-to/match-a-line/journey.json"
+        sidecar = json.loads(sidecar_path.read_bytes())
+        for key in ("source_test_file", "source_tour_file"):
+            sidecar[key] = dict(record[key])
+        legacy = json.dumps(sidecar, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+        sidecar_path.write_text(legacy, encoding="utf-8")
+
+        record["source_test_file"]["line"] = 52
+        record["source_tour_file"].update(line=9, steps={"open": 16})
+        record_path.write_text(json.dumps(record), encoding="utf-8")
+        self.assertEqual(docs_generate.check_all(self.records, self.docs), [])
+        self.assertEqual(docs_generate.render_all(self.records, self.docs), [])
+        self.assertEqual(sidecar_path.read_text(encoding="utf-8"), legacy)
+
+        for field, value in (
+            ("source_test_file", {"path": "different.py", "line": 52}),
+            ("source_test_file", "malformed"),
+            ("source_test_file", {**record["source_test_file"], "line": True}),
+            ("source_test_file", {**record["source_test_file"], "unknown": "value"}),
+            ("source_tour_file", {**record["source_tour_file"], "steps": {"open": "16"}}),
+            ("source_test", "a.different.test"),
+            ("tour", "different_tour"),
+            ("steps", [{**sidecar["steps"][0], "assertion": "A different condition"}]),
+        ):
+            with self.subTest(field=field, value=value):
+                invalid = docs_generate._sidecar_json({**sidecar, field: value})
+                sidecar_path.write_text(invalid, encoding="utf-8")
+                self.assertEqual(
+                    [path for path, _ in docs_generate.check_all(self.records, self.docs)],
+                    [str(sidecar_path)],
+                )
+
+    def test_source_lines_stay_with_the_selected_tour_and_omit_ambiguity(self):
+        locations = load_viewer_tool("source_locations")
+        source = """// Some other code.
+registry.category("web_tour.tours").add("target", {
+    steps: () => [
+        {id: "first"},
+        {id: "duplicate"},
+        {id: "duplicate"},
+    ],
+});
+registry.category("web_tour.tours").add("other", {
+    steps: () => [
+        {id: "separate"},
+    ],
+});
+"""
+        for added_lines in (0, 1, 3, 15):
+            with self.subTest(added_lines=added_lines):
+                shifted = "\n" * added_lines + source
+                self.assertEqual(locations.locate_tour(shifted, "target"), (2 + added_lines, {"first": 4 + added_lines}))
+                self.assertEqual(locations.locate_tour(shifted, "other"), (9 + added_lines, {"separate": 11 + added_lines}))
+        repeated = source + '\ntours.add("target", {steps: () => []});'
+        self.assertEqual(locations.locate_tour(repeated, "target"), (None, {}))
+        commented = '/*\ntours.add("target", {steps: () => []});\n*/\n' + source
+        self.assertEqual(locations.locate_tour(commented, "target"), (5, {"first": 7}))
+        self.assertFalse(locations.valid_path("custom-addons/test/../other/tests/file.py", "test"))
+
+    def test_shared_steps_never_link_to_an_unrelated_step_after_the_tour(self):
+        locations = load_viewer_tool("source_locations")
+        source = """const sharedStep = {id: "open"};
+tours.add("target", {
+    steps: () => [
+        sharedStep,
+    ],
+});
+const unrelated = {id: "open"};
+"""
+        self.assertEqual(locations.locate_tour(source, "target"), (2, {}))
+        ambiguous = source.replace("    ],", '    ],\n    steps: () => [{id: "open"}],')
+        self.assertEqual(locations.locate_tour(ambiguous, "target"), (2, {}))
+        factory_argument = source.replace(
+            "        sharedStep,",
+            '        sharedStep,\n        makeStep({\n            id: "open",\n            trigger: ".close",\n        }),',
+        )
+        self.assertEqual(locations.locate_tour(factory_argument, "target"), (2, {}))
 
     def test_identical_bytes_never_count_as_different(self):
         self.assertFalse(docs_generate.materially_different(PNG_A, PNG_A))
