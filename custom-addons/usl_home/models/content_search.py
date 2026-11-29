@@ -16,6 +16,7 @@ from odoo.addons.usl_project.models.content_search import (
 )
 
 from .search_relevance import relevance_order
+from .task_message_search import _source_excerpt
 
 # Business destinations, not a registry scan of configuration or credentials.
 SEARCH_MODELS = (
@@ -130,7 +131,7 @@ class HomeContentSearch(models.AbstractModel):
         labels = []
         if record._name == "project.task" and record.has_field_access(record._fields["project_id"], "read"):
             project = record.project_id._filtered_access("read")
-            if project:
+            if project and project.has_field_access(project._fields["name"], "read"):
                 labels.append(project.display_name)
         if "company_id" in record._fields and record.has_field_access(record._fields["company_id"], "read"):
             company = record.company_id
@@ -155,6 +156,52 @@ class HomeContentSearch(models.AbstractModel):
             native.limit = limit
             native.offset = offset
             return model.browse(row[0] for row in self.env.execute_query(native.select()))
+
+    def _search_task_records(self, model, query, limit, offset):
+        """A task's own matches first, then the tasks reached through their parent.
+
+        Matches through a related record rank after every own title, description,
+        chatter or activity match, so the related query only runs once the own
+        matches run out inside the requested window.
+        """
+        own = Domain("usl_search_text", "ilike", query)
+        records = self._search_ranked_records(model, own, query, limit + 1, offset)
+        if len(records) > limit:
+            return records, None
+        if not offset:
+            # A parent matched by its description is itself an own match, so on the
+            # first page the whole own set is `records` and nothing else is scanned.
+            parents = model._usl_parent_matches_among(query, records.ids) if records else []
+            if not parents:
+                return records, records.ids
+            related_only = company_domain(model) & Domain("parent_id", "in", parents) & Domain("id", "not in", records.ids)
+            return (records | self._search_ranked_records(model, related_only, query, limit + 1 - len(records), 0)), records.ids
+        related = model._usl_relation_content_domain(query, ("parent_id",))
+        if related.is_false():
+            return records, None
+        with task_content_execution(model, own):
+            own_total = offset + len(records) if records else (model.search_count(own) if offset else 0)
+            related_only = company_domain(model) & related & Domain("id", "not in", model._search(own))
+            return records | self._search_ranked_records(
+                model, related_only, query, limit + 1 - len(records), max(0, offset - own_total)), None
+
+    def _search_project_group_rows(self, tasks, query, listed_ids=None, own_ids=None):
+        """One row per project whose description alone reached tasks, never one row per task."""
+        rows = []
+        for project, count in tasks._usl_project_task_groups(query, listed_ids=listed_ids, own_ids=own_ids):
+            can_read_name = project.has_field_access(project._fields["name"], "read")
+            if count == 1:
+                title = (self.env._("1 task in project %(name)s", name=project.display_name)
+                    if can_read_name else self.env._("1 task in a project"))
+            else:
+                title = (self.env._("%(count)s tasks in project %(name)s", count=count, name=project.display_name)
+                    if can_read_name else self.env._("%(count)s tasks in a project", count=count))
+            rows.append({
+                "model": "project.project", "id": project.id, "kind": "task_group", "count": count,
+                "title": title, "context_label": "", "source": None,
+                "excerpt": _source_excerpt(self.env, project.description, query),
+            })
+        return rows
 
     def _search_title_suggestions(self, model, text, limit, offset):
         native = model._search(company_domain(model))
@@ -191,26 +238,40 @@ class HomeContentSearch(models.AbstractModel):
                 continue
             model_name, label = catalog[key]
             model = self.env[model_name].with_context(active_test=False)
-            domain = Domain("usl_search_text", "ilike", query) if model_name in _TITLE_SEARCH_MODELS else readable_content_domain(model, query)
-            records = self._search_ranked_records(model, domain, query, limit + 1, offset)
+            if model_name == "project.task":
+                records, own_ids = self._search_task_records(model, query, limit, offset)
+                exact = None
+            else:
+                exact = Domain("usl_search_text", "ilike", query) if model_name in _TITLE_SEARCH_MODELS else readable_content_domain(model, query)
+                records = self._search_ranked_records(model, exact, query, limit + 1, offset)
+            group_rows = []
+            if model_name == "project.task" and len(records) <= limit:
+                # Project-only matches rank last: they join the list once every own
+                # and parent match has been shown, so a full page never pays for them.
+                group_rows = self._search_project_group_rows(model, query, None if offset else records.ids, own_ids)
             # An exhausted exact page does not switch into a different result set.
-            use_suggestions = (not records and suggest_titles and model_name in _TITLE_SEARCH_MODELS
+            use_suggestions = (not records and not group_rows and suggest_titles and model_name in _TITLE_SEARCH_MODELS
                                and model.has_field_access(model._fields["name"], "read")
-                               and (not offset or not model.search(domain, limit=1)))
+                               and (not offset or not model.search(
+                                   model._usl_home_task_domain(query)[1] if exact is None else exact, limit=1)))
             if use_suggestions:
                 records = self._search_title_suggestions(model, query, limit + 1, offset)
                 rows = [{"model": model_name, "id": record.id, "title": record.display_name, "title_suggestion": True,
                          "context_label": self._search_context_label(record)}
                         for record in records[:limit]]
             else:
-                sources = records[:limit]._usl_matching_message_sources(query) if model_name == "project.task" else {}
-                rows = [{
-                    "model": model_name, "id": record.id,
-                    "title": record.display_name,
-                    "excerpt": sources[record.id]["excerpt"] if record.id in sources else self._search_preview(record, query),
-                    "source": sources.get(record.id),
-                    "context_label": self._search_context_label(record),
-                } for record in records[:limit]]
+                sources = records[:limit]._usl_matching_search_sources(query, ("parent_id",)) if model_name == "project.task" else {}
+                rows = []
+                for record in records[:limit]:
+                    source = sources.get(record.id)
+                    rows.append({
+                        "model": model_name, "id": record.id,
+                        "title": record.display_name,
+                        "excerpt": source["excerpt"] if source else self._search_preview(record, query),
+                        "source": source,
+                        "context_label": self._search_context_label(record),
+                    })
+                rows += group_rows
             groups.append({"key": key, "label": label, "records": rows, "has_more": len(records) > limit, "offset": offset})
         return {"groups": groups}
 
@@ -236,7 +297,8 @@ class HomeContentSearch(models.AbstractModel):
         return {"group": group}
 
     @api.model
-    def get_search_result_action(self, model_name, record_id, source_message_id=None, source_field=None):
+    def get_search_result_action(self, model_name, record_id, source_message_id=None, source_field=None,
+            *, source_relation=None, source_record_id=None, source_query=None):
         catalog = self._search_catalog()
         if model_name not in {model for model, _label in catalog.values()} or type(record_id) is not int:
             raise AccessError(self.env._("This search destination is not available."))
@@ -244,6 +306,10 @@ class HomeContentSearch(models.AbstractModel):
         record = model.search(company_domain(model) & Domain("id", "=", record_id), limit=1)
         if not record:
             raise UserError(self.env._("This record is no longer available in your selected companies."))
+        if source_relation is not None or source_record_id is not None or source_query is not None:
+            if source_message_id is not None or source_field is not None:
+                raise UserError(self.env._("This search source is no longer available. Refresh the search and try again."))
+            return self._get_search_relation_action(record, source_relation, source_record_id, source_query)
         if source_message_id is not None or source_field is not None:
             Message = self.env["mail.message"]
             if (model_name != "project.task" or type(source_message_id) is not int

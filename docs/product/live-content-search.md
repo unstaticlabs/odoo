@@ -232,3 +232,46 @@ queries showing any suggestion was 20, 18 and 12, respectively. Even at
 0.46, ten of twelve close-but-unrelated queries showed a suggestion.
 These scores describe candidate thresholds for another blind evaluation.
 The current floor stays at 0.40.
+
+## Find a task through its parent or project
+
+Home also finds a task through the readable description of its immediate parent
+or of its project. The native Task **Content** filter, an Agent's
+`usl_search_text` domain and any other native search keep matching only a
+task's own text: the relation is applied inside Home's `search_records`, never
+inside the field searcher, so a word in a project description does not turn
+every task search of that project into "all tasks".
+
+- **Parent.** A task whose parent description matches is its own row, with
+  **Via parent task**, an excerpt and a separate **Open parent task** action
+  (Shift+Enter on the selected row reaches it from the keyboard). When the
+  parent is itself a row of the same list, the action is not offered twice.
+- **Project.** Tasks that match only through their project's description are
+  not listed one by one. One row, **N tasks in project X**, opens the project's
+  task list filtered to exactly those tasks; the project itself stays in the
+  Projects group. At most three such rows close the Tasks list, after the last
+  own or parent match, so a page full of own matches never pays for them.
+
+Own matches (title, description, chatter, activity) rank before any row reached
+through a related record, so a parent is listed before its child.
+
+This follows exactly one native relation. It does not search grandparents,
+siblings, a neighbor's chatter, files or voice transcripts, and it sends no new
+text to the semantic model. It reuses the task/project projections; no neighbor
+text is copied into child records. Source edits and relation removal discard the
+old match immediately; reordered new text follows the existing indexing queue.
+Both the task and source must remain readable in the selected companies, with
+read access to the relation and source description. The source actions recheck
+the current relation and query. A withdrawn or changed source asks the reader to
+refresh instead of opening an unrelated record.
+
+A task appears once when it matches through several paths or when semantic
+suggestions find it too, except inside a project grouping row: a task counted
+there can also be listed on its own under **Related by subject** when the
+meaning search returns it, because that row carries a different reason.
+
+Agents read the same evidence per task by requesting `usl_search_sources` with
+`search_source_query` in the normal read context. The same current-access
+projection governs ordinary ORM reads and exports. There is no new MCP tool or
+permission grant, and no abstract Home API is made available to generic Agent
+calls.

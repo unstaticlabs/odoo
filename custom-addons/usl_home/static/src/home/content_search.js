@@ -128,7 +128,7 @@ export class HomeContentSearch extends Component {
     }
 
     resultKey(record) {
-        return `${record.model}:${record.id}`;
+        return `${record.kind || ""}${record.model}:${record.id}`;
     }
 
     mergeRecords(previous, next) {
@@ -156,8 +156,15 @@ export class HomeContentSearch extends Component {
         return who || source.label;
     }
 
+    /** The parent is already a row of the list on screen, whatever page brought it. */
+    hasSourceAction(record) {
+        const source = record.source;
+        return source?.kind === "relation" && Boolean(source.open_label)
+            && !this.results.some((other) => !other.kind && other.model === source.model && other.id === source.id);
+    }
+
     resultDomId(record) {
-        return `usl-home-search-result-${record.model.replaceAll(".", "-")}-${record.id}`;
+        return `usl-home-search-result-${record.kind ? record.kind + "-" : ""}${record.model.replaceAll(".", "-")}-${record.id}`;
     }
 
     get empty() {
@@ -329,6 +336,9 @@ export class HomeContentSearch extends Component {
     }
 
     async open(record) {
+        if (record.kind === "task_group") {
+            return this.openGroup(record);
+        }
         try {
             const args = [record.model, record.id];
             if (record.source?.kind === "message") {
@@ -348,6 +358,33 @@ export class HomeContentSearch extends Component {
         }
     }
 
+    /** Tasks reached only through this project's description: one row, one filtered list. */
+    async openGroup(record) {
+        try {
+            const action = await this.orm.call("usl.home.service", "get_search_result_action", [record.model, record.id], {
+                source_relation: "project_tasks",
+                source_record_id: record.id,
+                source_query: this.state.query,
+            });
+            await this.action.doAction(action);
+        } catch {
+            this.notification.add(_t("This search source is no longer available. Refresh the search and try again."), { type: "warning" });
+        }
+    }
+
+    async openSource(record) {
+        try {
+            const action = await this.orm.call("usl.home.service", "get_search_result_action", [record.model, record.id], {
+                source_relation: record.source.relation,
+                source_record_id: record.source.id,
+                source_query: this.state.query,
+            });
+            await this.action.doAction(action);
+        } catch {
+            this.notification.add(_t("This search source is no longer available. Refresh the search and try again."), { type: "warning" });
+        }
+    }
+
     keydown(event) {
         if (["ArrowDown", "ArrowUp"].includes(event.key) && this.results.length) {
             event.preventDefault();
@@ -358,6 +395,10 @@ export class HomeContentSearch extends Component {
                 ? (direction > 0 ? 0 : records.length - 1)
                 : (current + direction + records.length) % records.length;
             this.state.selected = this.resultKey(records[next]);
+        } else if (event.key === "Enter" && event.shiftKey && this.selectedRecord && this.hasSourceAction(this.selectedRecord)) {
+            // The source button sits outside the arrow-key order: Shift+Enter reaches it.
+            event.preventDefault();
+            this.openSource(this.selectedRecord);
         } else if (event.key === "Enter" && this.selectedRecord) {
             event.preventDefault();
             this.open(this.selectedRecord);

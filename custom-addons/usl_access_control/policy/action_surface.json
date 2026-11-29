@@ -3063,15 +3063,15 @@
       ],
       "sources": [
         {
-          "line": 232,
+          "line": 239,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 290,
+          "line": 297,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 337,
+          "line": 347,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3089,7 +3089,7 @@
       ],
       "sources": [
         {
-          "line": 314,
+          "line": 321,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3107,7 +3107,43 @@
       ],
       "sources": [
         {
-          "line": 266,
+          "line": 273,
+          "path": "custom-addons/usl_home/static/src/home/content_search.js"
+        }
+      ]
+    },
+    {
+      "delegates": [
+        "rpc:usl.home.service.get_search_result_action"
+      ],
+      "digest": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
+      "handler": "openGroup",
+      "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1",
+      "kind": "client",
+      "modules": [
+        "usl_home"
+      ],
+      "sources": [
+        {
+          "line": 364,
+          "path": "custom-addons/usl_home/static/src/home/content_search.js"
+        }
+      ]
+    },
+    {
+      "delegates": [
+        "rpc:usl.home.service.get_search_result_action"
+      ],
+      "digest": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
+      "handler": "openSource",
+      "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1",
+      "kind": "client",
+      "modules": [
+        "usl_home"
+      ],
+      "sources": [
+        {
+          "line": 377,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3202,7 +3238,7 @@
       ],
       "sources": [
         {
-          "line": 95,
+          "line": 96,
           "path": "custom-addons/usl_home/static/src/project_search/project_search.js"
         }
       ]
@@ -1431113,7 +1431149,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "65d837b175d7763987f35cbcb3c49a801b4bd12605ac4ad047d3c489c115f959",
+      "digest": "9a293e637c8b55b15c34f402f9d0f9ac7deab46cc6aa3f11e6df38d80b1706b0",
       "guards": [],
       "key": "rpc:usl.home.service.get_search_result_action",
       "kind": "rpc",
@@ -1431124,11 +1431160,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "578153a3a0d4261fbb0545e6a964c4f2089495b180a4d518646485377c25a43c",
+      "runtime_digest": "d55c65ba375aea68a205f1beba374ec178292ae235c71e470590feb6397ef38b",
       "sinks": [],
       "sources": [
         {
-          "line": 239,
+          "line": 300,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1431718,7 +1431754,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 218,
+          "line": 279,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1431826,7 +1431862,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "d2f060ba957ded5d689957f1d781e30e69aae1b8eb91f528cf13855f78a675fe",
+      "digest": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1431837,11 +1431873,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "d29b46a974a942cdc46c77b2987b0a13d3d90da1468093b055300b0bc07bd955",
+      "runtime_digest": "72a2c1b6f393e769c792c310777c348dc698136af4a72dbb55489a833918e80d",
       "sinks": [],
       "sources": [
         {
-          "line": 174,
+          "line": 221,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1778413,7 +1778449,7 @@
       "manifest_sha256": "0d4ed19db3b7d8bfd17a974e51447d97f7acd6a772cde4560bbb0018d79e3910",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "7dfa90e71f1cd8a28bc4b430fa45c7810f089467b36adce7dc9d0fa035bb739a",
+      "source_sha256": "74c3beea1616a648c7af1453ae4f21053c8791073eae16db45848b563711d3f7",
       "version": "saas~19.3.1.0.20"
     },
     {
