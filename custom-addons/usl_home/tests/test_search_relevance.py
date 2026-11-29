@@ -5,10 +5,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from markupsafe import Markup
+from psycopg2.errors import DivisionByZero
 
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools import SQL
+
+from ..models.content_search import _title_similarity_threshold
 
 
 @tagged("post_install", "-at_install", "usl_search_relevance")
@@ -62,6 +66,137 @@ class TestSearchRelevance(TransactionCase):
             with self.subTest(search=case["id"], intent=case["intent"]):
                 rows = self._rows(case["query"], case["category"], limit=4)["records"]
                 self.assertEqual([row["id"] for row in rows], expected.get(case["id"], []))
+
+    def test_title_suggestion_recovers_a_misspelled_name(self):
+        task = self._record("tasks", "Recherche Odoo")
+        self._index()
+        service = self.service.with_context(usl_title_suggestions=True)
+        group, = service.search_records("Rechrche Odoo", categories=["tasks"])["groups"]
+        self.assertEqual([row["id"] for row in group["records"]], [task.id])
+        self.assertTrue(group["records"][0]["title_suggestion"])
+
+    def _suggested_rows(self, category, query, **kwargs):
+        context = kwargs.pop("context", {})
+        service = self.service.with_context(usl_title_suggestions=True, **context)
+        group, = service.search_records(query, categories=[category], **kwargs)["groups"]
+        return group
+
+    def test_title_suggestions_are_opt_in_on_all_three_categories(self):
+        for category in ("tasks", "projects", "contacts"):
+            with self.subTest(category=category):
+                result = self._record(category, "Notes vocales")
+                self._record(category, "Un atlas", "Notes vocales")
+                self._index()
+                self.assertFalse(self._rows("Notes voclaes", category)["records"])
+                rows = self._suggested_rows(category, "Notes voclaes")["records"]
+                context_label = {"tasks": "Carnet des visites · Carnet des ateliers",
+                                 "projects": "Carnet des ateliers", "contacts": "Carnet des ateliers"}[category]
+                self.assertEqual(rows, [{"model": result._name, "id": result.id, "title": "Notes vocales",
+                                         "title_suggestion": True, "context_label": context_label}])
+                for query in ("62800", "#62800", "PDF-015", "Note", "%Notes voclaes%"):
+                    self.assertFalse(any(row.get("title_suggestion") for row in self._suggested_rows(category, query)["records"]))
+
+    def test_contact_title_suggestion_uses_the_display_name(self):
+        employer = self._record("contacts", "Maison Opaline")
+        contact = self._record("contacts", "Hélène Corail")
+        contact.parent_id = employer
+        self._index()
+        rows = self._suggested_rows("contacts", "Helne Corail")["records"]
+        self.assertEqual([(row["id"], row["title"]) for row in rows], [(contact.id, "Maison Opaline, Hélène Corail")])
+
+    def test_title_suggestions_use_the_titles_only_trigram_index(self):
+        cr = self.env.cr
+        for category, model in (("tasks", "project.task"), ("projects", "project.project"), ("contacts", "res.partner")):
+            with self.subTest(category=category):
+                self._record(category, "Notes vocales")
+                self._index()
+                table = self.env[model]._usl_projection.prefix + "_fragment"
+                cr.execute("SELECT indexdef FROM pg_indexes WHERE tablename = %s AND indexname = %s",
+                           [table, f"{table}_title_idx"])
+                definition, = cr.fetchone()
+                self.assertIn("gin (content gin_trgm_ops)", definition)
+                self.assertIn("field_name", definition)
+                self.assertIn("'name'", definition)
+                query = self.env[model]._usl_title_suggestion_query("Notes voclaes")
+                # On a table this small the planner has no reason to prefer the partial index
+                # over its siblings, so remove them (the transaction is rolled back).
+                cr.execute(SQL("DROP INDEX %s", SQL.identifier(f"{table}_substring_idx")))
+                cr.execute(SQL("ALTER TABLE %s DROP CONSTRAINT %s", SQL.identifier(table), SQL.identifier(f"{table}_pkey")))
+                cr.execute("SET LOCAL enable_seqscan = off")
+                cr.execute("SET LOCAL enable_bitmapscan = on")
+                cr.execute(SQL("EXPLAIN %s", query))
+                plan = "\n".join(row[0] for row in cr.fetchall())
+                self.assertIn(f"{table}_title_idx", plan)
+
+    def test_title_suggestion_paging_keeps_the_exact_set_separate(self):
+        similar = [self._record("tasks", "Rendez-vous opaline") for _ in range(5)]
+        self._index()
+        query = "Rendez-vous opalne"
+        pages = [self._suggested_rows("tasks", query, limit=2, offset=offset) for offset in (0, 2, 4, 6)]
+        self.assertEqual([row["id"] for page in pages for row in page["records"]],
+                         [record.id for record in reversed(similar)])
+        self.assertEqual([page["has_more"] for page in pages], [True, True, False, False])
+        exact = self._record("tasks", "Carnet", query)
+        rows = self._suggested_rows("tasks", query, limit=1)["records"]
+        self.assertEqual([row["id"] for row in rows], [exact.id])
+        self.assertNotIn("title_suggestion", rows[0])
+        self.assertFalse(self._suggested_rows("tasks", query, limit=1, offset=1)["records"])
+
+    def test_title_suggestions_honor_rules_revocation_company_and_pending_edits(self):
+        near = self._record("tasks", "Clôture opaline")
+        hidden = self._record("tasks", "Clôture opaline")
+        company = self.env["res.company"].create({"name": "Other QA company"})
+        visible_project = self._record("projects", "Clôture opaline")
+        self.env["project.project"].with_company(company).create({
+            "company_id": company.id, "name": "Clôture opaline",
+        })
+        self._index()
+        query = "Cloture opalne"
+        self.env["ir.rule"].create({
+            "name": "Keep the other sample task private", "model_id": self.env["ir.model"]._get_id("project.task"),
+            "domain_force": repr([("id", "!=", hidden.id)]), "global": True,
+        })
+        self.assertEqual([row["id"] for row in self._suggested_rows("tasks", query, limit=1)["records"]], [near.id])
+        self.assertEqual([row["id"] for row in self._suggested_rows("projects", query)["records"]], [visible_project.id])
+        with self.assertRaises(UserError):
+            self.service.get_search_result_action("project.task", hidden.id)
+        near.active = False
+        self.assertEqual([row["id"] for row in self._suggested_rows("tasks", query)["records"]], [near.id])
+        with patch.object(near._fields["name"], "groups", "base.group_system"):
+            # A new request has no previously memoized access to the field.
+            self.assertFalse(self._suggested_rows("tasks", query, context={"qa_restricted_title": True})["records"])
+        near.name = "Atelier renard"
+        self.assertFalse(self._suggested_rows("tasks", query)["records"])
+        self._index()
+        with patch.object(self.env.registry, "has_trigram", False):
+            self.assertFalse(self._suggested_rows("tasks", "Atelier renrd")["records"])
+        self.assertEqual([row["id"] for row in self._suggested_rows("tasks", "Atelier renrd")["records"]], [near.id])
+
+    def test_title_suggestions_use_current_project_translation(self):
+        project = self._record("projects", "Quarterly lighthouse")
+        self.env["res.lang"]._activate_lang("fr_FR")
+        project.with_context(lang="fr_FR").name = "Phare trimestriel"
+        blank = self._record("projects", {"en_US": "Training semaphore", "fr_FR": ""})
+        self._index()
+        self.assertTrue(self._suggested_rows("projects", "Pharre trimestriel", context={"lang": "fr_FR"})["records"])
+        self.assertFalse(self._suggested_rows("projects", "Quaterly lighthouse", context={"lang": "fr_FR"})["records"])
+        self.assertTrue(self._suggested_rows("projects", "Quaterly lighthouse", context={"lang": "en_US"})["records"])
+        self.assertEqual(blank.with_context(lang="fr_FR").name, "")
+        self.assertFalse(self._suggested_rows("projects", "Training semafore", context={"lang": "fr_FR"})["records"])
+
+    def test_title_similarity_setting_restores_prior_value_after_success_and_error(self):
+        self._record("tasks", "Notes vocales")
+        self._index()
+        setting = "pg_trgm.strict_word_similarity_threshold"
+        self.env.cr.execute("SELECT set_config(%s, '0.81', true)", [setting])
+        self.assertTrue(self._suggested_rows("tasks", "Notes voclaes")["records"])
+        self.env.cr.execute("SELECT current_setting(%s)", [setting])
+        self.assertAlmostEqual(float(self.env.cr.fetchone()[0]), 0.81)
+        with self.assertRaises(DivisionByZero), self.env.cr.savepoint(flush=False):
+            with _title_similarity_threshold(self.env.cr):
+                self.env.cr.execute("SELECT 1 / 0")
+        self.env.cr.execute("SELECT current_setting(%s)", [setting])
+        self.assertAlmostEqual(float(self.env.cr.fetchone()[0]), 0.81)
 
     def test_equal_rank_is_stable_across_all_page_boundaries(self):
         for category in ("tasks", "projects", "contacts"):

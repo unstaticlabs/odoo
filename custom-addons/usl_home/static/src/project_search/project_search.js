@@ -47,7 +47,9 @@ export class ProjectsContentSearchBar extends SearchBar {
     }
 
     async loadContentCategory(query, category, generation) {
-        const request = this.orm.call("usl.home.service", "search_records", [query], { categories: [category] });
+        const request = this.orm.call("usl.home.service", "search_records", [query], {
+            categories: [category], context: { usl_title_suggestions: true },
+        });
         this.contentRequests.add(request);
         try {
             const { groups } = await request;

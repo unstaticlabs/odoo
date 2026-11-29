@@ -1,11 +1,15 @@
 """Read-only live business search for Home and the native Projects search bar."""
 
 import re
+import unicodedata
+from contextlib import contextmanager
+
+from psycopg2.extensions import TRANSACTION_STATUS_INTRANS
 
 from odoo import api, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import html2plaintext
+from odoo.tools import SQL, html2plaintext
 
 from odoo.addons.usl_project.models.content_search import (
     _CREDENTIAL_FIELD, company_domain, readable_content_domain, task_content_execution,
@@ -29,6 +33,33 @@ SEARCH_MODELS = (
     ("products", "product.template", "Products"),
     ("transfers", "stock.picking", "Inventory transfers"),
 )
+
+_TITLE_SEARCH_MODELS = {"project.task", "project.project", "res.partner"}
+_TITLE_PUNCTUATION = frozenset(" '-.’")
+_TITLE_SIMILARITY_SETTING = "pg_trgm.strict_word_similarity_threshold"
+
+
+def _eligible_title_query(text):
+    text = unicodedata.normalize("NFC", text)
+    return (len(text) <= 120 and sum(char.isalpha() for char in text) >= 5
+            and all(char.isalpha() or char in _TITLE_PUNCTUATION for char in text))
+
+
+@contextmanager
+def _title_similarity_threshold(cr):
+    cr.execute("SELECT current_setting(%s, true)", [_TITLE_SIMILARITY_SETTING])
+    previous = cr.fetchone()[0]
+    if previous is None:
+        # Install the pg_trgm settings in this connection before remembering them.
+        cr.execute("SELECT strict_word_similarity('', '')")
+        cr.execute("SELECT current_setting(%s)", [_TITLE_SIMILARITY_SETTING])
+        previous = cr.fetchone()[0]
+    cr.execute("SELECT set_config(%s, '0.45', true)", [_TITLE_SIMILARITY_SETTING])
+    try:
+        yield
+    finally:
+        if not cr.closed and cr.connection.get_transaction_status() == TRANSACTION_STATUS_INTRANS:
+            cr.execute("SELECT set_config(%s, %s, true)", [_TITLE_SIMILARITY_SETTING, previous])
 
 
 def _excerpt(value, query):
@@ -114,7 +145,7 @@ class HomeContentSearch(models.AbstractModel):
         and all native rules remain responsible for membership; no fragments or
         related labels are read to compute a title score.
         """
-        if model._name not in {"project.task", "project.project", "res.partner"} or not model.has_field_access(model._fields["name"], "read"):
+        if model._name not in _TITLE_SEARCH_MODELS or not model.has_field_access(model._fields["name"], "read"):
             return model.search(domain, limit=limit, offset=offset, order="id desc")
         with task_content_execution(model, domain):
             native = model._search(domain)
@@ -123,6 +154,20 @@ class HomeContentSearch(models.AbstractModel):
             native.order = relevance_order(model, native.table, text)
             native.limit = limit
             native.offset = offset
+            return model.browse(row[0] for row in self.env.execute_query(native.select()))
+
+    def _search_title_suggestions(self, model, text, limit, offset):
+        native = model._search(company_domain(model))
+        if native.is_empty():
+            return model.browse()
+        suggestion = native.make_alias(model._table, "title_suggestion")
+        suggestion_id = SQL.identifier(suggestion, "record_id")
+        native.add_join("JOIN", suggestion, SQL("(%s)", model._usl_title_suggestion_query(text)),
+                        SQL("%s = %s", native.table.id, suggestion_id))
+        native.order = SQL("%s DESC, %s DESC", SQL.identifier(suggestion, "similarity"), native.table.id)
+        native.limit = limit
+        native.offset = offset
+        with _title_similarity_threshold(self.env.cr):
             return model.browse(row[0] for row in self.env.execute_query(native.select()))
 
     @api.model
@@ -139,23 +184,33 @@ class HomeContentSearch(models.AbstractModel):
         groups = []
         if not query:
             return {"groups": groups}
+        suggest_titles = (self.env.context.get("usl_title_suggestions") is True
+                          and self.env.registry.has_trigram and _eligible_title_query(query))
         for key in dict.fromkeys(requested):
             if key not in catalog or key == "documents":
                 continue
             model_name, label = catalog[key]
             model = self.env[model_name].with_context(active_test=False)
-            domain = Domain("usl_search_text", "ilike", query) if model_name in {"project.task", "project.project", "res.partner"} else readable_content_domain(model, query)
+            domain = Domain("usl_search_text", "ilike", query) if model_name in _TITLE_SEARCH_MODELS else readable_content_domain(model, query)
             records = self._search_ranked_records(model, domain, query, limit + 1, offset)
-            rows = []
-            sources = records[:limit]._usl_matching_message_sources(query) if model_name == "project.task" else {}
-            for record in records[:limit]:
-                rows.append({
+            # An exhausted exact page does not switch into a different result set.
+            use_suggestions = (not records and suggest_titles and model_name in _TITLE_SEARCH_MODELS
+                               and model.has_field_access(model._fields["name"], "read")
+                               and (not offset or not model.search(domain, limit=1)))
+            if use_suggestions:
+                records = self._search_title_suggestions(model, query, limit + 1, offset)
+                rows = [{"model": model_name, "id": record.id, "title": record.display_name, "title_suggestion": True,
+                         "context_label": self._search_context_label(record)}
+                        for record in records[:limit]]
+            else:
+                sources = records[:limit]._usl_matching_message_sources(query) if model_name == "project.task" else {}
+                rows = [{
                     "model": model_name, "id": record.id,
                     "title": record.display_name,
                     "excerpt": sources[record.id]["excerpt"] if record.id in sources else self._search_preview(record, query),
                     "source": sources.get(record.id),
                     "context_label": self._search_context_label(record),
-                })
+                } for record in records[:limit]]
             groups.append({"key": key, "label": label, "records": rows, "has_more": len(records) > limit, "offset": offset})
         return {"groups": groups}
 

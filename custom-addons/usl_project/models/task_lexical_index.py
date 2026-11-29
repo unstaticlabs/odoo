@@ -11,6 +11,7 @@ _PROJECTION = Projection("usl_task_search", "task_id", INDEXED_FIELDS)
 
 class ProjectTask(models.Model, ContentIndexMixin):
     _inherit = "project.task"
+    _usl_projection = _PROJECTION
 
     @api.private
     def init(self):
