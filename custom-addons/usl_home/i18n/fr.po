@@ -1259,6 +1259,24 @@ msgstr "%(count)s tâches dans le projet %(name)s"
 #. module: usl_home
 #. odoo-python
 #: code:addons/usl_home/models/content_search.py:0
+msgid "1 task in project %(name)s"
+msgstr "1 tâche dans le projet %(name)s"
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/content_search.py:0
+msgid "1 task in a project"
+msgstr "1 tâche dans un projet"
+
+#. module: usl_home
+#. odoo-javascript
+#: code:addons/usl_home/static/src/home/content_search.xml:0
+msgid "Open this task"
+msgstr "Ouvrir la tâche"
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/content_search.py:0
 msgid "%(count)s tasks in a project"
 msgstr "%(count)s tâches dans un projet"
 

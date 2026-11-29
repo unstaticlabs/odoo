@@ -58,8 +58,20 @@ class ProjectTask(models.Model):
         return own, company_domain(self) & (own | self._usl_relation_content_domain(query, ("parent_id",)))
 
     @api.model
-    def _usl_project_only_domain(self, query):
-        """Tasks reached only through their project's description, not listed one by one."""
+    def _usl_parent_matches_among(self, query, task_ids):
+        """The tasks among these ids whose own description matches, for use as parents."""
+        for _relation, target, projection in self._usl_description_relations(("parent_id",)):
+            return target.search(company_domain(target) & Domain("id", "in", task_ids)
+                & target._usl_indexed_projection_domain(projection, query)).ids
+        return []
+
+    @api.model
+    def _usl_project_only_domain(self, query, listed_ids=None):
+        """Tasks reached only through their project's description, not listed one by one.
+
+        On the first page every listed row is known, so ``listed_ids`` excludes
+        them directly; later pages exclude the full own-or-parent match set.
+        """
         text = _query_text(query, self.env)
         specification = next(((target, projection) for edge, target, projection
             in self._usl_description_relations(("project_id",))), None)
@@ -69,15 +81,17 @@ class ProjectTask(models.Model):
         projects = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, text))
         if not self._usl_has_rows(projects):
             return Domain.FALSE
-        _own, listed = self._usl_home_task_domain(text)
+        if listed_ids is None:
+            _own, listed = self._usl_home_task_domain(text)
+            listed_ids = self._search(listed)
         return (company_domain(self) & Domain("project_id", "in", projects)
-            & Domain("id", "not in", self._search(listed)))
+            & Domain("id", "not in", listed_ids))
 
     @api.model
-    def _usl_project_task_groups(self, query, limit=3):
+    def _usl_project_task_groups(self, query, limit=3, listed_ids=None):
         """One (project, task count) entry per project reached only through its description."""
         tasks = self.with_context(active_test=False)
-        domain = tasks._usl_project_only_domain(query)
+        domain = tasks._usl_project_only_domain(query, listed_ids)
         if domain.is_false():
             return []
         with task_content_execution(tasks, Domain("usl_search_text", "ilike", query)):

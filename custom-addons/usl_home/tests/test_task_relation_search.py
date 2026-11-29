@@ -80,6 +80,34 @@ class TestTaskRelationSearch(TransactionCase):
         rows = french.search_records("copper sextant", categories=["tasks"])["groups"][0]["records"]
         self.assertEqual(rows[1]["source"]["label"], "Par la tâche parente : [QA] Assemble the canopy")
 
+    def test_a_group_of_one_task_reads_in_the_singular(self):
+        if not self.env["res.lang"].with_context(active_test=False).search([("code", "=", "fr_FR"), ("active", "=", True)]):
+            self.skipTest("French is not installed in this database")
+        self.project.description = "<p>Fit the indigo heliograph.</p>"
+        self._task("[QA] Workshop step 1")
+        self._index()
+        self.assertEqual(self._home("heliograph indigo")[0]["title"], "1 task in project [QA] Parcel workshop")
+        french = self.service.with_context(lang="fr_FR")
+        row = french.search_records("heliograph indigo", categories=["tasks"])["groups"][0]["records"][0]
+        self.assertEqual(row["title"], "1 tâche dans le projet [QA] Parcel workshop")
+
+    def test_the_first_page_scans_no_relation_without_an_own_match(self):
+        self.project.description = "<p>Fit the indigo heliograph quartz.</p>"
+        self._task("[QA] Workshop step 1")
+        self._task("[QA] Own parcel", description="<p>Quartz lantern.</p>")
+        self._index()
+        Task = type(self.env["project.task"])
+        refused = AssertionError("The relation was scanned on the first page")
+        with patch.object(Task, "_usl_relation_content_domain", side_effect=refused), \
+                patch.object(Task, "_usl_home_task_domain", side_effect=refused):
+            self.assertEqual(self._home("qqzzvv"), [])
+            rows = self._home("heliograph indigo")
+            self.assertEqual([row.get("kind") for row in rows], ["task_group"])
+            self.assertEqual(rows[0]["count"], 2)
+            own = self._home("quartz")
+            self.assertEqual([row.get("kind") for row in own], [None, "task_group"])
+            self.assertEqual(own[1]["count"], 1)
+
     def test_the_project_stays_visible_and_listed_tasks_leave_the_group(self):
         self.project.description = "<p>Fit the indigo heliograph.</p>"
         own = self._task("[QA] Indigo heliograph plan")
