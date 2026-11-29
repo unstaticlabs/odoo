@@ -24,7 +24,7 @@
                                     <span t-if="group.key === 'tasks' and record_index >= group.relatedStart" class="o_usl_result_badge">Similar topic</span>
                                 </span>
                                 <span t-if="record.context_label" class="o_usl_result_meta" t-esc="record.context_label"/>
-                                <span t-if="record.kind === 'task_group'" class="o_usl_result_meta o_usl_result_source"><i class="fa fa-folder-o" aria-hidden="true"/> Open these tasks</span>
+                                <span t-if="record.kind === 'task_group'" class="o_usl_result_meta o_usl_result_source"><i class="fa fa-folder-o" aria-hidden="true"/><span class="ms-1">Open these tasks</span></span>
                                 <span t-if="record.source" class="o_usl_result_meta o_usl_result_source">
                                     <i t-att-class="record.source.kind === 'relation' ? (record.source.relation === 'parent_id' ? 'fa fa-level-up' : 'fa fa-folder-o') : (record.source.message_kind === 'note' ? 'fa fa-sticky-note-o' : 'fa fa-comment-o')" aria-hidden="true"/>
                                     <t t-esc="this.sourceLabel(record.source)"/>
