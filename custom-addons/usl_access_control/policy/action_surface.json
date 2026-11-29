@@ -1776270,11 +1776270,11 @@
       "version": "saas~19.3.1.4.10"
     },
     {
-      "manifest_sha256": "7465e54e8d46697a6ada0266ef51078b5d8959bc87102f804d5382a8eb7b147d",
+      "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "a1c208b8189bd74984118a486d51dbabf07140ec11d14f8e23a063ae72fe2e0e",
-      "version": "saas~19.3.1.0.0"
+      "source_sha256": "9a750b138d56fa73977309a13011976cc57d7f3d9b5c2718f335add1c4b832d0",
+      "version": "saas~19.3.1.0.1"
     },
     {
       "manifest_sha256": "a5d22feb1675ae82707c6ba3a7c89684af8425acc639962d1715faa1f4ba180e",

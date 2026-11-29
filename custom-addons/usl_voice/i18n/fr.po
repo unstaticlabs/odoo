@@ -262,8 +262,8 @@ msgstr "Dictée non utilisée (%s)"
 #. module: usl_voice
 #. odoo-javascript
 #: code:addons/usl_voice/static/src/dictation.js:0
-msgid "Unused voice note (%s)"
-msgstr "Note vocale non utilisée (%s)"
+msgid "Voice note not sent (%s)"
+msgstr "Note vocale non envoyée (%s)"
 
 #. module: usl_voice
 #. odoo-javascript
@@ -328,20 +328,14 @@ msgstr "Afficher les enregistrements non utilisés"
 #. module: usl_voice
 #. odoo-javascript
 #: code:addons/usl_voice/static/src/chatter.js:0
-msgid "The voice note from %s is not saved in this browser. Download it or upload it to the record."
-msgstr "La note vocale de %s n’est pas enregistrée dans ce navigateur. Téléchargez-la ou envoyez-la sur la fiche."
-
-#. module: usl_voice
-#. odoo-javascript
-#: code:addons/usl_voice/static/src/chatter.js:0
-msgid "Upload to the record"
-msgstr "Envoyer sur la fiche"
+msgid "It could not be attached to %s. It is only kept in this tab: attach it or download it before closing the tab."
+msgstr "Elle n’a pas pu être jointe à %s. Elle n’est gardée que dans cet onglet : joignez-la ou téléchargez-la avant de le fermer."
 
 #. module: usl_voice
 #. odoo-javascript
 #: code:addons/usl_voice/static/src/dictation.js:0
-msgid "The recording from %s is not saved in this browser. Download it or transcribe it again."
-msgstr "L’enregistrement de %s n’est pas enregistré dans ce navigateur. Téléchargez-le ou relancez la transcription."
+msgid "The recording from %s could not be kept in this browser. Download it or transcribe it again."
+msgstr "L’enregistrement de %s n’a pas pu être gardé dans ce navigateur. Téléchargez-le ou relancez la transcription."
 
 #. module: usl_voice
 #. odoo-javascript
@@ -352,5 +346,5 @@ msgstr "Terminez d’abord la dictée en cours."
 #. module: usl_voice
 #. odoo-javascript
 #: code:addons/usl_voice/static/src/dictation.js:0
-msgid "Open the message draft to send this voice note, or download the audio."
-msgstr "Ouvrez le brouillon du message pour envoyer ce vocal, ou téléchargez l’audio."
+msgid "This voice note is waiting in the message in progress on %s. Reopen “Send message” or “Log note” on that record to send it, or download the audio."
+msgstr "Cette note vocale attend dans le message en cours sur %s. Rouvrez « Envoyer message » ou « Note » sur cette fiche pour l’envoyer, ou téléchargez l’audio."

@@ -26,6 +26,11 @@ const owned = new Set();
 const lockName = (id) => `usl-voice-${id}`;
 const releases = new Map();
 const CHANNEL = "usl_voice";
+/** Tell every screen the set of unused recordings changed (a panel that offered one stands down). */
+export function announceKeptChange() {
+    changed();
+}
+
 function changed() {
     keptBus.trigger("change");
     try {

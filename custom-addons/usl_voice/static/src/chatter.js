@@ -10,7 +10,7 @@ import { registerComposerAction } from "@mail/core/common/composer_actions";
 import { VoiceCapture } from "./capture";
 import { VoiceMeter } from "./meter";
 import {
-    claimRecording, disownRecording, downloadRecording, forgetRecording, keepRecording, keptBus, keptRecordings, newRecordingId,
+    announceKeptChange, claimRecording, disownRecording, downloadRecording, forgetRecording, keepRecording, keptBus, keptRecordings, newRecordingId,
     offerUndo, ownRecording, trackUnstoredRecording,
 } from "./recording_store";
 import { uploadVoiceNote } from "./voice_note_upload";
@@ -96,6 +96,7 @@ patch(Composer.prototype, {
                 } else {
                     const kept = { id: entry.id, file: entry.blob, at: entry.createdAt, destination: entry.destination, persisted: !entry.volatile, entry, saving: Promise.resolve() };
                     this.uslPending = { kept, attachmentId: entry.attachmentId, seen: this.uslAttached(entry.attachmentId) };
+                    announceKeptChange(); // the panel that said it was waiting stands down
                 }
                 return;
             }

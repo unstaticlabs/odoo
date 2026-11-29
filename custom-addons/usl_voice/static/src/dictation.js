@@ -162,7 +162,7 @@ export class FieldDictation extends Component {
             close();
         };
         const close = this.notify.add(
-            _t("The recording from %s is not saved in this browser. Download it or transcribe it again.", recordingTime(kept.at)),
+            _t("The recording from %s could not be kept in this browser. Download it or transcribe it again.", recordingTime(kept.at)),
             {
                 type: "warning",
                 sticky: true,
@@ -205,14 +205,21 @@ export class FieldDictation extends Component {
     async loadStored() {
         const recoverable = [];
         const attachedDrafts = [];
-        for (const entry of await keptRecordings(user.userId)) {
+        // Reads can overlap: only the latest one may write, or an old answer would hide a newer one.
+        const turn = (this.loadTurn = (this.loadTurn || 0) + 1);
+        const kept = await keptRecordings(user.userId);
+        if (turn !== this.loadTurn) {
+            return;
+        }
+        for (const entry of kept) {
             if (!this.hasPendingVoiceAttachment(entry)) {
                 recoverable.push(entry);
-            } else if (entry.volatile) {
+            } else {
                 attachedDrafts.push(entry);
             }
         }
-        // An attached draft can be downloaded, but it must not hide a recording that needs recovery.
+        // A note waiting in a closed composer stays in view, stored or not: nobody should believe it was sent.
+        // It can be downloaded, but it must not hide a recording that needs recovery.
         this.state.stored = [...recoverable, ...attachedDrafts].map(markRaw);
     }
     hasPendingVoiceAttachment(entry) {
@@ -565,10 +572,10 @@ export class FieldDictation extends Component {
     get storedBody() {
         const [entry, ...others] = this.state.stored;
         let text;
-        if (entry?.volatile) {
-            text = this.hasPendingVoiceAttachment(entry)
-                ? _t("Open the message draft to send this voice note, or download the audio.")
-                : _t("The voice note from %s is not saved in this browser. Download it or upload it to the record.", recordingTime(entry.createdAt));
+        if (entry && this.hasPendingVoiceAttachment(entry)) {
+            text = _t("This voice note is waiting in the message in progress on %s. Reopen “Send message” or “Log note” on that record to send it, or download the audio.", entry.destination?.name || _t("the record"));
+        } else if (entry?.volatile) {
+            text = _t("It could not be attached to %s. It is only kept in this tab: attach it or download it before closing the tab.", entry.destination?.name || _t("the record"));
         } else if (entry?.kind === "voice_note") {
             text = _t("It was not attached to %s. Your recording is kept.", entry.destination.name);
         } else {
@@ -583,7 +590,7 @@ export class FieldDictation extends Component {
         }
         const time = recordingTime(entry.createdAt);
         return entry.kind === "voice_note"
-            ? _t("Unused voice note (%s)", time)
+            ? _t("Voice note not sent (%s)", time)
             : _t("Unused dictation (%s)", time);
     }
     async copyText() {

@@ -143,6 +143,62 @@ test("an uploaded voice note stays kept when the composer closes before Send", a
     expect(entries[0].kind).toBe("voice_note");
 });
 
+test("a note waiting in the closed composer stays on screen, with the record named, even when storage works", async () => {
+    fakeMicrophone();
+    fakeUploads([true]);
+    await openNote();
+    after(async () => {
+        for (const entry of await keptRecordings(user.userId)) {
+            await forgetRecording(entry.id);
+        }
+    });
+    await record();
+    await stop();
+    await contains(".o-usl-voice-bar", { count: 0 });
+    await click("button:text('Log note')"); // closed without sending
+    await contains(".o-mail-Composer", { count: 0 });
+    await contains(".o-usl-stored:contains('Voice note not sent')");
+    await contains(".o-usl-stored:contains('This voice note is waiting in the message in progress on Jane Roe.')");
+    await contains(".o-usl-stored:contains('Reopen “Send message” or “Log note” on that record to send it, or download the audio.')");
+    expect(".o-usl-stored button[data-usl-action='download']").toHaveCount(1);
+    expect(".o-usl-stored button[data-usl-action='discard']").toHaveCount(0);
+    expect(".o-usl-stored button[data-usl-action='retry']").toHaveCount(0);
+    // Reopening the composer takes the note back: the panel goes away.
+    await click("button:text('Log note')");
+    await contains(".o-mail-Composer");
+    await contains(".o-usl-stored", { count: 0 });
+    // Posting empties the composer's attachments: the browser copy goes with it.
+    const reopened = composers.at(-1);
+    await waitUntil(() => reopened.uslPending);
+    reopened.props.composer.attachments.length = 0;
+    await waitUntil(() => !reopened.uslPending);
+    await waitForKeptVoiceNotes(0);
+});
+
+test("a note that could not be attached or stored says it lives only in this tab, and names the record", async () => {
+    fakeMicrophone();
+    fakeUploads([false]);
+    await openNote();
+    patchWithCleanup(indexedDB, { open() { throw Error("no storage"); } });
+    after(async () => {
+        for (const entry of await keptRecordings(user.userId)) {
+            await forgetRecording(entry.id);
+        }
+    });
+    await record();
+    await stop();
+    await contains(".o-usl-voice-bar:contains('Voice note not uploaded.')");
+    await click("button:text('Log note')");
+    await contains(".o-mail-Composer", { count: 0 });
+    await contains(".o-usl-stored:contains('Voice note not sent')");
+    await contains(".o-usl-stored:contains('It could not be attached to Jane Roe. It is only kept in this tab: attach it or download it before closing the tab.')");
+    expect(".o-usl-stored:contains('Voice note not used')").toHaveCount(0);
+    for (const entry of await keptRecordings(user.userId)) {
+        await forgetRecording(entry.id); // the in-memory copy outlives the test otherwise
+    }
+    await contains(".o-usl-stored", { count: 0 });
+});
+
 test("a voice note that left the composer with its message, or was removed, is forgotten", async () => {
     fakeMicrophone();
     fakeUploads([true]);
@@ -435,7 +491,7 @@ test("Undo of a note the browser could not store, with the composer busy, keeps 
     await contains(".o_notification:contains('discarded')");
     await record(); // the composer is busy again
     await click(".o_notification button:contains('Undo')");
-    await contains(".o-usl-stored:contains('not saved in this browser')");
+    await contains(".o-usl-stored:contains('It could not be attached to Jane Roe.')");
     expect((await keptRecordings(user.userId)).length).toBe(1);
     expect(uploads.length).toBe(0);
     // It can still be uploaded to its record, without the composer.
@@ -494,7 +550,7 @@ test("a newer draft attachment does not block recovering an older failed recordi
     const attach = `.o-usl-stored button[data-usl-action='retry'][data-usl-id="${older.id}"]`;
     await click(attach);
     await waitUntil(() => uploads.length === 3);
-    await contains(".o-usl-stored:contains('Open the message draft')");
+    await contains(".o-usl-stored:contains('waiting in the message in progress on Jane Roe.')");
     const [remaining] = await keptRecordings(user.userId);
     expect(remaining.attachmentId).toBe(9001);
 });
@@ -583,12 +639,14 @@ test("a composer opened again for the record takes its pending voice note back",
     await first.uslPending.kept.saving; // the entry knows its pending attachment now
     await click("button:text('Log note')"); // closed without sending
     await contains(".o-mail-Composer", { count: 0 });
-    // The attachment is still the composer's in this page: no "not attached" offer, no duplicate.
-    await animationFrame();
-    expect(".o-usl-stored").toHaveCount(0);
+    // The attachment is still the composer's in this page: no "not attached" offer, no duplicate,
+    // only the reminder that the note waits in the message.
+    await contains(".o-usl-stored:contains('waiting in the message in progress on Jane Roe.')");
+    expect(".o-usl-stored button[data-usl-action='retry']").toHaveCount(0);
     // Opened again, the composer holds the attachment and the note is its own again.
     await click("button:text('Log note')");
     await contains(".o-mail-Composer");
+    await contains(".o-usl-stored", { count: 0 });
     const second = composers.at(-1);
     await waitUntil(() => second.uslPending);
     expect(second.uslPending.attachmentId).toBe(9001);
