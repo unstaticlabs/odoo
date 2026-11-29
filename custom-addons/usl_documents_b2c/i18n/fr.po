@@ -21,3 +21,11 @@ msgstr "Documents"
 #. module: usl_documents_b2c
 msgid "Upload"
 msgstr "Importer"
+
+#. module: usl_documents_b2c
+#. odoo-python
+#: code:addons/usl_documents_b2c/models/b2c_record.py:0
+msgid "The document and Odoo record must belong to the same legal company."
+msgstr ""
+"Le document et l'enregistrement Odoo doivent appartenir à la même société "
+"juridique."
