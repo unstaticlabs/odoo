@@ -6,18 +6,18 @@
   "schema": "usl-docs-journey-sidecar/v1",
   "source_test": "odoo.addons.usl_expense_batch.tests.test_expense_batch_journeys.TestExpenseBatchJourneys.test_post_your_first_batch_in_french",
   "source_test_file": {
-    "line": 186,
+    "line": 188,
     "path": "custom-addons/usl_expense_batch/tests/test_expense_batch_journeys.py"
   },
   "source_tour_file": {
-    "line": 446,
+    "line": 472,
     "path": "custom-addons/usl_expense_batch/static/tests/tours/expense_batch_tour.js",
     "steps": {
-      "batches": 466,
-      "example": 472,
-      "expenses": 460,
-      "home": 449,
-      "launcher": 454
+      "batches": 492,
+      "example": 498,
+      "expenses": 486,
+      "home": 475,
+      "launcher": 480
     }
   },
   "steps": [

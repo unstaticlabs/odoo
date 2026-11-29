@@ -6,20 +6,20 @@
   "schema": "usl-docs-journey-sidecar/v1",
   "source_test": "odoo.addons.usl_expense_batch.tests.test_expense_batch_journeys.TestExpenseBatchJourneys.test_audit_a_batch_read_only_in_french",
   "source_test_file": {
-    "line": 120,
+    "line": 122,
     "path": "custom-addons/usl_expense_batch/tests/test_expense_batch_journeys.py"
   },
   "source_tour_file": {
-    "line": 230,
+    "line": 247,
     "path": "custom-addons/usl_expense_batch/static/tests/tours/expense_batch_tour.js",
     "steps": {
-      "check-the-receipt-on-an-expense": 260,
-      "evidence": 233,
-      "history": 245,
-      "no_actions": 239,
-      "post-an-approved-batch": 321,
-      "reconciliation": 251,
-      "review-a-batch-before-submitting": 289
+      "check-the-receipt-on-an-expense": 277,
+      "evidence": 250,
+      "history": 262,
+      "no_actions": 256,
+      "post-an-approved-batch": 345,
+      "reconciliation": 268,
+      "review-a-batch-before-submitting": 306
     }
   },
   "steps": [

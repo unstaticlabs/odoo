@@ -29,7 +29,7 @@ from markupsafe import Markup
 
 from odoo.tools import html_sanitize
 
-from . import frontmatter
+from . import frontmatter, source_locations
 
 DOCS_ROUTE = "/usl/user-docs"
 DOCS_ENV_VAR = "USL_USER_DOCS_PATH"
@@ -597,13 +597,37 @@ def short_sha(value):
     return value[:12] if RELEASE_COMMIT_RE.fullmatch(value) else value
 
 
+def _source_file(sidecar, kind):
+    source = sidecar.get(f"source_{kind}_file")
+    path = source.get("path") if isinstance(source, dict) else None
+    return path if source_locations.valid_path(path, kind) else ""
+
+
+def _qualified_source(journey, entry, evidence, sidecar, commit, page_record):
+    qualified = evidence.get("qualified_commit")
+    tree = evidence.get("qualified_tree")
+    return (
+        evidence.get("schema") == "usl-docs-evidence/v1"
+        and evidence.get("mode") == "qualification"
+        and isinstance(qualified, str) and RELEASE_COMMIT_RE.fullmatch(qualified)
+        and commit == os.environ.get("USL_RELEASE_COMMIT")
+        and commit == evidence.get("release_commit", qualified)
+        and (commit == qualified or isinstance(tree, str) and RELEASE_COMMIT_RE.fullmatch(tree))
+        and entry.get("status") == "success"
+        and journey == sidecar.get("journey")
+        and entry.get("page") == (page_record or {}).get("path")
+        and entry.get("source_test") and entry["source_test"] == sidecar.get("source_test")
+        and entry.get("tour") and entry["tour"] == sidecar.get("tour")
+        and source_locations.sealed(evidence)
+    )
+
+
 def test_record(journey, entry, evidence, state, page_record, sidecar, commit):
     """Everything the test record page shows, as plain data.
 
-    Built from the committed sidecar (what the journey *is*) and the
-    release's evidence (what happened when it ran). Every link points at
-    something real: the commit and the run on GitHub, the tour and the test
-    at that commit, the screens the journey captured.
+    The sidecar describes the journey. The release evidence identifies its
+    run and captures. Get line numbers from the shipped source when that
+    source matches the qualification; otherwise link to the files.
     """
     sidecar = sidecar or {}
     qualified = str(evidence.get("qualified_commit") or "")
@@ -614,13 +638,19 @@ def test_record(journey, entry, evidence, state, page_record, sidecar, commit):
     module = ""
     if sidecar.get("source_test", "").startswith("odoo.addons."):
         module = sidecar["source_test"].split(".")[2]
-    test_file = sidecar.get("source_test_file") or {}
-    tour_file = sidecar.get("source_tour_file") or {}
+    test_file = _source_file(sidecar, "test")
+    tour_file = _source_file(sidecar, "tour")
+    source_ref = commit if short_sha(commit) else ""
+    test_line, tour_line, step_lines = None, None, {}
+    if _qualified_source(journey, entry, evidence, sidecar, commit, page_record):
+        source_ref = qualified
+        test_line = source_locations.test_line(test_file, entry["source_test"])
+        tour_line, step_lines = source_locations.tour_lines(tour_file, entry["tour"])
     matches = {shot.get("step"): shot for shot in entry.get("screenshots", []) if isinstance(shot, dict)}
     steps = []
     for step in sidecar.get("steps", []):
         shot = step.get("screenshot")
-        line = (tour_file.get("steps") or {}).get(step.get("id"))
+        line = step_lines.get(step.get("id"))
         capture = None
         if shot:
             match = matches.get(step.get("id"), {}).get("match")
@@ -641,7 +671,7 @@ def test_record(journey, entry, evidence, state, page_record, sidecar, commit):
             "assertion": step.get("assertion") or "",
             "trigger": step.get("trigger") or "",
             "run": step.get("run") or "",
-            "tour_url": github(qualified, tour_file.get("path"), line),
+            "tour_url": github(source_ref, tour_file, line),
             "tour_line": line,
             "capture": capture,
         })
@@ -660,9 +690,9 @@ def test_record(journey, entry, evidence, state, page_record, sidecar, commit):
         "run_url": run_url,
         "run_id": str(evidence.get("workflow_run_id", "") or ""),
         "tour": sidecar.get("tour") or entry.get("tour", ""),
-        "tour_url": github(qualified, tour_file.get("path"), tour_file.get("line")),
+        "tour_url": github(source_ref, tour_file, tour_line),
         "test": sidecar.get("source_test") or entry.get("source_test", ""),
-        "test_url": github(qualified, test_file.get("path"), test_file.get("line")),
+        "test_url": github(source_ref, test_file, test_line),
         "login": sidecar.get("login", "") or "a fixture user",
         "viewport": ", ".join(str(v) for v in entry.get("viewports", [])) + (f" ({sidecar['viewport_size']})" if sidecar.get("viewport_size") else ""),
         "browser": str(evidence.get("chromium", "")) or "unknown",

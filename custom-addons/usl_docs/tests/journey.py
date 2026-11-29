@@ -34,6 +34,8 @@ import odoo
 from odoo.tests import HttpCase
 from odoo.tests.common import ChromeBrowser, get_db_name
 
+from ..tools.source_locations import locate_tour
+
 RECORD_SCHEMA = "usl-docs-journey/v1"
 ENABLE_ENV_VAR = "USL_DOCS_JOURNEYS"
 OUTPUT_ENV_VAR = "USL_DOCS_JOURNEY_OUTPUT"
@@ -86,20 +88,10 @@ def _tour_source(tour_name, module):
     """Find the file and line where ``tour_name`` is registered, and each step id's line."""
     module_path = Path(odoo.modules.get_module_path(module) or "")
     tours = sorted((module_path / "static" / "tests" / "tours").glob("*.js")) if module_path.exists() else []
-    pattern = re.compile(r'\.add\(\s*"' + re.escape(tour_name) + r'"')
     for path in tours:
-        lines = path.read_text(encoding="utf-8").splitlines()
-        start = next((number for number, line in enumerate(lines, start=1) if pattern.search(line)), None)
-        if start is None:
-            continue
-        step_lines = {}
-        for number in range(start, len(lines) + 1):
-            match = re.search(r'\bid:\s*"([A-Za-z0-9_-]+)"', lines[number - 1])
-            if match and match.group(1) not in step_lines:
-                step_lines[match.group(1)] = number
-            if number > start and pattern.search(lines[number - 1]):
-                break
-        return {"path": _repository_path(path), "line": start, "steps": step_lines}
+        line, steps = locate_tour(path.read_text(encoding="utf-8"), tour_name)
+        if line:
+            return {"path": _repository_path(path), "line": line, "steps": steps}
     return {"path": "", "line": None, "steps": {}}
 
 
