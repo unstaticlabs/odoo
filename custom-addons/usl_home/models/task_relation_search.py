@@ -162,8 +162,9 @@ class HomeRelationSearch(models.AbstractModel):
                 if project.has_field_access(project._fields["name"], "read") else self.env._("Tasks in this project"),
             "res_model": "project.task", "views": [(False, "list"), (False, "form")],
             "domain": [("id", "in", tasks.ids)], "target": "current",
-            "context": {key: value for key, value in self.env.context.items()
-                if key in {"lang", "tz", "allowed_company_ids"}},
+            # The group counts archived tasks too, so its list must show them.
+            "context": {**{key: value for key, value in self.env.context.items()
+                if key in {"lang", "tz", "allowed_company_ids"}}, "active_test": False},
         }
 
     def _get_search_relation_action(self, task, relation, source_id, query):

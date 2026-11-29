@@ -473,12 +473,14 @@ test("Shift+Enter reaches the source button from the keyboard", async () => {
 test("a parent that is already a row of the list gets no second way to open it", async () => {
     const result = local("Prepare the parcel");
     result.groups[0].records[0].source = { kind: "relation", relation: "parent_id", model: "project.task", id: 8,
-        label: "Via parent task: Canopy", open_label: "" };
+        label: "Via parent task: Canopy", open_label: "Open parent task" };
+    result.groups[0].records.unshift({ model: "project.task", id: 8, title: "Assemble the canopy", excerpt: "Repair the copper sextant." });
     onRpc("usl.home.service", "search_records", () => result);
     onRpc("usl.home.service", "search_documents", () => documents);
     await mountSearch("sextant copper", false);
     await animationFrame();
-    expect(".o_usl_search_result").toHaveText(/Via parent task: Canopy/);
+    expect(".o_usl_result_source").toHaveText(/Via parent task: Canopy/);
+    expect(".o_usl_search_result").toHaveCount(2);
     expect(".o_usl_search_source").toHaveCount(0);
 });
 

@@ -249,13 +249,9 @@ class HomeContentSearch(models.AbstractModel):
                         for record in records[:limit]]
             else:
                 sources = records[:limit]._usl_matching_search_sources(query, ("parent_id",)) if model_name == "project.task" else {}
-                listed = set(records[:limit].ids)
                 rows = []
                 for record in records[:limit]:
                     source = sources.get(record.id)
-                    if source and source.get("relation") == "parent_id" and source["id"] in listed:
-                        # The parent is a row of this very list: no second way to open it.
-                        source = {**source, "open_label": ""}
                     rows.append({
                         "model": model_name, "id": record.id,
                         "title": record.display_name,

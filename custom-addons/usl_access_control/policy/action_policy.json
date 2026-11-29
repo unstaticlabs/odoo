@@ -71118,7 +71118,7 @@
       "reviewed_digests": {
         "rpc:usl.home.service.get_search_result_action": "9a293e637c8b55b15c34f402f9d0f9ac7deab46cc6aa3f11e6df38d80b1706b0",
         "rpc:usl.home.service.search_documents": "a49109300ed02ed6c7f4fc6fb03b88a6af4f2960b76a2ba8e3b72b86e8401797",
-        "rpc:usl.home.service.search_records": "dd855958b8c1e1bce79b661f83a8d390cf22769e52f1c9533e4fc57f1835784b"
+        "rpc:usl.home.service.search_records": "e4204239e490abad8505f0f924a112af9b7894e0d473103da5917c42fd21cb12"
       }
     },
     {

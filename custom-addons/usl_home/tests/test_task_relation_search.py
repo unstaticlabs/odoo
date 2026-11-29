@@ -60,6 +60,7 @@ class TestTaskRelationSearch(TransactionCase):
         action = self.service.get_search_result_action("project.project", self.project.id, **kwargs)
         self.assertEqual(action["res_model"], "project.task")
         self.assertEqual(sorted(action["domain"][0][2]), sorted(children.ids))
+        self.assertIs(action["context"]["active_test"], False)
         for forged in ({"source_query": "unrelated"}, {"source_record_id": self.project.id + 1}):
             with self.assertRaises(UserError):
                 self.service.get_search_result_action("project.project", self.project.id, **(kwargs | forged))
@@ -146,16 +147,14 @@ class TestTaskRelationSearch(TransactionCase):
         rows = service.search_records("Rechrche Odoo", categories=["tasks"])["groups"][0]["records"]
         self.assertEqual([(row["id"], row.get("title_suggestion")) for row in rows], [(typo.id, True)])
 
-    def test_a_parent_in_the_same_list_is_not_offered_a_second_time(self):
+    def test_a_row_always_names_its_parent_so_the_client_can_hide_a_listed_one(self):
         parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")
         child = self._task("[QA] Prepare the table", parent_id=parent.id)
         self._index()
-        rows = {row["id"]: row for row in self._home("copper sextant", limit=25)}
-        self.assertEqual(rows[child.id]["source"]["id"], parent.id)
-        self.assertFalse(rows[child.id]["source"]["open_label"])
-        paged = self._home("copper sextant", limit=1, offset=1)
-        self.assertEqual([row["id"] for row in paged], [child.id])
-        self.assertTrue(paged[0]["source"]["open_label"])
+        for kwargs in ({"limit": 25}, {"limit": 1, "offset": 1}):
+            row = next(row for row in self._home("copper sextant", **kwargs) if row["id"] == child.id)
+            self.assertEqual((row["source"]["model"], row["source"]["id"]), ("project.task", parent.id))
+            self.assertTrue(row["source"]["open_label"])
 
     def test_parent_description_retrieves_only_its_immediate_child(self):
         parent = self._task("[QA] First plan", description="<p>Repair the copper sextant.</p>")

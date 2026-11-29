@@ -3063,15 +3063,15 @@
       ],
       "sources": [
         {
-          "line": 232,
+          "line": 239,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 290,
+          "line": 297,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 340,
+          "line": 347,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3089,7 +3089,7 @@
       ],
       "sources": [
         {
-          "line": 314,
+          "line": 321,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3107,7 +3107,7 @@
       ],
       "sources": [
         {
-          "line": 266,
+          "line": 273,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3125,7 +3125,7 @@
       ],
       "sources": [
         {
-          "line": 357,
+          "line": 364,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3143,7 +3143,7 @@
       ],
       "sources": [
         {
-          "line": 370,
+          "line": 377,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -1431164,7 +1431164,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 288,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1431754,7 +1431754,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 271,
+          "line": 267,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1431862,7 +1431862,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "dd855958b8c1e1bce79b661f83a8d390cf22769e52f1c9533e4fc57f1835784b",
+      "digest": "e4204239e490abad8505f0f924a112af9b7894e0d473103da5917c42fd21cb12",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1431873,7 +1431873,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "12ab0c3a57418a42eeedeca594d9e09777eccd7836ecca50b2785140779ecbc1",
+      "runtime_digest": "aa8981c4db7147e0332707b886ce8cc489247de82bef2bf145ce6b628a33c22a",
       "sinks": [],
       "sources": [
         {
@@ -1778321,7 +1778321,7 @@
       "manifest_sha256": "0d4ed19db3b7d8bfd17a974e51447d97f7acd6a772cde4560bbb0018d79e3910",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "54ee7f115db444e9def81389eb69d3c18a540733f2caacf3d1f7ca7c90448d29",
+      "source_sha256": "a3d7b2c360458be788296ef754bc8dd9ce56811def94379a7c0fb3e22d3cbe8e",
       "version": "saas~19.3.1.0.20"
     },
     {

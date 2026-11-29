@@ -156,6 +156,13 @@ export class HomeContentSearch extends Component {
         return who || source.label;
     }
 
+    /** The parent is already a row of the list on screen, whatever page brought it. */
+    hasSourceAction(record) {
+        const source = record.source;
+        return source?.kind === "relation" && Boolean(source.open_label)
+            && !this.results.some((other) => !other.kind && other.model === source.model && other.id === source.id);
+    }
+
     resultDomId(record) {
         return `usl-home-search-result-${record.kind ? record.kind + "-" : ""}${record.model.replaceAll(".", "-")}-${record.id}`;
     }
@@ -388,7 +395,7 @@ export class HomeContentSearch extends Component {
                 ? (direction > 0 ? 0 : records.length - 1)
                 : (current + direction + records.length) % records.length;
             this.state.selected = this.resultKey(records[next]);
-        } else if (event.key === "Enter" && event.shiftKey && this.selectedRecord?.source?.open_label) {
+        } else if (event.key === "Enter" && event.shiftKey && this.selectedRecord && this.hasSourceAction(this.selectedRecord)) {
             // The source button sits outside the arrow-key order: Shift+Enter reaches it.
             event.preventDefault();
             this.openSource(this.selectedRecord);
