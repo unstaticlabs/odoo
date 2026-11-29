@@ -40,7 +40,8 @@ class TestTaskNavigation(TransactionCase):
     def test_task_cards_expose_the_existing_identifier(self):
         arch = self.env.ref("project.view_task_kanban")._get_combined_arch()
         self.assertTrue(arch.xpath("//t[@t-name='card']//*[@class='o_usl_task_reference text-muted small']"))
-        self.assertTrue(arch.xpath("//t[@t-name='card']//*[@class='o_usl_task_reference text-muted small']/field[@name='id']"))
+        self.assertTrue(arch.xpath("/kanban/field[@name='id']"))
+        self.assertTrue(arch.xpath("//t[@t-name='card']//*[@class='o_usl_task_reference text-muted small']/t[@t-out='record.id.raw_value']"))
 
     def test_my_activities_summary_precedes_the_linked_document(self):
         arch = self.env.ref("mail.mail_activity_view_tree_without_record_access")._get_combined_arch()
@@ -67,6 +68,11 @@ class TestTaskNavigationTour(HttpCase):
         cls.milestone = cls.env["project.milestone"].create({
             "name": "[QA Navigation] Launch readiness", "project_id": cls.project.id,
         })
+        # Exercise identifiers that the locale would otherwise group.
+        # RESTART is transactional and rolls back with this fixture.
+        cls.env.cr.execute("SELECT last_value FROM project_task_id_seq")
+        if cls.env.cr.fetchone()[0] < 10000:
+            cls.env.cr.execute("ALTER SEQUENCE project_task_id_seq RESTART WITH 10001")
         cls.tasks = cls.env["project.task"].create([
             {"name": name, "project_id": cls.project.id, "milestone_id": cls.milestone.id,
              "stage_id": cls.stage.id,
@@ -75,6 +81,16 @@ class TestTaskNavigationTour(HttpCase):
         ])
 
     def test_milestone_title_cards_and_view_switches(self):
+        self.user.lang = "en_US"
+        self._start_milestone_tour()
+
+    def test_milestone_title_cards_and_view_switches_in_french(self):
+        self.env["res.lang"]._activate_lang("fr_FR")
+        self.user.lang = "fr_FR"
+        self._start_milestone_tour()
+
+    def _start_milestone_tour(self):
+        self.assertGreater(min(self.tasks.ids), 1000)
         action_id = self.env.ref("project.action_view_task_from_milestone").id
         self.start_tour(
             f"/odoo/action-{action_id}?active_id={self.milestone.id}",
