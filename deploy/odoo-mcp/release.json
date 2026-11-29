@@ -1,10 +1,10 @@
 {
   "schema": "usl-odoo-mcp-release-v2",
   "repository": "https://github.com/unstaticlabs/odoo-mcp.git",
-  "ref": "9f5c5afa6785b2244bf16a50909d13040ef72d3b",
-  "commit": "9f5c5afa6785b2244bf16a50909d13040ef72d3b",
-  "image_tag": "ghcr.io/unstaticlabs/odoo-mcp:sha-9f5c5afa6785b2244bf16a50909d13040ef72d3b",
-  "image_digest": "ghcr.io/unstaticlabs/odoo-mcp@sha256:4e9e009e9893781daf488c7d6f7b494fd22fa4d988ff4b6a3666d0da4b2cb285",
+  "ref": "ac912bea9594cccdb607aa16ed4ba6695d8a473f",
+  "commit": "ac912bea9594cccdb607aa16ed4ba6695d8a473f",
+  "image_tag": "ghcr.io/unstaticlabs/odoo-mcp:sha-ac912bea9594cccdb607aa16ed4ba6695d8a473f",
+  "image_digest": "ghcr.io/unstaticlabs/odoo-mcp@sha256:8242a82603d1ffb164f73050c01cd994c676f241a3ef7c73fbb4ab6c76e1469d",
   "compatibility": "deploy/odoo-mcp/compatibility.json",
   "compatibility_sha256": "dc60f0e5a6428054a9b4cdf11afc6caa75dddecdb29aeece71e5b9c4faa43abb"
 }

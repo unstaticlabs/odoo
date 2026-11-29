@@ -7,7 +7,7 @@ persona: administrator
 app: Agents & MCP
 source:
   - deploy/odoo-mcp/release.json
-mcp_commit: 9f5c5afa6785b2244bf16a50909d13040ef72d3b
+mcp_commit: ac912bea9594cccdb607aa16ed4ba6695d8a473f
 generated: true
 ---
 
@@ -15,7 +15,7 @@ generated: true
 
 # MCP tools and profiles
 
-This page is the tool catalogue of the Odoo MCP server this release ships, version 1.1.0 at commit [`9f5c5afa6785`](https://github.com/unstaticlabs/odoo-mcp/commit/9f5c5afa6785b2244bf16a50909d13040ef72d3b), copied from its own documentation. Links to the server's other documents open that same commit on GitHub. Bump the pin in `deploy/odoo-mcp/release.json`, then run `make docs-mcp` to regenerate it; edits to the page itself are overwritten.
+This page is the tool catalogue of the Odoo MCP server this release ships, version 1.1.0 at commit [`ac912bea9594`](https://github.com/unstaticlabs/odoo-mcp/commit/ac912bea9594cccdb607aa16ed4ba6695d8a473f), copied from its own documentation. Links to the server's other documents open that same commit on GitHub. Bump the pin in `deploy/odoo-mcp/release.json`, then run `make docs-mcp` to regenerate it; edits to the page itself are overwritten.
 
 The executable source of truth is the canonical registry created in `src/capabilities/index.ts`. This document describes selection policy; tool schemas and module predicates come from code.
 
@@ -95,7 +95,7 @@ additional expense-row access or grant permission to edit any expense.
 
 The invoice helper optionally accepts `company_change: {target_company_id, offset, limit}` for one native read-only snapshot of company choices, all line types, actual financial links, origins and evidence. Each page is an independent snapshot with readable-scope counts and explicit truncation or unavailability. Default invoice context remains unchanged. This option adds no company-change action or approval. To move a draft vendor bill, use `accounting_change_bill_company`.
 
-Document tools use the Distribution archive facade for search, context, bounded text, similarity, and catalogues. Link/unlink operations call one public archive method. `documents_create_download_url` is a consequential action that issues a 30–900 second HTTPS bearer URL for one exact authorized document version; `documents_revoke_download_url` ends that capability early. Both are static on `/mcp` when available and deferred only on `/mcp/all`. Search and read tools report binary availability but never create or return bearer URLs. For supported files up to 4 MiB, `documents_get_content` with an explicit `binary` selection instead returns verified bytes through the existing authenticated connector: common images as MCP image content, other files as embedded resources. The host decides how to open an embedded PDF; receipt of bytes alone is not a claim of model vision. Older servers retain ordinary text reads; a binary request explains when its native method is unavailable. Issuance does not prove the client downloaded bytes; see the [qualification runbook](https://github.com/unstaticlabs/odoo-mcp/blob/9f5c5afa6785b2244bf16a50909d13040ef72d3b/docs/document-materialization.md).
+Document tools use the Distribution archive facade for search, context, bounded text, similarity, and catalogues. Link/unlink operations call one public archive method. `documents_create_download_url` is a consequential action that issues a 30–900 second HTTPS bearer URL for one exact authorized document version; `documents_revoke_download_url` ends that capability early. Both are static on `/mcp` when available and deferred only on `/mcp/all`. Search and read tools report binary availability but never create or return bearer URLs. For supported files up to 4 MiB, `documents_get_content` with an explicit `binary` selection instead returns verified bytes through the existing authenticated connector: common images as MCP image content, other files as embedded resources. The host decides how to open an embedded PDF; receipt of bytes alone is not a claim of model vision. Older servers retain ordinary text reads; a binary request explains when its native method is unavailable. Issuance does not prove the client downloaded bytes; see the [qualification runbook](https://github.com/unstaticlabs/odoo-mcp/blob/ac912bea9594cccdb607aa16ed4ba6695d8a473f/docs/document-materialization.md).
 
 Thin domain list/get wrappers are intentionally absent where generic search/read already communicates the task cleanly.
 
@@ -130,7 +130,7 @@ abstract Home service, and does not perform fuzzy retrieval.
 
 ## Card maintenance
 
-`projects_update_task` writes stage, state, description, link (`github_url`) and Sources references of one task in a single `web_save`; state is required with a stage because Odoo resets it otherwise. `activities_complete` marks activities done through `action_feedback`. Both are static on `/mcp`; see [keeping a project card](https://github.com/unstaticlabs/odoo-mcp/blob/9f5c5afa6785b2244bf16a50909d13040ef72d3b/docs/projects-cards.md) for what belongs where.
+`projects_update_task` writes stage, state, description, link (`github_url`) and Sources references of one task in a single `web_save`; state is required with a stage because Odoo resets it otherwise. `activities_complete` marks activities done through `action_feedback`. Both are static on `/mcp`; see [keeping a project card](https://github.com/unstaticlabs/odoo-mcp/blob/ac912bea9594cccdb607aa16ed4ba6695d8a473f/docs/projects-cards.md) for what belongs where.
 
 ## Everyday workflows on `/mcp`
 
@@ -287,6 +287,6 @@ Module, public-method, model-access, and feature predicates remove specialized t
 copies an existing attachment/archived original to an expense or accounting
 entry. Provide exactly one `file`, `source_attachment_id` or `source_document_id`.
 The original remains unchanged; the destination receives native owned evidence
-and optional main selection. See [source evidence handoff](https://github.com/unstaticlabs/odoo-mcp/blob/9f5c5afa6785b2244bf16a50909d13040ef72d3b/docs/source-evidence-handoff.md)
+and optional main selection. See [source evidence handoff](https://github.com/unstaticlabs/odoo-mcp/blob/ac912bea9594cccdb607aa16ed4ba6695d8a473f/docs/source-evidence-handoff.md)
 for file inputs, exact-byte/checksum guarantees, native workflow boundaries,
 provenance, duplicates and ambiguous-outcome recovery.
