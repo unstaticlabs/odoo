@@ -1894,8 +1894,8 @@ msgstr "Sélectionnez d’abord un modèle Gemini."
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
-msgid "Gemini receives your message and may receive shared images. It checks for duplicates using up to 25 recent report titles."
-msgstr "Gemini reçoit votre message et peut recevoir les images partagées. Il utilise jusqu’à 25 titres de retours récents pour repérer les doublons."
+msgid "Gemini receives your message, any page details you share and up to three images, including the page preview. It checks up to 25 recent report titles for duplicates."
+msgstr "Gemini reçoit votre message, les détails de la page si vous les partagez et jusqu’à trois images, dont l’aperçu de la page. Il compare avec les 25 derniers titres de retours pour repérer les doublons."
 
 #. module: usl_feedback
 #. odoo-javascript
@@ -1912,8 +1912,8 @@ msgstr "Odoo enregistre votre retour. L’assistant est désactivé."
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
-msgid "People with access to the feedback board can read your report and attachments."
-msgstr "Les personnes qui ont accès au tableau peuvent lire votre retour et ses pièces jointes."
+msgid "All internal users can read your report and its files."
+msgstr "Tous les utilisateurs internes peuvent lire votre retour et ses fichiers."
 
 #. module: usl_feedback
 msgid "Gemini API key (optional)"

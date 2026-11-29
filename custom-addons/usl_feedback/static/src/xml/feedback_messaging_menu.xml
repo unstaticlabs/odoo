@@ -132,10 +132,10 @@
                     </div>
                 </div>
                 <p t-if="state.phase === 'draft'" class="o-usl-FeedbackPanel-sharing small text-muted mb-2" role="note">
-                    <t t-if="state.assistantMode === 'gemini'">Gemini receives your message and may receive shared images. It checks for duplicates using up to 25 recent report titles.</t>
+                    <t t-if="state.assistantMode === 'gemini'">Gemini receives your message, any page details you share and up to three images, including the page preview. It checks up to 25 recent report titles for duplicates.</t>
                     <t t-elif="state.assistantMode === 'local'">Odoo uses local replies. Nothing is sent to Gemini.</t>
                     <t t-elif="state.assistantMode === 'off'">Odoo saves your feedback. The assistant is off.</t>
-                    People with access to the feedback board can read your report and attachments.
+                    All internal users can read your report and its files.
                 </p>
                 <div t-if="props.captureState === 'preparing'" class="o-usl-FeedbackPanel-previewStatus alert alert-light border mb-3" role="status" aria-live="polite">
                     <i class="fa fa-circle-o-notch fa-spin me-2"/>Preparing page preview…

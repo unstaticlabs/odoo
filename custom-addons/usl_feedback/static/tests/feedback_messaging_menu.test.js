@@ -407,10 +407,10 @@ test("draft keeps its default-selected page preview local until send", async () 
     expect(".o-usl-FeedbackPanel-screenshot img").toHaveCount(1);
     expect(".o-usl-FeedbackPanel-screenshot input").toBeChecked();
     expect("p.o-usl-FeedbackPanel-sharing").toHaveCount(1);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/Gemini receives your message and may receive shared images/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/Gemini receives your message, any page details you share and up to three images, including the page preview/);
     expect(".o-usl-FeedbackPanel-sharing").toHaveText(/up to 25 recent report titles/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/titles\.\s+People/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/feedback board can read your report and attachments/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/duplicates\.\s+All internal users/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/All internal users can read your report and its files/);
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
     expect.verifySteps(["start"]);
     await contains("#usl_feedback_message").edit("The page preview shows the issue.");
@@ -832,7 +832,7 @@ test("local feedback explains its recipient without showing Gemini sharing detai
     await mountFeedbackPanel();
     expect(".o-usl-FeedbackPanel-sharing").toHaveText(/Nothing is sent to Gemini/);
     expect(".o-usl-FeedbackPanel-sharing").not.toHaveText(/25 recent report titles/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/feedback board can read your report/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/All internal users can read your report/);
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
 });
 
