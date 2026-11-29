@@ -689,6 +689,13 @@
                             <field name="last_refreshed_at"/>
                         </group>
                     </group>
+                    <group name="annual_close_coverage" string="Annual close coverage" invisible="period_type != 'annual'">
+                        <group>
+                            <field name="annual_posted_move_count" string="Posted entries" readonly="1"/>
+                            <field name="annual_journal_count" string="Journals used" readonly="1"/>
+                            <field name="annual_archived_journal_count" string="Of which archived" readonly="1"/>
+                        </group>
+                    </group>
                     <group string="Readiness">
                         <field name="readiness_summary" nolabel="1"/>
                         <group>

@@ -2938,10 +2938,9 @@
     {
       "delegates": [
         "rpc:usl.document.action_set_starred",
-        "rpc:usl.document.update_archive_metadata",
         "rpc:usl.document.upload_new_version"
       ],
-      "digest": "af872cc9b26214aa5652c0650aeefd8d3bdf49af075f8d72f5ba8002d56a52be",
+      "digest": "2a335262e698df07c79ed400e27c52876017b21d4b757e57b43134b63203b1d9",
       "handler": "if",
       "key": "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:if:rpc:1",
       "kind": "client",
@@ -2950,15 +2949,29 @@
       ],
       "sources": [
         {
-          "line": 2603,
+          "line": 2620,
           "path": "custom-addons/usl_documents/static/src/documents_app.js"
         },
         {
-          "line": 2899,
+          "line": 3446,
           "path": "custom-addons/usl_documents/static/src/documents_app.js"
-        },
+        }
+      ]
+    },
+    {
+      "delegates": [
+        "rpc:usl.document.update_archive_metadata"
+      ],
+      "digest": "4e183270c73a9ed25db6d57145abc0d737d1729fcdc954640a19971a79f306fa",
+      "handler": "undoSuggestedTags",
+      "key": "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:undoSuggestedTags:rpc:1",
+      "kind": "client",
+      "modules": [
+        "usl_documents"
+      ],
+      "sources": [
         {
-          "line": 3423,
+          "line": 2921,
           "path": "custom-addons/usl_documents/static/src/documents_app.js"
         }
       ]
@@ -2976,7 +2989,7 @@
       ],
       "sources": [
         {
-          "line": 86,
+          "line": 94,
           "path": "custom-addons/usl_expense_batch/static/src/js/expense_batch_form.js"
         }
       ]
@@ -249688,7 +249701,11 @@
     {
       "abstract": false,
       "archiveable": false,
-      "digest": "e05f5b86eca9ad6c2eea68c0c8d77415e0e53c9e5eb22237b25228e28351734c",
+      "delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.lock_for_update"
+      ],
+      "digest": "3cebea5326d5e19b49a19643a4edc62d0c23156a3146e6f6a38b0cfbdb2bf529",
       "guards": [],
       "key": "rpc:b2c.import.batch.action_parse",
       "kind": "rpc",
@@ -249699,20 +249716,22 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c8252c91aa600b51c615c95af7ba693aea7ec98ec0cbf4522bdd0054386cf2b7",
-      "sinks": [
-        "orm_write"
-      ],
+      "runtime_digest": "14b4bcb69865b0da996541bf0ea4ae8b3bf44f4ccf790d0f8b3782cb4ba2c97f",
+      "sinks": [],
       "sources": [
         {
-          "line": 148,
+          "line": 162,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ],
-      "transient": false
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.lock_for_update"
+      ]
     },
     {
       "abstract": false,
@@ -249894,7 +249913,7 @@
       ],
       "sources": [
         {
-          "line": 204,
+          "line": 238,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
@@ -249940,7 +249959,6 @@
         "rpc:b2c.import.batch.ensure_one",
         "rpc:b2c.import.batch.invalidate_recordset",
         "rpc:b2c.import.batch.write",
-        "rpc:b2c.import.issue.create",
         "rpc:b2c.money.transfer.search",
         "rpc:b2c.order.search"
       ],
@@ -249958,11 +249976,12 @@
       "runtime_digest": "dd39b4fbc39ce912cbb18b1fe9d989baef0643f8c64e0911f52d6ad332c9c69c",
       "sinks": [
         "orm_create",
-        "orm_write"
+        "orm_write",
+        "sudo"
       ],
       "sources": [
         {
-          "line": 165,
+          "line": 199,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
@@ -250095,7 +250114,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 181,
+          "line": 215,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
@@ -252979,13 +252998,16 @@
       "abstract": false,
       "archiveable": false,
       "delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.filtered",
+        "rpc:b2c.import.batch.lock_for_update",
         "rpc:mail.activity.mixin.sudo",
         "rpc:mail.thread.with_context",
         "rpc:res.partner.browse",
         "rpc:res.users.sudo",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "f9e0c7ea1852eee1a1eb49d4a52f303a2b407dae945a85b17690ba5626f5f5e1",
+      "digest": "f80dd3b1952e68927f941c659757c076667f45ef94476bfbd2d28c68f8682933",
       "guards": [],
       "key": "rpc:b2c.import.batch.write",
       "kind": "rpc",
@@ -252994,16 +253016,21 @@
       "modules": [
         "base",
         "mail",
-        "usl_access_control"
+        "usl_access_control",
+        "usl_b2c_ingest"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c8cf27c49ea611b1d88101cc7b2c380d240a9ce03d643efddbc3974edd90ba6e",
+      "runtime_digest": "293410da31b5e5fd091a15ccd062e41d01477157127d73beb7907b398c66880a",
       "sinks": [
         "orm_write",
         "sudo"
       ],
       "sources": [
+        {
+          "line": 149,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        },
         {
           "line": 271,
           "path": "addons/mail/models/mail_activity_mixin.py"
@@ -253024,6 +253051,9 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        },
+        {
           "path": "odoo/addons/mail/models/mail_activity_mixin.py"
         },
         {
@@ -253035,6 +253065,9 @@
       ],
       "transient": false,
       "unresolved_delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.filtered",
+        "rpc:b2c.import.batch.lock_for_update",
         "rpc:mail.activity.mixin.sudo",
         "rpc:mail.thread.with_context",
         "rpc:res.partner.browse",
@@ -962206,7 +962239,7 @@
       "delegates": [
         "rpc:rebuild.account.closing.control.ensure_one"
       ],
-      "digest": "f854a3a3ffa971c71a7c418ce29b2526cb18b010d1d7e9ceb766bbadad128cf5",
+      "digest": "5adc4cd75b0eb08b87f571d0b48744ed00d80ffda9d32da7e7f839a9714ee3bc",
       "guards": [],
       "key": "rpc:rebuild.account.closing.control.action_open_records",
       "kind": "rpc",
@@ -962221,7 +962254,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 514,
+          "line": 505,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -965764,7 +965797,7 @@
       ],
       "sources": [
         {
-          "line": 772,
+          "line": 804,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965809,7 +965842,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 653,
+          "line": 685,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965848,7 +965881,7 @@
       ],
       "sources": [
         {
-          "line": 614,
+          "line": 646,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965878,7 +965911,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 708,
+          "line": 740,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965911,7 +965944,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 808,
+          "line": 840,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965983,7 +966016,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 797,
+          "line": 829,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966019,7 +966052,7 @@
       ],
       "sources": [
         {
-          "line": 597,
+          "line": 629,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966052,7 +966085,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 629,
+          "line": 661,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966085,7 +966118,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 472,
+          "line": 504,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966118,7 +966151,7 @@
       ],
       "sources": [
         {
-          "line": 602,
+          "line": 634,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -967349,7 +967382,7 @@
       ],
       "sources": [
         {
-          "line": 374,
+          "line": 406,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -967817,12 +967850,12 @@
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
-          "line": 357,
-          "path": "custom-addons/rebuild_account_migration/models/closing.py"
-        },
-        {
           "line": 3696,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 389,
+          "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
           "line": 632,
@@ -968052,7 +968085,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 890,
+          "line": 922,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -969120,7 +969153,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 959,
+          "line": 991,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -969544,7 +969577,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 953,
+          "line": 985,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -1653724,7 +1653757,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 727,
+          "line": 759,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653739,7 +1653772,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 727,
+          "line": 759,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653754,7 +1653787,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 479,
+          "line": 511,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653769,7 +1653802,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 453,
+          "line": 485,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653784,7 +1653817,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 453,
+          "line": 485,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653805,7 +1653838,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 653,
+          "line": 685,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653826,7 +1653859,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 653,
+          "line": 685,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653844,7 +1653877,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 614,
+          "line": 646,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653862,7 +1653895,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 597,
+          "line": 629,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653880,7 +1653913,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 602,
+          "line": 634,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653898,7 +1653931,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 357,
+          "line": 389,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653916,7 +1653949,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 890,
+          "line": 922,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653931,7 +1653964,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 505,
+          "line": 496,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1653946,7 +1653979,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 505,
+          "line": 496,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1688566,7 +1688599,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 823,
+          "line": 859,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688581,7 +1688614,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 507,
+          "line": 543,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688596,13 +1688629,28 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 758,
+          "line": 794,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "7e52af0959b51a8f4e1d5b48739cf6d29d1f86fd4f444d138b9b821f7bb9b0fd",
+      "digest": "422e675ddb60b4616a8ea2fddd618c6c620021f6ddbf63aa2c160ede85143166",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._parse_output:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 190,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "25c83f55ef1b62ea4d10de456def4f6d58b6b63f0f72f614997bc8089e8fbac8",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._raise_issue:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1688611,13 +1688659,43 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 780,
+          "line": 816,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "859a738a24d1c7dced2e104482babac895bf740de218a75f41b68752b6f79dbc",
+      "digest": "9e1d9fa6dbfbdb9984a9422ae216ae6ce13da1a6010967a26bd3e24f74a8b958",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 171,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "43851b574a36393a6df72bb6b8e40367454fe69f715fa5f48377023da8a89462",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:2",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 171,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "7dd04ae0ae0d5c7dcdbd17c58707265601972e48e65e81d81125c50c10fcd1a4",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1688626,13 +1688704,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 355,
+          "line": 390,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "df1a6df17354411a0b507afce6ef459f96738812dd66cce3d571b822f4e4ea06",
+      "digest": "683f6de0eed9936a36e8a3028418a34ab1b18411c15d6ea81a983646a9121333",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1688641,13 +1688719,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 355,
+          "line": 390,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "e858a28235ff459151e3d79fbc49de7f2b4c239d4fd3d051fb6ac927897513d3",
+      "digest": "ffe8f4cb51e250ba9b35b3116f8a5139997b6f793d6a8569a50f1a8c2bdb00cc",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1688656,13 +1688734,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 355,
+          "line": 390,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "90d954e175a8e4fb3d53caedb2c3476235932042d1448736294b0196cc468c4b",
+      "digest": "2c02491a983568f0ebfce0a26028b7f4317f304d5cbb3769d8e1add027c84bb4",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._store_rows:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1688671,43 +1688749,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 222,
-          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
-        }
-      ]
-    },
-    {
-      "digest": "3498f773b0d41f069343fd2fe70f1041d4258ccb70dcb7db95f27bff51aef6bc",
-      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:1",
-      "kind": "sink",
-      "modules": [
-        "usl_b2c_ingest"
-      ],
-      "parents": [
-        "rpc:b2c.import.batch.action_parse"
-      ],
-      "sink_kind": "orm_write",
-      "sources": [
-        {
-          "line": 148,
-          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
-        }
-      ]
-    },
-    {
-      "digest": "acd174795ed70328f20a63da469ef4afad638936f5db31865e7629ca9b1b4627",
-      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:2",
-      "kind": "sink",
-      "modules": [
-        "usl_b2c_ingest"
-      ],
-      "parents": [
-        "rpc:b2c.import.batch.action_parse"
-      ],
-      "sink_kind": "orm_write",
-      "sources": [
-        {
-          "line": 148,
+          "line": 256,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688725,7 +1688767,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 204,
+          "line": 238,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688743,7 +1688785,25 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 165,
+          "line": 199,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "0d07d8a8dc80c5c5b64ba41995f80b03491a7d0e20ab1a6e35ee7d6ff3fa72f5",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "parents": [
+        "rpc:b2c.import.batch.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 149,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1775818,7 +1775878,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "a3776e746ce3bc615faea4a8bf7962413361ee7e1c6d2b4ae8ee22f30570b395",
+      "source_sha256": "14e0fbe07c07b3f38169f3c347bbbc602351d675f349cf1d580a69496ccf0260",
       "version": "saas~19.3.1.13.58"
     },
     {
@@ -1776123,10 +1776183,10 @@
       "version": "saas~19.3.1.8.17"
     },
     {
-      "manifest_sha256": "a6831aca894a6978275295706d7aa7f481d62233fd76c6d21224988b7e42bdbb",
+      "manifest_sha256": "12fc9be5556d25311851d0375c7bcc66c5f6ef1bf08128b200b3bb0d83c99e60",
       "name": "usl_accounting",
       "origin": "custom",
-      "source_sha256": "72d0e7c510d0478aed14d2bade3d2886c9918101c1a903b5a97b4f4a76ad1614",
+      "source_sha256": "6637c45bec3e1baacfbde2b314b931eb828f77306d89d5dd0e9bad819871a44b",
       "version": "saas~19.3.2.2.25"
     },
     {
@@ -1776137,11 +1776197,11 @@
       "version": "saas~19.3.1.5.2"
     },
     {
-      "manifest_sha256": "f00b19686425f4bebc51dfd53bf15850e80773d3ec7c375ac4420356bf7fa1de",
+      "manifest_sha256": "c261ea2bfaa89fb23d3461f86aac1442d9c3a8b83fc0a2e3fc96508dff16d1aa",
       "name": "usl_b2c_ingest",
       "origin": "custom",
-      "source_sha256": "11e5d1b61460d367f9ce10092ed1331cb6836ed52c10b130c4d0a64817e5d21e",
-      "version": "saas~19.3.1.3.7"
+      "source_sha256": "e7bd029b159bca772d73c134b2229e782da9b56c06b7a538a7bc2db874fde06e",
+      "version": "saas~19.3.1.3.8"
     },
     {
       "manifest_sha256": "e756e13b2f600132017bb524fe5676e31ce75a2475e3a439a71cda029f5544cc",
@@ -1776161,7 +1776221,7 @@
       "manifest_sha256": "baedaad58e2022924b9742852389b86a5bcca272304afd5d502ab2851b0d19a0",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "ac59e9ae565688a084c4c23c84cc7e5a5a3397cd0453d4ca0c935dbb0b944243",
+      "source_sha256": "4a5319abd8bf34f97d974fd9798fd4715130f685222b2603b8eb74441e874379",
       "version": "saas~19.3.1.11.3"
     },
     {
@@ -1776186,10 +1776246,10 @@
       "version": "saas~19.3.1.0.1"
     },
     {
-      "manifest_sha256": "7ff5ad5423a1e4ebe2f718eaf8d19017baca03671f9d9e411ad28d2b0c634f94",
+      "manifest_sha256": "f660db8a7299c31fc1acd0a0830a94ebd0a0690462732ec9239d2564ff05d842",
       "name": "usl_expense_batch",
       "origin": "custom",
-      "source_sha256": "3d44bd54167bcbc2e0235436398fb411d29919024e778dc20ee67058494d9d33",
+      "source_sha256": "96695104450e68e86a888f3e0278bad7dc8f65936f7b064a812b17bbc56b23ca",
       "version": "saas~19.3.1.3.20"
     },
     {
