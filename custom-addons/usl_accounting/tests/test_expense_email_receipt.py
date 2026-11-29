@@ -343,8 +343,8 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
     def test_terms_page_is_classified_once_when_it_arrives_and_never_reparsed(self):
         expense = self._ingest(REFERENCES[0], token="classified-once")
         terms = expense.attachment_ids.filtered(lambda attachment: attachment.raw.content == TERMS)
-        self.assertTrue(terms.usl_incidental_receipt)
-        self.assertFalse(expense.message_main_attachment_id.usl_incidental_receipt)
+        self.assertEqual(terms.usl_receipt_kind, "terms")
+        self.assertEqual(expense.message_main_attachment_id.usl_receipt_kind, "rendered_email")
         with patch("odoo.addons.usl_accounting.models.expense_receipt_email.incidental_terms") as parse:
             expense.invalidate_recordset()
             self.assertFalse(expense.same_receipt_expense_ids)

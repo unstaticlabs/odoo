@@ -1680970,7 +1680970,7 @@
       ]
     },
     {
-      "digest": "8ee34f007522e622506689299158ed8aed267900def9fb2d91961ba6ab855568",
+      "digest": "8428da4cfb3dcdcd5661191cabd38fa9098a6e7f5e99b2415dc3b59d66f53f7a",
       "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1680979,13 +1680979,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 196,
+          "line": 198,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
     },
     {
-      "digest": "8783f7c81bbded1bb68128280ed55aec5699d97a2b5dd6b840635bb983cf22fa",
+      "digest": "b0f47528d0cd824e6e51a6e4d6f71f6260e78046f4c33045e1ae7866b2f0e5c3",
       "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1680994,13 +1680994,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 196,
+          "line": 198,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
     },
     {
-      "digest": "358d3e45c89099f899e3078168d984a263c8912a82283f118163190d52cef8ab",
+      "digest": "4a431548008953b59d7eff588662a95eebe327cbcf223e1bd93192040c7f71b4",
       "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1681009,13 +1681009,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 196,
+          "line": 198,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
     },
     {
-      "digest": "eadfd94f23f82a036f6fc0e4590474beb0d529dbc6ce05282cd3e48aca290811",
+      "digest": "49bb5ca7edaca0a85b912650b00347c3e7ede9879a68071c06ef88d43fb28e83",
       "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1681024,13 +1681024,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 105,
+          "line": 107,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
     },
     {
-      "digest": "c9bf879ad05b5fa613735eefe208d73bfb44648b9a31876c9d70827dcd4fbd54",
+      "digest": "2c82f1e45bb33e2d467a168d3cba5d0f7df271706bbe7545355f0458acad7e36",
       "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1681039,7 +1681039,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 105,
+          "line": 107,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1681054,13 +1681054,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 234,
+          "line": 237,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
     },
     {
-      "digest": "51a2c4a8958e068e8286705090fc34520cfbc7cda4b7db41c180a54b73b77ae5",
+      "digest": "6b981f6b7e8d76d1cf0d6dafb58bbdde402439b38a2b4eed312340ef71fca657",
       "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1681069,7 +1681069,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 190,
+          "line": 192,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1776314,7 +1776314,7 @@
       "manifest_sha256": "080535594cd3083559f4a40a0af4e6328192dbc074157e41145b435c48412686",
       "name": "usl_accounting",
       "origin": "custom",
-      "source_sha256": "4e8d4091898a15e21bb1c642124e047eb66d62efffe2b4667c17397ea5af155d",
+      "source_sha256": "d05016da76beba0d5d6cd17a256e2a9cc37a2f8709f20cb80b0bab605581cef2",
       "version": "saas~19.3.2.2.26"
     },
     {

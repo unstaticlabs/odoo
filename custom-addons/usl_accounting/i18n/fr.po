@@ -9075,11 +9075,21 @@ msgid "Rendered from the receipt email. The original conversation and files rema
 msgstr "Reproduction du courriel justificatif. La conversation et les fichiers d’origine restent disponibles dans les échanges de la note de frais."
 
 #. module: usl_accounting
-#: model:ir.model.fields,field_description:usl_accounting.field_ir_attachment__usl_incidental_receipt
-msgid "Incidental receipt terms"
-msgstr "Conditions accessoires du justificatif"
+#: model:ir.model.fields,field_description:usl_accounting.field_ir_attachment__usl_receipt_kind
+msgid "Receipt file role"
+msgstr "Rôle du fichier justificatif"
 
 #. module: usl_accounting
-#: model:ir.model.fields,help:usl_accounting.field_ir_attachment__usl_incidental_receipt
-msgid "Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt."
-msgstr "Défini une seule fois, à l’arrivée du fichier sur la note de frais : il s’agit seulement des conditions d’un fournisseur, pas d’un justificatif."
+#: model:ir.model.fields,help:usl_accounting.field_ir_attachment__usl_receipt_kind
+msgid "Set once, when the file reaches an expense: a provider's terms page, or the rendering of the receipt email. Neither is compared with other receipts by content; a terms page is never selected as the main receipt."
+msgstr "Défini une seule fois, à l’arrivée du fichier sur la note de frais : les conditions d’un fournisseur ou le rendu du courriel justificatif. Aucun n’est comparé par son contenu à d’autres justificatifs ; des conditions ne sont jamais choisies comme justificatif principal."
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__ir_attachment__usl_receipt_kind__terms
+msgid "Provider terms page"
+msgstr "Conditions du fournisseur"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__ir_attachment__usl_receipt_kind__rendered_email
+msgid "Rendered copy of the receipt email"
+msgstr "Rendu du courriel justificatif"

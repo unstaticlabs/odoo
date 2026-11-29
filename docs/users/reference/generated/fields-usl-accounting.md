@@ -604,7 +604,7 @@ false
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| **Incidental receipt terms** (`usl_incidental_receipt`) | boolean |  | Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt. |
+| **Receipt file role** (`usl_receipt_kind`) | selection |  | Set once, when the file reaches an expense: a provider's terms page, or the rendering of the receipt email. Neither is compared with other receipts by content; a terms page is never selected as the main receipt. Values: **Provider terms page**, **Rendered copy of the receipt email**. |
 
 ## Product Document
 
@@ -612,7 +612,7 @@ false
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| **Incidental receipt terms** (`usl_incidental_receipt`) | boolean |  | Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt. |
+| **Receipt file role** (`usl_receipt_kind`) | selection |  | Set once, when the file reaches an expense: a provider's terms page, or the rendering of the receipt email. Neither is compared with other receipts by content; a terms page is never selected as the main receipt. |
 
 ## Quotation's Headers & Footers
 
@@ -620,7 +620,7 @@ false
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| **Incidental receipt terms** (`usl_incidental_receipt`) | boolean |  | Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt. |
+| **Receipt file role** (`usl_receipt_kind`) | selection |  | Set once, when the file reaches an expense: a provider's terms page, or the rendering of the receipt email. Neither is compared with other receipts by content; a terms page is never selected as the main receipt. |
 
 ## Company
 

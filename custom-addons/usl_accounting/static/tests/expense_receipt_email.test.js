@@ -58,6 +58,10 @@ for (const width of [390, 1280]) {
 test("receipt link follows the selected record", async () => {
     await form();
     await contains(".o_pager_next").click();
+    // On a phone the native smart-button menu holds the link.
+    if (document.querySelector(".o_button_more")) {
+        await contains(".o_button_more").click();
+    }
     expect("[name='receipt_email_url'] a").toHaveAttribute("href", "/report/html/usl_accounting.expense_receipt_email/2");
 });
 

@@ -20,9 +20,11 @@ TEXT_MIMETYPES = ("text/html", "text/plain")
 class IrAttachment(models.Model):
     _inherit = "ir.attachment"
 
-    usl_incidental_receipt = fields.Boolean(
-        string="Incidental receipt terms", readonly=True, copy=False,
-        help="Set once, when the file reaches an expense: it is only a provider's terms page, not a receipt.",
+    usl_receipt_kind = fields.Selection(
+        [("terms", "Provider terms page"), ("rendered_email", "Rendered copy of the receipt email")],
+        string="Receipt file role", readonly=True, copy=False,
+        help="Set once, when the file reaches an expense: a provider's terms page, or the rendering of the receipt email. "
+             "Neither is compared with other receipts by content; a terms page is never selected as the main receipt.",
     )
 
 
@@ -92,7 +94,7 @@ class HrExpense(models.Model):
             if not items or len({info["reference"] for _message, info in items}) != 1:
                 continue
             main = expense.message_main_attachment_id
-            if main and not main.usl_incidental_receipt and main not in self.env["mail.message"].concat(*(message for message, _info in items)).attachment_ids:
+            if main and main.usl_receipt_kind != "terms" and main not in self.env["mail.message"].concat(*(message for message, _info in items)).attachment_ids:
                 # A manual receipt correction remains authoritative.
                 continue
             result[expense.id] = ("google_play", items[0][1]["reference"])
@@ -109,7 +111,7 @@ class HrExpense(models.Model):
         views never read file contents again, and images or PDFs are not parsed.
         """
         pending = attachments.filtered(
-            lambda attachment: attachment.res_model == self._name and not attachment.usl_incidental_receipt
+            lambda attachment: attachment.res_model == self._name and not attachment.usl_receipt_kind
             and attachment.mimetype in TEXT_MIMETYPES and 0 < attachment.file_size <= MAX_SOURCE_BYTES
         )
         incidental = pending.browse()
@@ -120,7 +122,7 @@ class HrExpense(models.Model):
             except AccessError:
                 continue
         if incidental:
-            incidental.sudo().write({"usl_incidental_receipt": True})
+            incidental.sudo().write({"usl_receipt_kind": "terms"})
 
     @api.depends(
         "company_id", "employee_id", "message_ids.body", "message_ids.message_type", "message_ids.attachment_ids",
@@ -155,7 +157,7 @@ class HrExpense(models.Model):
         readable = candidates.filtered("checksum")._filtered_access("read")
         attachments = {
             expense.id: (expense.attachment_ids | expense.message_main_attachment_id).filtered(
-                lambda attachment: attachment in readable and not attachment.usl_incidental_receipt
+                lambda attachment: attachment in readable and not attachment.usl_receipt_kind
             ) for expense in expenses
         }
         checksums = {attachment.checksum for group in attachments.values() for attachment in group}
@@ -190,7 +192,7 @@ class HrExpense(models.Model):
     def _message_set_main_attachment_id(self, attachments, force=False, filter_xml=True):
         self._classify_receipt_attachments(attachments)
         if not force:
-            attachments = attachments.filtered(lambda attachment: not attachment.usl_incidental_receipt)
+            attachments = attachments.filtered(lambda attachment: attachment.usl_receipt_kind != "terms")
         return super()._message_set_main_attachment_id(attachments, force=force, filter_xml=filter_xml)
 
     def _auto_receipt_email_copy(self, message):
@@ -224,6 +226,7 @@ class HrExpense(models.Model):
             "name": self.env._("Receipt email.pdf"),
             "raw": BinaryBytes(content), "mimetype": "application/pdf", "type": "binary",
             "res_model": self._name, "res_id": self.id, "company_id": self.company_id.id,
+            "usl_receipt_kind": "rendered_email",
             "public": False, "access_token": False,
             "description": self.env._("Rendered copy of the original receipt email, kept with the expense."),
         })
