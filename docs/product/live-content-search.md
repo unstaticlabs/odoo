@@ -266,7 +266,9 @@ the current relation and query. A withdrawn or changed source asks the reader to
 refresh instead of opening an unrelated record.
 
 A task appears once when it matches through several paths or when semantic
-suggestions find it too.
+suggestions find it too, except inside a project grouping row: a task counted
+there can also be listed on its own under **Related by subject** when the
+meaning search returns it, because that row carries a different reason.
 
 Agents read the same evidence per task by requesting `usl_search_sources` with
 `search_source_query` in the normal read context. The same current-access
