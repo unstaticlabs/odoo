@@ -67,6 +67,24 @@ false
 | **Agent identity** (`user_id`) | many2one → `res.users` | yes |  |
 | **Available application access** (`view_group_hierarchy`) | json |  |  |
 
+## Agent Connection Grant
+
+`usl.agent.connect.grant`, defined by this module.
+
+false
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Agent** (`agent_id`) | many2one → `usl.agent` | yes |  |
+| **Code Challenge** (`code_challenge`) | char | yes |  |
+| **Code Hash** (`code_hash`) | char | yes |  |
+| **Consumed At** (`consumed_at`) | datetime |  |  |
+| **Credential** (`credential_id`) | many2one → `usl.agent.credential` |  |  |
+| **Credential Name** (`credential_name`) | char | yes |  |
+| **Expires At** (`expires_at`) | datetime | yes |  |
+| **Owner** (`owner_id`) | many2one → `res.users` | yes |  |
+| **Return Url** (`return_url`) | char | yes |  |
+
 ## Agent API Credential
 
 `usl.agent.credential`, defined by this module.
