@@ -6,7 +6,7 @@ import { _t } from "@web/core/l10n/translation";
 const journey = (message, {
     foldWindow = false, verifyDrawerTabs = false, sendToTeam = false, omitPageContext = false,
 } = {}) => [
-    ...(omitPageContext ? [{ trigger: ".o_form_view .o_field_widget[name='name']" }] : []),
+    ...(omitPageContext ? [{ trigger: ".o_list_view, .o_form_view .o_field_widget[name='name']" }] : []),
     {
         id: "open_drawer",
         content: "Open the native notifications drawer",

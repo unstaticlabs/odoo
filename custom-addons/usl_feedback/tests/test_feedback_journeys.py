@@ -44,9 +44,8 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
     def test_send_feedback_from_any_page(self):
         self.run_journey(
             "usl_feedback_desktop_journey",
-            f"/odoo/res.partner/{self.user.partner_id.id}",
+            "/odoo/action-contacts.action_contacts",
             login=self.user.login,
-            screen="/odoo",
         )
         expected = (
             "Le statut est difficile à comprendre après le rechargement."
@@ -59,6 +58,7 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
         ])
         self.assertEqual(len(task), 1)
         self.assertEqual(task.usl_feedback_agent_state, "triaged")
+        self.assertTrue(task.usl_feedback_screenshot_attachment_id, "The separately selected page preview was not saved")
         for suffix in (
             "context_included", "navigation_context", "source_action_id",
             "source_model_id", "source_res_id", "source_section",
