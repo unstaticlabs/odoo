@@ -36,30 +36,55 @@ RUN ./node_modules/.bin/ng build --configuration production
 
 FROM ${PAPERLESS_BASE_IMAGE}
 
+# Keep the bundled Tika 3 client as the default. A paired Tika 4 stack opts in
+# to the separately installed client through PYTHONPATH.
+ADD --checksum=sha256:44dd7a5227ab2d25bc88b8ff282039602eaac0592e542ee0486d9535ec1be9b2 \
+    https://files.pythonhosted.org/packages/81/fe/ee25b47093fc1a71fa49bffdf8ede1f6dc0fde3212fa3568fac20d63e2ac/tika_client-2.0.0-py3-none-any.whl \
+    /tmp/tika_client-2.0.0-py3-none-any.whl
+RUN python -m pip install --no-deps --no-cache-dir --target /opt/usl/tika-client-v4 /tmp/tika_client-2.0.0-py3-none-any.whl \
+    && rm /tmp/tika_client-2.0.0-py3-none-any.whl \
+    && python -c 'from importlib.metadata import version; assert version("tika-client") == "1.0.0"' \
+    && PYTHONPATH=/opt/usl/tika-client-v4 python -c 'from importlib.metadata import version; import httpx; from tika_client import TikaClient; assert version("tika-client") == "2.0.0"'
+
+LABEL com.unstaticlabs.paperless.tika4-client="2.0.0"
+
 COPY --chmod=0644 deploy/documents/paperless-ngx/overlay/paperless_ai/*.py /usr/src/paperless/src/paperless_ai/
 COPY --chmod=0644 \
     deploy/documents/paperless-ngx/overlay/paperless_usl_ranges.py \
     /usr/src/paperless/src/paperless_usl_ranges.py
 COPY --chmod=0644 deploy/documents/paperless-ngx/overlay/paperless_usl_tag_scores.py /usr/src/paperless/src/paperless_usl_tag_scores.py
+COPY --chmod=0644 deploy/documents/paperless-ngx/overlay/paperless_usl_gotenberg.py \
+    /usr/src/paperless/src/paperless_usl_gotenberg.py
 COPY deploy/documents/paperless-ngx/overlay/paperless_personal_ai/ \
     /usr/src/paperless/src/paperless_personal_ai/
+COPY deploy/documents/paperless-ngx/overlay/paperless_tag_review/ \
+    /usr/src/paperless/src/paperless_tag_review/
 COPY --chmod=0755 \
     deploy/documents/paperless-ngx/apply_overlay.py \
     /tmp/usl-apply-paperless-overlay.py
 COPY --chmod=0755 \
     deploy/documents/paperless-ngx/verify_preview_contract.py \
     /tmp/usl-verify-paperless-preview-contract.py
+COPY --chmod=0644 \
+    deploy/documents/paperless-ngx/tests/test_gotenberg_contract.py \
+    /tmp/usl-test-paperless-gotenberg-contract.py
 COPY --from=compile-frontend --chown=1000:1000 \
     /src/src/documents/static/frontend/ \
     /usr/src/paperless/src/documents/static/frontend/
 
 RUN python /tmp/usl-apply-paperless-overlay.py \
     && python /tmp/usl-verify-paperless-preview-contract.py \
+    && PYTHONPATH=/usr/src/paperless/src python /tmp/usl-test-paperless-gotenberg-contract.py \
     && python -m compileall -q \
         /usr/src/paperless/src/paperless_usl_tag_scores.py \
         /usr/src/paperless/src/paperless_usl_ranges.py \
+        /usr/src/paperless/src/paperless_usl_gotenberg.py \
+        /usr/src/paperless/src/paperless/parsers/tika.py \
+        /usr/src/paperless/src/paperless/parsers/mail.py \
         /usr/src/paperless/src/paperless_ai/semantic_api.py \
         /usr/src/paperless/src/paperless_personal_ai \
+        /usr/src/paperless/src/paperless_tag_review \
+        /usr/src/paperless/src/documents/management/commands/document_retagger.py \
         /usr/src/paperless/src/documents/bulk_edit.py \
         /usr/src/paperless/src/documents/bulk_operations.py \
         /usr/src/paperless/src/documents/serialisers.py \
@@ -78,10 +103,11 @@ RUN python /tmp/usl-apply-paperless-overlay.py \
         /usr/src/paperless/src/documents/views.py \
     && rm \
         /tmp/usl-apply-paperless-overlay.py \
-        /tmp/usl-verify-paperless-preview-contract.py
+        /tmp/usl-verify-paperless-preview-contract.py \
+        /tmp/usl-test-paperless-gotenberg-contract.py
 
 LABEL org.opencontainers.image.title="USL Paperless-ngx Distribution" \
-      org.opencontainers.image.version="3.5.1-usl.1" \
+      org.opencontainers.image.version="3.5.1-usl.3" \
       org.opencontainers.image.revision="35b0439195bbdb87a6d519152e6782abe0720c3b" \
       com.unstaticlabs.paperless.base-digest="sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9" \
-      com.unstaticlabs.paperless.patch="scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1"
+      com.unstaticlabs.paperless.patch="scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1"
