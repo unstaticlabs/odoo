@@ -4,6 +4,7 @@ import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
+import { Attachment } from "@mail/core/common/attachment_model";
 import { Composer } from "@mail/core/common/composer";
 import { registerComposerAction } from "@mail/core/common/composer_actions";
 import { VoiceCapture } from "./capture";
@@ -13,6 +14,20 @@ import {
     offerUndo, ownRecording, trackUnstoredRecording,
 } from "./recording_store";
 import { uploadVoiceNote } from "./voice_note_upload";
+
+const keptVoiceDraft = Symbol("keptVoiceDraft");
+
+patch(Attachment.prototype, {
+    async remove() {
+        const draft = this[keptVoiceDraft];
+        await super.remove(...arguments);
+        if (draft) {
+            delete this[keptVoiceDraft];
+            draft.discarded = true;
+            await forgetRecording(draft.id);
+        }
+    },
+});
 
 /**
  * A voice note is the writer's words: it is kept in this browser from the moment recording stops
@@ -128,8 +143,10 @@ patch(Composer.prototype, {
     },
     /** Keep the finished recording in this browser, with the record it was made for. */
     holdUslVoice(file) {
+        const draft = { id: newRecordingId(), discarded: false };
         const kept = {
-            id: newRecordingId(),
+            id: draft.id,
+            draft,
             file,
             at: Date.now(),
             destination: this.uslVoiceDestination,
@@ -141,7 +158,7 @@ patch(Composer.prototype, {
         };
         ownRecording(kept.id);
         trackUnstoredRecording(kept.entry);
-        kept.saving = keepRecording(kept.entry).then((ok) => (kept.persisted = ok));
+        kept.saving = keepRecording(kept.entry, () => !draft.discarded).then((ok) => (kept.persisted = ok));
         return kept;
     },
     /** Let the recording go, with ten seconds to change one's mind. */
@@ -239,13 +256,22 @@ patch(Composer.prototype, {
             // if no message carries it: the browser keeps its copy until the message is posted or
             // the writer removes the attachment. A composer that is gone leaves it for the next page.
             // Keep the pending attachment identity even if the composer closed during upload.
+            const { draft } = kept;
             kept.entry = { ...kept.entry, attachmentId: attachment.id };
             kept.saving = kept.saving.then(() => {
+                if (draft.discarded) {
+                    return false;
+                }
                 trackUnstoredRecording(kept.entry);
-                return keepRecording(kept.entry);
+                return keepRecording(kept.entry, () => !draft.discarded);
             }).then((ok) => (kept.persisted = ok));
             if (this.uslGone) {
+                // A reopened composer can remove this attachment before it adopts the recording.
+                attachment[keptVoiceDraft] = markRaw(draft);
                 kept.saving.then(() => {
+                    if (draft.discarded) {
+                        return;
+                    }
                     if (attachment.message) {
                         forgetRecording(kept.id);
                     } else {

@@ -9,7 +9,7 @@ import {
 import { Composer } from "@mail/core/common/composer";
 import { AttachmentUploadService } from "@mail/core/common/attachment_upload_service";
 import { VoiceCapture } from "@usl_voice/capture";
-import { forgetRecording, keptRecordings } from "@usl_voice/recording_store";
+import { forgetRecording, keepRecording, keptRecordings } from "@usl_voice/recording_store";
 import "@usl_voice/chatter";
 
 describe.current.tags("desktop");
@@ -493,8 +493,8 @@ test("a newer draft attachment does not block recovering an older failed recordi
     await contains(".o-usl-stored:contains('Other recordings are waiting.')");
     const attach = `.o-usl-stored button[data-usl-action='retry'][data-usl-id="${older.id}"]`;
     await click(attach);
+    await waitUntil(() => uploads.length === 3);
     await contains(".o-usl-stored:contains('Open the message draft')");
-    expect(uploads.length).toBe(3);
     const [remaining] = await keptRecordings(user.userId);
     expect(remaining.attachmentId).toBe(9001);
 });
@@ -526,6 +526,50 @@ test("a reopened composer adopts an attachment whose upload finishes later", asy
     reopened.props.composer.attachments.length = 0;
     await waitUntil(() => !reopened.uslPending);
     await waitForKeptVoiceNotes(0);
+});
+
+test("removing a pending attachment before the closed composer releases it discards only that voice note", async () => {
+    fakeMicrophone();
+    const upload = new Deferred();
+    const saveMetadata = new Deferred();
+    after(() => saveMetadata.resolve());
+    const uploads = fakeUploads([upload], { replacePending: true });
+    let removedAttachment;
+    onRpc("/mail/attachment/delete", async (request) => {
+        const { params } = await request.json();
+        removedAttachment = params.attachment_id;
+        return true;
+    });
+    const partnerId = await openNote();
+    await keepRecording({
+        id: "voice-for-another-record", kind: "voice_note", blob: clip(), userId: user.userId,
+        createdAt: Date.now(), destination: { model: "res.partner", id: partnerId + 1 },
+    });
+    await record();
+    await stop();
+    await waitUntil(() => uploads.length === 1);
+    const original = composers.at(-1).uslKept;
+    original.saving = original.saving.then(() => saveMetadata);
+
+    await click("button:text('Log note')");
+    await contains(".o-mail-Composer", { count: 0 });
+    await click("button:text('Log note')");
+    await contains(".o-mail-Composer");
+    upload.resolve(true);
+    const reopened = composers.at(-1);
+    await waitUntil(() => reopened.props.composer.attachments[0]?.id === 9001);
+    await reopened.props.composer.attachments[0].remove();
+    expect(removedAttachment).toBe(9001);
+
+    saveMetadata.resolve();
+    await original.saving;
+    await waitUntil(async () => {
+        const { held } = await navigator.locks.query();
+        return !held.some(({ name }) => name === `usl-voice-${original.id}`);
+    });
+    await animationFrame();
+    expect((await keptRecordings(user.userId)).map(({ id }) => id)).toEqual(["voice-for-another-record"]);
+    expect(uploads.length).toBe(1);
 });
 
 test("a composer opened again for the record takes its pending voice note back", async () => {

@@ -91,14 +91,20 @@ export function newRecordingId() {
 }
 
 /** @returns {Promise<boolean>} whether the recording is now safe in this browser */
-export async function keepRecording(entry) {
+export async function keepRecording(entry, canKeep) {
     // The same browser serves every database of the host: a recording belongs to the one it was made in.
-    const { ok } = await transact("readwrite", (store) => store.put({ db: session.db, ...entry }));
-    if (ok) {
+    const { ok, result } = await transact("readwrite", (store) => {
+        // A draft can be removed while IndexedDB is opening. Do not write it back after removal.
+        if (!canKeep || canKeep()) {
+            return store.put({ db: session.db, ...entry });
+        }
+    });
+    const stored = ok && result !== undefined;
+    if (stored) {
         unstored.delete(entry.id);
     }
     changed();
-    return ok;
+    return stored;
 }
 
 /** Protect a note while the composer is uploading it or IndexedDB is still writing. */
