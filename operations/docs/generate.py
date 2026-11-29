@@ -22,8 +22,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from operations.docs import ROOT, USERS, frontmatter
+from operations.docs import ROOT, USERS, frontmatter, load_viewer_tool
 
+SIDECAR_SCHEMA = "usl-docs-journey-sidecar/v1"
 RECORD_SCHEMA = "usl-docs-journey/v1"
 GENERATED_NOTE = "<!-- Generated from the journey named in the front matter. Change the test, then run `make docs`. -->"
 #: Fraction of pixels that may differ before a screenshot counts as changed,
@@ -186,7 +187,7 @@ def _sidecar(record, images):
     tour_source = record.get("source_tour_file") or {}
     test_source = record.get("source_test_file") or {}
     payload = {
-        "schema": "usl-docs-journey-sidecar/v1",
+        "schema": SIDECAR_SCHEMA,
         "journey": record["journey"],
         "tour": record["tour"],
         "type": record["type"],
@@ -197,15 +198,42 @@ def _sidecar(record, images):
         "viewport_size": record.get("viewport_size", ""),
         "login": record.get("login", ""),
         "source_test": record["source_test"],
-        "source_test_file": {"path": test_source.get("path", ""), "line": test_source.get("line")},
-        "source_tour_file": {
-            "path": tour_source.get("path", ""),
-            "line": tour_source.get("line"),
-            "steps": tour_source.get("steps", {}),
-        },
+        "source_test_file": {"path": test_source.get("path", "")},
+        "source_tour_file": {"path": tour_source.get("path", "")},
         "steps": steps,
     }
+    return _sidecar_json(payload)
+
+
+def _sidecar_json(payload):
     return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def _sidecar_matches(path, expected):
+    text = path.read_text(encoding="utf-8")
+    if text == expected:
+        return True
+    try:
+        old = json.loads(text)
+    except ValueError:
+        return False
+    if not isinstance(old, dict) or old.get("schema") != SIDECAR_SCHEMA or _sidecar_json(old) != text:
+        return False
+
+    # Older sidecars saved coordinates. Ignore only those fields, and keep
+    # legacy files untouched when every stable fact still matches.
+    test_file, tour_file = old.get("source_test_file"), old.get("source_tour_file")
+    if not isinstance(test_file, dict) or not isinstance(tour_file, dict):
+        return False
+    locations = load_viewer_tool("source_locations")
+    for source in (test_file, tour_file):
+        if "line" in source:
+            line = source.pop("line")
+            if line is not None and not locations.valid_line(line):
+                return False
+    if "steps" in tour_file and not locations.valid_step_lines(tour_file.pop("steps")):
+        return False
+    return old == json.loads(expected)
 
 
 def _relative_to_page(image, page_path):
@@ -308,7 +336,7 @@ def render_all(records_root, docs_root=USERS):
                 target.write_bytes(data)
                 written.append(target)
         sidecar = docs_root / result.sidecar_path
-        if not sidecar.exists() or sidecar.read_text(encoding="utf-8") != result.sidecar_text:
+        if not sidecar.exists() or not _sidecar_matches(sidecar, result.sidecar_text):
             sidecar.parent.mkdir(parents=True, exist_ok=True)
             sidecar.write_text(result.sidecar_text, encoding="utf-8")
             written.append(sidecar)
@@ -336,6 +364,6 @@ def check_all(records_root, docs_root=USERS):
         sidecar = docs_root / result.sidecar_path
         if not sidecar.exists():
             findings.append((_display(sidecar), "missing; run `make docs`"))
-        elif sidecar.read_text(encoding="utf-8") != result.sidecar_text:
+        elif not _sidecar_matches(sidecar, result.sidecar_text):
             findings.append((_display(sidecar), "differs from what the journey produces; run `make docs`"))
     return findings
