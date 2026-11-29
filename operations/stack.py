@@ -9780,16 +9780,12 @@ def _recovery_proof_environment(
         },
     }
     database_environment = services[target.value["services"]["odoo"]].get("environment", {})
-    database_environment = {
-        **database_environment,
-        **services[target.value["services"]["paperless"]].get("environment", {}),
-    }
+    paperless_environment = services[target.value["services"]["paperless"]].get("environment", {})
+    database_environment = {**database_environment, **paperless_environment}
     selected["database"] = {
         key: str(value) for key, value in database_environment.items() if key in allow["database"]
     }
-    paperless_dbpass = services[target.value["services"]["paperless"]].get(
-        "environment", {},
-    ).get("PAPERLESS_DBPASS")
+    paperless_dbpass = paperless_environment.get("PAPERLESS_DBPASS")
     if not paperless_dbpass:
         raise RuntimeError("recovery proof Paperless database password is missing")
     selected["database"]["PAPERLESS_DB_PASSWORD"] = str(paperless_dbpass)
@@ -9825,9 +9821,27 @@ def _recovery_proof_environment(
     })
     selected["paperless"] = {
         key: str(value)
-        for key, value in services[target.value["services"]["paperless"]].get("environment", {}).items()
+        for key, value in paperless_environment.items()
         if key in allow["paperless"] or key.startswith("PAPERLESS_")
     }
+    gotenberg_api_major = paperless_environment.get("USL_PAPERLESS_GOTENBERG_API_MAJOR")
+    if gotenberg_api_major in (None, ""):
+        renderer = services.get(target.value["services"].get("paperless_gotenberg"), {})
+        renderer_image = renderer.get("image")
+        image_hint = paperless_environment.get("USL_PAPERLESS_GOTENBERG_IMAGE")
+        # Standalone Compose shares one pin between the client and renderer.
+        # Copy only its API major, and only if the recovered renderer uses that same pin.
+        if isinstance(renderer_image, str) and renderer_image == image_hint:
+            renderer_name = renderer_image.partition("@")[0].rsplit("/", 1)[-1]
+            tag = renderer_name.partition(":")[2]
+            major = re.match(r"^(8|9)(?:[.-]|$)", tag)
+            if major:
+                gotenberg_api_major = major[1]
+    if gotenberg_api_major in ("8", "9"):
+        selected["paperless"]["USL_PAPERLESS_GOTENBERG_API_MAJOR"] = gotenberg_api_major
+    tika_client_path = paperless_environment.get("PYTHONPATH")
+    if tika_client_path == "/opt/usl/tika-client-v4":
+        selected["paperless"]["PYTHONPATH"] = tika_client_path
     selected["paperless"].update({
         "PAPERLESS_REDIS": "redis://paperless-broker:6379",
         "PAPERLESS_DBHOST": target.value["databases"]["paperless"]["service"],
