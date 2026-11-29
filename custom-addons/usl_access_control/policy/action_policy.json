@@ -223269,6 +223269,47 @@
         "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:1": "38f6402ce995abb6983bd7a975ffa74b16e37042bc9aa9ce6d4981b65b72f90f",
         "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:2": "b86222c859c521fec801f7462051406e81fc36077ab2a98241205ec9f5ed9c78"
       }
+    },
+    {
+      "action_keys": [
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:2",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Creates a rendered PDF copy of the original email as an attachment of the expense itself (native preview, copy to the journal entry and access apply), links it to the email and selects it as the main of an eligible writable expense through native mail hooks; once, when a text file reaches the expense, stores whether it is only a provider's terms page. Original files, history and financial state are retained.",
+      "domain": "accounting",
+      "evidence_id": "expense-email-receipt-native-3796",
+      "id": "system_internal.accounting.expense_receipt_email",
+      "rationale": "The seven exact sinks occur in private underscore-prefixed methods and native mail/main-attachment hooks. They have no independent ordinary-user RPC/controller/UI entry point. Intake checks the expense state and caller write access plus source-message read/write access, retains a genuine or explicit main, handles native rendering failures inside a savepoint, and supersedes pending retrieval generations through the existing helper. The classification write is sudo only because the caller who attached the file may lack write access on the attachment row; it sets one role marker on attachments of the expense that the caller already holds and never changes content.",
+      "reachability_proof": "odoo.orm.models.get_public_method rejects these underscore-prefixed methods. Native hr.expense mail processing reaches the override through _message_post_after_hook; native main selection reaches its private super hook. No new public method or controller is declared.",
+      "reviewed_digests": {
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1": "8428da4cfb3dcdcd5661191cabd38fa9098a6e7f5e99b2415dc3b59d66f53f7a",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1": "b0f47528d0cd824e6e51a6e4d6f71f6260e78046f4c33045e1ae7866b2f0e5c3",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:2": "4a431548008953b59d7eff588662a95eebe327cbcf223e1bd93192040c7f71b4",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1": "49bb5ca7edaca0a85b912650b00347c3e7ede9879a68071c06ef88d43fb28e83",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1": "2c82f1e45bb33e2d467a168d3cba5d0f7df271706bbe7545355f0458acad7e36",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1": "d9dbf6db2acb6a25a040c6172b98379863353dca017e41591d4e9a0821ec7e05",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1": "6b981f6b7e8d76d1cf0d6dafb58bbdde402439b38a2b4eed312340ef71fca657"
+      }
+    },
+    {
+      "action_keys": [
+        "ui:usl_accounting.action_report_expense_receipt_email"
+      ],
+      "classification": "read_only",
+      "consequence": "Renders only currently readable source email evidence for the requested native expense records without changing expense, ledger or provider state.",
+      "domain": "accounting",
+      "evidence_id": "expense-email-receipt-native-3796",
+      "id": "read_only.accounting.expense_receipt_email_report",
+      "rationale": "The standard ir.actions.report context overwrites docs/doc_ids/doc_model from its native hr.expense model and positional IDs. Trusted QWeb calls the private concrete-model helper, which validates every expense and source before returning any content. No external report content or standalone report service is accepted. HTML reads recheck rights per request; PDF rendering has no attachment cache expression and attachment_use is false. Native framework asset caching retains its existing technical behavior.",
+      "reviewed_digests": {
+        "ui:usl_accounting.action_report_expense_receipt_email": "4770b79d0f3646c0080a11d7a86d0f8ef2df534c9bcaf992da393bd02fe63bf0"
+      }
     }
   ],
   "evidence_families": {
@@ -223524,6 +223565,16 @@
         "custom-addons/usl_accounting/tests/test_expense_bank_matching.py::TestExpenseBankMatching.test_batch_submit_applies_company_match_and_continues_remaining_drafts",
         "custom-addons/usl_accounting/tests/test_expense_bank_matching.py::TestExpenseBankMatching.test_batch_review_refuses_unreviewed_new_draft",
         "custom-addons/usl_accounting/tests/test_expense_bank_matching.py::TestExpenseBankMatching.test_batch_create_and_submit_with_one_match_finishes_once"
+      ]
+    },
+    "expense-email-receipt-native-3796": {
+      "contract": "Native receipt email intake keeps original files and source-message visibility, distinguishes complete renewal references, preserves manual corrections and approved financial state, fails safely on native renderer errors, and uses the native concrete report context. The preview projection validates expense, source and file as the requesting actor; source withdrawal removes fresh preview/store access. No new RPC, ACL, delegated role or accounting mutation is introduced.",
+      "tests": [
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt.py::TestExpenseEmailReceipt",
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt.py::TestExpenseReceiptEmailEvidence",
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt_http.py::TestExpenseEmailReceiptHttp",
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt_ui.py::TestExpenseEmailReceiptUi",
+        "custom-addons/usl_accounting/static/tests/expense_receipt_email.test.js"
       ]
     },
     "feedback-capture-20261013": {
