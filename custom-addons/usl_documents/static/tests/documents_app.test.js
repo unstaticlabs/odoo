@@ -1798,43 +1798,53 @@ for (const viewport of ["desktop", "mobile"]) {
     });
 }
 
-test.tags("desktop");
-test("a response started before undo cannot show the old tags on the reopened document", async () => {
-    const state = suggestionFixture();
-    let releaseUndo, releaseDetails;
-    let hold = false;
-    const undoRead = new Promise((resolve) => { releaseUndo = resolve; });
-    const detailRead = new Promise((resolve) => { releaseDetails = resolve; });
-    onRpc("usl.document", "read", async () => {
-        if (hold) {
-            await undoRead;
+for (const viewport of ["desktop", "mobile"]) {
+    test.tags(viewport);
+    test(`a stale detail response preserves the restored suggestion after Undo (${viewport})`, async () => {
+        if (viewport === "mobile") {
+            mockUserAgent("android");
         }
-        return [{ id: 41, tag_ids: state.detail.tags.map((tag) => tag.id) }];
-    });
-    onRpc("usl.document", "document_detail", async () => {
-        const snapshot = state.detail;
-        if (hold) {
+        const state = suggestionFixture();
+        let releaseDetails, detailStarted;
+        const detailRead = new Promise((resolve) => { releaseDetails = resolve; });
+        const reopened = new Promise((resolve) => { detailStarted = resolve; });
+        let holdDetails = false;
+        onRpc("usl.document", "document_detail", async () => {
+            if (!holdDetails) {
+                return state.detail;
+            }
+            const appliedIds = state.detail.tags.map((tag) => tag.id);
+            const suggestions = state.detail.paperless_suggestions
+                .filter((item) => item.kind !== "tag" || !appliedIds.includes(item.record_id))
+                .map((item) => item.kind === "tag" && item.record_id === 44
+                    ? { ...item, label: "Updated rule" }
+                    : item);
+            const snapshot = { ...state.detail, paperless_suggestions: suggestions };
+            detailStarted();
             await detailRead;
-        }
-        return snapshot;
-    });
-    await openSuggestedDocument();
-    await contains("button[aria-label^='Add tag Payroll']").click();
-    await animationFrame();
-    await contains("button[aria-label='Close']").click();
-    hold = true;
-    await contains(".o_notification button", { text: "Undo" }).click();
-    await contains(".o_usl_document_card").click();
-    await animationFrame();
+            return snapshot;
+        });
+        await openSuggestedDocument();
+        await contains("button[aria-label^='Add tag Payroll']").click();
+        await animationFrame();
+        await contains("button[aria-label^='Add tag Concert']").click();
+        await animationFrame();
+        await contains("button[aria-label='Close']").click();
+        holdDetails = true;
+        await contains(".o_usl_document_card").click();
+        await reopened;
 
-    releaseUndo();
-    await animationFrame();
-    await animationFrame();
-    expect(state.detail.tags).toEqual([]);
-    releaseDetails();
-    await animationFrame();
-    expect(".o_usl_detail_tags .o_usl_tag_chip:not(.o_usl_tag_ghost)").toHaveCount(0);
-});
+        await contains(".o_notification:first button", { text: "Undo" }).click();
+        await animationFrame();
+        expect(state.detail.tags.map((tag) => tag.id)).toEqual([43]);
+        releaseDetails();
+        await animationFrame();
+        await animationFrame();
+        expect("button[aria-label='Remove tag Payroll']").toHaveCount(0);
+        expect("button[aria-label='Remove tag Concert']").toHaveCount(1);
+        expect(ghostLabels()).toEqual(["Payroll", "Updated rule", "Unscored"]);
+    });
+}
 
 test.tags("desktop");
 test("Undo after leaving the document restores its tags and reloads the list", async () => {

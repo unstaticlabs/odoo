@@ -440,6 +440,7 @@ export class DocumentsWorkspaceView extends Component {
         this.resultWindowComplete = false;
         this.metadataSaveQueue = Promise.resolve();
         this.lastTagWrites = new Map();
+        this.pendingDocumentDetail = null;
         useSetupAction({
             getOrderBy: () => this.state.orderBy,
         });
@@ -2536,6 +2537,8 @@ export class DocumentsWorkspaceView extends Component {
         };
         this.state.selectedLoading = true;
         const previousTagWrite = this.lastTagWrites.get(document.id);
+        const request = { documentId: document.id, restoredTagSuggestions: new Map() };
+        this.pendingDocumentDetail = request;
         try {
             const detail = await this.rpc(
                 "usl.document",
@@ -2543,11 +2546,18 @@ export class DocumentsWorkspaceView extends Component {
                 [document.id],
                 { check_archive: true }
             );
-            if (this.state.selected?.id === document.id) {
+            if (this.pendingDocumentDetail === request && this.state.selected?.id === document.id) {
                 const recentTagWrite = this.lastTagWrites.get(document.id);
+                const suggestions = detail.paperless_suggestions || [];
+                const listedTagIds = new Set(suggestions.filter((item) => item.kind === "tag")
+                    .map((item) => item.record_id));
+                // A response taken before Undo can omit the suggestions Undo just restored.
+                const restoredTags = [...request.restoredTagSuggestions.values()]
+                    .filter((item) => !listedTagIds.has(item.record_id));
                 this.state.selected = {
                     ...detail,
                     tags: recentTagWrite !== previousTagWrite ? recentTagWrite : detail.tags,
+                    paperless_suggestions: [...suggestions, ...restoredTags],
                     preview_url: this.documentPreviewUrl(detail),
                 };
                 try {
@@ -2582,7 +2592,10 @@ export class DocumentsWorkspaceView extends Component {
                 { type: "danger", sticky: true }
             );
         } finally {
-            this.state.selectedLoading = false;
+            if (this.pendingDocumentDetail === request) {
+                this.pendingDocumentDetail = null;
+                this.state.selectedLoading = false;
+            }
         }
     }
 
@@ -2912,10 +2925,16 @@ export class DocumentsWorkspaceView extends Component {
                 this.lastTagWrites.set(documentId, detail.tags);
                 if (this.state.selected?.id === documentId) {
                     this.state.selected.tags = detail.tags;
+                    const restored = suggestions.filter((item) => addedIds.includes(item.record_id));
+                    if (this.pendingDocumentDetail?.documentId === documentId) {
+                        for (const item of restored) {
+                            this.pendingDocumentDetail.restoredTagSuggestions.set(item.record_id, item);
+                        }
+                    }
                     const listed = new Set(this.suggestedTags.map((item) => item.record_id));
                     this.state.selected.paperless_suggestions = [
                         ...(this.state.selected.paperless_suggestions || []),
-                        ...suggestions.filter((item) => !listed.has(item.record_id)).map((item) => ({ ...item })),
+                        ...restored.filter((item) => !listed.has(item.record_id)).map((item) => ({ ...item })),
                     ];
                 }
                 await this.load();
@@ -2943,6 +2962,9 @@ export class DocumentsWorkspaceView extends Component {
     rejectSuggestedTag(suggestion) {
         const index = this.suggestedTags.indexOf(suggestion);
         this.pendingSuggestionFocus = { index };
+        if (this.pendingDocumentDetail?.documentId === this.state.selected.id) {
+            this.pendingDocumentDetail.restoredTagSuggestions.delete(suggestion.record_id);
+        }
         this.state.selected.paperless_suggestions = (
             this.state.selected.paperless_suggestions || []
         ).filter((item) => item.record_id !== suggestion.record_id || item.kind !== "tag");
