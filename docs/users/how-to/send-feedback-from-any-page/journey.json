@@ -62,7 +62,7 @@
       "run": "",
       "screenshot": "03-context_off.png",
       "sha256": "6b4fdc8ab836194ded39e07d26769658998a45e150fb228f0904033f5f039fe5",
-      "text": "**Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter. **Include page preview** controls the image separately.",
+      "text": "**Page details** is switched off. Untick it when the page does not help explain your feedback. When selected, it includes the action, a record you can read, the company and the release, while excluding the address, form values and passwords. **Include page preview** controls the image separately.",
       "trigger": ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)"
     },
     {

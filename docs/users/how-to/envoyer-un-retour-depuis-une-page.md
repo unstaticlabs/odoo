@@ -40,9 +40,9 @@ Signalez une difficulté, proposez une amélioration ou posez une question depui
 
 4. Décrivez ce que vous vouliez faire, puis ce que vous avez observé.
 
-5. Vérifiez **Détails de la page**. Cette option joint la page de travail, la fiche accessible, la société et la version. Décochez-la si la page n’aide pas à comprendre le retour. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.
+5. **Détails de la page** est désactivé. Décochez cette option si la page n’aide pas à comprendre le retour. Elle joint la page de travail, la fiche accessible, la société et la version lorsqu’elle est cochée. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.
 
-   ![Vérifiez Détails de la page](envoyer-un-retour-depuis-une-page/03-context_off.png)
+   ![Détails de la page est désactivé](envoyer-un-retour-depuis-une-page/03-context_off.png)
 
 6. Cliquez sur **Envoyer un retour** pour démarrer la conversation. L’assistant prépare un brouillon à relire.
 

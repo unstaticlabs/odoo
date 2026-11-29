@@ -39,9 +39,9 @@ Report a problem, suggest an improvement or ask a question without leaving the s
 
 4. Describe what you saw and what you expected, in your own words. One message is enough; the product team asks if it needs more.
 
-5. **Page details** is ticked when the screen you are on gives useful context: the action, the record you can read, the company and the release, never the address, form values or passwords. Untick it when the page does not matter. **Include page preview** controls the image separately.
+5. **Page details** is switched off. Untick it when the page does not help explain your feedback. When selected, it includes the action, a record you can read, the company and the release, while excluding the address, form values and passwords. **Include page preview** controls the image separately.
 
-   ![Page details is ticked when the screen you are on gives useful context: the action, the record you can read, the company](send-feedback-from-any-page/03-context_off.png)
+   ![Page details is switched off](send-feedback-from-any-page/03-context_off.png)
 
 6. Choose **Send feedback** to start the conversation. The assistant prepares a draft for your review.
 

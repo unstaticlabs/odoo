@@ -62,7 +62,7 @@
       "run": "",
       "screenshot": "03-context_off.png",
       "sha256": "bbad3614e74fff1813a8c3ccf53861379e2563b0bf60447441c65711fe5b37ad",
-      "text": "Vérifiez **Détails de la page**. Cette option joint la page de travail, la fiche accessible, la société et la version. Décochez-la si la page n’aide pas à comprendre le retour. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.",
+      "text": "**Détails de la page** est désactivé. Décochez cette option si la page n’aide pas à comprendre le retour. Elle joint la page de travail, la fiche accessible, la société et la version lorsqu’elle est cochée. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.",
       "trigger": ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)"
     },
     {
