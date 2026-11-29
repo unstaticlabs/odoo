@@ -331,8 +331,12 @@ class ProjectTask(models.Model):
         if "state" in vals:
             for task in tracked_tasks:
                 previous = task_before[task.id]["state"]
-                if task.state != previous and task.state not in CLOSED_STATES:
-                    events[task.id].add("reopened" if previous in CLOSED_STATES else "status_changed")
+                if task.state == previous or task.state in CLOSED_STATES:
+                    continue
+                if previous in CLOSED_STATES:
+                    events[task.id].add("reopened")
+                elif task.state != _WAITING:
+                    events[task.id].add("status_changed")
         if {"depend_on_ids", "usl_waiting_reason"}.intersection(vals):
             for task in tracked_tasks:
                 if task_before[task.id]["blocked"] and not task._usl_is_blocked():
