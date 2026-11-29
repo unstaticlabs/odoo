@@ -2938,10 +2938,9 @@
     {
       "delegates": [
         "rpc:usl.document.action_set_starred",
-        "rpc:usl.document.update_archive_metadata",
         "rpc:usl.document.upload_new_version"
       ],
-      "digest": "af872cc9b26214aa5652c0650aeefd8d3bdf49af075f8d72f5ba8002d56a52be",
+      "digest": "2a335262e698df07c79ed400e27c52876017b21d4b757e57b43134b63203b1d9",
       "handler": "if",
       "key": "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:if:rpc:1",
       "kind": "client",
@@ -2950,15 +2949,29 @@
       ],
       "sources": [
         {
-          "line": 2603,
+          "line": 2620,
           "path": "custom-addons/usl_documents/static/src/documents_app.js"
         },
         {
-          "line": 2899,
+          "line": 3446,
           "path": "custom-addons/usl_documents/static/src/documents_app.js"
-        },
+        }
+      ]
+    },
+    {
+      "delegates": [
+        "rpc:usl.document.update_archive_metadata"
+      ],
+      "digest": "4e183270c73a9ed25db6d57145abc0d737d1729fcdc954640a19971a79f306fa",
+      "handler": "undoSuggestedTags",
+      "key": "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:undoSuggestedTags:rpc:1",
+      "kind": "client",
+      "modules": [
+        "usl_documents"
+      ],
+      "sources": [
         {
-          "line": 3423,
+          "line": 2921,
           "path": "custom-addons/usl_documents/static/src/documents_app.js"
         }
       ]
@@ -2976,7 +2989,7 @@
       ],
       "sources": [
         {
-          "line": 86,
+          "line": 94,
           "path": "custom-addons/usl_expense_batch/static/src/js/expense_batch_form.js"
         }
       ]
@@ -3041,7 +3054,7 @@
         "rpc:usl.home.service.get_search_result_action",
         "rpc:usl.home.service.search_records"
       ],
-      "digest": "fabc5adbe5c001532a9634eeb73560c1a0443d13453d4ca141181faffcd7526b",
+      "digest": "ece83813f8d3961b18a31c01a2f2eaa7a50f164bab6dada21b69fe04bc770acf",
       "handler": "if",
       "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1",
       "kind": "client",
@@ -3054,11 +3067,11 @@
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 288,
+          "line": 290,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         },
         {
-          "line": 333,
+          "line": 337,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3067,7 +3080,7 @@
       "delegates": [
         "rpc:usl.home.service.search_records"
       ],
-      "digest": "1f22146774247720c0aa6dff88854a76d16438e4e3ea7515fb22915998830ea9",
+      "digest": "59e1ab90faaf3f6604fbc46c89b50ba6617990c80ac3193d73afb25d3f7fa093",
       "handler": "if",
       "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2",
       "kind": "client",
@@ -3076,7 +3089,7 @@
       ],
       "sources": [
         {
-          "line": 312,
+          "line": 314,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3094,25 +3107,7 @@
       ],
       "sources": [
         {
-          "line": 264,
-          "path": "custom-addons/usl_home/static/src/home/content_search.js"
-        }
-      ]
-    },
-    {
-      "delegates": [
-        "rpc:usl.home.service.get_search_result_action"
-      ],
-      "digest": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
-      "handler": "openSource",
-      "key": "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1",
-      "kind": "client",
-      "modules": [
-        "usl_home"
-      ],
-      "sources": [
-        {
-          "line": 349,
+          "line": 266,
           "path": "custom-addons/usl_home/static/src/home/content_search.js"
         }
       ]
@@ -3207,7 +3202,7 @@
       ],
       "sources": [
         {
-          "line": 93,
+          "line": 95,
           "path": "custom-addons/usl_home/static/src/project_search/project_search.js"
         }
       ]
@@ -3216,7 +3211,7 @@
       "delegates": [
         "rpc:usl.home.service.search_records"
       ],
-      "digest": "cf91808b8322c4b0937b69f6820ae28e4f8990d301dc2ac500d3b570176ee841",
+      "digest": "8f14dd29eaa1572b69c2b056ad751f2e5d2fabf3bab04bd78960e193a4e6b311",
       "handler": "loadContentCategory",
       "key": "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1",
       "kind": "client",
@@ -9335,6 +9330,21 @@
       ]
     },
     {
+      "digest": "8bbbf23fa28f638611bb7e0e9e90ff69ce6c82d9a7c26b2af88452447e4aa60d",
+      "key": "route:http:GET,POST:/usl/agent-access/connect",
+      "kind": "route",
+      "modules": [
+        "usl_access_control"
+      ],
+      "route": "/usl/agent-access/connect",
+      "runtime_digest": "8bbbf23fa28f638611bb7e0e9e90ff69ce6c82d9a7c26b2af88452447e4aa60d",
+      "sources": [
+        {
+          "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
+        }
+      ]
+    },
+    {
       "digest": "b76ee1bd9ef6d414eac8dbe10a5d0f38fc0a8f6df2fdb70ad7a87f9edcee880b",
       "key": "route:http:GET,POST:/usl/emergency-login",
       "kind": "route",
@@ -10724,6 +10734,21 @@
         },
         {
           "path": "custom-addons/rebuild_account_migration/controllers/analytic_pivot.py"
+        }
+      ]
+    },
+    {
+      "digest": "a516f0296f6e79fb38ad3abc7552f41f9d0f1a1a06d0aa86882b5c1d32c692c6",
+      "key": "route:http:POST:/usl/agent-access/token",
+      "kind": "route",
+      "modules": [
+        "usl_access_control"
+      ],
+      "route": "/usl/agent-access/token",
+      "runtime_digest": "a516f0296f6e79fb38ad3abc7552f41f9d0f1a1a06d0aa86882b5c1d32c692c6",
+      "sources": [
+        {
+          "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
         }
       ]
     },
@@ -234113,7 +234138,7 @@
           "path": "odoo/addons/base/models/res_users.py"
         },
         {
-          "line": 395,
+          "line": 366,
           "path": "custom-addons/usl_access_control/models/agent_credential.py"
         },
         {
@@ -234889,7 +234914,7 @@
           "path": "odoo/addons/base/models/res_users.py"
         },
         {
-          "line": 404,
+          "line": 375,
           "path": "custom-addons/usl_access_control/models/agent_credential.py"
         },
         {
@@ -238983,7 +239008,7 @@
       ],
       "sources": [
         {
-          "line": 741,
+          "line": 752,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -239042,7 +239067,7 @@
       ],
       "sources": [
         {
-          "line": 732,
+          "line": 743,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -239170,7 +239195,7 @@
         "rpc:b2c.accounting.session.browse",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "b6fb5e942df19c54daf00a5d95dc04a8b705bf313d596a0fc52d6e4ef82c40b3",
+      "digest": "5988f7005203dd709378c80044f11a4c58615db02af2470cdda7e3a52718b41a",
       "guards": [],
       "key": "rpc:b2c.accounting.link.create",
       "kind": "rpc",
@@ -239183,7 +239208,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "36785f5dacc86235c04d5ea153ec7516884fff43aee6316fadf9c2aee2f5366e",
+      "runtime_digest": "f199fb03201e3fbbeb9d1f5abec0e0a4a2ce3d02a4d931425b4085c1ca5c017a",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -239199,7 +239224,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 755,
+          "line": 773,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -240265,7 +240290,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 781,
+          "line": 806,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -240662,7 +240687,7 @@
         "rpc:b2c.accounting.session.browse",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "afaac637acfed3c9ea56369fca48f029b47ebe88e00664c0e1685d9cbd062b71",
+      "digest": "0df8c2b5d512ced4f35cb2589ceb84a9df9e9410cfc3ed3aac096e1583d7ce93",
       "guards": [],
       "key": "rpc:b2c.accounting.link.write",
       "kind": "rpc",
@@ -240675,7 +240700,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c463719722a65038d86c6c4225cd53597e8cc27fcad6c57794b210ae17682d9b",
+      "runtime_digest": "62789b8b91317114b376e19e86e2819d9a99791238f0b2e9fb30da24d9143425",
       "sinks": [
         "orm_write",
         "sudo"
@@ -240690,7 +240715,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 769,
+          "line": 790,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -243427,7 +243452,7 @@
           "path": "addons/mail/models/models.py"
         },
         {
-          "line": 512,
+          "line": 523,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -243846,7 +243871,7 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.document.link.sudo"
       ],
-      "digest": "34a86aa0052de7a6d9cc1887630dc25d371301dcc2aee3a9c716d16520b7bcc6",
+      "digest": "076c38ec25e9ca5b793db19c5d9746d6ceb4ed0efbb95ec38787768d1de04246",
       "guards": [],
       "key": "rpc:b2c.accounting.session.write",
       "kind": "rpc",
@@ -243861,7 +243886,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "025690099e71e7bc7e7c8149d64cde09e865dfbd844b59db9d3a3ea716be159e",
+      "runtime_digest": "39fa1d127d9c7745ff0a39c16d564e9e16e0d1133f4cf34d52d56d974cecb9b7",
       "sinks": [
         "orm_write",
         "sudo"
@@ -243884,7 +243909,7 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 491,
+          "line": 496,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         },
         {
@@ -249706,7 +249731,11 @@
     {
       "abstract": false,
       "archiveable": false,
-      "digest": "e05f5b86eca9ad6c2eea68c0c8d77415e0e53c9e5eb22237b25228e28351734c",
+      "delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.lock_for_update"
+      ],
+      "digest": "3cebea5326d5e19b49a19643a4edc62d0c23156a3146e6f6a38b0cfbdb2bf529",
       "guards": [],
       "key": "rpc:b2c.import.batch.action_parse",
       "kind": "rpc",
@@ -249717,20 +249746,22 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c8252c91aa600b51c615c95af7ba693aea7ec98ec0cbf4522bdd0054386cf2b7",
-      "sinks": [
-        "orm_write"
-      ],
+      "runtime_digest": "14b4bcb69865b0da996541bf0ea4ae8b3bf44f4ccf790d0f8b3782cb4ba2c97f",
+      "sinks": [],
       "sources": [
         {
-          "line": 148,
+          "line": 162,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ],
-      "transient": false
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.lock_for_update"
+      ]
     },
     {
       "abstract": false,
@@ -249912,7 +249943,7 @@
       ],
       "sources": [
         {
-          "line": 204,
+          "line": 238,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
@@ -249958,7 +249989,6 @@
         "rpc:b2c.import.batch.ensure_one",
         "rpc:b2c.import.batch.invalidate_recordset",
         "rpc:b2c.import.batch.write",
-        "rpc:b2c.import.issue.create",
         "rpc:b2c.money.transfer.search",
         "rpc:b2c.order.search"
       ],
@@ -249976,11 +250006,12 @@
       "runtime_digest": "dd39b4fbc39ce912cbb18b1fe9d989baef0643f8c64e0911f52d6ad332c9c69c",
       "sinks": [
         "orm_create",
-        "orm_write"
+        "orm_write",
+        "sudo"
       ],
       "sources": [
         {
-          "line": 165,
+          "line": 199,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
@@ -250113,7 +250144,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 181,
+          "line": 215,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         },
         {
@@ -252997,13 +253028,16 @@
       "abstract": false,
       "archiveable": false,
       "delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.filtered",
+        "rpc:b2c.import.batch.lock_for_update",
         "rpc:mail.activity.mixin.sudo",
         "rpc:mail.thread.with_context",
         "rpc:res.partner.browse",
         "rpc:res.users.sudo",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "f9e0c7ea1852eee1a1eb49d4a52f303a2b407dae945a85b17690ba5626f5f5e1",
+      "digest": "f80dd3b1952e68927f941c659757c076667f45ef94476bfbd2d28c68f8682933",
       "guards": [],
       "key": "rpc:b2c.import.batch.write",
       "kind": "rpc",
@@ -253012,16 +253046,21 @@
       "modules": [
         "base",
         "mail",
-        "usl_access_control"
+        "usl_access_control",
+        "usl_b2c_ingest"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c8cf27c49ea611b1d88101cc7b2c380d240a9ce03d643efddbc3974edd90ba6e",
+      "runtime_digest": "293410da31b5e5fd091a15ccd062e41d01477157127d73beb7907b398c66880a",
       "sinks": [
         "orm_write",
         "sudo"
       ],
       "sources": [
+        {
+          "line": 149,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        },
         {
           "line": 271,
           "path": "addons/mail/models/mail_activity_mixin.py"
@@ -253042,6 +253081,9 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        },
+        {
           "path": "odoo/addons/mail/models/mail_activity_mixin.py"
         },
         {
@@ -253053,6 +253095,9 @@
       ],
       "transient": false,
       "unresolved_delegates": [
+        "rpc:b2c.import.batch.check_access",
+        "rpc:b2c.import.batch.filtered",
+        "rpc:b2c.import.batch.lock_for_update",
         "rpc:mail.activity.mixin.sudo",
         "rpc:mail.thread.with_context",
         "rpc:res.partner.browse",
@@ -500181,7 +500226,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 196,
+          "line": 197,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -500651,7 +500696,7 @@
           "path": "custom-addons/usl_access_control/models/readonly_accounting_report.py"
         },
         {
-          "line": 170,
+          "line": 171,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -898386,7 +898431,7 @@
           "path": "addons/project_sms/models/project_task.py"
         },
         {
-          "line": 24,
+          "line": 25,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         },
         {
@@ -908862,7 +908907,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 29,
+          "line": 30,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         },
         {
@@ -962224,7 +962269,7 @@
       "delegates": [
         "rpc:rebuild.account.closing.control.ensure_one"
       ],
-      "digest": "5adc4cd75b0eb08b87f571d0b48744ed00d80ffda9d32da7e7f839a9714ee3bc",
+      "digest": "bae635fa4a485d46261d70e14df6d7a099ffde57e1560e3cf1b89fa028e186b8",
       "guards": [],
       "key": "rpc:rebuild.account.closing.control.action_open_records",
       "kind": "rpc",
@@ -962235,11 +962280,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c21c200bbe6065507f9bcb52a6eda59e47c30a64433b6f3efec3155c5ee80b9b",
+      "runtime_digest": "471fae14678963f7154b47c46028d5e42b5f738d39497b237ef2f9737a125128",
       "sinks": [],
       "sources": [
         {
-          "line": 505,
+          "line": 523,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -962504,7 +962549,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 382,
+          "line": 383,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -962531,7 +962576,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 392,
+          "line": 393,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -962562,7 +962607,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 353,
+          "line": 354,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -964213,7 +964258,7 @@
       ],
       "sources": [
         {
-          "line": 260,
+          "line": 261,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         },
         {
@@ -965782,7 +965827,7 @@
       ],
       "sources": [
         {
-          "line": 772,
+          "line": 825,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965827,7 +965872,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 653,
+          "line": 706,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965866,7 +965911,7 @@
       ],
       "sources": [
         {
-          "line": 614,
+          "line": 667,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965896,7 +965941,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 708,
+          "line": 761,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -965929,7 +965974,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 808,
+          "line": 861,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966001,7 +966046,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 797,
+          "line": 850,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966037,7 +966082,7 @@
       ],
       "sources": [
         {
-          "line": 597,
+          "line": 650,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966070,7 +966115,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 629,
+          "line": 682,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966103,7 +966148,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 472,
+          "line": 525,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -966136,7 +966181,7 @@
       ],
       "sources": [
         {
-          "line": 602,
+          "line": 655,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -967367,7 +967412,7 @@
       ],
       "sources": [
         {
-          "line": 374,
+          "line": 412,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -967835,12 +967880,12 @@
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
-          "line": 357,
-          "path": "custom-addons/rebuild_account_migration/models/closing.py"
-        },
-        {
           "line": 3696,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 395,
+          "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
           "line": 632,
@@ -968070,7 +968115,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 890,
+          "line": 943,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
@@ -969126,6 +969171,10 @@
       ],
       "sources": [
         {
+          "line": 1012,
+          "path": "custom-addons/rebuild_account_migration/models/closing.py"
+        },
+        {
           "line": 3550,
           "path": "odoo/orm/models.py"
         },
@@ -969136,10 +969185,6 @@
         {
           "line": 663,
           "path": "custom-addons/usl_access_control/models/base.py"
-        },
-        {
-          "line": 959,
-          "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
@@ -969554,16 +969599,16 @@
       ],
       "sources": [
         {
+          "line": 1006,
+          "path": "custom-addons/rebuild_account_migration/models/closing.py"
+        },
+        {
           "line": 3696,
           "path": "odoo/orm/models.py"
         },
         {
           "line": 632,
           "path": "custom-addons/usl_access_control/models/base.py"
-        },
-        {
-          "line": 953,
-          "path": "custom-addons/rebuild_account_migration/models/closing.py"
         },
         {
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
@@ -1154368,7 +1154413,7 @@
           "path": "odoo/addons/base/models/res_users.py"
         },
         {
-          "line": 395,
+          "line": 366,
           "path": "custom-addons/usl_access_control/models/agent_credential.py"
         },
         {
@@ -1155144,7 +1155189,7 @@
           "path": "odoo/addons/base/models/res_users.py"
         },
         {
-          "line": 404,
+          "line": 375,
           "path": "custom-addons/usl_access_control/models/agent_credential.py"
         },
         {
@@ -1353284,7 +1353329,7 @@
       ],
       "sources": [
         {
-          "line": 851,
+          "line": 855,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353343,7 +1353388,7 @@
       ],
       "sources": [
         {
-          "line": 923,
+          "line": 927,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353372,7 +1353417,7 @@
       ],
       "sources": [
         {
-          "line": 933,
+          "line": 937,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353399,7 +1353444,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 969,
+          "line": 1013,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353429,7 +1353474,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 941,
+          "line": 985,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353466,7 +1353511,7 @@
       ],
       "sources": [
         {
-          "line": 845,
+          "line": 849,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353501,7 +1353546,7 @@
       ],
       "sources": [
         {
-          "line": 840,
+          "line": 844,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353531,7 +1353576,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 955,
+          "line": 999,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1353596,6 +1353641,1704 @@
         }
       ],
       "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.action_archive",
+      "kind": "rpc",
+      "method": "action_archive",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "235abd6cb4038dd6a2c42caf9de8eae77f16c7778621633c9823beb3bd840539",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 5205,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.action_unarchive",
+      "kind": "rpc",
+      "method": "action_unarchive",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "e7c3c156fbd16e6d970313b9bb9b3394d43b56dfb1627dd220be3a47a71c75e8",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 5216,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.check_field_access",
+      "kind": "rpc",
+      "method": "check_field_access",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "6ea1f9fac0c6643412d04dd4d3c9c9ad70723c75a4fbf7d4aae0a10636bfeff1",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2672,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.copy",
+      "kind": "rpc",
+      "method": "copy",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "e2701f4de378a2041241c55d30da98574d537a17c9ced308c1a1aaa37d3704ff",
+      "sinks": [
+        "orm_create"
+      ],
+      "sources": [
+        {
+          "line": 4954,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.copy_data",
+      "kind": "rpc",
+      "method": "copy_data",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "1bcb637275cc868763d196999ce5a96ed738f7a52b0206f6fc826561249f3d13",
+      "sinks": [
+        "orm_create"
+      ],
+      "sources": [
+        {
+          "line": 4832,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.copy_translations",
+      "kind": "rpc",
+      "method": "copy_translations",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "5675fce11d83c7502d5bcd12d8de06759f5cbccea4f69e7e4cac81fb5c2d6915",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 4889,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.sudo"
+      ],
+      "digest": "f5f11da2f28e8ef12d10489d5483b1a66e4c60430ef67fb38ce5e70b0a10204f",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.create",
+      "kind": "rpc",
+      "method": "create",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "usl_access_control"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "ece5b535a03ee7428b28979840191deba265b6129a2d225b32645bba3c739582",
+      "sinks": [
+        "orm_create",
+        "orm_write",
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3980,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 603,
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "line": 74,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        },
+        {
+          "path": "decorators.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.sudo"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.default_get",
+      "kind": "rpc",
+      "method": "default_get",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "5a254545bb7959b0d3f555c147fe3f5e60d3c5889fa39b3ab58165013561b62c",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1298,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "9abc57bb2c47a63840dfa9a722c4daec180f005d22dcd7ad5c701e6981a0019f",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.export_data",
+      "kind": "rpc",
+      "method": "export_data",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "80bce7a82aa05b027a1d03304c15854a49afda0463cb1b81b1090b46ec7616ec",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 907,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.env",
+        "rpc:usl.agent.connect.grant.with_env",
+        "rpc:usl.agent.sudo"
+      ],
+      "digest": "efb5dde15660aa5eed8239e5cee1d2a277af0dec938b02e2cd509100b5b318d3",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.fields_get",
+      "kind": "rpc",
+      "method": "fields_get",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "usl_access_control"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "baa7a932d91057120b35e7a5c3e4b7e1e61836083fb2f0ffd1bdf6f6efd537db",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 2612,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 339,
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.env",
+        "rpc:usl.agent.connect.grant.with_env",
+        "rpc:usl.agent.sudo"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.get_property_definition"
+      ],
+      "digest": "5e366291664c123166cc706747707594ce10a60cd1bd20d5135d54f22f257ff7",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.formatted_read_group",
+      "kind": "rpc",
+      "method": "formatted_read_group",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "ad861b317e2d9b39640847bf88826fd861f2ecea91d0bb0b48322bc4c7a3a344",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 799,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.get_property_definition"
+      ],
+      "digest": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.formatted_read_grouping_sets",
+      "kind": "rpc",
+      "method": "formatted_read_grouping_sets",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "a1a777e1dea172173a503fe308b5b857a127e825dc9152494d1614819d68834a",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 1648,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 699,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "30feae162db0fdc1a09b87dbadabc453433fe2946c9bc2f452cab842286eacf8",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_base_url",
+      "kind": "rpc",
+      "method": "get_base_url",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "67d503784e6d6f7548d55a2cfdf3bdd45f8195b37ec1b1c9d0251a8dd98aaf30",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3258,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "5f8fc95a65668aa83e7f32e886398bdfe784fe770f88d56f2b7eca8addd16b7c",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_empty_list_help",
+      "kind": "rpc",
+      "method": "get_empty_list_help",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "71d9d7f85cddd3babee74d68b9bf1373cea9a671db1deb8a5b5a71f7cc68dae4",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2772,
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        },
+        {
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "9ef72cf1ed9c2017f3027d8de27801a8ee01f2ee90d4034f6604a6d1aba98212",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_external_id",
+      "kind": "rpc",
+      "method": "get_external_id",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "d8ba5b2f03d09295cc21145c82fd52737b78a38b697ea7cdd704e2cedc9ae2ba",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 5132,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "f1a46242576d48609f2fddb92bb627bb9e05f306f0763b4c35591114da9f2e69",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_field_translations",
+      "kind": "rpc",
+      "method": "get_field_translations",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "24f016d8e2a430cf59d47b17206cb2e434bfbaac4046ef4d8a0ce4778d1af7f2",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2927,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.sudo"
+      ],
+      "digest": "a43eb21e096fc618ec305f5d0f70e332b378d10a1c9285869099694f92e0e381",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_formview_action",
+      "kind": "rpc",
+      "method": "get_formview_action",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "f4edcfe3654b97ad72a319b821d294d1424decaa7390bc239027a6b78f9e970d",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3249,
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        },
+        {
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.sudo"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "9be387a6b3e3dfaef21595076eb8ae4edab96deadf73339cfe7a50047f6d68f9",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_formview_id",
+      "kind": "rpc",
+      "method": "get_formview_id",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "95c1752af454541997c8ccf2725058469cf43a5fd4da850f3a10f7d5fd29fb27",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 3238,
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        },
+        {
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "350858848df8934f16dd8c57b72bd8f6dbc3e08b7f92eac4a56193bc69f7c369",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_import_templates",
+      "kind": "rpc",
+      "method": "get_import_templates",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base_import"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "d8392d1f12eba5b1791ef6af27e90a1fc627cacbc6da374ac0ea04942331091a",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 86,
+          "path": "addons/base_import/models/base_import.py"
+        },
+        {
+          "path": "odoo/addons/base_import/models/base_import.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "8017c0f88eb2ef7bdaa81d85cda7543a4df68410c6d82d3e0690a938cc17facd",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_metadata",
+      "kind": "rpc",
+      "method": "get_metadata",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "9478f042e1ad35efe156f1cebf773332d56b07c5d5a63ce07e245dea08083a64",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3217,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "8279fb0db3b1137467a3500ae04e03a6167a532769103eed32adc91cd2019bd4",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_property_definition",
+      "kind": "rpc",
+      "method": "get_property_definition",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "1ac7b96c8c74abf184cdf2821627c7c899e14c965ece4dcc9af28468196b1217",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2303,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:ir.ui.view.sudo",
+        "rpc:usl.agent.connect.grant.browse"
+      ],
+      "digest": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_view",
+      "kind": "rpc",
+      "method": "get_view",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "usl_access_control"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "0acf8bd48cd6c0a934eab7561db739e01d8bf0281b9acfeb6c0d80b806025011",
+      "sinks": [
+        "orm_write",
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3156,
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        },
+        {
+          "line": 359,
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:ir.ui.view.sudo",
+        "rpc:usl.agent.connect.grant.browse"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:ir.actions.actions.get_bindings",
+        "rpc:ir.filters.get_filters",
+        "rpc:usl.agent.connect.grant.get_view"
+      ],
+      "digest": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.get_views",
+      "kind": "rpc",
+      "method": "get_views",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "28821b46e4ace196e2c4841baa399fd93e3de113f7b8a23e02a6ac1ebb808bb3",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2923,
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        },
+        {
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "efe582802f138d583aced1b67b3e4b4affb19f8f91ee130e5a89e89fe99f3846",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.has_access",
+      "kind": "rpc",
+      "method": "has_access",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "7dde4c8c80708d5316a9b4ba890ccf506ecf99b81b508323688f41a5583a122a",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3395,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "a930bb2c4e7a933add051d85fc56fa0233558e77fb0071e51e8e8cce92780e2e",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.has_field_access",
+      "kind": "rpc",
+      "method": "has_field_access",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "799cce23243afb3ae60b8c02627890f175177862620a93c73cdf96aba995336e",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2638,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.search"
+      ],
+      "digest": "72a3f0d4a041c8269c06bce5116e0b80bf8647d3160cb90263e4ebf32708e53d",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.hierarchy_read",
+      "kind": "rpc",
+      "method": "hierarchy_read",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web_hierarchy"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "53fa4526fb68ef0dfeff75923fc2d934765dc9ae6f9c726a8962e047b4531ec1",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 10,
+          "path": "addons/web_hierarchy/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web_hierarchy/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "1cb60f15bd8725efd98a7849ce72775f98d570530ad819f4a88f695cbbf05451",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.load",
+      "kind": "rpc",
+      "method": "load",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "aa42854816e20eef9f3bef4c8a7f7093ace251608e2835ac74c5b648ccdbb5a1",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 922,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.mail_allowed_qweb_expressions",
+      "kind": "rpc",
+      "method": "mail_allowed_qweb_expressions",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "mail"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "db8fea907626f92f1ff6db9395f1e14164568b94e599a3998467f1cfebeb397c",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 220,
+          "path": "addons/mail/models/models.py"
+        },
+        {
+          "path": "odoo/addons/mail/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.mail_get_partner_fields",
+      "kind": "rpc",
+      "method": "mail_get_partner_fields",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "mail"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "a336a2519b3cd4da27cb4136737e46b9917505349b03486123f14e0c971a669e",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 182,
+          "path": "addons/mail/models/models.py"
+        },
+        {
+          "path": "odoo/addons/mail/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.name_create",
+      "kind": "rpc",
+      "method": "name_create",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "e6630daa1f607675b91db65c230d53ad6df4b76fe10f88b2f49eca774d4948ee",
+      "sinks": [
+        "orm_create"
+      ],
+      "sources": [
+        {
+          "line": 1543,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "45bb51564af96e99f69f6bd58803ec683e2a7e1e5b725697943204a8fe34f09d",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.name_search",
+      "kind": "rpc",
+      "method": "name_search",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "f70bce1e80cfd78fda12b36edcf68116ce8fbc3d07b0eee6a5888480a03ed0dd",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 1564,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.check_access",
+        "rpc:usl.agent.connect.grant.default_get",
+        "rpc:usl.agent.connect.grant.fetch",
+        "rpc:usl.agent.connect.grant.new"
+      ],
+      "digest": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.onchange",
+      "kind": "rpc",
+      "method": "onchange",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "bb63b0e5f4471bbe579f6bd9d01af667898fd0484a0b5bf5e725470a019f8433",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 1955,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "line": 6461,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.check_access",
+        "rpc:usl.agent.connect.grant.fetch",
+        "rpc:usl.agent.connect.grant.new"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.onchange"
+      ],
+      "digest": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.onchange_batch",
+      "kind": "rpc",
+      "method": "onchange_batch",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "ea23ff314cc0eb80f6694e2cde1c27ec9b0ea33af0df59d0eacc21b25d53ad30",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1943,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.read",
+      "kind": "rpc",
+      "method": "read",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "0d6c99c6016f86318429152c1963ab593f5a5c240600946465a0ace17820f327",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2733,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.formatted_read_group"
+      ],
+      "digest": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.read_progress_bar",
+      "kind": "rpc",
+      "method": "read_progress_bar",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "de4401e52e0cc988131fc11f0c347e20a6b4711220c1152b1a161d892da174a4",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1362,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "72cd2aa7b6f194e929852ac4af13fc378736e443896c4d349cb7d923890bbce2",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.search",
+      "kind": "rpc",
+      "method": "search",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "471d7d3160921d01da2add1ddbec37ccea1d00f6e1d65854177a91687eb04403",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1403,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.search_count",
+      "kind": "rpc",
+      "method": "search_count",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "123617ed36078cbf6b54e9ac2229a2f8905d7189d3d85f5e9be5765bc082d666",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1387,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.fields_get",
+        "rpc:usl.agent.connect.grant.search_count",
+        "rpc:usl.agent.connect.grant.with_context"
+      ],
+      "digest": "77bf0512f04440aa993a082b6e084fd8dfc1486df3ae0aa6865a135c1c8cbd5a",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.search_panel_select_multi_range",
+      "kind": "rpc",
+      "method": "search_panel_select_multi_range",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "8d1084cfaa7d7812902ea17cd937614b41c19556ff0370dff296111612ed17d2",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1775,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.with_context"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.fields_get",
+        "rpc:usl.agent.connect.grant.with_context"
+      ],
+      "digest": "23487bc4cdee6a3adc6d0fa47b5c3830fbc62d87b41303390053ef47ba4882f2",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.search_panel_select_range",
+      "kind": "rpc",
+      "method": "search_panel_select_range",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "f15fd0ab0ecc4f8a69aaba36f4bfc1948dc54f91dcd58f43abedfa92db7414ad",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 1634,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.with_context"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "9035afb34d7c59ab7196870c16cf74830c5a08ed59a4e5020c1f798c5499f866",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.search_read",
+      "kind": "rpc",
+      "method": "search_read",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "e24e0149cc13b22ffe7216068d9cc91d4ad8abd145bb39a15322f2f205593b19",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 5164,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:mail.activity.with_context",
+        "rpc:usl.agent.sudo"
+      ],
+      "digest": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.unlink",
+      "kind": "rpc",
+      "method": "unlink",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "mail",
+        "usl_access_control"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "7cb3a90a9ca4752d4aa8a98534ed1ffc659568c64c592a90eda2f67a36f67edd",
+      "sinks": [
+        "orm_unlink",
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3550,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 46,
+          "path": "addons/mail/models/models.py"
+        },
+        {
+          "line": 663,
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "odoo/addons/mail/models/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:mail.activity.with_context",
+        "rpc:usl.agent.sudo"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "ce6e0d0ead281fa9476ee00889ec0a771fa5d325be6b10b5baf6c36a8bf79382",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.update_field_translations",
+      "kind": "rpc",
+      "method": "update_field_translations",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "ebb8d3f11a6eb5272e7826ecf89c2299f4e381db6db738774fca6a44ece50361",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 2756,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "digest": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.view_header_get",
+      "kind": "rpc",
+      "method": "view_header_get",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "b14c94c41cfa171935e3cd3c93d8c9d8a732e022b83229ff98e6f8563f7dd110",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2787,
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        },
+        {
+          "path": "odoo/addons/base/models/ir_ui_view.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.browse",
+        "rpc:usl.agent.connect.grant.name_search"
+      ],
+      "digest": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_name_search",
+      "kind": "rpc",
+      "method": "web_name_search",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "c432ba6a42dc18b2c8d36fc07d9fe66ab05e98d5bb4723f94b0e9a8cee8703a6",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 44,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.browse"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:res.lang.get_installed",
+        "rpc:usl.agent.connect.grant.ensure_one",
+        "rpc:usl.agent.connect.grant.update_field_translations"
+      ],
+      "digest": "5aaf1f75da0fa8582cce83724b382834112d4f74abe8fedbd7b78bd0afa67942",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_override_translations",
+      "kind": "rpc",
+      "method": "web_override_translations",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "65b2b80d23fbf97f4beb6aa63793a2192c87df69a6b13e5205874744728e18e7",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 2174,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.ensure_one"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.read"
+      ],
+      "digest": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_read",
+      "kind": "rpc",
+      "method": "web_read",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "0397df491af3e68dbf5a2c82620a77599e65baba4ec9661805e0dee10c669b41",
+      "sinks": [
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 145,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.browse",
+        "rpc:usl.agent.connect.grant.formatted_read_group",
+        "rpc:usl.agent.connect.grant.search",
+        "rpc:usl.agent.connect.grant.with_context"
+      ],
+      "digest": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_read_group",
+      "kind": "rpc",
+      "method": "web_read_group",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "7cdc0dc7cd7348ca758ab89f1d40dd19c9157f3cd41788ad93bab7d62848bb5a",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 346,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.browse",
+        "rpc:usl.agent.connect.grant.with_context"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.web_read"
+      ],
+      "digest": "b4d515daa6436f99940f53284033b12aa4e95c3f7c0f8522a4946768ef9f8c2c",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_resequence",
+      "kind": "rpc",
+      "method": "web_resequence",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "9fb7342771181391f3c6bae96f4df108874f3ce018d05005ab2e137ae42dc48b",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 319,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.browse",
+        "rpc:usl.agent.connect.grant.create",
+        "rpc:usl.agent.connect.grant.with_context",
+        "rpc:usl.agent.connect.grant.write"
+      ],
+      "digest": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_save",
+      "kind": "rpc",
+      "method": "web_save",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "112c33674d0668e62e51bf2c39467d97d7134617b41020fc6ed35aabba1fd575",
+      "sinks": [
+        "orm_create",
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 79,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.browse",
+        "rpc:usl.agent.connect.grant.with_context"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.with_context"
+      ],
+      "digest": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_save_multi",
+      "kind": "rpc",
+      "method": "web_save_multi",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "dd52456050d0b84dceed94a869936592107bb741e770b55c9a4086276fab48bb",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 135,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.with_context"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.onchange",
+        "rpc:usl.agent.connect.grant.web_save"
+      ],
+      "digest": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_save_offline",
+      "kind": "rpc",
+      "method": "web_save_offline",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "7157bb403b00929753ca73ce4a864b9439d5a301a3b402d27762c360eb2ca163",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 88,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.connect.grant.search_count",
+        "rpc:usl.agent.connect.grant.search_fetch"
+      ],
+      "digest": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.web_search_read",
+      "kind": "rpc",
+      "method": "web_search_read",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "web"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "883780099f8b4e2da155770cd316e20a5df8d7684c348d772c1d3e594b840018",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 55,
+          "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "odoo/addons/web/models/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.connect.grant.search_fetch"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": false,
+      "delegates": [
+        "rpc:usl.agent.sudo"
+      ],
+      "digest": "655be235ff5b51726ef130004802d5e1ed5773c5899203b852f7efa4786cf422",
+      "guards": [],
+      "key": "rpc:usl.agent.connect.grant.write",
+      "kind": "rpc",
+      "method": "write",
+      "model": "usl.agent.connect.grant",
+      "modules": [
+        "base",
+        "usl_access_control"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "26fb63282462aca051775ea213299f034838103e8e29f01a32811787ded164d9",
+      "sinks": [
+        "orm_write",
+        "sudo"
+      ],
+      "sources": [
+        {
+          "line": 3696,
+          "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 632,
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "line": 79,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        },
+        {
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        },
+        {
+          "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.agent.sudo"
+      ]
     },
     {
       "abstract": false,
@@ -1353717,7 +1355460,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 584,
+          "line": 588,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1355544,7 +1357287,7 @@
       ],
       "sources": [
         {
-          "line": 977,
+          "line": 1021,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1356177,12 +1357920,10 @@
       "abstract": false,
       "archiveable": false,
       "delegates": [
-        "rpc:res.users.apikeys.with_user",
-        "rpc:usl.agent.credential.sudo",
         "rpc:usl.agent.key.wizard.ensure_one",
         "rpc:usl.agent.key.wizard.unlink"
       ],
-      "digest": "8577256ad356385f70267618a797fd1532cdcc30bf823385b3a2fb7b2e6b4f06",
+      "digest": "a6b10e5546bcddb4eae09e555a4cf8ed815c27863fc4b4e1cb1ad4d4db641642",
       "guards": [],
       "key": "rpc:usl.agent.key.wizard.action_generate",
       "kind": "rpc",
@@ -1356193,11 +1357934,9 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "bf6e1f78aa77d106f08191213fc6077693207a3152f74b73b348e6f360cfb988",
+      "runtime_digest": "905b0bc50f2570dcad226bd558aff0bd4b2e33f7b3113c62459f0df494a2f151",
       "sinks": [
-        "orm_create",
-        "orm_unlink",
-        "sudo"
+        "orm_unlink"
       ],
       "sources": [
         {
@@ -1356210,8 +1357949,6 @@
       ],
       "transient": true,
       "unresolved_delegates": [
-        "rpc:res.users.apikeys.with_user",
-        "rpc:usl.agent.credential.sudo",
         "rpc:usl.agent.key.wizard.ensure_one"
       ]
     },
@@ -1358392,7 +1360129,7 @@
       ],
       "sources": [
         {
-          "line": 281,
+          "line": 252,
           "path": "custom-addons/usl_access_control/models/agent_credential.py"
         },
         {
@@ -1360103,7 +1361840,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 736,
+          "line": 740,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1360528,7 +1362265,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 668,
+          "line": 672,
           "path": "custom-addons/usl_access_control/models/agent.py"
         },
         {
@@ -1380825,7 +1382562,7 @@
         "rpc:mail.thread.with_context",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "4c43161abe4f47a8fedf17cf04d838ad484d863f1c5cd08f4ea9d5b5a49ca3e8",
+      "digest": "52f68c5165202a279108779edecddec007f81134538a2c94a1ab90554632bf45",
       "guards": [],
       "key": "rpc:usl.document.link.create",
       "kind": "rpc",
@@ -1380835,11 +1382572,12 @@
         "base",
         "mail",
         "usl_access_control",
-        "usl_documents"
+        "usl_documents",
+        "usl_documents_b2c"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "b441800a980aec231f501011d73cef5d10351e767f8f1c1921c8e91146dc9dc4",
+      "runtime_digest": "767f8f0ffe9b1ad5ff738219564284596f0a82b71405f1a0d63305811f029343",
       "sinks": [
         "message_send",
         "orm_create",
@@ -1380858,6 +1382596,10 @@
         {
           "line": 603,
           "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "line": 78,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
         },
         {
           "line": 91,
@@ -1385043,9 +1386785,10 @@
         "rpc:res.partner.browse",
         "rpc:res.users.sudo",
         "rpc:usl.agent.sudo",
+        "rpc:usl.document.link.filtered",
         "rpc:usl.document.link.mapped"
       ],
-      "digest": "e7382ab688df6410adc5b59823672748cdea32c0ef13c20d23177323d0fd4c94",
+      "digest": "2dd3d9c6d70f8136dd8e5b4e13ef9edba85634a52835c62c503050c5bab050b0",
       "guards": [],
       "key": "rpc:usl.document.link.write",
       "kind": "rpc",
@@ -1385055,11 +1386798,12 @@
         "base",
         "mail",
         "usl_access_control",
-        "usl_documents"
+        "usl_documents",
+        "usl_documents_b2c"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5f7b05a4e0fda4cc4b9bb9f3a21e564d473a9b0a81e0e42d3d3b64dea0b4da84",
+      "runtime_digest": "71796d72f3884503cf6b0b2fe160b48a704299d7c7bdc6713491d10a824c7314",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1385082,10 +1386826,17 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
+          "line": 86,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        },
+        {
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
           "path": "custom-addons/usl_documents/models/document_link.py"
+        },
+        {
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
         },
         {
           "path": "odoo/addons/mail/models/mail_thread.py"
@@ -1385100,6 +1386851,7 @@
         "rpc:res.partner.browse",
         "rpc:res.users.sudo",
         "rpc:usl.agent.sudo",
+        "rpc:usl.document.link.filtered",
         "rpc:usl.document.link.mapped"
       ]
     },
@@ -1429361,7 +1431113,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "9a293e637c8b55b15c34f402f9d0f9ac7deab46cc6aa3f11e6df38d80b1706b0",
+      "digest": "65d837b175d7763987f35cbcb3c49a801b4bd12605ac4ad047d3c489c115f959",
       "guards": [],
       "key": "rpc:usl.home.service.get_search_result_action",
       "kind": "rpc",
@@ -1429372,11 +1431124,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "d55c65ba375aea68a205f1beba374ec178292ae235c71e470590feb6397ef38b",
+      "runtime_digest": "578153a3a0d4261fbb0545e6a964c4f2089495b180a4d518646485377c25a43c",
       "sinks": [],
       "sources": [
         {
-          "line": 184,
+          "line": 239,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1429966,7 +1431718,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 163,
+          "line": 218,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1430074,7 +1431826,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "c26bbbe7de733470e9cb6d68bf383c6ab5354bd8f8eb096e5b9562b98fd5283b",
+      "digest": "d2f060ba957ded5d689957f1d781e30e69aae1b8eb91f528cf13855f78a675fe",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1430085,11 +1431837,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "9f0cad6bceb1ea5e61e182071d3984896d7b569b4d593c5ae169c4c1a7be8e55",
+      "runtime_digest": "d29b46a974a942cdc46c77b2987b0a13d3d90da1468093b055300b0bc07bd955",
       "sinks": [],
       "sources": [
         {
-          "line": 129,
+          "line": 174,
           "path": "custom-addons/usl_home/models/content_search.py"
         },
         {
@@ -1653691,7 +1655443,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 155,
+          "line": 156,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653709,7 +1655461,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 196,
+          "line": 197,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653727,7 +1655479,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 170,
+          "line": 171,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653742,7 +1655494,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 727,
+          "line": 780,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653757,7 +1655509,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 727,
+          "line": 780,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653772,7 +1655524,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 479,
+          "line": 532,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653787,7 +1655539,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 453,
+          "line": 506,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653802,7 +1655554,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 453,
+          "line": 506,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653823,7 +1655575,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 653,
+          "line": 706,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653844,7 +1655596,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 653,
+          "line": 706,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653862,7 +1655614,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 614,
+          "line": 667,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653880,7 +1655632,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 597,
+          "line": 650,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653898,7 +1655650,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 602,
+          "line": 655,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653916,7 +1655668,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 357,
+          "line": 395,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653934,7 +1655686,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 890,
+          "line": 943,
           "path": "custom-addons/rebuild_account_migration/models/closing.py"
         }
       ]
@@ -1653949,7 +1655701,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 496,
+          "line": 514,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1653964,7 +1655716,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 496,
+          "line": 514,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1653979,7 +1655731,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1653994,7 +1655746,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1654009,7 +1655761,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1654024,7 +1655776,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 160,
+          "line": 161,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1654042,7 +1655794,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 260,
+          "line": 261,
           "path": "custom-addons/rebuild_account_migration/models/closing_controls.py"
         }
       ]
@@ -1676242,6 +1677994,21 @@
       ]
     },
     {
+      "digest": "af525065c950f3c4ac77ac4c129f8fe7278a46026f9f9b16623fd122e40a718c",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/controllers/agent_connect.py:AgentConnectController._selected_agent:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 179,
+          "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
+        }
+      ]
+    },
+    {
       "digest": "e2685d6f7c17b07858f9a944ed44e9d238af50c2f9d7f29810776ca198456be6",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/controllers/json2.py:UslAgentJson2Controller.web_json_2_rpc:sudo:1",
       "kind": "sink",
@@ -1676302,6 +1678069,36 @@
       ]
     },
     {
+      "digest": "fad0d10003c2212484a228c4e92012236a405b85435e3267ca5052ff2c63e4d3",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 945,
+          "path": "custom-addons/usl_access_control/models/agent.py"
+        }
+      ]
+    },
+    {
+      "digest": "ed99b963abc4b224c6accda1ab1554965289330ca68853d4d5fabca529564812",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 945,
+          "path": "custom-addons/usl_access_control/models/agent.py"
+        }
+      ]
+    },
+    {
       "digest": "ab023e5e5e9fa738aea9fc1f8fd6ebde4640654955c4bfd9fb3c3163205a7e91",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._reconcile_all:sudo:1",
       "kind": "sink",
@@ -1676311,7 +1678108,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 831,
+          "line": 835,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676326,7 +1678123,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 774,
+          "line": 778,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676341,7 +1678138,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 774,
+          "line": 778,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676356,7 +1678153,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 774,
+          "line": 778,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676371,7 +1678168,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 774,
+          "line": 778,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676386,7 +1678183,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 835,
+          "line": 839,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676401,7 +1678198,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 894,
+          "line": 898,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676446,7 +1678243,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 739,
+          "line": 743,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676461,7 +1678258,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 739,
+          "line": 743,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676479,7 +1678276,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 851,
+          "line": 855,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676497,7 +1678294,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 933,
+          "line": 937,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676515,7 +1678312,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 845,
+          "line": 849,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676533,7 +1678330,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 840,
+          "line": 844,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676551,7 +1678348,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 584,
+          "line": 588,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676569,7 +1678366,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 584,
+          "line": 588,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676587,7 +1678384,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 977,
+          "line": 1021,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676605,7 +1678402,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 977,
+          "line": 1021,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676623,7 +1678420,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 668,
+          "line": 672,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676641,7 +1678438,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 668,
+          "line": 672,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676659,7 +1678456,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 668,
+          "line": 672,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676677,7 +1678474,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 668,
+          "line": 672,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676695,7 +1678492,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 668,
+          "line": 672,
           "path": "custom-addons/usl_access_control/models/agent.py"
         }
       ]
@@ -1676890,6 +1678687,132 @@
       ]
     },
     {
+      "digest": "899a0ab8fa52ffb1b613563648c2a0fac73fbb4f4e187289fcefa5839c8b0eb9",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._gc_connect_grants:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 180,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "0e25182ea29236710e3c834ac946df1a7499bb025a454e916a17287440aa6243",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 102,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "d41f8f8231a11ee6bcc1d9b0681d933615b1b4d4a4bc9eb57af2596d32fd56bd",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 102,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "e58d77ea7a9fdb577b7626f1135798a0be132d8040ecdd552d86c86a7b9e6712",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._key_days:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 94,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "6615b8767b8f586bf7085a3a790ff3cc3eaf60183c78597e0c315caf11e43d76",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 130,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "82f4117f8884e1016be47b9807b146f003fa2b9b233de23abde79c3b0f074f84",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:2",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 130,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "4153120a7956c8f35a65b05a637f7bb087b2aacde4d4f8f3db0c39aa68bea5fa",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.create:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "parents": [
+        "rpc:usl.agent.connect.grant.create"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 74,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
+      "digest": "27d404d1290febfee3fbfa39574d150b3dcee894c11c58a1db527f1d51c451c5",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "parents": [
+        "rpc:usl.agent.connect.grant.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 79,
+          "path": "custom-addons/usl_access_control/models/agent_connect.py"
+        }
+      ]
+    },
+    {
       "digest": "12716b0c6d5da91e9bc48d74d4179edb5e7496281ee0bd1447197427d08b51de",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential._search_status:sudo:1",
       "kind": "sink",
@@ -1677010,25 +1678933,7 @@
       ]
     },
     {
-      "digest": "ae6e45b9febedc47a72920dfdac025b61f468626a75543fc623bd0f2ee3e9997",
-      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_create:1",
-      "kind": "sink",
-      "modules": [
-        "usl_access_control"
-      ],
-      "parents": [
-        "rpc:usl.agent.key.wizard.action_generate"
-      ],
-      "sink_kind": "orm_create",
-      "sources": [
-        {
-          "line": 213,
-          "path": "custom-addons/usl_access_control/models/agent_credential.py"
-        }
-      ]
-    },
-    {
-      "digest": "978b03fa5a0322ee7d4c587eeb6700665301171160250c8a070208b9b06992a0",
+      "digest": "8cf13fb24ab820658b4611e32eceb9116c81b030a3bedcc350dc0bbd69ca6883",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_unlink:1",
       "kind": "sink",
       "modules": [
@@ -1677038,24 +1678943,6 @@
         "rpc:usl.agent.key.wizard.action_generate"
       ],
       "sink_kind": "orm_unlink",
-      "sources": [
-        {
-          "line": 213,
-          "path": "custom-addons/usl_access_control/models/agent_credential.py"
-        }
-      ]
-    },
-    {
-      "digest": "1babcc78551343c29b0975048777f3e13814668ace04b2a72a771f20e1d9b731",
-      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:sudo:1",
-      "kind": "sink",
-      "modules": [
-        "usl_access_control"
-      ],
-      "parents": [
-        "rpc:usl.agent.key.wizard.action_generate"
-      ],
-      "sink_kind": "sudo",
       "sources": [
         {
           "line": 213,
@@ -1677076,7 +1678963,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 281,
+          "line": 252,
           "path": "custom-addons/usl_access_control/models/agent_credential.py"
         }
       ]
@@ -1686325,6 +1688212,21 @@
       ]
     },
     {
+      "digest": "cebe9bc693ac09ae30ca520ecc87b9805939b98bdcaac74052b1fb16443377c5",
+      "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link._record_session_evidence_change:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 765,
+          "path": "custom-addons/usl_b2c/models/accounting.py"
+        }
+      ]
+    },
+    {
       "digest": "088e2b7067dfc292f421df41837dabc7e421c60a3f38fa327a7a846b3b431d3e",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.action_reject:orm_write:1",
       "kind": "sink",
@@ -1686337,7 +1688239,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 741,
+          "line": 752,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686355,13 +1688257,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 732,
+          "line": 743,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "5e1da5bb6b40afa5fb237e45b49a59ca0750895c335a35526d57572fbf734afd",
+      "digest": "e80dda22a24f7ebba749c4f09154a84a8a1b85ebd3430294a91b2b57432118bf",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.create:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1686373,7 +1688275,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 755,
+          "line": 773,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686391,13 +1688293,13 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 781,
+          "line": 806,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "a42e3835627f2911d2f9976d69ccb195bb5cf19985762b19fb597f6ecd745fdc",
+      "digest": "ddd4af452808c8618fcb7160fbf3bb6aa7ff7e37591e99ce2bc66d1a42625f0b",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1686409,7 +1688311,40 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 769,
+          "line": 790,
+          "path": "custom-addons/usl_b2c/models/accounting.py"
+        }
+      ]
+    },
+    {
+      "digest": "a0d68af6d0cf5c67e62194f0c8be9235df079dcd624ff758b3eb8a25271563fa",
+      "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:2",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c"
+      ],
+      "parents": [
+        "rpc:b2c.accounting.link.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 790,
+          "path": "custom-addons/usl_b2c/models/accounting.py"
+        }
+      ]
+    },
+    {
+      "digest": "8a020d771c4daedc32b8140dbd24f3582680b7f213b232ca26a2df444c9ab7af",
+      "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session._has_company_bound_evidence:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 491,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1686502,13 +1688437,13 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 512,
+          "line": 523,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "5bacfb1807db309e736f98082ac29bf8caf6c031f4e50d9cbfedbb3751d5f16c",
+      "digest": "d74f6154dad2bb06174e9a65b5e7ee6a409adacb2f55e37a3db650c71730dd85",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1686520,13 +1688455,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 491,
+          "line": 496,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "d4200ba22cff5c39a297d5401d94e84ad30d40eec0756aac8691c096ac03d0d7",
+      "digest": "1a0ff36dd56558eb43a65bcb356a1a1535aad2277a56caeecb8110fb0a873f36",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1686538,13 +1688473,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 491,
+          "line": 496,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "d608b7f703f0f782d28696b317aa9c233cfcf3d98a6f0c1d21d7926d3c3d1eb0",
+      "digest": "d177320d01e19559c5e7834fb32a6dbb3d22ce25d8f2ede4a324a6e9f62d677c",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1686556,13 +1688491,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 491,
+          "line": 496,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
     },
     {
-      "digest": "c59559000c347c8ffca2f0869367b5e3ae8df8d6a21f6a5803a1d420807cf4a2",
+      "digest": "bd6593c8b865c33aa01f096581a4842e99a50fdcfb8437f93d155f8e66ac476c",
       "key": "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:4",
       "kind": "sink",
       "modules": [
@@ -1686574,7 +1688509,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 491,
+          "line": 496,
           "path": "custom-addons/usl_b2c/models/accounting.py"
         }
       ]
@@ -1688584,7 +1690519,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 823,
+          "line": 859,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688599,7 +1690534,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 507,
+          "line": 543,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688614,13 +1690549,28 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 758,
+          "line": 794,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "7e52af0959b51a8f4e1d5b48739cf6d29d1f86fd4f444d138b9b821f7bb9b0fd",
+      "digest": "422e675ddb60b4616a8ea2fddd618c6c620021f6ddbf63aa2c160ede85143166",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._parse_output:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 190,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "25c83f55ef1b62ea4d10de456def4f6d58b6b63f0f72f614997bc8089e8fbac8",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._raise_issue:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1688629,13 +1690579,43 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 780,
+          "line": 816,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "859a738a24d1c7dced2e104482babac895bf740de218a75f41b68752b6f79dbc",
+      "digest": "9e1d9fa6dbfbdb9984a9422ae216ae6ce13da1a6010967a26bd3e24f74a8b958",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 171,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "43851b574a36393a6df72bb6b8e40367454fe69f715fa5f48377023da8a89462",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:2",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 171,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "7dd04ae0ae0d5c7dcdbd17c58707265601972e48e65e81d81125c50c10fcd1a4",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1688644,13 +1690624,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 355,
+          "line": 390,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "df1a6df17354411a0b507afce6ef459f96738812dd66cce3d571b822f4e4ea06",
+      "digest": "683f6de0eed9936a36e8a3028418a34ab1b18411c15d6ea81a983646a9121333",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1688659,13 +1690639,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 355,
+          "line": 390,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "e858a28235ff459151e3d79fbc49de7f2b4c239d4fd3d051fb6ac927897513d3",
+      "digest": "ffe8f4cb51e250ba9b35b3116f8a5139997b6f793d6a8569a50f1a8c2bdb00cc",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1688674,13 +1690654,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 355,
+          "line": 390,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
     },
     {
-      "digest": "90d954e175a8e4fb3d53caedb2c3476235932042d1448736294b0196cc468c4b",
+      "digest": "2c02491a983568f0ebfce0a26028b7f4317f304d5cbb3769d8e1add027c84bb4",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._store_rows:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1688689,43 +1690669,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 222,
-          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
-        }
-      ]
-    },
-    {
-      "digest": "3498f773b0d41f069343fd2fe70f1041d4258ccb70dcb7db95f27bff51aef6bc",
-      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:1",
-      "kind": "sink",
-      "modules": [
-        "usl_b2c_ingest"
-      ],
-      "parents": [
-        "rpc:b2c.import.batch.action_parse"
-      ],
-      "sink_kind": "orm_write",
-      "sources": [
-        {
-          "line": 148,
-          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
-        }
-      ]
-    },
-    {
-      "digest": "acd174795ed70328f20a63da469ef4afad638936f5db31865e7629ca9b1b4627",
-      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:2",
-      "kind": "sink",
-      "modules": [
-        "usl_b2c_ingest"
-      ],
-      "parents": [
-        "rpc:b2c.import.batch.action_parse"
-      ],
-      "sink_kind": "orm_write",
-      "sources": [
-        {
-          "line": 148,
+          "line": 256,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688743,7 +1690687,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 204,
+          "line": 238,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1688761,7 +1690705,25 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 165,
+          "line": 199,
+          "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
+        }
+      ]
+    },
+    {
+      "digest": "0d07d8a8dc80c5c5b64ba41995f80b03491a7d0e20ab1a6e35ee7d6ff3fa72f5",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "parents": [
+        "rpc:b2c.import.batch.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 149,
           "path": "custom-addons/usl_b2c_ingest/models/import_batch.py"
         }
       ]
@@ -1698097,6 +1700059,108 @@
       ]
     },
     {
+      "digest": "daedb16b5dbb86f2dec0080aabc9e4f09bda3c2e48df0134ff8dfec7804a6a6b",
+      "key": "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:b2c.accounting.session._has_company_bound_evidence:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents_b2c"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 27,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        }
+      ]
+    },
+    {
+      "digest": "46731ea8451844c8773a5ed452a47ad996d977cdd774197a20e43b5a00090ac9",
+      "key": "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link._record_b2c_archive_relationship:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents_b2c"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 57,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        }
+      ]
+    },
+    {
+      "digest": "381697f8cc662147bf19364df9d92b00094996da11541e95905c94df32d82306",
+      "key": "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents_b2c"
+      ],
+      "parents": [
+        "rpc:usl.document.link.create"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 78,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        }
+      ]
+    },
+    {
+      "digest": "e9523e7703ccd09d255585f38831ba5cbd61275124c9512fda6ee755cd9ca311",
+      "key": "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:2",
+      "kind": "sink",
+      "modules": [
+        "usl_documents_b2c"
+      ],
+      "parents": [
+        "rpc:usl.document.link.create"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 78,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        }
+      ]
+    },
+    {
+      "digest": "38f6402ce995abb6983bd7a975ffa74b16e37042bc9aa9ce6d4981b65b72f90f",
+      "key": "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents_b2c"
+      ],
+      "parents": [
+        "rpc:usl.document.link.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 86,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        }
+      ]
+    },
+    {
+      "digest": "b86222c859c521fec801f7462051406e81fc36077ab2a98241205ec9f5ed9c78",
+      "key": "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:2",
+      "kind": "sink",
+      "modules": [
+        "usl_documents_b2c"
+      ],
+      "parents": [
+        "rpc:usl.document.link.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 86,
+          "path": "custom-addons/usl_documents_b2c/models/b2c_record.py"
+        }
+      ]
+    },
+    {
       "digest": "765f698ccb867999d5f56d9f319a98ba8c99ceef6f775eb5a7d7c0f28d3ab131",
       "key": "sink:usl_enablebanking:custom-addons/usl_enablebanking/controllers/callback.py:EnableBankingCallback.callback:orm_write:1",
       "kind": "sink",
@@ -1705765,7 +1707829,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 182,
+          "line": 187,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1705780,7 +1707844,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 182,
+          "line": 187,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1705795,13 +1707859,13 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 182,
+          "line": 187,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
     },
     {
-      "digest": "c32637715c67c30a24b50be6b77781774c84605e80ddc30ce9fc3ef131249073",
+      "digest": "c17fe968622689b85c79bf2af3fee69836a4940fe7b8596426c73835e81a7f33",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:1",
       "kind": "sink",
       "modules": [
@@ -1705816,7 +1707880,7 @@
       ]
     },
     {
-      "digest": "9dfa3c3359845d7d9c0b58dc6f1339c1e07c580b7655479cc3dfada56109ddc9",
+      "digest": "3e444d692061a9c1a66f1d452926ee14abdc88927cfb818dd5d45dd89cc21aba",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:10",
       "kind": "sink",
       "modules": [
@@ -1705831,7 +1707895,7 @@
       ]
     },
     {
-      "digest": "8fd08654083a1b52b655dfd6a6f89e459a106e651e0026f74ddbb2431bfce3db",
+      "digest": "59ea00552e80da0bed4b03b606d08cb3d9f7894bbce026c2ddb427ef08b4ecad",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:11",
       "kind": "sink",
       "modules": [
@@ -1705846,7 +1707910,7 @@
       ]
     },
     {
-      "digest": "1f07b73a31dd3f0b1a49efc7274e13973d59dbdd914610e888deb8e2d9a8b7cc",
+      "digest": "dc60f518094e5ce9763575c967fc987cd5c1fb958eb07c9ce460c357078107ee",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:12",
       "kind": "sink",
       "modules": [
@@ -1705861,7 +1707925,7 @@
       ]
     },
     {
-      "digest": "154ac370f50fd5f69e94843cb5a4ead7eaff0cbcf22b3159618387675142cdeb",
+      "digest": "87d3207133c7514bfa415dc575c9e0c4999ab078efd8be08c30fd143fdcba7fb",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:13",
       "kind": "sink",
       "modules": [
@@ -1705876,7 +1707940,7 @@
       ]
     },
     {
-      "digest": "dffc4b0860c10967c2215802496bc9dbed089dfa8fde789b4f16d2ac7c4905d5",
+      "digest": "70e61d1f54119721264df40b468db9896c824059ce7cc49e2be66c5262167791",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:14",
       "kind": "sink",
       "modules": [
@@ -1705891,7 +1707955,7 @@
       ]
     },
     {
-      "digest": "1786968de4ad24fcd5727f5b07eff0fce1925542a5b5239354bf0b3f46e73b8e",
+      "digest": "9a6c6c4822723610fe9617d0ce3774f070d1ceae8f1e6969341765ae33b2375e",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:15",
       "kind": "sink",
       "modules": [
@@ -1705906,7 +1707970,7 @@
       ]
     },
     {
-      "digest": "37aa2edc9a2e2cd981fc43970b3f3fa85b049a21233bd809d2367ddf01b6b659",
+      "digest": "affc8132dd2587df40caa0127601642a22948aca9e59d8cf84abc0e923782bfe",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:16",
       "kind": "sink",
       "modules": [
@@ -1705921,7 +1707985,7 @@
       ]
     },
     {
-      "digest": "8e8a601a2576c790e1da0e5f0468e9689620e52371186b6c207685a79ea7a3eb",
+      "digest": "66ca9f8ec6ad7b95b01dd057a88cba5a9e2246d2d1083760d67b0ae755dd500a",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:17",
       "kind": "sink",
       "modules": [
@@ -1705936,7 +1708000,7 @@
       ]
     },
     {
-      "digest": "1bcc68c5e9de624f535b69b40311bb290c9f4d0624a5c2300b5a2fc42e2aab73",
+      "digest": "3f4c2db3eb445cea74f2645041ac9024e29592133a77881123b94cbec7852a58",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:18",
       "kind": "sink",
       "modules": [
@@ -1705951,7 +1708015,7 @@
       ]
     },
     {
-      "digest": "5efcb0a1804f436a89fb704b2992680d0a700244187e431bccb0dfc068da73dc",
+      "digest": "fbbf56d4192fd34d0c358610782db83ac1affd4a8081800a227d4613c31940d1",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:19",
       "kind": "sink",
       "modules": [
@@ -1705966,7 +1708030,7 @@
       ]
     },
     {
-      "digest": "49e79020d97781d9eb326abb1aee4a41da472e16ef44cc09afb3626ca3f84e6c",
+      "digest": "d50ab767d51d537537cd07c0b4e1eb70b378b4f7e77871882b5b77a97eacb8c2",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:2",
       "kind": "sink",
       "modules": [
@@ -1705981,7 +1708045,7 @@
       ]
     },
     {
-      "digest": "1014f376eed14eef94dd64ca8f049c69c1760850eef201f5898ba0fa70f0efb2",
+      "digest": "3e32d6f92e973088e55e61ada419b4144687e0abf8ba82420fd57a46f0d04727",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:20",
       "kind": "sink",
       "modules": [
@@ -1705996,7 +1708060,7 @@
       ]
     },
     {
-      "digest": "9b808db6ea7fdc48e624893420119b94d02a71b211026a726ed9d952a6a15ae3",
+      "digest": "4fae57d0dfe0362591fa820b2c164aca4b3f30d864d41547c79d07f106c96957",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:21",
       "kind": "sink",
       "modules": [
@@ -1706011,7 +1708075,7 @@
       ]
     },
     {
-      "digest": "76753bd774e691dcf555afa599f4c2d65360424e4eae21d5356808e63d829687",
+      "digest": "c056657136cc446ffa129257fff5f7a6b315edcdd793bc6f897509ace7504542",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:3",
       "kind": "sink",
       "modules": [
@@ -1706026,7 +1708090,7 @@
       ]
     },
     {
-      "digest": "c42d332d2b80311b38cc45611035912af4ad4f39af7e693bee8d82e99b6172b3",
+      "digest": "f4bae639df8433ea9d83cabde82b024717dd22099fa1a9a90604c0a610a2dfa2",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:4",
       "kind": "sink",
       "modules": [
@@ -1706041,7 +1708105,7 @@
       ]
     },
     {
-      "digest": "1d62e5345a50555fbb9ef7a2d3a99b34e27a37eecd5b63d92edb816b8294ed97",
+      "digest": "33193a62f801ed301c1e50a9fc41956f8983e171af4d47e14541c748c57a47ee",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:5",
       "kind": "sink",
       "modules": [
@@ -1706056,7 +1708120,7 @@
       ]
     },
     {
-      "digest": "f5d6300596c99a8606cd3610ad5c0c5eaadbd61de2df4997c64ada228e5c7a16",
+      "digest": "9871b449f70384ef3073c805e35f5d04c5ced317012ac3df10c8b14694b2bd72",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:6",
       "kind": "sink",
       "modules": [
@@ -1706071,7 +1708135,7 @@
       ]
     },
     {
-      "digest": "1bdf629f818821186d00ce281735dd8a0d6ddd6d4dfbfed004321a3867f8e9e5",
+      "digest": "d75abaaf2d70dcfdb31168bb7cc15d28dc5a73dcaa89e65869d74e3a978ad2a5",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:7",
       "kind": "sink",
       "modules": [
@@ -1706086,7 +1708150,7 @@
       ]
     },
     {
-      "digest": "6cb6955f4cf24cc30811e6a7d8fa09b0c35c5bdac00491d5242bce24d03438b6",
+      "digest": "e9232dbe73ea6f76b37f2bc895a7d0ee12ff119539be79b2551bfd415e899eca",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:8",
       "kind": "sink",
       "modules": [
@@ -1706101,7 +1708165,7 @@
       ]
     },
     {
-      "digest": "c3adafc0ef7397c044b13efe80329e131ce17066eb85938b05502d2e3091db89",
+      "digest": "ce853c8598e4bc5751b8a30e32dd6bf3e552e604577c1f0a0b7a338ff5ac074b",
       "key": "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:9",
       "kind": "sink",
       "modules": [
@@ -1706125,7 +1708189,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 200,
+          "line": 205,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706140,7 +1708204,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 200,
+          "line": 205,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706155,7 +1708219,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 200,
+          "line": 205,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706170,7 +1708234,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 155,
+          "line": 160,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706185,7 +1708249,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 155,
+          "line": 160,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706200,7 +1708264,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 155,
+          "line": 160,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706215,7 +1708279,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 219,
+          "line": 224,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706230,7 +1708294,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 219,
+          "line": 224,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706245,7 +1708309,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 191,
+          "line": 196,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706260,7 +1708324,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 191,
+          "line": 196,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1706275,7 +1708339,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 191,
+          "line": 196,
           "path": "custom-addons/usl_project/models/content_index.py"
         }
       ]
@@ -1707046,7 +1709110,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 24,
+          "line": 25,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         }
       ]
@@ -1707064,7 +1709128,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 29,
+          "line": 30,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         }
       ]
@@ -1775836,7 +1777900,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "14e90317231b424e0053b8cc211677af3024adcd48de9e07ef6598120a69f59b",
+      "source_sha256": "6e93097ba7be0ee0673dba1a8ef6ce8b85528004a03ebbaf78491443f22e15f7",
       "version": "saas~19.3.1.13.58"
     },
     {
@@ -1776134,32 +1778198,32 @@
       "version": ""
     },
     {
-      "manifest_sha256": "6e45c88e85ba5b270b2114485539752b3c154d02f3cae84b9e4e81a0886471cb",
+      "manifest_sha256": "a0f32ea2cb882a4dfdb46f2c5a076d8cd1c926ff0a6e5cddefb306b82f81cdfe",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "51945f30001652b3cb38565f525fa940f930dce6cb4d216272a082bbeaf58fb9",
-      "version": "saas~19.3.1.8.17"
+      "source_sha256": "17e94c09e6582e7e2bb0492d6c3b29380df6bc3b3a217b265f9027019b65e1a6",
+      "version": "saas~19.3.1.8.19"
     },
     {
-      "manifest_sha256": "a6831aca894a6978275295706d7aa7f481d62233fd76c6d21224988b7e42bdbb",
+      "manifest_sha256": "12fc9be5556d25311851d0375c7bcc66c5f6ef1bf08128b200b3bb0d83c99e60",
       "name": "usl_accounting",
       "origin": "custom",
-      "source_sha256": "72d0e7c510d0478aed14d2bade3d2886c9918101c1a903b5a97b4f4a76ad1614",
+      "source_sha256": "6637c45bec3e1baacfbde2b314b931eb828f77306d89d5dd0e9bad819871a44b",
       "version": "saas~19.3.2.2.25"
     },
     {
-      "manifest_sha256": "602d05b4df57f88584db33fa8c77f70806592edc7dd173b96c4a4bd3c2a1295b",
+      "manifest_sha256": "3866a6d676fe5f34345b54cc5865ac10137ac9c28376b1bf4d81089c64142cfd",
       "name": "usl_b2c",
       "origin": "custom",
-      "source_sha256": "ae27b71b53546146bb5da43eec2f32d2b5a360cbad8e3ec52d45b286b31b202f",
-      "version": "saas~19.3.1.5.2"
+      "source_sha256": "8025abe0d6c04835bd832ec4f6042e6fb01568b7a25a6fd3989582bbef95547d",
+      "version": "saas~19.3.1.5.3"
     },
     {
-      "manifest_sha256": "f00b19686425f4bebc51dfd53bf15850e80773d3ec7c375ac4420356bf7fa1de",
+      "manifest_sha256": "c261ea2bfaa89fb23d3461f86aac1442d9c3a8b83fc0a2e3fc96508dff16d1aa",
       "name": "usl_b2c_ingest",
       "origin": "custom",
-      "source_sha256": "11e5d1b61460d367f9ce10092ed1331cb6836ed52c10b130c4d0a64817e5d21e",
-      "version": "saas~19.3.1.3.7"
+      "source_sha256": "e7bd029b159bca772d73c134b2229e782da9b56c06b7a538a7bc2db874fde06e",
+      "version": "saas~19.3.1.3.8"
     },
     {
       "manifest_sha256": "e756e13b2f600132017bb524fe5676e31ce75a2475e3a439a71cda029f5544cc",
@@ -1776179,7 +1778243,7 @@
       "manifest_sha256": "baedaad58e2022924b9742852389b86a5bcca272304afd5d502ab2851b0d19a0",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "ac59e9ae565688a084c4c23c84cc7e5a5a3397cd0453d4ca0c935dbb0b944243",
+      "source_sha256": "4a5319abd8bf34f97d974fd9798fd4715130f685222b2603b8eb74441e874379",
       "version": "saas~19.3.1.11.3"
     },
     {
@@ -1776190,11 +1778254,11 @@
       "version": "saas~19.3.1.4.3"
     },
     {
-      "manifest_sha256": "cba076311c42a2ade4bda5f91241010250ca460c675a1043e4886d6937f0b8be",
+      "manifest_sha256": "601ddc295e3c128ab6a8290bf4e5890781c13e766f7c34b518fec3410843aef2",
       "name": "usl_documents_b2c",
       "origin": "custom",
-      "source_sha256": "7f9c01845b3de7308e582fb3de60286255c03054472ad37833ed653a57ac5f9f",
-      "version": "saas~19.3.1.0.0"
+      "source_sha256": "e7472b340ce94cfaaa64254bb328da2cb7296bca5a70b3403e6590b8917989cf",
+      "version": "saas~19.3.1.0.1"
     },
     {
       "manifest_sha256": "3561d7e54b9ea2445d849a5de1dcc5669002f316ff9d6ee8c2d6e547aec3c254",
@@ -1776204,24 +1778268,24 @@
       "version": "saas~19.3.1.0.1"
     },
     {
-      "manifest_sha256": "7ff5ad5423a1e4ebe2f718eaf8d19017baca03671f9d9e411ad28d2b0c634f94",
+      "manifest_sha256": "f660db8a7299c31fc1acd0a0830a94ebd0a0690462732ec9239d2564ff05d842",
       "name": "usl_expense_batch",
       "origin": "custom",
-      "source_sha256": "3d44bd54167bcbc2e0235436398fb411d29919024e778dc20ee67058494d9d33",
+      "source_sha256": "96695104450e68e86a888f3e0278bad7dc8f65936f7b064a812b17bbc56b23ca",
       "version": "saas~19.3.1.3.20"
     },
     {
       "manifest_sha256": "c789e84bf9d4e1eef3810f8313c1e7e605f9b67ee35e2946aa59402a4380efb7",
       "name": "usl_feedback",
       "origin": "custom",
-      "source_sha256": "a15c8c5714f69194c2b2db30deceddc86ef0418efb81fa5597f2334584491562",
+      "source_sha256": "8a76f5126f701c38d93830b610053cd01d1daada4440fd42aaf675a3ffaa9ec5",
       "version": "saas~19.3.2.0.21"
     },
     {
       "manifest_sha256": "0d4ed19db3b7d8bfd17a974e51447d97f7acd6a772cde4560bbb0018d79e3910",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "b1ecee353aec3c6e90797fd8b4baea1fc56b0b95074c8d4169747e0d89f3a2ff",
+      "source_sha256": "7dfa90e71f1cd8a28bc4b430fa45c7810f089467b36adce7dc9d0fa035bb739a",
       "version": "saas~19.3.1.0.20"
     },
     {
@@ -1776253,18 +1778317,18 @@
       "version": "saas~19.3.1.0.1"
     },
     {
-      "manifest_sha256": "924f0665fe1b3898ae928bfa1f2127719479b5e14b6ec5acfec3adc08c5f7e61",
+      "manifest_sha256": "28d55ee6ca7c7f8c3dd87883c609c30d70caf3ee7d1b74ee4765e1360a666b71",
       "name": "usl_pocketid",
       "origin": "custom",
-      "source_sha256": "424afa3bc0a6a5b0723402c136888b3f783d70519d9f04ce55fe656fa1289bfe",
+      "source_sha256": "2fca981aac93f2b05b14abb035d713d4d5db3fae95471864e45927289f422160",
       "version": "saas~19.3.1.4.5"
     },
     {
-      "manifest_sha256": "3dbeb71efa48a3fcdb937907ab7d5adcf38d68afe21984ad5b050b7d3e5821ad",
+      "manifest_sha256": "0ead08026eba891e2369f02e4c090755c3f668110169a39366c2055dfe9b9783",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "99cd17acd8c7c2cfc1f3acbc0bd966fe2b08201ed701af9db4b89583c49033ac",
-      "version": "saas~19.3.1.0.24"
+      "source_sha256": "dee54332db7f04d4cd1a958af8501624f0ba5ed68040ffa8757c14aa3624aed0",
+      "version": "saas~19.3.1.0.25"
     },
     {
       "manifest_sha256": "fdc17bc172de42c3680d2f856c88ec910045db940de6d0fd31988944400cb74a",
@@ -1776288,11 +1778352,11 @@
       "version": "saas~19.3.1.4.10"
     },
     {
-      "manifest_sha256": "7465e54e8d46697a6ada0266ef51078b5d8959bc87102f804d5382a8eb7b147d",
+      "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "ef9dd337226e352101576d86e76880732ddd203d9c344fd1dfe86076e44744f9",
-      "version": "saas~19.3.1.0.0"
+      "source_sha256": "9a750b138d56fa73977309a13011976cc57d7f3d9b5c2718f335add1c4b832d0",
+      "version": "saas~19.3.1.0.1"
     },
     {
       "manifest_sha256": "a5d22feb1675ae82707c6ba3a7c89684af8425acc639962d1715faa1f4ba180e",

@@ -115,6 +115,22 @@ class TestTaskRelationSearch(TransactionCase):
         self.assertEqual([row.get("kind") for row in rows], [None, "task_group"])
         self.assertEqual(rows[0]["id"], own.id)
 
+    def test_typo_suggestions_and_relation_matches_do_not_mix(self):
+        parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")
+        child = self._task("[QA] Prepare the table", parent_id=parent.id)
+        typo = self._task("Recherche Odoo")
+        self.project.description = "<p>Fit the indigo heliograph.</p>"
+        self._index()
+        service = self.service.with_context(usl_title_suggestions=True)
+        rows = service.search_records("copper sextant", categories=["tasks"])["groups"][0]["records"]
+        self.assertEqual([row["id"] for row in rows], [parent.id, child.id])
+        self.assertFalse(any(row.get("title_suggestion") for row in rows))
+        rows = service.search_records("heliograph indigo", categories=["tasks"])["groups"][0]["records"]
+        self.assertEqual([row.get("kind") for row in rows], ["task_group"])
+        self.assertFalse(any(row.get("title_suggestion") for row in rows))
+        rows = service.search_records("Rechrche Odoo", categories=["tasks"])["groups"][0]["records"]
+        self.assertEqual([(row["id"], row.get("title_suggestion")) for row in rows], [(typo.id, True)])
+
     def test_a_parent_in_the_same_list_is_not_offered_a_second_time(self):
         parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")
         child = self._task("[QA] Prepare the table", parent_id=parent.id)

@@ -1,18 +1,33 @@
-import { markRaw, onMounted, onWillUnmount, useEffect } from "@odoo/owl";
+import { markRaw, onWillUnmount, useEffect } from "@odoo/owl";
 import { useExternalListener, useRef, useState } from "@web/owl2/utils";
 import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
+import { Attachment } from "@mail/core/common/attachment_model";
 import { Composer } from "@mail/core/common/composer";
 import { registerComposerAction } from "@mail/core/common/composer_actions";
 import { VoiceCapture } from "./capture";
 import { VoiceMeter } from "./meter";
 import {
-    claimRecording, disownRecording, downloadRecording, forgetRecording, keepRecording, keptRecordings, newRecordingId,
-    offerUndo, ownRecording, recordingTime,
+    announceKeptChange, claimRecording, disownRecording, downloadRecording, forgetRecording, keepRecording, keptBus, keptRecordings, newRecordingId,
+    offerUndo, ownRecording, trackUnstoredRecording,
 } from "./recording_store";
 import { uploadVoiceNote } from "./voice_note_upload";
+
+const keptVoiceDraft = Symbol("keptVoiceDraft");
+
+patch(Attachment.prototype, {
+    async remove() {
+        const draft = this[keptVoiceDraft];
+        await super.remove(...arguments);
+        if (draft) {
+            delete this[keptVoiceDraft];
+            draft.discarded = true;
+            await forgetRecording(draft.id);
+        }
+    },
+});
 
 /**
  * A voice note is the writer's words: it is kept in this browser from the moment recording stops
@@ -25,7 +40,12 @@ patch(Composer.prototype, {
         this.uslVoice = useState({ mode: "idle" });
         this.uslVoiceNotify = useService("notification");
         this.uslVoiceBar = useRef("usl-voice-bar");
-        useEffect(() => this.watchUslPending(), () => [this.props.composer.attachments.length]);
+        useEffect(() => {
+            this.watchUslPending();
+            this.adoptUslPending();
+        }, () => [this.props.composer.attachments.map(({ id }) => id).join(",")]);
+        // The final attachment can arrive before its recovery entry is released by the old composer.
+        useExternalListener(keptBus, "change", () => this.adoptUslPending());
         // Leaving with a voice note that exists nowhere but in memory asks first.
         useExternalListener(window, "beforeunload", (ev) => {
             if (this.uslUnsafe()) {
@@ -35,13 +55,12 @@ patch(Composer.prototype, {
         });
         // A phone often closes a page without beforeunload: what is being said is kept now.
         useExternalListener(window, "pagehide", () => this.pageHideUslVoice());
-        onMounted(() => this.adoptUslPending());
         onWillUnmount(() => this.suspendUslVoice());
     },
     /** A recording under way, or a finished one the browser could not store. */
     uslUnsafe() {
         return Boolean(this.uslCapture || (this.uslKept && !this.uslKept.persisted) ||
-            (this.uslPending && !this.uslPending.kept.persisted) || this.uslSpares?.length);
+            (this.uslPending && !this.uslPending.kept.persisted));
     },
     /** The page is going away: a recording under way is stopped and kept in this browser. */
     pageHideUslVoice() {
@@ -56,7 +75,7 @@ patch(Composer.prototype, {
         if (file) {
             // Offered again at the start of the next page (or at once if the page comes back).
             const kept = this.holdUslVoice(file);
-            kept.saving.then(() => disownRecording(kept.id));
+            this.releaseUslKept(kept);
         }
     },
     /**
@@ -65,18 +84,19 @@ patch(Composer.prototype, {
      */
     async adoptUslPending() {
         const attachments = this.props.composer.attachments;
-        if (!attachments.length || !this.thread) {
+        if (this.uslGone || this.uslPending || !attachments.some(({ id }) => id > 0) || !this.thread) {
             return;
         }
         const ids = new Set(attachments.map((attachment) => attachment.id));
         for (const entry of await keptRecordings(user.userId)) {
             const there = entry.destination?.model === this.thread.model && entry.destination?.id === this.thread.id;
             if (entry.kind === "voice_note" && there && ids.has(entry.attachmentId) && await claimRecording(entry.id)) {
-                if (this.uslGone || this.uslPending) {
+                if (this.uslGone || this.uslPending || !this.uslAttached(entry.attachmentId)) {
                     disownRecording(entry.id);
                 } else {
-                    const kept = { id: entry.id, file: entry.blob, at: entry.createdAt, destination: entry.destination, persisted: true, entry };
+                    const kept = { id: entry.id, file: entry.blob, at: entry.createdAt, destination: entry.destination, persisted: !entry.volatile, entry, saving: Promise.resolve() };
                     this.uslPending = { kept, attachmentId: entry.attachmentId, seen: this.uslAttached(entry.attachmentId) };
+                    announceKeptChange(); // the panel that said it was waiting stands down
                 }
                 return;
             }
@@ -124,8 +144,10 @@ patch(Composer.prototype, {
     },
     /** Keep the finished recording in this browser, with the record it was made for. */
     holdUslVoice(file) {
+        const draft = { id: newRecordingId(), discarded: false };
         const kept = {
-            id: newRecordingId(),
+            id: draft.id,
+            draft,
             file,
             at: Date.now(),
             destination: this.uslVoiceDestination,
@@ -136,7 +158,8 @@ patch(Composer.prototype, {
             destination: kept.destination,
         };
         ownRecording(kept.id);
-        kept.saving = keepRecording(kept.entry).then((ok) => (kept.persisted = ok));
+        trackUnstoredRecording(kept.entry);
+        kept.saving = keepRecording(kept.entry, () => !draft.discarded).then((ok) => (kept.persisted = ok));
         return kept;
     },
     /** Let the recording go, with ten seconds to change one's mind. */
@@ -167,45 +190,8 @@ patch(Composer.prototype, {
     },
     /** Nobody handles this note any more: safe in the browser it is offered as unused, else it stays in memory. */
     async releaseUslKept(kept) {
-        await kept.saving; // the browser may still be writing it: only a failed write makes it a spare
-        if (kept.persisted) {
-            disownRecording(kept.id);
-        } else {
-            this.spareUslVoice(kept);
-        }
-    },
-    /**
-     * The only copy of this voice note is in memory (the browser could not store it) and the
-     * composer is busy: it stays here, with Download and Upload, until one of them is used.
-     */
-    spareUslVoice(kept) {
-        this.uslSpares = [...(this.uslSpares || []), kept];
-        const release = () => {
-            this.uslSpares = this.uslSpares.filter((spare) => spare !== kept);
-            close();
-        };
-        const close = this.uslVoiceNotify.add(
-            _t("The voice note from %s is not saved in this browser. Download it or upload it to the record.", recordingTime(kept.at)),
-            {
-                type: "warning",
-                sticky: true,
-                buttons: [
-                    { name: _t("Download audio"), onClick: () => downloadRecording(kept.file, kept.at) },
-                    {
-                        name: _t("Upload to the record"),
-                        primary: true,
-                        onClick: async () => {
-                            if (await uploadVoiceNote(this.env, kept.destination, kept.file)) {
-                                release();
-                                await forgetRecording(kept.id);
-                            } else {
-                                this.uslVoiceNotify.add(_t("The voice note could not be uploaded. Your recording is kept."), { type: "warning" });
-                            }
-                        },
-                    },
-                ],
-            }
-        );
+        await kept.saving;
+        disownRecording(kept.id);
     },
     async startUslVoice() {
         if (this.uslVoice.mode !== "idle") {
@@ -270,20 +256,39 @@ patch(Composer.prototype, {
             // The server holds a pending attachment of this composer, which Odoo deletes a day later
             // if no message carries it: the browser keeps its copy until the message is posted or
             // the writer removes the attachment. A composer that is gone leaves it for the next page.
+            // Keep the pending attachment identity even if the composer closed during upload.
+            const { draft } = kept;
+            kept.entry = { ...kept.entry, attachmentId: attachment.id };
+            kept.saving = kept.saving.then(() => {
+                if (draft.discarded) {
+                    return false;
+                }
+                trackUnstoredRecording(kept.entry);
+                return keepRecording(kept.entry, () => !draft.discarded);
+            }).then((ok) => (kept.persisted = ok));
             if (this.uslGone) {
-                this.releaseUslKept(kept);
+                // A reopened composer can remove this attachment before it adopts the recording.
+                attachment[keptVoiceDraft] = markRaw(draft);
+                kept.saving.then(() => {
+                    if (draft.discarded) {
+                        return;
+                    }
+                    if (attachment.message) {
+                        forgetRecording(kept.id);
+                    } else {
+                        disownRecording(kept.id);
+                    }
+                });
             } else {
                 this.uslPending = { kept, attachmentId: attachment.id, seen: this.uslAttached(attachment.id) };
-                // The pending attachment is only the composer's: remember which one, so that a
-                // composer opened again for this record takes the note back.
-                kept.saving = keepRecording({ ...kept.entry, attachmentId: attachment.id }).then((ok) => (kept.persisted = ok));
             }
         } else if (saved) {
+            await kept.saving;
             await forgetRecording(kept.id);
             this.uslVoiceNotify.add(_t("Voice note attached to %s.", kept.destination.name || _t("the record")), { type: "success" });
         } else if (this.uslGone) {
-            this.releaseUslKept(kept); // offered again at the start of the next page, or kept in memory
-            this.uslVoiceNotify.add(_t("The voice note could not be uploaded. Your recording is kept."), { type: "warning" });
+            // The native uploader reports the failure. The recovery panel offers the recording again.
+            this.releaseUslKept(kept);
         }
         if (!this.uslGone) {
             if (saved) {
@@ -305,7 +310,7 @@ patch(Composer.prototype, {
             pending.seen = true;
         } else if (pending.seen) {
             this.uslPending = null;
-            forgetRecording(pending.kept.id);
+            pending.kept.saving.then(() => forgetRecording(pending.kept.id));
         }
     },
     retryUslVoice() {
@@ -339,7 +344,7 @@ patch(Composer.prototype, {
             if (this.uslAttached(pending.attachmentId)) {
                 this.releaseUslKept(pending.kept);
             } else {
-                forgetRecording(pending.kept.id);
+                pending.kept.saving.then(() => forgetRecording(pending.kept.id));
             }
         }
     },

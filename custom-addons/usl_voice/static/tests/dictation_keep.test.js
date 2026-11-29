@@ -582,7 +582,7 @@ test("Undo with the page busy keeps the only copy of a recording the browser cou
     // Another dictation is under way (its retry panel is up) when the writer presses Undo.
     await dictateAndFail(dictation, field());
     await click(".o_notification button:contains(Undo)");
-    await waitFor(".o_notification:contains('not saved in this browser')");
+    await waitFor(".o_notification:contains('could not be kept in this browser')");
     expect(dictation.spares.length).toBe(1);
     expect(dictation.unsafe()).toBe(true);
     // Download works, and Retry waits for a free page.

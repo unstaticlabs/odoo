@@ -567,17 +567,18 @@
         <field name="name">rebuild.account.closing.control.list</field>
         <field name="model">rebuild.account.closing.control</field>
         <field name="arch" type="xml">
-            <list create="false" delete="false" decoration-danger="status in ['block', 'technical_error']" decoration-warning="status == 'warning'" decoration-info="status == 'info'" decoration-success="status == 'pass' and code not in ('reports', 'fec')" decoration-muted="status == 'not_applicable'">
+            <list create="false" delete="false" decoration-danger="status in ['block', 'technical_error']" decoration-warning="status == 'warning'" decoration-info="status == 'info'" decoration-success="status == 'pass' and code not in ('reports', 'fec') and not saved_result" decoration-muted="status == 'not_applicable'">
                 <field name="review_name" width="180px"/>
                 <field name="category" optional="hide"/>
                 <field name="status" column_invisible="True"/>
                 <field name="code" column_invisible="True"/>
+                <field name="saved_result" column_invisible="True"/>
                 <field name="review_result" widget="badge" width="145px"
-                    decoration-success="status == 'pass' and code not in ('reports', 'fec')"
+                    decoration-success="status == 'pass' and code not in ('reports', 'fec') and not saved_result"
                     decoration-info="status == 'info'"
                     decoration-warning="status == 'warning'"
                     decoration-danger="status in ['block', 'technical_error']"
-                    decoration-muted="status == 'not_applicable'"/>
+                    decoration-muted="status == 'not_applicable' or saved_result"/>
                 <field name="record_count" optional="hide"/>
                 <field name="currency_id" column_invisible="True"/>
                 <field name="amount" optional="hide"/>
@@ -597,7 +598,7 @@
         <field name="model">rebuild.account.closing.period</field>
         <field name="arch" type="xml">
             <search string="Closing Workspaces">
-                <field name="name"/>
+                <field name="review_title"/>
                 <field name="company_id"/>
                 <field name="date_to"/>
                 <filter name="open" string="Open" domain="[('state', 'not in', ['closed', 'archived'])]"/>
@@ -688,6 +689,13 @@
                             <field name="last_refreshed_at"/>
                         </group>
                     </group>
+                    <group name="annual_close_coverage" string="Annual close coverage" invisible="period_type != 'annual'">
+                        <group>
+                            <field name="annual_posted_move_count" string="Posted entries" readonly="1"/>
+                            <field name="annual_journal_count" string="Journals used" readonly="1"/>
+                            <field name="annual_archived_journal_count" string="Of which archived" readonly="1"/>
+                        </group>
+                    </group>
                     <group string="Readiness">
                         <field name="readiness_summary" nolabel="1"/>
                         <group>
@@ -702,18 +710,19 @@
                     <notebook>
                         <page string="Closing Controls">
                             <field name="control_line_ids" nolabel="1" readonly="1" mode="list,kanban">
-                                <list create="false" delete="false" decoration-danger="status in ['block', 'technical_error']" decoration-warning="status == 'warning'" decoration-info="status == 'info'" decoration-success="status == 'pass' and code not in ('reports', 'fec')" decoration-muted="status == 'not_applicable'">
+                                <list create="false" delete="false" decoration-danger="status in ['block', 'technical_error']" decoration-warning="status == 'warning'" decoration-info="status == 'info'" decoration-success="status == 'pass' and code not in ('reports', 'fec') and not saved_result" decoration-muted="status == 'not_applicable'">
                                     <field name="category" optional="hide"/>
                                     <field name="review_name" width="180px"/>
                                     <field name="definition_id" optional="hide"/>
                                     <field name="status" column_invisible="True"/>
                                     <field name="code" column_invisible="True"/>
+                <field name="saved_result" column_invisible="True"/>
                                     <field name="review_result" widget="badge" width="145px"
-                                        decoration-success="status == 'pass' and code not in ('reports', 'fec')"
+                                        decoration-success="status == 'pass' and code not in ('reports', 'fec') and not saved_result"
                                         decoration-info="status == 'info'"
                                         decoration-warning="status == 'warning'"
                                         decoration-danger="status in ['block', 'technical_error']"
-                                        decoration-muted="status == 'not_applicable'"/>
+                                        decoration-muted="status == 'not_applicable' or saved_result"/>
                                     <field name="result_kind" optional="hide"/>
                                     <field name="record_count" optional="hide"/>
                                     <field name="amount" optional="hide"/>
@@ -725,15 +734,17 @@
                                 <kanban class="o_kanban_mobile" create="false" delete="false" can_open="false">
                                     <field name="code"/>
                                     <field name="status"/>
+                                    <field name="saved_result"/>
                                     <templates>
                                         <t t-name="card">
                                             <div class="d-flex justify-content-between align-items-start gap-2">
                                                 <field name="review_name" class="fw-bold text-wrap"/>
                                                 <field name="review_result" widget="badge"
-                                                    decoration-success="status == 'pass' and code not in ('reports', 'fec')"
+                                                    decoration-success="status == 'pass' and code not in ('reports', 'fec') and not saved_result"
                                                     decoration-info="status == 'info'"
                                                     decoration-warning="status == 'warning'"
-                                                    decoration-danger="status in ['block', 'technical_error']"/>
+                                                    decoration-danger="status in ['block', 'technical_error']"
+                                                    decoration-muted="saved_result"/>
                                             </div>
                                             <field name="review_finding" class="text-wrap mt-1"/>
                                             <footer>

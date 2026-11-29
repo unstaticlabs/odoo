@@ -1264,3 +1264,15 @@ msgstr "Tâches de ce projet"
 #: code:addons/usl_home/static/src/home/content_search.xml:0
 msgid "Open these tasks"
 msgstr "Ouvrir ces tâches"
+
+#. module: usl_home
+#. odoo-javascript
+#: code:addons/usl_home/static/src/home/content_search.xml:0
+msgid "Similar titles"
+msgstr "Titres proches"
+
+#. module: usl_home
+#. odoo-javascript
+#: code:addons/usl_home/static/src/project_search/project_search.xml:0
+msgid "Similar title"
+msgstr "Titre proche"

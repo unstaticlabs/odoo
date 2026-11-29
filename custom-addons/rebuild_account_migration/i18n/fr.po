@@ -13609,21 +13609,25 @@ msgid "Unarchive this suggestion before approving it. Use Unarchive in the actio
 msgstr "Désarchivez cette suggestion avant de l’approuver. Utilisez Désarchiver dans le menu d’actions."
 
 #. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_form
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_form
 msgid "Annual close coverage"
 msgstr "Périmètre de la clôture annuelle"
 
 #. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_form
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_form
 msgid "Posted entries"
 msgstr "Écritures comptabilisées"
 
 #. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_form
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_form
 msgid "Journals used"
 msgstr "Journaux utilisés"
 
 #. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_form
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_form
 msgid "Of which archived"
 msgstr "Dont archivés"
@@ -13649,16 +13653,19 @@ msgid "Open Annual Close"
 msgstr "Clôture annuelle ouverte"
 
 #. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_period__annual_posted_move_count
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__annual_posted_move_count
 msgid "Posted Entries in the Annual Close"
 msgstr "Écritures comptabilisées de la clôture annuelle"
 
 #. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_period__annual_journal_count
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__annual_journal_count
 msgid "Journals Used in the Annual Close"
 msgstr "Journaux utilisés pour la clôture annuelle"
 
 #. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_period__annual_archived_journal_count
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__annual_archived_journal_count
 msgid "Archived Journals Used in the Annual Close"
 msgstr "Journaux archivés utilisés pour la clôture annuelle"
@@ -14190,3 +14197,57 @@ msgstr "Dossier de clôture"
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_candidate_review_line__partner_vat
 msgid "VAT number"
 msgstr "Numéro de TVA"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid " on %(date)s"
+msgstr " du %(date)s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "At the last calculation%(when)s, no declaration was to be handled."
+msgstr "Au dernier calcul%(when)s, aucune déclaration n'était à traiter."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "At the last calculation%(when)s, 1 declaration was to be handled."
+msgstr "Au dernier calcul%(when)s, 1 déclaration était à traiter."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "At the last calculation%(when)s, %(count)s declarations were to be handled."
+msgstr "Au dernier calcul%(when)s, %(count)s déclarations étaient à traiter."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Click Review to see the current list."
+msgstr "Cliquez sur Vérifier pour voir la liste actuelle."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Saved result"
+msgstr "Résultat enregistré"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Saved finding. %(finding)s"
+msgstr "Constat enregistré. %(finding)s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Tax and declaration readiness"
+msgstr "Préparation fiscale"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_controls.py:0
+msgid "Declarations Requiring Attention"
+msgstr "Déclarations à traiter"

@@ -229,7 +229,9 @@ export class HomeContentSearch extends Component {
         let remaining = 2;
         const loadRecords = async (kwargs) => {
             try {
-                const result = await this.request(this.orm.call("usl.home.service", "search_records", [query], kwargs));
+                const result = await this.request(this.orm.call("usl.home.service", "search_records", [query], {
+                    ...kwargs, context: { usl_title_suggestions: true },
+                }));
                 if (generation === this.generation) {
                     const groups = new Map(this.state.groups.map((group) => [group.key, group]));
                     for (const group of result.groups) {
@@ -309,7 +311,9 @@ export class HomeContentSearch extends Component {
         const generation = this.generation;
         const offset = base.offset + 5;
         try {
-            const { groups } = await this.request(this.orm.call("usl.home.service", "search_records", [this.state.query.trim()], { categories: [group.key], offset }));
+            const { groups } = await this.request(this.orm.call("usl.home.service", "search_records", [this.state.query.trim()], {
+                categories: [group.key], offset, context: { usl_title_suggestions: true },
+            }));
             if (generation === this.generation && groups[0]) {
                 const next = groups[0];
                 next.records = this.mergeRecords(base.records, next.records);

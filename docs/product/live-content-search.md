@@ -36,7 +36,8 @@ values are excluded.
 
 Documents reuse the existing scoped content-search service. It can combine
 exact OCR/content matches with meaning-based matches when its semantic engine
-is available. This does not add embeddings or fuzzy search to Tasks or Projects.
+is available. Similar-title suggestions on Home and in the Projects dropdown
+use the indexed title of the record.
 Task and Project results load independently of the remaining business categories
 and the document provider. Available results stay usable while another batch is
 still searching. A category failure preserves results already found and offers
@@ -67,10 +68,13 @@ selection and the destination access recheck remain in place. The native Tasks,
 Projects and Contacts lists keep their own sort choices. Other Home categories
 and Documents retain their existing engines and ordering.
 
-This ranking does not correct spelling: `Attelier Ambre` does not find a record
-containing only `Atelier Ambre`. The existing trigram index speeds substring
-predicates; fuzzy matching would need an explicit retrieval contract and its own
-quality and access qualification. The annotated synthetic FR/EN corpus is in
+When a category has no readable content matches, Home and the direct Projects
+dropdown can offer **Similar titles**. For example, `Attelier Ambre` can suggest
+`Atelier Ambre` after its title is indexed. These suggestions compare readable
+titles and follow the same record, company and translation rules as ordinary
+results. A renamed title becomes eligible after the search index refreshes. The
+native list filters and generic MCP content domain continue to use their
+ordinary search. The annotated synthetic FR/EN corpus is in
 `custom-addons/usl_home/tests/data/search_relevance.json`.
 
 Agents retain the existing concrete-model MCP search path. On `project.task`,
