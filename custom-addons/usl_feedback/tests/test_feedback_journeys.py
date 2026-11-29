@@ -44,7 +44,7 @@ class TestFeedbackJourneys(FeedbackTourCommon, JourneyCase):
     def test_send_feedback_from_any_page(self):
         self.run_journey(
             "usl_feedback_desktop_journey",
-            "/odoo/action-contacts.action_contacts",
+            "/odoo/action-base.action_partner_form",
             login=self.user.login,
         )
         expected = (

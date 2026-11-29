@@ -8,17 +8,17 @@ translation_of: how-to/send-feedback-from-any-page.md
 app: Retours
 models:
   - project.task
-screen: /odoo/action-contacts.action_contacts
+screen: /odoo/action-base.action_partner_form
 journey: envoyer-un-retour-depuis-une-page
 tour: usl_feedback_desktop_journey
 source:
   - custom-addons/usl_feedback/tests/test_feedback_journeys.py
-screenshot_01-open_drawer_png: 8146801997e913cf1426aaf954ed151d1653b03efd728738c29cf3797c4c094a
-screenshot_02-conversation_png: db02b14aedecb7dcbcc3d9a320c0b270099189daa61001d7331b682be24b0a28
-screenshot_03-context_off_png: d13369a47a838972988f6268a6ed89780a7ba26b2a2160ba963a9a37edb233a4
-screenshot_04-chatter_png: b08e99bb4bc7591aa9d9987e8aef6a609b3930d7cb9b3cd518407406dbed6e3c
-screenshot_05-team_received_png: f1cc9fc8b17ca988e62cfa2b51a96e8f846a3a38eb031cd5d8277c76d0e3d7ca
-screenshot_06-recent_list_png: e025debcc676c7e0fd7b81a883be9a6b7329b3100dc194a2a07ee09d839830b8
+screenshot_01-open_drawer_png: d87af5436caa3722badb8648f8443f3601ad732724f9b9b8107d98140bce0be2
+screenshot_02-conversation_png: 448b767f5cc4d4b3afd126aa5e5837363f801b5322f74d13cf68e72d07f851ec
+screenshot_03-context_off_png: dc5a3a70dbfe4728bccf7316e2e9203d220196275fb5e1acda8c0515d66f3ba4
+screenshot_04-chatter_png: 95f7cbc3a85790ba5c79e40f862aa5c007bd9e765e3b36aa54c5e97d44864858
+screenshot_05-team_received_png: 908d573c7c1831456cea5d57d5d5ce4af6d42e84c5cd744895afe4b7ebfba3d0
+screenshot_06-recent_list_png: 9f494e7d65f3c27642f0e692bb451e761d4ba2a436cf70deabb26d3009fb78d4
 generated: true
 ---
 
@@ -40,9 +40,9 @@ Signalez une difficulté, proposez une amélioration ou posez une question depui
 
 4. Décrivez ce que vous vouliez faire, puis ce que vous avez observé.
 
-5. **Détails de la page** est désactivé. Décochez cette option si la page n’aide pas à comprendre le retour. Elle joint la page de travail, la fiche accessible, la société et la version lorsqu’elle est cochée. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.
+5. Désactivez **Détails de la page** si l’écran n’aide pas à comprendre le retour. Lorsqu’elle est activée, cette option partage l’écran affiché, la fiche consultée, la section des paramètres, jusqu’à cinq étapes de navigation récentes et la taille de la fenêtre. Elle ne partage jamais l’adresse, les valeurs de formulaire ni les mots de passe. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.
 
-   ![Détails de la page est désactivé](envoyer-un-retour-depuis-une-page/03-context_off.png)
+   ![Désactivez Détails de la page si l’écran n’aide pas à comprendre le retour](envoyer-un-retour-depuis-une-page/03-context_off.png)
 
 6. Cliquez sur **Envoyer un retour** pour démarrer la conversation. L’assistant prépare un brouillon à relire.
 

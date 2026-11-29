@@ -21,7 +21,7 @@
       "index": 1,
       "run": "click",
       "screenshot": "01-open_drawer.png",
-      "sha256": "8146801997e913cf1426aaf954ed151d1653b03efd728738c29cf3797c4c094a",
+      "sha256": "d87af5436caa3722badb8648f8443f3601ad732724f9b9b8107d98140bce0be2",
       "text": "Ouvrez **Messages** dans la barre du haut. Le bouton de retour se trouve à côté de **Nouveau message**, dans chaque onglet.",
       "trigger": ".o_menu_systray i[aria-label='Messages']"
     },
@@ -41,7 +41,7 @@
       "index": 3,
       "run": "",
       "screenshot": "02-conversation.png",
-      "sha256": "db02b14aedecb7dcbcc3d9a320c0b270099189daa61001d7331b682be24b0a28",
+      "sha256": "448b767f5cc4d4b3afd126aa5e5837363f801b5322f74d13cf68e72d07f851ec",
       "text": "Une conversation s’ouvre. Odoo prépare un aperçu de la page. Il reste sur votre appareil jusqu’à ce que vous choisissiez de l’envoyer.",
       "trigger": ".o-usl-FeedbackChatWindow .o-usl-FeedbackPanel textarea"
     },
@@ -61,8 +61,8 @@
       "index": 5,
       "run": "",
       "screenshot": "03-context_off.png",
-      "sha256": "d13369a47a838972988f6268a6ed89780a7ba26b2a2160ba963a9a37edb233a4",
-      "text": "**Détails de la page** est désactivé. Décochez cette option si la page n’aide pas à comprendre le retour. Elle joint la page de travail, la fiche accessible, la société et la version lorsqu’elle est cochée. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.",
+      "sha256": "dc5a3a70dbfe4728bccf7316e2e9203d220196275fb5e1acda8c0515d66f3ba4",
+      "text": "Désactivez **Détails de la page** si l’écran n’aide pas à comprendre le retour. Lorsqu’elle est activée, cette option partage l’écran affiché, la fiche consultée, la section des paramètres, jusqu’à cinq étapes de navigation récentes et la taille de la fenêtre. Elle ne partage jamais l’adresse, les valeurs de formulaire ni les mots de passe. La case **Inclure l’aperçu de la page** règle séparément l’envoi de l’image.",
       "trigger": ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)"
     },
     {
@@ -81,7 +81,7 @@
       "index": 7,
       "run": "",
       "screenshot": "04-chatter.png",
-      "sha256": "b08e99bb4bc7591aa9d9987e8aef6a609b3930d7cb9b3cd518407406dbed6e3c",
+      "sha256": "95f7cbc3a85790ba5c79e40f862aa5c007bd9e765e3b36aa54c5e97d44864858",
       "text": "Relisez le brouillon dans la conversation. Vous pouvez ajouter une précision ou modifier le texte avant de le transmettre à l’équipe produit.",
       "trigger": ".o-usl-FeedbackPanel-conversation .o-mail-Chatter"
     },
@@ -101,7 +101,7 @@
       "index": 9,
       "run": "",
       "screenshot": "05-team_received.png",
-      "sha256": "f1cc9fc8b17ca988e62cfa2b51a96e8f846a3a38eb031cd5d8277c76d0e3d7ca",
+      "sha256": "908d573c7c1831456cea5d57d5d5ce4af6d42e84c5cd744895afe4b7ebfba3d0",
       "text": "Le bandeau confirme la transmission à l’équipe produit. Retrouvez ses réponses dans cette conversation.",
       "trigger": ".o-usl-FeedbackPanel-sentBar"
     },
@@ -141,7 +141,7 @@
       "index": 13,
       "run": "",
       "screenshot": "06-recent_list.png",
-      "sha256": "e025debcc676c7e0fd7b81a883be9a6b7329b3100dc194a2a07ee09d839830b8",
+      "sha256": "9f494e7d65f3c27642f0e692bb451e761d4ba2a436cf70deabb26d3009fb78d4",
       "text": "Revenez dans **Mes retours** pour consulter l’avancement depuis n’importe quelle page.",
       "trigger": ".o-usl-FeedbackPanel button:contains('Le statut est difficile à comprendre après le rechargement.')"
     }

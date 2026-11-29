@@ -21,7 +21,7 @@
       "index": 1,
       "run": "click",
       "screenshot": "01-open_drawer.png",
-      "sha256": "ae518f2863d470995f03f7007a08044e62d443347f450938e6ec1677b256f286",
+      "sha256": "06a7184e9d26f2b0a74035c199cf77cd8d8a66c4e28229ff8282c3434a3c8027",
       "text": "Open the **Messages** drawer from the top bar. **Feedback** sits beside **New Message** in every tab.",
       "trigger": ".o_menu_systray i[aria-label='Messages']"
     },
@@ -41,7 +41,7 @@
       "index": 3,
       "run": "",
       "screenshot": "02-conversation.png",
-      "sha256": "7d33ff49e1b93b335563686c64a734f894673c6a115268e2ce629d563567a034",
+      "sha256": "10bc9804a9b6dccae284446bd9efd77f51d4fbec372ef264155e8b69074ce431",
       "text": "The drawer closes and a floating conversation opens, like a chat. Odoo prepares a preview of the page you are on; it stays on your computer until you decide to send it.",
       "trigger": ".o-usl-FeedbackChatWindow .o-usl-FeedbackPanel textarea"
     },
@@ -61,8 +61,8 @@
       "index": 5,
       "run": "",
       "screenshot": "03-context_off.png",
-      "sha256": "d88323f3f783d43e4b12c40442eafb42ec35b4f4bda8a87d51dbfeb47a0c1da1",
-      "text": "**Page details** is switched off. Untick it when the page does not help explain your feedback. When selected, it includes the action, a record you can read, the company and the release, while excluding the address, form values and passwords. **Include page preview** controls the image separately.",
+      "sha256": "d4843ba33c76c623355ec86462bb265ae841607de59acb669785172c7814e206",
+      "text": "Switch off **Page details** if the screen does not help explain your feedback. When it is on, Odoo shares the screen you are on, the record you are viewing, the settings section, up to five recent navigation steps and your window size. It never shares the address, form values or passwords. **Include page preview** controls the image separately.",
       "trigger": ".o-usl-FeedbackPanel #usl_feedback_context:not(:checked)"
     },
     {
@@ -81,7 +81,7 @@
       "index": 7,
       "run": "",
       "screenshot": "04-chatter.png",
-      "sha256": "226b8c57a4c8ca3e75fa6021e65675cad00dfdf0e1e4347350e6dec85044f25c",
+      "sha256": "d66459795fec56a6f7eadba1886ba283d678f833271e50701b6a90a6633aef05",
       "text": "Read the draft in the conversation. You can add a clarification or edit it before sharing it with the product team.",
       "trigger": ".o-usl-FeedbackPanel-conversation .o-mail-Chatter"
     },
@@ -101,7 +101,7 @@
       "index": 9,
       "run": "",
       "screenshot": "05-team_received.png",
-      "sha256": "ee5628cb9b397869c068ef777d23d5226bf64577d0965c2f651803077aab8801",
+      "sha256": "c2ec928c0b1900b1f70afc19cdf3d285218f7a9e12b0d585665a54ae8ae093d5",
       "text": "The conversation confirms that the product team has received your feedback. Further replies appear here.",
       "trigger": ".o-usl-FeedbackPanel-sentBar"
     },
@@ -141,7 +141,7 @@
       "index": 13,
       "run": "",
       "screenshot": "06-recent_list.png",
-      "sha256": "3da309ccddfef34c541b83dafe39faa788d000f2e0a680ba0f178b486e9931e5",
+      "sha256": "2f57a4995a5a4bb87aebfc815a00f21eb8365a15819ce07d9f67fdfbc951c30c",
       "text": "Come back to **My feedback** at any time from the same drawer to see where each report stands.",
       "trigger": ".o-usl-FeedbackPanel button:contains('After I reload the page, the status is unclear.')"
     }

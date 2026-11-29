@@ -7,17 +7,17 @@ persona: everyone
 app: Feedback
 models:
   - project.task
-screen: /odoo/action-contacts.action_contacts
+screen: /odoo/action-base.action_partner_form
 journey: send-feedback-from-any-page
 tour: usl_feedback_desktop_journey
 source:
   - custom-addons/usl_feedback/tests/test_feedback_journeys.py
-screenshot_01-open_drawer_png: ae518f2863d470995f03f7007a08044e62d443347f450938e6ec1677b256f286
-screenshot_02-conversation_png: 7d33ff49e1b93b335563686c64a734f894673c6a115268e2ce629d563567a034
-screenshot_03-context_off_png: d88323f3f783d43e4b12c40442eafb42ec35b4f4bda8a87d51dbfeb47a0c1da1
-screenshot_04-chatter_png: 226b8c57a4c8ca3e75fa6021e65675cad00dfdf0e1e4347350e6dec85044f25c
-screenshot_05-team_received_png: ee5628cb9b397869c068ef777d23d5226bf64577d0965c2f651803077aab8801
-screenshot_06-recent_list_png: 3da309ccddfef34c541b83dafe39faa788d000f2e0a680ba0f178b486e9931e5
+screenshot_01-open_drawer_png: 06a7184e9d26f2b0a74035c199cf77cd8d8a66c4e28229ff8282c3434a3c8027
+screenshot_02-conversation_png: 10bc9804a9b6dccae284446bd9efd77f51d4fbec372ef264155e8b69074ce431
+screenshot_03-context_off_png: d4843ba33c76c623355ec86462bb265ae841607de59acb669785172c7814e206
+screenshot_04-chatter_png: d66459795fec56a6f7eadba1886ba283d678f833271e50701b6a90a6633aef05
+screenshot_05-team_received_png: c2ec928c0b1900b1f70afc19cdf3d285218f7a9e12b0d585665a54ae8ae093d5
+screenshot_06-recent_list_png: 2f57a4995a5a4bb87aebfc815a00f21eb8365a15819ce07d9f67fdfbc951c30c
 generated: true
 ---
 
@@ -39,9 +39,9 @@ Report a problem, suggest an improvement or ask a question without leaving the s
 
 4. Describe what you saw and what you expected, in your own words. One message is enough; the product team asks if it needs more.
 
-5. **Page details** is switched off. Untick it when the page does not help explain your feedback. When selected, it includes the action, a record you can read, the company and the release, while excluding the address, form values and passwords. **Include page preview** controls the image separately.
+5. Switch off **Page details** if the screen does not help explain your feedback. When it is on, Odoo shares the screen you are on, the record you are viewing, the settings section, up to five recent navigation steps and your window size. It never shares the address, form values or passwords. **Include page preview** controls the image separately.
 
-   ![Page details is switched off](send-feedback-from-any-page/03-context_off.png)
+   ![Switch off Page details if the screen does not help explain your feedback](send-feedback-from-any-page/03-context_off.png)
 
 6. Choose **Send feedback** to start the conversation. The assistant prepares a draft for your review.
 
