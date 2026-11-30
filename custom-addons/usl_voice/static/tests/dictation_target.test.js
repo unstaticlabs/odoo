@@ -171,6 +171,14 @@ test("a name spoken to a record picker loses the full stop of a sentence, writte
     try {
         expect(spokenValue(holder.querySelector(".o-autocomplete--input"), "Marie Durand.")).toBe("Marie Durand");
         expect(spokenValue(holder.querySelector(".title"), "Call back on Monday.")).toBe("Call back on Monday.");
+        // Inserted like typed text: the picker hears an input event and searches for the name.
+        const picker = holder.querySelector(".o-autocomplete--input");
+        const heard = [];
+        picker.addEventListener("input", () => heard.push(picker.value));
+        picker.focus();
+        expect(captureTarget(picker).insert("Marie Durand.")).toBe(true);
+        expect(picker.value).toBe("Marie Durand");
+        expect(heard).toEqual(["Marie Durand"]);
     } finally {
         holder.remove();
     }
