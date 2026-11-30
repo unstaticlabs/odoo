@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { captionBox, caretRect, dictationTarget, captureTarget, wantsMicrophone } from "@usl_voice/dictation_target";
+import { captionBox, caretRect, dictationTarget, captureTarget, spokenValue, wantsMicrophone } from "@usl_voice/dictation_target";
 import { VoiceCapture } from "@usl_voice/capture";
 
 test("dictation preserves suffix and rejects a stale field", () => {
@@ -98,7 +98,7 @@ test("the insertion point is found inside the field, on the right line", () => {
     }
 });
 
-test("the resting microphone shows where words are written or searched, not on pickers", () => {
+test("the resting microphone shows where words are written, searched or picked, not on numbers and dates", () => {
     const holder = document.createElement("div");
     holder.innerHTML = `
         <input class="title" type="text"/>
@@ -113,10 +113,10 @@ test("the resting microphone shows where words are written or searched, not on p
     try {
         expect(wantsMicrophone(holder.querySelector(".title"))).toBe(true);
         expect(wantsMicrophone(holder.querySelector("textarea"))).toBe(true);
-        for (const selector of [".o_searchview_input", ".home-search", ".native-search"]) {
+        for (const selector of [".o_searchview_input", ".home-search", ".native-search", ".o-autocomplete--input"]) {
             expect(wantsMicrophone(holder.querySelector(selector))).toBe(true);
         }
-        for (const selector of [".o-autocomplete--input", ".amount", ".o_datetime_input"]) {
+        for (const selector of [".amount", ".o_datetime_input"]) {
             expect(wantsMicrophone(holder.querySelector(selector))).toBe(false);
             // The keyboard shortcut still dictates there.
             expect(dictationTarget(holder.querySelector(selector))).not.toBe(null);
@@ -158,6 +158,27 @@ test("the words heard are written on the line of the insertion point, inside the
         // No room left after the insertion point: the whole line is used.
         const full = captionBox(input, { ...caret, left: box.right - 30 });
         expect(Math.round(full.left)).toBe(Math.round(box.left + 11));
+    } finally {
+        holder.remove();
+    }
+});
+
+test("a name spoken to a record picker loses the full stop of a sentence, written text keeps it", () => {
+    const holder = document.createElement("div");
+    holder.innerHTML = `<div class="o-autocomplete"><input class="o-autocomplete--input" type="text" role="combobox"/></div>
+        <input class="title" type="text"/>`;
+    document.body.append(holder);
+    try {
+        expect(spokenValue(holder.querySelector(".o-autocomplete--input"), "Marie Durand.")).toBe("Marie Durand");
+        expect(spokenValue(holder.querySelector(".title"), "Call back on Monday.")).toBe("Call back on Monday.");
+        // Inserted like typed text: the picker hears an input event and searches for the name.
+        const picker = holder.querySelector(".o-autocomplete--input");
+        const heard = [];
+        picker.addEventListener("input", () => heard.push(picker.value));
+        picker.focus();
+        expect(captureTarget(picker).insert("Marie Durand.")).toBe(true);
+        expect(picker.value).toBe("Marie Durand");
+        expect(heard).toEqual(["Marie Durand"]);
     } finally {
         holder.remove();
     }
