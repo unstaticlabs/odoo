@@ -94,6 +94,8 @@ from operations.stack import (
     _start_rollback_identity,
     _run_candidate_upgrade,
     _restore_unlocked,
+    _declared_single_disk_on_root,
+    _host_storage_layout,
     _storage_status,
     _staging_abort_neutralization,
     _staging_checkpoint_receipt,
@@ -1413,6 +1415,125 @@ class CohortContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["volumes"]["odoo_postgres"]["runtime_status"], "wrong-runtime-volume")
         self.assertIn("running service does not mount the active volume: db/odoo_postgres", result["failures"])
+
+    def _single_disk_status(self, contract, *, mountpoint="/"):
+        target = mock.Mock(
+            value={
+                "environment": "production",
+                "services": {"odoo_db": "db"},
+                "storage": {
+                    "tiers": {
+                        "bulk": {"path": "/srv/storage"},
+                        "database": {"path": "/srv/db"},
+                    },
+                },
+            },
+        )
+        target.name = "production"
+
+        class SingleDiskRunner:
+            def run(self, command, *, check=True):
+                if command[0] == "findmnt":
+                    return subprocess.CompletedProcess(
+                        command, 0, f"/dev/sda1 ext4 uuid {mountpoint}\n", "",
+                    )
+                if command == ["cat", "/etc/usl-storage.json"]:
+                    if contract is None:
+                        return subprocess.CompletedProcess(command, 1, "", "No such file")
+                    return subprocess.CompletedProcess(command, 0, json.dumps(contract), "")
+                if command[:2] == ["docker", "info"]:
+                    return subprocess.CompletedProcess(command, 0, "/srv/storage/docker\n", "")
+                if command == ["containerd", "config", "dump"]:
+                    return subprocess.CompletedProcess(
+                        command, 0, "root = '/srv/storage/containerd'\n", "",
+                    )
+                raise AssertionError(command)
+
+        return _storage_status(
+            target,
+            SingleDiskRunner(),
+            {"generation": "g20261201-a", "containers": [], "volumes": {}},
+        )
+
+    def test_storage_status_accepts_a_declared_single_disk_host(self) -> None:
+        result = self._single_disk_status({"schema": "usl-host-storage/v1", "layout": "single-disk"})
+        self.assertEqual(result["failures"], [])
+        self.assertEqual(result["status"], "passed")
+
+    def test_storage_status_rejects_one_filesystem_without_a_declaration(self) -> None:
+        for contract in (
+            None,
+            {"schema": "usl-host-storage/v1"},
+            {"schema": "usl-host-storage/v1", "layout": "split"},
+        ):
+            with self.subTest(contract=contract):
+                result = self._single_disk_status(contract)
+                self.assertIn(
+                    "bulk and database tiers resolve to the same filesystem", result["failures"],
+                )
+
+    def test_storage_status_rejects_a_single_disk_host_with_a_stray_mount(self) -> None:
+        result = self._single_disk_status(
+            {"schema": "usl-host-storage/v1", "layout": "single-disk"}, mountpoint="/srv",
+        )
+        self.assertIn("bulk and database tiers resolve to the same filesystem", result["failures"])
+
+    def test_host_storage_layout_refuses_an_unknown_layout(self) -> None:
+        class Runner:
+            def __init__(self, stdout):
+                self.stdout = stdout
+
+            def run(self, command, *, check=True):
+                return subprocess.CompletedProcess(command, 0, self.stdout, "")
+
+        schema = "usl-host-storage/v1"
+        for layout in ("hybrid", ["single-disk"], {"single-disk": True}):
+            with self.subTest(layout=layout):
+                with self.assertRaisesRegex(RuntimeError, "host storage layout is invalid"):
+                    _host_storage_layout(Runner(json.dumps({"schema": schema, "layout": layout})))
+        with self.assertRaisesRegex(RuntimeError, "host storage contract is not JSON"):
+            _host_storage_layout(Runner("{"))
+        for contract in (
+            {"layout": "single-disk"},
+            {"schema": "usl-host-storage/v2", "layout": "single-disk"},
+            ["single-disk"],
+        ):
+            with self.subTest(contract=contract):
+                with self.assertRaisesRegex(RuntimeError, "host storage contract schema"):
+                    _host_storage_layout(Runner(json.dumps(contract)))
+        self.assertEqual(
+            _host_storage_layout(Runner(json.dumps({"schema": schema, "layout": "single-disk"}))),
+            "single-disk",
+        )
+        self.assertEqual(_host_storage_layout(Runner(json.dumps({"schema": schema}))), "split")
+
+    def test_cleanup_accepts_one_filesystem_only_on_a_declared_root_disk(self) -> None:
+        target = mock.Mock(value={"storage": {"tiers": {
+            "bulk": {"path": "/srv/storage"},
+            "database": {"path": "/srv/db"},
+        }}})
+
+        class Runner:
+            def __init__(self, mountpoint, contract):
+                self.mountpoint = mountpoint
+                self.contract = contract
+
+            def run(self, command, *, check=True):
+                if command[0] == "findmnt":
+                    return subprocess.CompletedProcess(command, 0, f"{self.mountpoint}\n", "")
+                if command == ["cat", "/etc/usl-storage.json"]:
+                    if self.contract is None:
+                        return subprocess.CompletedProcess(command, 1, "", "No such file")
+                    return subprocess.CompletedProcess(command, 0, json.dumps(self.contract), "")
+                raise AssertionError(command)
+
+        single_disk = {"schema": "usl-host-storage/v1", "layout": "single-disk"}
+        self.assertTrue(_declared_single_disk_on_root(target, Runner("/", single_disk)))
+        self.assertFalse(_declared_single_disk_on_root(target, Runner("/srv", single_disk)))
+        self.assertFalse(_declared_single_disk_on_root(target, Runner("/", None)))
+        self.assertFalse(_declared_single_disk_on_root(
+            target, Runner("/", {"schema": "usl-host-storage/v1", "layout": "split"}),
+        ))
 
     def test_adoption_reads_the_recorded_active_release_manifest(self) -> None:
         target = mock.Mock(value={

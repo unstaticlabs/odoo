@@ -1990,6 +1990,51 @@ def _storage_inventory(target, runner, runtime: dict) -> tuple[list[dict], dict[
     return inventory, totals
 
 
+HOST_STORAGE_CONTRACT = "/etc/usl-storage.json"
+HOST_STORAGE_SCHEMA = "usl-host-storage/v1"
+HOST_STORAGE_LAYOUTS = {"split", "single-disk"}
+
+
+def _host_storage_layout(runner) -> str:
+    """Return the storage layout that the host declares.
+
+    A host with a separate bulk volume declares no layout, or "split". There,
+    one filesystem for bulk and database means that the volume did not mount.
+    A host with one local disk declares "single-disk": one filesystem is the
+    design, and the database tier is still on the local disk.
+    """
+    result = runner.run(["cat", HOST_STORAGE_CONTRACT], check=False)
+    if result.returncode:
+        return "split"
+    try:
+        contract = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"host storage contract is not JSON: {HOST_STORAGE_CONTRACT}") from error
+    if not isinstance(contract, dict) or contract.get("schema") != HOST_STORAGE_SCHEMA:
+        raise RuntimeError(f"host storage contract schema is not {HOST_STORAGE_SCHEMA}")
+    layout = contract.get("layout", "split")
+    if not isinstance(layout, str) or layout not in HOST_STORAGE_LAYOUTS:
+        raise RuntimeError(f"host storage layout is invalid: {layout!r}")
+    return layout
+
+
+def _declared_single_disk_on_root(target, runner) -> bool:
+    """Return True if the host declares "single-disk" and both tiers are on "/".
+
+    A filesystem mounted below "/" (for example at /srv) is not the local disk
+    of a single-disk host, so it does not pass.
+    """
+    for tier in ("bulk", "database"):
+        path = target.value["storage"]["tiers"][tier]["path"]
+        probe = runner.run(
+            ["findmnt", "--target", path, "--noheadings", "--output", "TARGET"],
+            check=False,
+        )
+        if probe.returncode or probe.stdout.strip() != "/":
+            return False
+    return _host_storage_layout(runner) == "single-disk"
+
+
 def _storage_status(target, runner, runtime: dict) -> dict:
     failures = []
     tiers = {}
@@ -2011,8 +2056,15 @@ def _storage_status(target, runner, runtime: dict) -> dict:
             "mountpoint": fields[3],
             "status": "mounted",
         }
-    if tiers.get("bulk", {}).get("source") == tiers.get("database", {}).get("source"):
-        failures.append("bulk and database tiers resolve to the same filesystem")
+    bulk, database = tiers.get("bulk", {}), tiers.get("database", {})
+    if bulk.get("source") == database.get("source"):
+        single_disk = (
+            bulk.get("status") == database.get("status") == "mounted"
+            and bulk.get("mountpoint") == database.get("mountpoint") == "/"
+            and _host_storage_layout(runner) == "single-disk"
+        )
+        if not single_disk:
+            failures.append("bulk and database tiers resolve to the same filesystem")
     generation = runtime["generation"]
     running = {
         item.get("Service"): item
@@ -12421,7 +12473,9 @@ def cleanup_command(arguments: argparse.Namespace) -> int:
                 bulk_source, _available = _filesystem_capacity(
                     runner, target.value["storage"]["tiers"]["bulk"]["path"],
                 )
-                if database_source == bulk_source:
+                if database_source == bulk_source and not _declared_single_disk_on_root(
+                    target, runner,
+                ):
                     raise RuntimeError("cleanup database tier is not local NVMe")
             _delete_cleanup_resources(
                 runner, containers, volumes, networks, inventory["delete_workspaces"], captures,
