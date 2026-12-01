@@ -1991,6 +1991,7 @@ def _storage_inventory(target, runner, runtime: dict) -> tuple[list[dict], dict[
 
 
 HOST_STORAGE_CONTRACT = "/etc/usl-storage.json"
+HOST_STORAGE_SCHEMA = "usl-host-storage/v1"
 HOST_STORAGE_LAYOUTS = {"split", "single-disk"}
 
 
@@ -2009,10 +2010,29 @@ def _host_storage_layout(runner) -> str:
         contract = json.loads(result.stdout)
     except json.JSONDecodeError as error:
         raise RuntimeError(f"host storage contract is not JSON: {HOST_STORAGE_CONTRACT}") from error
-    layout = contract.get("layout", "split") if isinstance(contract, dict) else None
-    if layout not in HOST_STORAGE_LAYOUTS:
+    if not isinstance(contract, dict) or contract.get("schema") != HOST_STORAGE_SCHEMA:
+        raise RuntimeError(f"host storage contract schema is not {HOST_STORAGE_SCHEMA}")
+    layout = contract.get("layout", "split")
+    if not isinstance(layout, str) or layout not in HOST_STORAGE_LAYOUTS:
         raise RuntimeError(f"host storage layout is invalid: {layout!r}")
     return layout
+
+
+def _declared_single_disk_on_root(target, runner) -> bool:
+    """Return True if the host declares "single-disk" and both tiers are on "/".
+
+    A filesystem mounted below "/" (for example at /srv) is not the local disk
+    of a single-disk host, so it does not pass.
+    """
+    for tier in ("bulk", "database"):
+        path = target.value["storage"]["tiers"][tier]["path"]
+        probe = runner.run(
+            ["findmnt", "--target", path, "--noheadings", "--output", "TARGET"],
+            check=False,
+        )
+        if probe.returncode or probe.stdout.strip() != "/":
+            return False
+    return _host_storage_layout(runner) == "single-disk"
 
 
 def _storage_status(target, runner, runtime: dict) -> dict:
@@ -12453,7 +12473,9 @@ def cleanup_command(arguments: argparse.Namespace) -> int:
                 bulk_source, _available = _filesystem_capacity(
                     runner, target.value["storage"]["tiers"]["bulk"]["path"],
                 )
-                if database_source == bulk_source and _host_storage_layout(runner) != "single-disk":
+                if database_source == bulk_source and not _declared_single_disk_on_root(
+                    target, runner,
+                ):
                     raise RuntimeError("cleanup database tier is not local NVMe")
             _delete_cleanup_resources(
                 runner, containers, volumes, networks, inventory["delete_workspaces"], captures,
