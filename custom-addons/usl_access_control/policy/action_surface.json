@@ -3292,7 +3292,7 @@
       ],
       "sources": [
         {
-          "line": 176,
+          "line": 178,
           "path": "custom-addons/usl_project/static/src/task_swimlanes/task_swimlane_model.js"
         }
       ]
@@ -1778491,7 +1778491,7 @@
       "manifest_sha256": "0ead08026eba891e2369f02e4c090755c3f668110169a39366c2055dfe9b9783",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "dee54332db7f04d4cd1a958af8501624f0ba5ed68040ffa8757c14aa3624aed0",
+      "source_sha256": "6cdf45dc17868e3c4d8b09932e7c6f2d3f14fa1bf4c247e0371a4dbc87447ee2",
       "version": "saas~19.3.1.0.25"
     },
     {

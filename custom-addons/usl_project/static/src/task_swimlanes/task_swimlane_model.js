@@ -78,7 +78,9 @@ export class TaskSwimlaneModel extends ProjectTaskKanbanModel {
         }
         // The sample server can render the groups from the real load. Keep
         // their help and let the simulated load use only its native requests.
-        if (this.orm.isSample) {
+        // The stage help belongs to the board. A card reload or a load inside
+        // one column has no board grouping and must keep the current help.
+        if (this.orm.isSample || !config.isRoot) {
             return super._loadData(config, cache);
         }
         const board = config.fields.usl_project_return_badge && taskBoard(config.groupBy, config.context);
