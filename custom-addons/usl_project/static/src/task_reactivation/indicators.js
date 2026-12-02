@@ -30,7 +30,7 @@ function activatePopoverButton(event) {
 
 const personalAxes = new Set(["personal_stage_type_id", "personal_stage_type_ids"]);
 
-export function taskBoard(groupBy, context) {
+export function taskBoard(groupBy = [], context = {}) {
     if (groupBy.some((field) => personalAxes.has(field))) {
         return { personal: true };
     }

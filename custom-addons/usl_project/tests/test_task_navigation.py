@@ -40,7 +40,9 @@ class TestTaskNavigation(TransactionCase):
     def test_task_cards_expose_the_existing_identifier(self):
         arch = self.env.ref("project.view_task_kanban")._get_combined_arch()
         self.assertTrue(arch.xpath("//t[@t-name='card']//*[@class='o_usl_task_reference text-muted small']"))
-        self.assertTrue(arch.xpath("//t[@t-name='card']//*[@class='o_usl_task_reference text-muted small']/field[@name='id']"))
+        # A kanban <field> without a widget ignores enable_formatting, so it
+        # shows 1,234. The raw value keeps the identifier as people type it.
+        self.assertTrue(arch.xpath("//t[@t-name='card']//*[@class='o_usl_task_reference text-muted small']/t[@t-out='record.id.raw_value']"))
 
     def test_my_activities_summary_precedes_the_linked_document(self):
         arch = self.env.ref("mail.mail_activity_view_tree_without_record_access")._get_combined_arch()
@@ -67,6 +69,12 @@ class TestTaskNavigationTour(HttpCase):
         cls.milestone = cls.env["project.milestone"].create({
             "name": "[QA Navigation] Launch readiness", "project_id": cls.project.id,
         })
+        # Give the tasks four-digit IDs in every run, so the board must show
+        # them without a thousands separator. A focused run stays below 1000.
+        cls.env.cr.execute(
+            "SELECT setval('project_task_id_seq', GREATEST(last_value, 1000))"
+            " FROM project_task_id_seq"
+        )
         cls.tasks = cls.env["project.task"].create([
             {"name": name, "project_id": cls.project.id, "milestone_id": cls.milestone.id,
              "stage_id": cls.stage.id,

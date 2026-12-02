@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from '@odoo/hoot';
 import { waitFor } from '@odoo/hoot-dom';
-import { contains, mountView, onRpc, MockServer, fields, mountWithSearch, toggleSearchBarMenu, toggleMenuItem, makeServerError } from '@web/../tests/web_test_helpers';
+import { contains, mountView, onRpc, MockServer, fields, mountWithSearch, toggleSearchBarMenu, toggleMenuItem, makeServerError,
+    quickCreateKanbanRecord, editKanbanRecordQuickCreateInput, validateKanbanRecord, getKanbanRecordTexts } from '@web/../tests/web_test_helpers';
 import { defineProjectModels, projectModels } from '@project/../tests/project_models';
 import { SearchBar } from '@web/search/search_bar/search_bar';
 import { TaskSwimlaneSearchModel } from '../src/task_swimlanes/task_swimlane_search_model';
@@ -482,4 +483,28 @@ test('folded root hides cell controls on every viewport and native Open restores
     expect('.o_kanban_record:contains(Amber task)').toHaveCount(1);
     expect('.o_kanban_record:contains(Cobalt task)').toHaveCount(1);
     expect('.o_usl_axes').toHaveText(/Columns: Stage/);
+});
+
+test('a quick-created task reloads on a project board with return badges', async () => {
+    // After the save, the Kanban reloads the new card as one record. That load
+    // has no grouping, and the stage help belongs to the board load only.
+    projectModels.ProjectTask._fields.usl_project_return_badge = fields.Json();
+    projectModels.ProjectTaskType._fields.project_ids = fields.Many2many({ relation: 'project.project' });
+    projectModels.ProjectTaskType._fields.user_id = fields.Many2one({ relation: 'res.users' });
+    projectModels.ProjectTaskType._fields.usl_reactivation_help = fields.Json();
+    projectModels.ProjectTaskType._records = [
+        { id: 1, name: 'Inbox', project_ids: [1], usl_reactivation_help: { kind: 'inbox', names: ['Later'], personal: false } },
+        { id: 2, name: 'Later', project_ids: [1], usl_reactivation_help: { kind: 'later', names: ['Inbox'], personal: false } },
+    ];
+    projectModels.ProjectTask._records = [{ id: 1, name: 'Amber task', project_id: 1, stage_id: 1 }];
+    projectModels.ProjectTask._views = { 'form,quick_task': '<form><field name="name"/></form>' };
+    await mountView({ resModel: 'project.task', type: 'kanban', groupBy: ['stage_id'], context: { default_project_id: 1 },
+        arch: `<kanban js_class="usl_task_swimlanes" quick_create="1" quick_create_view="quick_task"><field name="stage_id"/><field name="usl_project_return_badge"/><templates><t t-name="card"><field name="name"/></t></templates></kanban>` });
+    expect('.o_usl_reactivation_help').toHaveCount(1);
+    await quickCreateKanbanRecord();
+    await editKanbanRecordQuickCreateInput('name', 'Cobalt task');
+    await validateKanbanRecord();
+    expect(getKanbanRecordTexts(0)).toEqual(['Cobalt task', 'Amber task']);
+    // The card reload must not clear the column help of the board.
+    expect('.o_usl_reactivation_help').toHaveCount(1);
 });

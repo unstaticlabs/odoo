@@ -1990,6 +1990,84 @@ def _storage_inventory(target, runner, runtime: dict) -> tuple[list[dict], dict[
     return inventory, totals
 
 
+HOST_STORAGE_CONTRACT = "/etc/usl-storage.json"
+HOST_STORAGE_SCHEMA = "usl-host-storage/v1"
+HOST_STORAGE_LAYOUTS = {"split", "single-disk"}
+
+
+def _host_storage_layout(runner) -> str:
+    """Return the storage layout that the host declares.
+
+    A host with a separate bulk volume declares no layout, or "split". There,
+    one filesystem for bulk and database means that the volume did not mount.
+    A host with one local disk declares "single-disk": one filesystem is the
+    design, and the database tier is still on the local disk.
+    """
+    result = runner.run(["cat", HOST_STORAGE_CONTRACT], check=False)
+    if result.returncode:
+        return "split"
+    try:
+        contract = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"host storage contract is not JSON: {HOST_STORAGE_CONTRACT}") from error
+    if not isinstance(contract, dict) or contract.get("schema") != HOST_STORAGE_SCHEMA:
+        raise RuntimeError(f"host storage contract schema is not {HOST_STORAGE_SCHEMA}")
+    layout = contract.get("layout", "split")
+    if not isinstance(layout, str) or layout not in HOST_STORAGE_LAYOUTS:
+        raise RuntimeError(f"host storage layout is invalid: {layout!r}")
+    return layout
+
+
+def _source_device(source: str) -> str:
+    """Return the device of a findmnt SOURCE.
+
+    findmnt shows a bind mount as "<device>[<path in that filesystem>]".
+    """
+    return source.split("[", 1)[0]
+
+
+def _root_filesystem_device(path: str, source: str, mountpoint: str) -> str | None:
+    """Return the device if a tier path is on the root filesystem of the host.
+
+    Two views pass. On the host, findmnt gives the mountpoint "/". In the
+    release container, the launcher binds the same host path, so findmnt gives
+    the mountpoint path and the source "<device>[path]". A filesystem mounted
+    at the path or above it (for example at /srv) does not pass.
+    """
+    if mountpoint == "/":
+        return source
+    device = _source_device(source)
+    if mountpoint == path and device and source == f"{device}[{path}]":
+        return device
+    return None
+
+
+def _declared_single_disk_on_root(target, runner) -> bool:
+    """Return True if the host declares "single-disk" and both tiers are on "/".
+
+    A filesystem mounted below "/" (for example at /srv) is not the local disk
+    of a single-disk host, so it does not pass. Both tiers must resolve to the
+    same device.
+    """
+    devices = set()
+    for tier in ("bulk", "database"):
+        path = target.value["storage"]["tiers"][tier]["path"]
+        probe = runner.run(
+            ["findmnt", "--target", path, "--noheadings", "--output", "SOURCE,TARGET"],
+            check=False,
+        )
+        fields = probe.stdout.split()
+        if probe.returncode or len(fields) != 2:
+            return False
+        device = _root_filesystem_device(path, fields[0], fields[1])
+        if device is None:
+            return False
+        devices.add(device)
+    if len(devices) != 1:
+        return False
+    return _host_storage_layout(runner) == "single-disk"
+
+
 def _storage_status(target, runner, runtime: dict) -> dict:
     failures = []
     tiers = {}
@@ -2011,8 +2089,23 @@ def _storage_status(target, runner, runtime: dict) -> dict:
             "mountpoint": fields[3],
             "status": "mounted",
         }
-    if tiers.get("bulk", {}).get("source") == tiers.get("database", {}).get("source"):
-        failures.append("bulk and database tiers resolve to the same filesystem")
+    bulk, database = tiers.get("bulk", {}), tiers.get("database", {})
+    bulk_device = _source_device(bulk["source"]) if "source" in bulk else None
+    database_device = _source_device(database["source"]) if "source" in database else None
+    if bulk_device == database_device:
+        root_devices = {
+            _root_filesystem_device(item["path"], item["source"], item["mountpoint"])
+            if item.get("status") == "mounted"
+            else None
+            for item in (bulk, database)
+        }
+        single_disk = (
+            len(root_devices) == 1
+            and None not in root_devices
+            and _host_storage_layout(runner) == "single-disk"
+        )
+        if not single_disk:
+            failures.append("bulk and database tiers resolve to the same filesystem")
     generation = runtime["generation"]
     running = {
         item.get("Service"): item
@@ -9780,16 +9873,12 @@ def _recovery_proof_environment(
         },
     }
     database_environment = services[target.value["services"]["odoo"]].get("environment", {})
-    database_environment = {
-        **database_environment,
-        **services[target.value["services"]["paperless"]].get("environment", {}),
-    }
+    paperless_environment = services[target.value["services"]["paperless"]].get("environment", {})
+    database_environment = {**database_environment, **paperless_environment}
     selected["database"] = {
         key: str(value) for key, value in database_environment.items() if key in allow["database"]
     }
-    paperless_dbpass = services[target.value["services"]["paperless"]].get(
-        "environment", {},
-    ).get("PAPERLESS_DBPASS")
+    paperless_dbpass = paperless_environment.get("PAPERLESS_DBPASS")
     if not paperless_dbpass:
         raise RuntimeError("recovery proof Paperless database password is missing")
     selected["database"]["PAPERLESS_DB_PASSWORD"] = str(paperless_dbpass)
@@ -9825,9 +9914,27 @@ def _recovery_proof_environment(
     })
     selected["paperless"] = {
         key: str(value)
-        for key, value in services[target.value["services"]["paperless"]].get("environment", {}).items()
+        for key, value in paperless_environment.items()
         if key in allow["paperless"] or key.startswith("PAPERLESS_")
     }
+    gotenberg_api_major = paperless_environment.get("USL_PAPERLESS_GOTENBERG_API_MAJOR")
+    if gotenberg_api_major in (None, ""):
+        renderer = services.get(target.value["services"].get("paperless_gotenberg"), {})
+        renderer_image = renderer.get("image")
+        image_hint = paperless_environment.get("USL_PAPERLESS_GOTENBERG_IMAGE")
+        # Standalone Compose shares one pin between the client and renderer.
+        # Copy only its API major, and only if the recovered renderer uses that same pin.
+        if isinstance(renderer_image, str) and renderer_image == image_hint:
+            renderer_name = renderer_image.partition("@")[0].rsplit("/", 1)[-1]
+            tag = renderer_name.partition(":")[2]
+            major = re.match(r"^(8|9)(?:[.-]|$)", tag)
+            if major:
+                gotenberg_api_major = major[1]
+    if gotenberg_api_major in ("8", "9"):
+        selected["paperless"]["USL_PAPERLESS_GOTENBERG_API_MAJOR"] = gotenberg_api_major
+    tika_client_path = paperless_environment.get("PYTHONPATH")
+    if tika_client_path == "/opt/usl/tika-client-v4":
+        selected["paperless"]["PYTHONPATH"] = tika_client_path
     selected["paperless"].update({
         "PAPERLESS_REDIS": "redis://paperless-broker:6379",
         "PAPERLESS_DBHOST": target.value["databases"]["paperless"]["service"],
@@ -12407,7 +12514,9 @@ def cleanup_command(arguments: argparse.Namespace) -> int:
                 bulk_source, _available = _filesystem_capacity(
                     runner, target.value["storage"]["tiers"]["bulk"]["path"],
                 )
-                if database_source == bulk_source:
+                if database_source == bulk_source and not _declared_single_disk_on_root(
+                    target, runner,
+                ):
                     raise RuntimeError("cleanup database tier is not local NVMe")
             _delete_cleanup_resources(
                 runner, containers, volumes, networks, inventory["delete_workspaces"], captures,

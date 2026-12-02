@@ -36,7 +36,8 @@ values are excluded.
 
 Documents reuse the existing scoped content-search service. It can combine
 exact OCR/content matches with meaning-based matches when its semantic engine
-is available. This does not add embeddings or fuzzy search to Tasks or Projects.
+is available. Similar-title suggestions on Home and in the Projects dropdown
+use the indexed title of the record.
 Task and Project results load independently of the remaining business categories
 and the document provider. Available results stay usable while another batch is
 still searching. A category failure preserves results already found and offers
@@ -67,10 +68,13 @@ selection and the destination access recheck remain in place. The native Tasks,
 Projects and Contacts lists keep their own sort choices. Other Home categories
 and Documents retain their existing engines and ordering.
 
-This ranking does not correct spelling: `Attelier Ambre` does not find a record
-containing only `Atelier Ambre`. The existing trigram index speeds substring
-predicates; fuzzy matching would need an explicit retrieval contract and its own
-quality and access qualification. The annotated synthetic FR/EN corpus is in
+When a category has no readable content matches, Home and the direct Projects
+dropdown can offer **Similar titles**. For example, `Attelier Ambre` can suggest
+`Atelier Ambre` after its title is indexed. These suggestions compare readable
+titles and follow the same record, company and translation rules as ordinary
+results. A renamed title becomes eligible after the search index refreshes. The
+native list filters and generic MCP content domain continue to use their
+ordinary search. The annotated synthetic FR/EN corpus is in
 `custom-addons/usl_home/tests/data/search_relevance.json`.
 
 Agents retain the existing concrete-model MCP search path. On `project.task`,
@@ -183,6 +187,20 @@ The feature is off by default. To activate it:
    `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT`, `PAPERLESS_AI_LLM_EMBEDDING_MODEL` and
    `USL_OLLAMA_MANIFEST_SHA256`, with the same Ollama endpoint, model and manifest
    digest used by Documents.
+4. Verify that the effective cron policy and worker count allow the task indexer
+   to run. In staging qualification, check that eligible tasks acquire vectors
+   on the approved model.
+
+Use a dedicated Odoo process and PostgreSQL database for synthetic qualification.
+Set cron threads to zero for that process, load only invented records and run
+the native indexer explicitly. The feature flag applies to the whole Odoo
+process. Jobs classified as always active can still run on neutralized databases.
+A separate process and database keep the evaluation confined to its fixture.
+
+Production activation remains separate from the staging evaluation. For a
+feature rollback, disable the semantic search flag and retain the
+pgvector-capable database image. Qualify restoration separately before changing
+that image while vector data or its extension remain.
 
 The service checks the model identity before sending text, and remembers that check for five
 minutes in each worker, so a search makes one HTTP call. The background job indexes
@@ -191,3 +209,69 @@ each minute; a task with only a title is found too. The vector sits on the task'
 title fragment. Edits immediately remove stale suggestions until the task is indexed
 again. Changing the model starts a fresh pass. The reader's current task and field
 access governs each result. No messages, files or transcripts enter this index.
+
+### Relevance qualification
+
+Freeze the intended matches before computing scores. Include short French and
+English paraphrases, information present only in a title or description, and
+queries that share a topic but have no intended match. Compare first and
+top-three matches separately from how often an unrelated query receives a
+suggestion. Verify selected-company filtering, revoked access, an edit waiting
+for reindexing and the lexical fallback. Report latency including the model
+request and name the environment that was measured.
+
+On 29 November 2026, the isolated test with all 169 modules, 10,597 synthetic
+messages and the approved BGE-M3 model returned the expected first task for
+39 of 40 queries. One of six unrelated queries received a suggestion. The
+95th-percentile response time was 47.3 ms in that fixture.
+
+A separate preregistered comparison used 48 positive and 24 negative queries.
+The current 0.40 floor and trial floors of 0.42 and 0.46 each retained 44
+correct first results and 46 correct top-three results. The number of negative
+queries showing any suggestion was 20, 18 and 12, respectively. Even at
+0.46, ten of twelve close-but-unrelated queries showed a suggestion.
+These scores describe candidate thresholds for another blind evaluation.
+The current floor stays at 0.40.
+
+## Find a task through its parent or project
+
+Home also finds a task through the readable description of its immediate parent
+or of its project. The native Task **Content** filter, an Agent's
+`usl_search_text` domain and any other native search keep matching only a
+task's own text: the relation is applied inside Home's `search_records`, never
+inside the field searcher, so a word in a project description does not turn
+every task search of that project into "all tasks".
+
+- **Parent.** A task whose parent description matches is its own row, with
+  **Via parent task**, an excerpt and a separate **Open parent task** action
+  (Shift+Enter on the selected row reaches it from the keyboard). When the
+  parent is itself a row of the same list, the action is not offered twice.
+- **Project.** Tasks that match only through their project's description are
+  not listed one by one. One row, **N tasks in project X**, opens the project's
+  task list filtered to exactly those tasks; the project itself stays in the
+  Projects group. At most three such rows close the Tasks list, after the last
+  own or parent match, so a page full of own matches never pays for them.
+
+Own matches (title, description, chatter, activity) rank before any row reached
+through a related record, so a parent is listed before its child.
+
+This follows exactly one native relation. It does not search grandparents,
+siblings, a neighbor's chatter, files or voice transcripts, and it sends no new
+text to the semantic model. It reuses the task/project projections; no neighbor
+text is copied into child records. Source edits and relation removal discard the
+old match immediately; reordered new text follows the existing indexing queue.
+Both the task and source must remain readable in the selected companies, with
+read access to the relation and source description. The source actions recheck
+the current relation and query. A withdrawn or changed source asks the reader to
+refresh instead of opening an unrelated record.
+
+A task appears once when it matches through several paths or when semantic
+suggestions find it too, except inside a project grouping row: a task counted
+there can also be listed on its own under **Related by subject** when the
+meaning search returns it, because that row carries a different reason.
+
+Agents read the same evidence per task by requesting `usl_search_sources` with
+`search_source_query` in the normal read context. The same current-access
+projection governs ordinary ORM reads and exports. There is no new MCP tool or
+permission grant, and no abstract Home API is made available to generic Agent
+calls.

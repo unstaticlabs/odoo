@@ -2435,20 +2435,50 @@
         "rpc:usl.agent.unlink",
         "rpc:usl.agent.web_save",
         "rpc:usl.agent.web_save_multi",
-        "rpc:usl.agent.write"
+        "rpc:usl.agent.write",
+        "rpc:usl.agent.connect.grant.copy",
+        "rpc:usl.agent.connect.grant.copy_data",
+        "rpc:usl.agent.connect.grant.create",
+        "rpc:usl.agent.connect.grant.name_create",
+        "rpc:usl.agent.connect.grant.unlink",
+        "rpc:usl.agent.connect.grant.web_save",
+        "rpc:usl.agent.connect.grant.web_save_multi",
+        "rpc:usl.agent.connect.grant.write",
+        "route:http:GET,POST:/usl/agent-access/connect",
+        "route:http:POST:/usl/agent-access/token"
       ],
       "classification": "operational",
       "consequence": "Performs an attributable governed Agent lifecycle or credential operation without crossing the irreversible-action boundary.",
       "domain": "security_and_administration",
       "evidence_id": "governed-agent-lifecycle-v1",
       "id": "operational.security_and_administration.governed_agent_20260902",
+      "overrides": {
+        "route:http:GET,POST:/usl/agent-access/connect": {
+          "evidence_id": "agent-connect-handoff-20261124",
+          "rationale": "Public route with its own session check. Without a session it renders only a sign-in link and the manual-entry link. A POST needs the CSRF token, an internal non-Agent user and an identity check in the last 10 minutes (the check_identity window of the key wizard). It can create an owner-capped read-only Agent through usl.agent.create and records a grant for an Agent that the caller owns. It creates no credential. The redirect target is the single configured MCP callback."
+        },
+        "route:http:POST:/usl/agent-access/token": {
+          "evidence_id": "agent-connect-handoff-20261124",
+          "rationale": "Sessionless exchange. The authority is a 256-bit one-time code, valid for 60 seconds and stored only as a hash, plus the S256 verifier that only the MCP server holds. The grant row is locked and marked used before the verifier check. The call creates one governed Agent credential for the Agent that the owner approved with a fresh identity check, and only while the Agent is active and has the same owner. The operation is recoverable by credential revocation."
+        }
+      },
       "rationale": "Native ACLs, owner/company ceilings, step-up checks where applicable, audit evidence, and the Agent platform safety policy constrain the exact reviewed operation.",
       "reviewed_digests": {
+        "route:http:GET,POST:/usl/agent-access/connect": "8bbbf23fa28f638611bb7e0e9e90ff69ce6c82d9a7c26b2af88452447e4aa60d",
+        "route:http:POST:/usl/agent-access/token": "eddb1153f7732a6aac6f85035aeabca25951e714e7d72790116bdefa3bdb6496",
         "rpc:usl.agent.action_acknowledge_authority_reduction": "de545fe208e9bf748fc6e72846702edd268fea1923623492df75248f7cca1caf",
         "rpc:usl.agent.action_grant_all_read": "cba216ae17b60eff37f370decfb19bc74440f578bf383e2097f4ae62521adf02",
         "rpc:usl.agent.action_grant_all_read_write": "c369c256c119bc6ca85b0a22b0e755778377030c6e65849c268bf3e83917ab00",
         "rpc:usl.agent.action_reactivate": "e1ebe520424f84dd06bd11b1ba41ffe993418f39c3c86c3d4cc6cb0d1ff51c37",
         "rpc:usl.agent.action_suspend": "d8e5306ff46a5478e5788cade29d58e8e9843f08e938d17225243a92fef9eb00",
+        "rpc:usl.agent.connect.grant.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
+        "rpc:usl.agent.connect.grant.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
+        "rpc:usl.agent.connect.grant.create": "f5f11da2f28e8ef12d10489d5483b1a66e4c60430ef67fb38ce5e70b0a10204f",
+        "rpc:usl.agent.connect.grant.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
+        "rpc:usl.agent.connect.grant.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
+        "rpc:usl.agent.connect.grant.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
+        "rpc:usl.agent.connect.grant.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
+        "rpc:usl.agent.connect.grant.write": "655be235ff5b51726ef130004802d5e1ed5773c5899203b852f7efa4786cf422",
         "rpc:usl.agent.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:usl.agent.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
         "rpc:usl.agent.create": "2da2d4ae73120af25e9690086c38ec3e0d0fb3572ecf28619defe804d6b25228",
@@ -2461,7 +2491,7 @@
         "rpc:usl.agent.credential.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:usl.agent.credential.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:usl.agent.credential.write": "8c2a13d520df6e0bf1df17e3a76f8f4c236d36b5640b0e731aca5677f49fbd8f",
-        "rpc:usl.agent.key.wizard.action_generate": "8577256ad356385f70267618a797fd1532cdcc30bf823385b3a2fb7b2e6b4f06",
+        "rpc:usl.agent.key.wizard.action_generate": "a6b10e5546bcddb4eae09e555a4cf8ed815c27863fc4b4e1cb1ad4d4db641642",
         "rpc:usl.agent.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
         "rpc:usl.agent.transfer.wizard.action_transfer": "c4ee2ba42f650f51aa1cbff83776d3a4ae31dc4d0417a2076a692b9ca38c18bd",
         "rpc:usl.agent.unlink": "d07ce4d672b89cab8540ccaf4508609c0eda0357bdf4ecea7ce3c1e0aaa6c1a4",
@@ -17138,7 +17168,7 @@
         "rpc:rebuild.account.bank.reconciliation.line.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:rebuild.account.bank.reconciliation.line.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
         "rpc:rebuild.account.closing.control.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
-        "rpc:rebuild.account.closing.control.action_open_records": "5adc4cd75b0eb08b87f571d0b48744ed00d80ffda9d32da7e7f839a9714ee3bc",
+        "rpc:rebuild.account.closing.control.action_open_records": "bae635fa4a485d46261d70e14df6d7a099ffde57e1560e3cf1b89fa028e186b8",
         "rpc:rebuild.account.closing.control.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:rebuild.account.closing.control.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:rebuild.account.closing.control.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
@@ -47457,7 +47487,44 @@
         "rpc:usl.agent.web_override_translations",
         "rpc:usl.agent.web_read",
         "rpc:usl.agent.web_search_read",
-        "ui:usl_access_control.action_usl_agent"
+        "ui:usl_access_control.action_usl_agent",
+        "rpc:usl.agent.connect.grant.action_archive",
+        "rpc:usl.agent.connect.grant.action_unarchive",
+        "rpc:usl.agent.connect.grant.check_field_access",
+        "rpc:usl.agent.connect.grant.copy_translations",
+        "rpc:usl.agent.connect.grant.default_get",
+        "rpc:usl.agent.connect.grant.export_data",
+        "rpc:usl.agent.connect.grant.fields_get",
+        "rpc:usl.agent.connect.grant.formatted_read_group",
+        "rpc:usl.agent.connect.grant.get_base_url",
+        "rpc:usl.agent.connect.grant.get_empty_list_help",
+        "rpc:usl.agent.connect.grant.get_external_id",
+        "rpc:usl.agent.connect.grant.get_field_translations",
+        "rpc:usl.agent.connect.grant.get_formview_action",
+        "rpc:usl.agent.connect.grant.get_formview_id",
+        "rpc:usl.agent.connect.grant.get_import_templates",
+        "rpc:usl.agent.connect.grant.get_metadata",
+        "rpc:usl.agent.connect.grant.get_property_definition",
+        "rpc:usl.agent.connect.grant.get_views",
+        "rpc:usl.agent.connect.grant.has_access",
+        "rpc:usl.agent.connect.grant.has_field_access",
+        "rpc:usl.agent.connect.grant.hierarchy_read",
+        "rpc:usl.agent.connect.grant.load",
+        "rpc:usl.agent.connect.grant.mail_allowed_qweb_expressions",
+        "rpc:usl.agent.connect.grant.mail_get_partner_fields",
+        "rpc:usl.agent.connect.grant.name_search",
+        "rpc:usl.agent.connect.grant.read",
+        "rpc:usl.agent.connect.grant.read_progress_bar",
+        "rpc:usl.agent.connect.grant.search",
+        "rpc:usl.agent.connect.grant.search_count",
+        "rpc:usl.agent.connect.grant.search_panel_select_multi_range",
+        "rpc:usl.agent.connect.grant.search_panel_select_range",
+        "rpc:usl.agent.connect.grant.search_read",
+        "rpc:usl.agent.connect.grant.view_header_get",
+        "rpc:usl.agent.connect.grant.web_name_search",
+        "rpc:usl.agent.connect.grant.web_override_translations",
+        "rpc:usl.agent.connect.grant.web_read",
+        "rpc:usl.agent.connect.grant.web_search_read"
       ],
       "classification": "read_only",
       "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
@@ -47465,6 +47532,10 @@
       "evidence_id": "read-only-no-sink-v1",
       "id": "read_only.security_and_administration.governed_agent_20260902",
       "overrides": {
+        "rpc:usl.agent.connect.grant.hierarchy_read": {
+          "evidence_id": "upstream-sync-20261125",
+          "rationale": "The inherited native hierarchy read uses the same access-checked search, grouping and read operations with a bounded result count."
+        },
         "rpc:usl.agent.credential.hierarchy_read": {
           "evidence_id": "upstream-sync-20261125",
           "rationale": "The native hierarchy read bounds the record count while keeping the existing access-checked search, grouping and read operations."
@@ -47491,6 +47562,43 @@
         "rpc:usl.agent.action_transfer_owner": "0acfdde09fba41406fcaec68d5f4fe5a4f23e638601322f459f3e7490f42aba8",
         "rpc:usl.agent.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:usl.agent.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
+        "rpc:usl.agent.connect.grant.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
+        "rpc:usl.agent.connect.grant.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
+        "rpc:usl.agent.connect.grant.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
+        "rpc:usl.agent.connect.grant.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
+        "rpc:usl.agent.connect.grant.default_get": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
+        "rpc:usl.agent.connect.grant.export_data": "9abc57bb2c47a63840dfa9a722c4daec180f005d22dcd7ad5c701e6981a0019f",
+        "rpc:usl.agent.connect.grant.fields_get": "efb5dde15660aa5eed8239e5cee1d2a277af0dec938b02e2cd509100b5b318d3",
+        "rpc:usl.agent.connect.grant.formatted_read_group": "5e366291664c123166cc706747707594ce10a60cd1bd20d5135d54f22f257ff7",
+        "rpc:usl.agent.connect.grant.get_base_url": "30feae162db0fdc1a09b87dbadabc453433fe2946c9bc2f452cab842286eacf8",
+        "rpc:usl.agent.connect.grant.get_empty_list_help": "5f8fc95a65668aa83e7f32e886398bdfe784fe770f88d56f2b7eca8addd16b7c",
+        "rpc:usl.agent.connect.grant.get_external_id": "9ef72cf1ed9c2017f3027d8de27801a8ee01f2ee90d4034f6604a6d1aba98212",
+        "rpc:usl.agent.connect.grant.get_field_translations": "f1a46242576d48609f2fddb92bb627bb9e05f306f0763b4c35591114da9f2e69",
+        "rpc:usl.agent.connect.grant.get_formview_action": "a43eb21e096fc618ec305f5d0f70e332b378d10a1c9285869099694f92e0e381",
+        "rpc:usl.agent.connect.grant.get_formview_id": "9be387a6b3e3dfaef21595076eb8ae4edab96deadf73339cfe7a50047f6d68f9",
+        "rpc:usl.agent.connect.grant.get_import_templates": "350858848df8934f16dd8c57b72bd8f6dbc3e08b7f92eac4a56193bc69f7c369",
+        "rpc:usl.agent.connect.grant.get_metadata": "8017c0f88eb2ef7bdaa81d85cda7543a4df68410c6d82d3e0690a938cc17facd",
+        "rpc:usl.agent.connect.grant.get_property_definition": "8279fb0db3b1137467a3500ae04e03a6167a532769103eed32adc91cd2019bd4",
+        "rpc:usl.agent.connect.grant.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
+        "rpc:usl.agent.connect.grant.has_access": "efe582802f138d583aced1b67b3e4b4affb19f8f91ee130e5a89e89fe99f3846",
+        "rpc:usl.agent.connect.grant.has_field_access": "a930bb2c4e7a933add051d85fc56fa0233558e77fb0071e51e8e8cce92780e2e",
+        "rpc:usl.agent.connect.grant.hierarchy_read": "72a3f0d4a041c8269c06bce5116e0b80bf8647d3160cb90263e4ebf32708e53d",
+        "rpc:usl.agent.connect.grant.load": "1cb60f15bd8725efd98a7849ce72775f98d570530ad819f4a88f695cbbf05451",
+        "rpc:usl.agent.connect.grant.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
+        "rpc:usl.agent.connect.grant.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
+        "rpc:usl.agent.connect.grant.name_search": "45bb51564af96e99f69f6bd58803ec683e2a7e1e5b725697943204a8fe34f09d",
+        "rpc:usl.agent.connect.grant.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
+        "rpc:usl.agent.connect.grant.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
+        "rpc:usl.agent.connect.grant.search": "72cd2aa7b6f194e929852ac4af13fc378736e443896c4d349cb7d923890bbce2",
+        "rpc:usl.agent.connect.grant.search_count": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+        "rpc:usl.agent.connect.grant.search_panel_select_multi_range": "77bf0512f04440aa993a082b6e084fd8dfc1486df3ae0aa6865a135c1c8cbd5a",
+        "rpc:usl.agent.connect.grant.search_panel_select_range": "23487bc4cdee6a3adc6d0fa47b5c3830fbc62d87b41303390053ef47ba4882f2",
+        "rpc:usl.agent.connect.grant.search_read": "9035afb34d7c59ab7196870c16cf74830c5a08ed59a4e5020c1f798c5499f866",
+        "rpc:usl.agent.connect.grant.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
+        "rpc:usl.agent.connect.grant.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
+        "rpc:usl.agent.connect.grant.web_override_translations": "5aaf1f75da0fa8582cce83724b382834112d4f74abe8fedbd7b78bd0afa67942",
+        "rpc:usl.agent.connect.grant.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
+        "rpc:usl.agent.connect.grant.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
         "rpc:usl.agent.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
         "rpc:usl.agent.credential.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
         "rpc:usl.agent.credential.action_create_replacement": "8c40dfddb08c955542b6fc1628cdd657e568174e6811e7653f5c24d2a9d639b7",
@@ -71006,11 +71114,11 @@
       "domain": "work_management",
       "evidence_id": "live-content-search-20261014",
       "id": "read_only.work_management.live_content_search",
-      "rationale": "Internal and selected-company validation precedes native caller-scoped reads; native Properties metadata and public identities retain their existing authority. Document reads reuse the governed facade and native form access is rechecked. Validated category exclusion partitions the same authorized catalog for progressive batches; activity matches stay in a native authorized subquery and identical property predicates retain exact owner scopes.",
+      "rationale": "Internal and selected-company validation precedes native caller-scoped reads; native Properties metadata and public identities retain their existing authority. Document reads reuse the governed facade and native form access is rechecked. Validated category exclusion partitions the same authorized catalog for progressive batches; activity matches stay in a native authorized subquery and identical property predicates retain exact owner scopes. The opt-in title suggestion joins only readable own-title fragments into the authorized native query, after an empty exact set, and restores its transaction-local similarity threshold. Immediate parent/project description matches reuse current native source ACLs, readable fields and company scopes. Relation openings revalidate the exact current edge and matching readable source; no relation is granted access by the result. Task rows add only a direct parent description relation, run after every own match; tasks reached only through a project description are returned as one grouping row, computed from the same authorized native queries and company scope.",
       "reviewed_digests": {
-        "rpc:usl.home.service.get_search_result_action": "65d837b175d7763987f35cbcb3c49a801b4bd12605ac4ad047d3c489c115f959",
+        "rpc:usl.home.service.get_search_result_action": "9a293e637c8b55b15c34f402f9d0f9ac7deab46cc6aa3f11e6df38d80b1706b0",
         "rpc:usl.home.service.search_documents": "a49109300ed02ed6c7f4fc6fb03b88a6af4f2960b76a2ba8e3b72b86e8401797",
-        "rpc:usl.home.service.search_records": "21f5330712edb2b8384179e6635e618437d59343d5c485f69bb2462b2125c5bc"
+        "rpc:usl.home.service.search_records": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188"
       }
     },
     {
@@ -86783,7 +86891,7 @@
         "rpc:b2c.accounting.link.action_verify": "b0035222cdad36245f3399d45e66e1de1fc209a5dcec90563f44ef5f3ee777e9",
         "rpc:b2c.accounting.link.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:b2c.accounting.link.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:b2c.accounting.link.create": "b6fb5e942df19c54daf00a5d95dc04a8b705bf313d596a0fc52d6e4ef82c40b3",
+        "rpc:b2c.accounting.link.create": "5988f7005203dd709378c80044f11a4c58615db02af2470cdda7e3a52718b41a",
         "rpc:b2c.accounting.link.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:b2c.accounting.link.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:b2c.accounting.link.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
@@ -86797,7 +86905,7 @@
         "rpc:b2c.accounting.link.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:b2c.accounting.link.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:b2c.accounting.link.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
-        "rpc:b2c.accounting.link.write": "afaac637acfed3c9ea56369fca48f029b47ebe88e00664c0e1685d9cbd062b71",
+        "rpc:b2c.accounting.link.write": "0df8c2b5d512ced4f35cb2589ceb84a9df9e9410cfc3ed3aac096e1583d7ce93",
         "rpc:b2c.accounting.session.action_lock": "2845c2c0e522fe15e6b8fe011d8b741dd82ba6f36b1b113c3a6aa87361462c6b",
         "rpc:b2c.accounting.session.action_mark_reviewed": "47d179f0c4e8ee98bc12d7a5df25b37e51d13ee670a15e68ebef3ffebf1e1544",
         "rpc:b2c.accounting.session.action_refresh": "ef253f413c5e8fb0537b76e9a7c7b4a556a96c5a6495f439eb7bc0255efc0e21",
@@ -86834,7 +86942,7 @@
         "rpc:b2c.accounting.session.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:b2c.accounting.session.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:b2c.accounting.session.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
-        "rpc:b2c.accounting.session.write": "34a86aa0052de7a6d9cc1887630dc25d371301dcc2aee3a9c716d16520b7bcc6",
+        "rpc:b2c.accounting.session.write": "076c38ec25e9ca5b793db19c5d9746d6ceb4ed0efbb95ec38787768d1de04246",
         "rpc:b2c.import.batch.action_account_for_revenue": "2354154c96d294671f682debbf3c8c0d1bb7cea2593a6b1a20e26142fca7e6f8",
         "rpc:b2c.import.batch.action_bill_fees": "8362d348133bfff8f2f19fa08db019f4f2233fb163d22936649804e7624699d2",
         "rpc:b2c.import.batch.action_convert_receipts": "3bcb172cebb641c097a2e831de2d083c8ceaf78b5bf103233afbaaae7f2b8104",
@@ -90515,6 +90623,8 @@
           "reversal_action": "rpc:b2c.fulfilment.event.write"
         },
         "rpc:b2c.import.batch.action_parse": {
+          "evidence_id": "b2c-operator-import-read-20261127",
+          "rationale": "Operators can regenerate the selected batch's preview from its retained original files in the draft, parsed and resolved states. The native reset action is available with its existing permissions. A failed read rolls back to the previous report and evidence. Parsing does not create sales or accounting entries.",
           "reversal_action": "rpc:b2c.import.batch.action_reset"
         },
         "rpc:b2c.import.batch.action_reset": {
@@ -96938,7 +97048,7 @@
         "rpc:b2c.import.batch.action_check_readiness": "6b565595d15e40d7ed584e17d03eced09ead2ec5d792f58c9151e704e95bf16e",
         "rpc:b2c.import.batch.action_confirm_mappings": "d0b57d0b2564723e36e7cefc2589db88ba14ad61d075bf6c813a8cb6febe3a67",
         "rpc:b2c.import.batch.action_fetch_fulfilment": "c5a09701f6ccdae854613255852e35c765a077d15f9c99d9e794e3e3aea71671",
-        "rpc:b2c.import.batch.action_parse": "e05f5b86eca9ad6c2eea68c0c8d77415e0e53c9e5eb22237b25228e28351734c",
+        "rpc:b2c.import.batch.action_parse": "3cebea5326d5e19b49a19643a4edc62d0c23156a3146e6f6a38b0cfbdb2bf529",
         "rpc:b2c.import.batch.action_reset": "5438761c6feb6bb22fd3e444b1615a347ba1394629eef6b5a03cebf6e9b4f321",
         "rpc:b2c.import.batch.action_resolve": "8b2b38c9a39b342d96505917633f0480f888c21b15001b16432321289d8acd98",
         "rpc:b2c.import.batch.action_resolve_identities": "f49c53cda2f98df52d2393f20718e94a65d92ffdb158949d025189eadc2cb0d6",
@@ -114576,7 +114686,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "093df0b08082bbfdeee559cf4352eed4af24e679164231698a6a66ddb4428be0",
         "rpc:project.task.type.write": "74f8669dcf77c2c8a51c6416a664e86596a3ed173589a0b2dd66597e307de8b6",
-        "rpc:project.task.write": "cbec4dfb61bfb94a757260285ff2b1206067e1d596dd9a87340a65bd9f06ce21",
+        "rpc:project.task.write": "c6a882f3ce9f86129ef91c5445c26aa0341c77e67a2a31c41adbd719a3a997e3",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -117209,6 +117319,8 @@
           "reversal_action": "rpc:b2c.import.batch.write"
         },
         "rpc:b2c.import.batch.write": {
+          "evidence_id": "b2c-operator-import-read-20261127",
+          "rationale": "Native batch edits retain their existing rights. An applied batch can be reopened only by a caller with permission to remove its generated rows and findings. The native write runs after the access checks and holds the batch lock through the transition.",
           "reversal_action": "rpc:b2c.import.batch.write"
         },
         "rpc:b2c.import.file.create": {
@@ -124123,7 +124235,7 @@
         "rpc:b2c.fulfilment.event.write": "6e52ecb250880906891b519782857ede3830fb1e5a88011a20b4de7806cc4e36",
         "rpc:b2c.import.batch.create": "f9cdc05693c7d6df47b128850cc28b46e16fa347476ed0f7706aff56e499e990",
         "rpc:b2c.import.batch.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
-        "rpc:b2c.import.batch.write": "f9e0c7ea1852eee1a1eb49d4a52f303a2b407dae945a85b17690ba5626f5f5e1",
+        "rpc:b2c.import.batch.write": "f80dd3b1952e68927f941c659757c076667f45ef94476bfbd2d28c68f8682933",
         "rpc:b2c.import.file.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:b2c.import.file.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:b2c.import.file.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -126207,13 +126319,13 @@
         "rpc:usl.document.intake.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.document.intake.unlink": "dfcb679122b765fd10a3d3ade09fc672c37dd00add17bad0d1f8c74b75ea2af5",
         "rpc:usl.document.intake.write": "d25540fa4595a0993c58c7b85771d1674c654ab26f13740a0781996f497a9acf",
-        "rpc:usl.document.link.create": "4c43161abe4f47a8fedf17cf04d838ad484d863f1c5cd08f4ea9d5b5a49ca3e8",
+        "rpc:usl.document.link.create": "52f68c5165202a279108779edecddec007f81134538a2c94a1ab90554632bf45",
         "rpc:usl.document.link.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.document.link.mixin.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:usl.document.link.mixin.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.document.link.mixin.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:usl.document.link.mixin.write": "d3901494633ba9c084d939575ba2fa021101d21705545c53707818ed28cf0361",
-        "rpc:usl.document.link.write": "e7382ab688df6410adc5b59823672748cdea32c0ef13c20d23177323d0fd4c94",
+        "rpc:usl.document.link.write": "2dd3d9c6d70f8136dd8e5b4e13ef9edba85634a52835c62c503050c5bab050b0",
         "rpc:usl.document.operation.create": "8fc48fe13573f0163a560a281279e23cdfd4d39929d8346bbf4d1ba0a7e34918",
         "rpc:usl.document.operation.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.document.operation.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -126431,7 +126543,13 @@
         "rpc:usl.agent.transfer.wizard.write",
         "rpc:usl.agent.update_field_translations",
         "rpc:usl.agent.web_read_group",
-        "rpc:usl.agent.web_resequence"
+        "rpc:usl.agent.web_resequence",
+        "rpc:usl.agent.connect.grant.get_view",
+        "rpc:usl.agent.connect.grant.onchange",
+        "rpc:usl.agent.connect.grant.onchange_batch",
+        "rpc:usl.agent.connect.grant.update_field_translations",
+        "rpc:usl.agent.connect.grant.web_read_group",
+        "rpc:usl.agent.connect.grant.web_resequence"
       ],
       "classification": "recoverable",
       "consequence": "Changes ordinary or transient state through a supported Odoo workflow.",
@@ -126439,6 +126557,25 @@
       "evidence_id": "recoverable-perform-reverse-v1",
       "id": "recoverable.security_and_administration.governed_agent_20260902",
       "overrides": {
+        "rpc:usl.agent.connect.grant.get_view": {
+          "reversal_action": "rpc:usl.agent.connect.grant.write"
+        },
+        "rpc:usl.agent.connect.grant.onchange": {
+          "reversal_action": "rpc:usl.agent.connect.grant.write"
+        },
+        "rpc:usl.agent.connect.grant.onchange_batch": {
+          "rationale": "Upstream f19b0477d200 adds the @api.model onchange_batch helper on the base model. It asserts an empty recordset and loops the exact same model's onchange over each value dictionary; it persists nothing of its own. Classified identically to that model's reviewed onchange action, whose access check and reversal it inherits unchanged.",
+          "reversal_action": "rpc:usl.agent.connect.grant.write"
+        },
+        "rpc:usl.agent.connect.grant.update_field_translations": {
+          "reversal_action": "rpc:usl.agent.connect.grant.write"
+        },
+        "rpc:usl.agent.connect.grant.web_read_group": {
+          "reversal_action": "rpc:usl.agent.connect.grant.write"
+        },
+        "rpc:usl.agent.connect.grant.web_resequence": {
+          "reversal_action": "rpc:usl.agent.connect.grant.write"
+        },
         "rpc:usl.agent.credential.get_view": {
           "reversal_action": "rpc:usl.agent.credential.write"
         },
@@ -126566,6 +126703,12 @@
       },
       "rationale": "The declared exact reversal restores the relevant state while native record identity and audit history preserve attribution.",
       "reviewed_digests": {
+        "rpc:usl.agent.connect.grant.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
+        "rpc:usl.agent.connect.grant.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
+        "rpc:usl.agent.connect.grant.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
+        "rpc:usl.agent.connect.grant.update_field_translations": "ce6e0d0ead281fa9476ee00889ec0a771fa5d325be6b10b5baf6c36a8bf79382",
+        "rpc:usl.agent.connect.grant.web_read_group": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
+        "rpc:usl.agent.connect.grant.web_resequence": "b4d515daa6436f99940f53284033b12aa4e95c3f7c0f8522a4946768ef9f8c2c",
         "rpc:usl.agent.credential.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.agent.credential.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
         "rpc:usl.agent.credential.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
@@ -158642,18 +158785,18 @@
         "sink:usl_accounting:custom-addons/usl_accounting/wizard/expense_post_confirmation.py:hr.expense.post.wizard.action_post_entry:orm_write:1": "487b757045e414e9392b4d1b805987f29a108949e3e2d971b8b595d94bdbd3c2",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.action_reject:orm_write:1": "088e2b7067dfc292f421df41837dabc7e421c60a3f38fa327a7a846b3b431d3e",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.action_verify:orm_write:1": "2c90c33250e6f61d6e891a87880192a0d6deb0aaed928673f0e6b2287c0076b5",
-        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.create:orm_create:1": "5e1da5bb6b40afa5fb237e45b49a59ca0750895c335a35526d57572fbf734afd",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.create:orm_create:1": "e80dda22a24f7ebba749c4f09154a84a8a1b85ebd3430294a91b2b57432118bf",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.unlink:orm_unlink:1": "94293f0953850409ab0932b934ca9e5246b604da72af7f6302c8a9955df07bf7",
-        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:1": "a42e3835627f2911d2f9976d69ccb195bb5cf19985762b19fb597f6ecd745fdc",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:1": "ddd4af452808c8618fcb7160fbf3bb6aa7ff7e37591e99ce2bc66d1a42625f0b",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.action_lock:orm_write:1": "ff0f8e709fe5e5b0a9f287b46484b6fcc41066c4accb3b85eb90655afcb0889c",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.action_mark_reviewed:orm_write:1": "83aa059fa4b01d7cd03c7a019a4bab9530fd5c2ca7acc2b0587b861b13c7ff34",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.action_refresh:orm_write:1": "f6a2fcd2494c52aa156047785892f05fadfb8d86d694c2bc74f9f2845af976cc",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.action_unlock:orm_write:1": "b882b52015493fc362ef55f3851e6eaa60747db4b984a7371f8081486ef9efb7",
         "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.unlink:orm_unlink:1": "cfbbb43ba51d6356425a4c93c332b8c7509e93cab18638fdb5372e86ebc35994",
-        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:1": "5bacfb1807db309e736f98082ac29bf8caf6c031f4e50d9cbfedbb3751d5f16c",
-        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:2": "d4200ba22cff5c39a297d5401d94e84ad30d40eec0756aac8691c096ac03d0d7",
-        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:3": "d608b7f703f0f782d28696b317aa9c233cfcf3d98a6f0c1d21d7926d3c3d1eb0",
-        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:4": "c59559000c347c8ffca2f0869367b5e3ae8df8d6a21f6a5803a1d420807cf4a2",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:1": "d74f6154dad2bb06174e9a65b5e7ee6a409adacb2f55e37a3db650c71730dd85",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:2": "1a0ff36dd56558eb43a65bcb356a1a1535aad2277a56caeecb8110fb0a873f36",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:3": "d177320d01e19559c5e7834fb32a6dbb3d22ce25d8f2ede4a324a6e9f62d677c",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session.write:orm_write:4": "bd6593c8b865c33aa01f096581a4842e99a50fdcfb8437f93d155f8e66ac476c",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/hooks.py:_adopt_channel_months:orm_create:1": "dd7e62fbba206faac8052f94f3a3c2f14c85a1383665c9c9c194eb8d7077f623",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/hooks.py:_adopt_channel_months:sudo:1": "27ba7cf4a388532e309be00d99f2243f510ef365a92f35798b168ad18d45d63e",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/hooks.py:_adopt_channel_months:sudo:2": "7c04940a3b8a92b4f5c87e3e7400f634eeb4cf7eec15d5cf22a1255d614d5552",
@@ -162103,15 +162246,17 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._build_report:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._check_order_money:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._gather_issue:orm_write:1",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._parse_output:sudo:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._raise_issue:orm_create:1",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:1",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:2",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:2",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:3",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._store_rows:orm_create:1",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:1",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:2",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_reset:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_resolve_identities:orm_write:1",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.write:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_file.py:b2c.import.file._recognise:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_file.py:b2c.import.file._recognise:orm_write:2",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_add_missing_value:orm_create:1",
@@ -166400,8 +166545,21 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._gather_issue:orm_write:1": {
           "reachability_proof": "This sink is inside action_parse, whose only ordinary entry point is rpc:b2c.import.batch.action_parse — classified and reviewed in its own right."
         },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._parse_output:sudo:1": {
+          "evidence_id": "b2c-operator-import-read-20261127",
+          "rationale": "Only the native import read can supply the in-process marker bound to this batch. The operator reads and recognizes the original file first. The helper writes generated import rows and findings and omits caller-supplied defaults. It returns query results to the caller's ordinary environment before matching orders or rendering a report.",
+          "reachability_proof": "Private import-batch helper invoked from the native action_parse operation after the batch write check and row lock. Original files and canonical order lookups use the operator's environment."
+        },
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._raise_issue:orm_create:1": {
           "reachability_proof": "This private helper has no runtime RPC, controller, UI, client, server-action or cron entry key of its own; it runs only from the reviewed public actions of b2c.import.batch, each classified separately."
+        },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:1": {
+          "evidence_id": "b2c-operator-import-read-20261127",
+          "reachability_proof": "Private import-batch helper invoked from the native action_parse operation after the batch write check and row lock. Original files and canonical order lookups use the operator's environment."
+        },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:2": {
+          "evidence_id": "b2c-operator-import-read-20261127",
+          "reachability_proof": "Private import-batch helper invoked from the native action_parse operation after the batch write check and row lock. Original files and canonical order lookups use the operator's environment."
         },
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:1": {
           "evidence_id": "medusa-native-identities-2588-v1",
@@ -166419,17 +166577,15 @@
           "evidence_id": "medusa-native-identities-2588-v1",
           "reachability_proof": "This private helper has no runtime RPC, controller, UI, client, server-action or cron entry key of its own; it runs only from the reviewed public actions of b2c.import.batch, each classified separately."
         },
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:1": {
-          "reachability_proof": "This sink is inside action_parse, whose only ordinary entry point is rpc:b2c.import.batch.action_parse — classified and reviewed in its own right."
-        },
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:2": {
-          "reachability_proof": "This sink is inside action_parse, whose only ordinary entry point is rpc:b2c.import.batch.action_parse — classified and reviewed in its own right."
-        },
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_reset:orm_write:1": {
           "reachability_proof": "This sink is inside action_reset, whose only ordinary entry point is rpc:b2c.import.batch.action_reset — classified and reviewed in its own right."
         },
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_resolve_identities:orm_write:1": {
           "reachability_proof": "This sink is inside action_parse, whose only ordinary entry point is rpc:b2c.import.batch.action_parse — classified and reviewed in its own right."
+        },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.write:orm_write:1": {
+          "evidence_id": "b2c-operator-import-read-20261127",
+          "reachability_proof": "The batch write override calls the inherited native write after checking write access and the existing unlink permissions on generated evidence before reopening any applied batch."
         },
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_file.py:b2c.import.file._recognise:orm_write:1": {
           "evidence_id": "medusa-native-identities-2588-v1",
@@ -167952,15 +168108,17 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._build_report:orm_write:1": "7633f7c958892f2f88b11bbd59d606f2f6def7a960f99c5ee7e9da928f895225",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._check_order_money:orm_write:1": "ae53561c2a68d42b1a65481f6467d38e5377eb3c586618e13c7a1259f68cf51a",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._gather_issue:orm_write:1": "f464ceae0aa651a130430224afc917d66da65694fb332ec48985cecd0745090f",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._raise_issue:orm_create:1": "7e52af0959b51a8f4e1d5b48739cf6d29d1f86fd4f444d138b9b821f7bb9b0fd",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:1": "859a738a24d1c7dced2e104482babac895bf740de218a75f41b68752b6f79dbc",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:2": "df1a6df17354411a0b507afce6ef459f96738812dd66cce3d571b822f4e4ea06",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:3": "e858a28235ff459151e3d79fbc49de7f2b4c239d4fd3d051fb6ac927897513d3",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._store_rows:orm_create:1": "90d954e175a8e4fb3d53caedb2c3476235932042d1448736294b0196cc468c4b",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:1": "3498f773b0d41f069343fd2fe70f1041d4258ccb70dcb7db95f27bff51aef6bc",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_parse:orm_write:2": "acd174795ed70328f20a63da469ef4afad638936f5db31865e7629ca9b1b4627",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._parse_output:sudo:1": "422e675ddb60b4616a8ea2fddd618c6c620021f6ddbf63aa2c160ede85143166",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._raise_issue:orm_create:1": "25c83f55ef1b62ea4d10de456def4f6d58b6b63f0f72f614997bc8089e8fbac8",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:1": "9e1d9fa6dbfbdb9984a9422ae216ae6ce13da1a6010967a26bd3e24f74a8b958",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._read_files:orm_write:2": "43851b574a36393a6df72bb6b8e40367454fe69f715fa5f48377023da8a89462",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:1": "7dd04ae0ae0d5c7dcdbd17c58707265601972e48e65e81d81125c50c10fcd1a4",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:2": "683f6de0eed9936a36e8a3028418a34ab1b18411c15d6ea81a983646a9121333",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._resolve:orm_write:3": "ffe8f4cb51e250ba9b35b3116f8a5139997b6f793d6a8569a50f1a8c2bdb00cc",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch._store_rows:orm_create:1": "2c02491a983568f0ebfce0a26028b7f4317f304d5cbb3769d8e1add027c84bb4",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_reset:orm_write:1": "bbec2b2647fc3527c0cb80eefd86cf489795398791c4654c25d22112450cc360",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.action_resolve_identities:orm_write:1": "4fee9138c926a03895646071776cc549718ac7c8f83d021429b6d388bf062a23",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_batch.py:b2c.import.batch.write:orm_write:1": "0d07d8a8dc80c5c5b64ba41995f80b03491a7d0e20ab1a6e35ee7d6ff3fa72f5",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_file.py:b2c.import.file._recognise:orm_write:1": "187e56414c9c4974d8102308d870cde9c9b71d8b01f5aeb22f62e9aec4bb9ab0",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_file.py:b2c.import.file._recognise:orm_write:2": "428539ec7ad1546bcbd2370eb224ff5ad69302db7128ed1a49277eb293990d60",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_add_missing_value:orm_create:1": "4c3c1b593729493834c814d5f915a219ecb31aff74035f9bf19cf0d89d7cf065",
@@ -179990,24 +180148,24 @@
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.message_new:orm_write:1": "6315ba5c2ea793bc0a4c377bab8ac83f853b653fae0a6a19df56953b01e150d6",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.unlink:orm_unlink:1": "5886b118947fd5b89d7edd73a9eb911e944d59350a368024bd6fa1d398ee399f",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.unlink:sudo:1": "9f10bcbfa63c8e001f9de8c630d8e379d288cdfc1b3c80cc5425edf08794b4e3",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:1": "6f621e08665a84deead672835478a12156012d16833a6acd35739b76f835a75f",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:2": "efed12f737665ace30703eea0fe94e53e4fcf6fbf3d1be784bb8020118f746e8",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:3": "98d8eff6146d1401b62a27c7e102a999eb654595747b2cd5e5cf344cac29e2d7",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:4": "0ca56e850b622e64e7bc0fe4de63da0b8c34e14ae3f99dad3ed4acef8a3b77e1",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:5": "e86855b27a9f6a64a106d5b4a52d8808e63289677b28d104e4dd7713c268992b",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:6": "2be0a860e1e2c23e0c700568bd747374ecd61aba3157a4d70cfb4aeacb0a9467",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:7": "4fe3452d0c841555b2abb4d8ee309ba03cfccf4999a50d3a3df7d589f6297e0d",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:8": "be4951ebad3c0cde24f467af2f24e1d351554f944e4f1255a0f3dbeaee20ca96",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:1": "ac81d4951e80572f66a36b94bdba8ecfe5f99b1431538b5dcc229fdbf69ed9b1",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:10": "4f3ac21d6b194d7a3f59b08d5e67c4cedb8e153bb34cbb1d3c8e8e88531c059e",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:2": "242e484e1636b07025fded90ff85a5e8e31ec7f6e8f7e0261f05476238ae44fc",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:3": "82abb75c0e89fdd06aeb196ca639623dc55bab3a301f92b8ce22914ca0ab163a",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:4": "0326de635d0b42dfee2cb590492572f6417530812f021b51e4d04c5fef98c0d4",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:5": "bf6461e3f065af8990311cbd7c6df855e850de09aebcc815cfa7bb1f9a23ff0c",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:6": "2005cb29da3224b70933c6ce7a41e5ec781a899b855c119e39340b63c3337e6c",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:7": "215988a047f536f396fa9476ee630e21d93385b618476cb72b593e96a42e395b",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:8": "e443749f082255944c11a86aa55174c4e2fed4fc64acb9c11a206152dc57a469",
-        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:9": "a66e55551f784c3b3b63abf6f129b68d1e5b8a5b259c8e71abb6c17a64c5b5c9",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:1": "e7479c92cc27f9c772ab64a8ff56df38b50c891f87e71175150f51dd1910c8c6",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:2": "2c1cbca7a7dbfdf6a373cfeff68b616f1dc937cf534d6e19c4915488f7186c1c",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:3": "4b340d14bba894f48b1cbb6f49669121e952f99e14162dcd1fd36ae0f89f600d",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:4": "f39675214dadceccdbaecd6b5d454306ccf5a0cf4bbd065eb45a9c9ffe6774f2",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:5": "d87445c922c3bb1bf6a11fb9edc3a637160cdc994fdb6343af552b589f798530",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:6": "bb6f6d2b5ac86e8538f38bf2f72ba5f1efc31c2ca7f9d7afeb8418fcf991e5af",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:7": "16ed083f04ce279820cca3c081414228be9944405500ed6f83424e5ed537b2b2",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:orm_write:8": "dc5a9826349d87b72195ed89db8c1af4c1d5711536234d0bb012df729827e2e1",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:1": "8469df30139fdd932fdf05b3865df69913988eea23c1e2542c4ca14267cbf181",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:10": "fdf905d108efbe63e3c0c2819006ae0fb01254ca16e3b5d8a7e3e91ca06f99e8",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:2": "b60482c19884867a4aec4551ad28c6f8da591ddac1b8242de18c50514718af26",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:3": "7c64147a56f10b458a9c17abc1fdc4933b4cfe541b4355704fa7a8bc7df6e155",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:4": "3ce67037f23b751d6cf8d8a1b7cc0c88a88499c4dfc5fe70ced00fda00ea0ef4",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:5": "2167450180b53fdf5d439cb690c0449288ce15787281cba57ec9d968a60fe623",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:6": "c539ebda70072dea69c5933c01b22ac91871d77bee24ed7d257dd9a7abd80317",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:7": "043a5c2c7dc4a9dcf500fab3f36cedb8183dcbc5b250ec8357c008517b386903",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:8": "3efeab70d686beb74fb4c16cd8381e19f3685885ef36c80c243d4bb886bdf019",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task.write:sudo:9": "87393229a5e583e17656e34a0d25c5f583536adbf81e4314f8e1be449b4dfaab",
         "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type._usl_initialize_reactivation_roles:sudo:1": "2a6eeefe794bc7b8f3dd24e3c6790a21fb730723b0a6d490dd8b489bfc09eef6",
         "sink:usl_project:custom-addons/usl_project/models/task_reactivation.py:project.task.stage.personal.create:orm_create:1": "c896412defd60b255557c4970ec72c9ca48212fd390b87527379cd5c04963b8c",
         "sink:usl_project:custom-addons/usl_project/models/task_reactivation.py:project.task.stage.personal.write:orm_write:1": "71d824f9a23b001dee0369e06eee301ed4bfa6e7c6b13b594980a9d5c6a64c3e",
@@ -181377,9 +181535,7 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.action_revoke:sudo:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.create:orm_create:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.write:orm_write:1",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_create:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_unlink:1",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:sudo:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.transfer.wizard.action_transfer:orm_write:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:message_send:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:orm_create:1",
@@ -181396,7 +181552,18 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/queue_job.py:queue.job._usl_agent_job_scope:sudo:2",
         "sink:usl_access_control:custom-addons/usl_access_control/models/res_users.py:res.users._compute_usl_managed_agent_id:sudo:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/res_users.py:res.users._search_usl_is_ai_agent:sudo:1",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/res_users.py:res.users._usl_pocketid_policy_exempt_users:sudo:1"
+        "sink:usl_access_control:custom-addons/usl_access_control/models/res_users.py:res.users._usl_pocketid_policy_exempt_users:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/controllers/agent_connect.py:AgentConnectController._selected_agent:orm_create:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:orm_create:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._gc_connect_grants:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:orm_create:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._key_days:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:2",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.create:orm_create:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.write:orm_write:1"
       ],
       "classification": "system_internal",
       "consequence": "Supports a reviewed workflow internally and has no independent ordinary-user entry point.",
@@ -181407,6 +181574,9 @@
         "cron:usl_access_control.ir_cron_usl_agent_authority_reconcile": {
           "reachability_proof": "Fixed scheduler entry invokes only the reviewed Agent authority reconciliation workflow; manual server-action execution is separately protected."
         },
+        "sink:usl_access_control:custom-addons/usl_access_control/controllers/agent_connect.py:AgentConnectController._selected_agent:orm_create:1": {
+          "reachability_proof": "Private controller helper. Its only caller is route:http:GET,POST:/usl/agent-access/connect, after the session, CSRF and identity checks; the create is the reviewed rpc:usl.agent.create under the caller identity."
+        },
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._allows_model_operation:sudo:1": {
           "reachability_proof": "Internal read of model-access metadata used by Agent authorization checks; it has no independent RPC, controller, UI, or scheduled entry point and performs no mutation."
         },
@@ -181416,6 +181586,12 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._inverse_avatar:orm_write:1": {
           "rationale": "Writes the Agent's backing user picture as the service identity, only for the image_1920 field. The manager of an Agent has no right to write its backing user, so the elevation is the feature; it is bounded by the two checks that run before it in the same method: the caller must be allowed to manage this Agent, then the picture must be a raster image.",
           "reachability_proof": "Underscore inverse of usl.agent.image_1920, not itself an RPC, controller or scheduled entry point, but reached from the My agents form through the public usl.agent create, write and web_save whenever image_1920 is submitted. _inverse_avatar first calls _check_caller_can_manage, which refuses anyone who does not own or administer the Agent, then _check_avatar_is_raster, which refuses SVG and any non-raster payload; only then does it write image_1920 (and no other field) on the backing user. A caller who fails either check never reaches the write."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:orm_create:1": {
+          "reachability_proof": "Private model method, not callable by RPC. Callers are rpc:usl.agent.key.wizard.action_generate and usl.agent.connect.grant._redeem behind route:http:POST:/usl/agent-access/token."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:sudo:1": {
+          "reachability_proof": "Private model method, not callable by RPC. Callers are rpc:usl.agent.key.wizard.action_generate and usl.agent.connect.grant._redeem behind route:http:POST:/usl/agent-access/token."
         },
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._reconcile_all:sudo:1": {
           "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
@@ -181507,6 +181683,30 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_collaboration.py:usl.document.mcp_revoke_download_grant:sudo:1": {
           "reachability_proof": "Internal implementation sink reachable only through its separately reviewed guarded collaboration method; it has no independent RPC, controller, UI, or scheduled entry point."
         },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._gc_connect_grants:sudo:1": {
+          "reachability_proof": "Autovacuum method, not callable by RPC. It removes only grants that expired more than 30 days before; a grant holds no key and no business data."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:orm_create:1": {
+          "reachability_proof": "Private model method, not callable by RPC. Its only caller is route:http:GET,POST:/usl/agent-access/connect; it checks that the caller owns the active Agent before it stores the grant."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:sudo:1": {
+          "reachability_proof": "Private model method, not callable by RPC. Its only caller is route:http:GET,POST:/usl/agent-access/connect; it checks that the caller owns the active Agent before it stores the grant."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._key_days:sudo:1": {
+          "reachability_proof": "Private read of one system parameter for the credential lifetime. It performs no mutation."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:1": {
+          "reachability_proof": "Private model method, not callable by RPC. Its only caller is route:http:POST:/usl/agent-access/token; the write marks the locked grant used."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:2": {
+          "reachability_proof": "Private model method, not callable by RPC. Its only caller is route:http:POST:/usl/agent-access/token; the write links the grant to the credential that it created."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.create:orm_create:1": {
+          "reachability_proof": "Delegation to the ORM after the guard that refuses every create without the internal context of the connection page."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.write:orm_write:1": {
+          "reachability_proof": "Delegation to the ORM after the guard that refuses every write without the internal context of the exchange."
+        },
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential._search_status:sudo:1": {
           "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
         },
@@ -181525,13 +181725,7 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.write:orm_write:1": {
           "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
         },
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_create:1": {
-          "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
-        },
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_unlink:1": {
-          "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
-        },
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:sudo:1": {
           "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
         },
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.transfer.wizard.action_transfer:orm_write:1": {
@@ -181589,9 +181783,12 @@
       "rationale": "Reachability is limited to the reviewed caller or scheduler; any separately reachable action is classified independently.",
       "reviewed_digests": {
         "cron:usl_access_control.ir_cron_usl_agent_authority_reconcile": "68b2784e283cd0bfd8bb2e336dca3df9cefadc486fb46d5ca73fb42574d3067d",
+        "sink:usl_access_control:custom-addons/usl_access_control/controllers/agent_connect.py:AgentConnectController._selected_agent:orm_create:1": "af525065c950f3c4ac77ac4c129f8fe7278a46026f9f9b16623fd122e40a718c",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._allows_model_operation:sudo:1": "b4a04c8d4a76665d9874e0292821fa0423f725361add50dcd14a62b0bb38ee00",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._compute_avatar:sudo:1": "a50323293ea3d8d38ed801c4a27daa708984c7371ba007a8249bb055cac313ee",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._inverse_avatar:orm_write:1": "b6fb9e784476f635b85a95eefaf94cf75c1f548a5aa58f5d08a85a6dc39645f8",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:orm_create:1": "fad0d10003c2212484a228c4e92012236a405b85435e3267ca5052ff2c63e4d3",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._issue_credential:sudo:1": "ed99b963abc4b224c6accda1ab1554965289330ca68853d4d5fabca529564812",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._reconcile_all:sudo:1": "ab023e5e5e9fa738aea9fc1f8fd6ebde4640654955c4bfd9fb3c3163205a7e91",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._reconcile_authority:orm_write:1": "63f0fd894e7cdbc255384ae69ce2a6b81644d237edae395fbe8c1dafdc1392e9",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent._reconcile_authority:orm_write:2": "85b959c52d7c886c7fbc12687186f813682d3f38d547178ad6e93b86c37ec197",
@@ -181622,15 +181819,21 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_collaboration.py:mail.thread.mcp_revise_own_message:sudo:1": "d6a765004a2097956cb31c3e861a5e4d7ec66f725de8b8a048ba2307ca226ecf",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_collaboration.py:mail.thread.message_post:message_send:1": "6756fdc9d85dca4068c4c35f56ea34595fca28b61f4aa7d782b8b9133bb35a0d",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_collaboration.py:usl.document.mcp_revoke_download_grant:sudo:1": "8db24acee12b1a793ea5c1c57fe1a0fd921ba7733fc83b245a93736b4a0b45d4",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._gc_connect_grants:sudo:1": "899a0ab8fa52ffb1b613563648c2a0fac73fbb4f4e187289fcefa5839c8b0eb9",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:orm_create:1": "0e25182ea29236710e3c834ac946df1a7499bb025a454e916a17287440aa6243",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._issue:sudo:1": "d41f8f8231a11ee6bcc1d9b0681d933615b1b4d4a4bc9eb57af2596d32fd56bd",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._key_days:sudo:1": "e58d77ea7a9fdb577b7626f1135798a0be132d8040ecdd552d86c86a7b9e6712",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:1": "f790b2a24fcfcf22933bf7eb7f872a177e972308c6e72c927628c3340a4a490e",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:2": "c5afc132572492cda704a8eb069b389fc59af6978a93546b6ed93ccc1a2ad6fe",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.create:orm_create:1": "4153120a7956c8f35a65b05a637f7bb087b2aacde4d4f8f3db0c39aa68bea5fa",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant.write:orm_write:1": "27d404d1290febfee3fbfa39574d150b3dcee894c11c58a1db527f1d51c451c5",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential._search_status:sudo:1": "12716b0c6d5da91e9bc48d74d4179edb5e7496281ee0bd1447197427d08b51de",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.action_revoke:orm_write:1": "568f9d09d97f03fc87d7e80048916961b1251ee79cc6225a5ac71a330a95af1f",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.action_revoke:orm_write:2": "8d5b631f2c60ec77cf7fc4cd96dc95af3125311abc8564c7dcaac467e128f045",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.action_revoke:sudo:1": "6c6d8b63219676d447227be09464c3d3a75d60b8a7bbcaaca14edbcc90c81984",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.create:orm_create:1": "5647948f62ad35ae061fde2d1cb305457da04c9d749acf23f20e30e5f1da5038",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential.write:orm_write:1": "6681fa7e1193508ede2188fa038e579c50cc7998465bfaa347f81750125df246",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_create:1": "ae6e45b9febedc47a72920dfdac025b61f468626a75543fc623bd0f2ee3e9997",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_unlink:1": "978b03fa5a0322ee7d4c587eeb6700665301171160250c8a070208b9b06992a0",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:sudo:1": "1babcc78551343c29b0975048777f3e13814668ace04b2a72a771f20e1d9b731",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.key.wizard.action_generate:orm_unlink:1": "8cf13fb24ab820658b4611e32eceb9116c81b030a3bedcc350dc0bbd69ca6883",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.transfer.wizard.action_transfer:orm_write:1": "edb60495c97488d32cbb42de983b3921caa728f998530e5a078201fe8fa0476f",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:message_send:1": "792ba40d8638f9217f67b237fc8b542c216a6ebeedfc79497bd844f399546318",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:orm_create:1": "1ace33d560520d7ec8cd7cb7d290aba361c8ae13a4df531d7cf8781c57a62c4d",
@@ -196538,6 +196741,7 @@
         "client:sign_oca:oca-addons/sign_oca/static/src/js/sign_oca.esm.js:if:rpc:1",
         "client:sign_oca:oca-addons/sign_oca/static/src/js/systray_service.esm.js:fetchSystraySigner:rpc:1",
         "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:if:rpc:1",
+        "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:undoSuggestedTags:rpc:1",
         "client:usl_sign:custom-addons/usl_sign/static/src/js/systray_patch.esm.js:onClickFilterButton:rpc:1",
         "client:usl_sign:custom-addons/usl_sign/static/src/js/workspace.esm.js:load:rpc:1",
         "route:http:ANY:/mail/message/<int:message_id>",
@@ -197115,8 +197319,12 @@
             "rpc:usl.document.action_set_starred",
             "rpc:usl.document.link_to_record",
             "rpc:usl.document.unlink_from_record",
-            "rpc:usl.document.update_archive_metadata",
             "rpc:usl.document.upload_new_version"
+          ]
+        },
+        "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:undoSuggestedTags:rpc:1": {
+          "targets": [
+            "rpc:usl.document.update_archive_metadata"
           ]
         },
         "client:usl_sign:custom-addons/usl_sign/static/src/js/systray_patch.esm.js:onClickFilterButton:rpc:1": {
@@ -198576,7 +198784,8 @@
         "client:mail:addons/mail/static/src/views/web/calendar/calendar_year/activity_calendar_year_popover.js:onRecordClick:rpc:1": "2d93aa7a4c3c77da61b556896007e7aca22975ea03206b832cbe311eef840665",
         "client:sign_oca:oca-addons/sign_oca/static/src/js/sign_oca.esm.js:if:rpc:1": "0aaf87f6830aee20cfee2aae1c1dbae6cb236aa36eac892277b0aace59f66442",
         "client:sign_oca:oca-addons/sign_oca/static/src/js/systray_service.esm.js:fetchSystraySigner:rpc:1": "d90a5d3c25166574489bf56fde076aeda92ac119c93576f64067b7d52cc96c1a",
-        "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:if:rpc:1": "af872cc9b26214aa5652c0650aeefd8d3bdf49af075f8d72f5ba8002d56a52be",
+        "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:if:rpc:1": "2a335262e698df07c79ed400e27c52876017b21d4b757e57b43134b63203b1d9",
+        "client:usl_documents:custom-addons/usl_documents/static/src/documents_app.js:undoSuggestedTags:rpc:1": "4e183270c73a9ed25db6d57145abc0d737d1729fcdc954640a19971a79f306fa",
         "client:usl_sign:custom-addons/usl_sign/static/src/js/systray_patch.esm.js:onClickFilterButton:rpc:1": "2b1199e7fe2fde01bf0748af1c1fc88f01568245f728b31f3811c8a6199801cb",
         "client:usl_sign:custom-addons/usl_sign/static/src/js/workspace.esm.js:load:rpc:1": "29c43889ebe78ec3fdf87ee1394f7503f79e4c84ae1c9471c900815fdffcf248",
         "route:http:ANY:/mail/message/<int:message_id>": "410d006d4376823b914cb71823c71bd6d10feb3414a8615f9eb7427b1f3f116b",
@@ -202880,6 +203089,8 @@
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:loadDocuments:rpc:1",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:if:rpc:1",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1"
       ],
@@ -202906,6 +203117,16 @@
             "rpc:usl.home.service.search_documents"
           ]
         },
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1": {
+          "targets": [
+            "rpc:usl.home.service.get_search_result_action"
+          ]
+        },
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1": {
+          "targets": [
+            "rpc:usl.home.service.get_search_result_action"
+          ]
+        },
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:if:rpc:1": {
           "targets": [
             "rpc:usl.home.service.get_search_result_action"
@@ -202917,13 +203138,15 @@
           ]
         }
       },
-      "rationale": "Each frontend entry has only its named readonly RPC delegate; result rendering and native form navigation add no mutation sink. Fixed local batches and cancellation use native RPC promises; the named category loader forwards only to search_records, and partial result rendering adds no mutation sink.",
+      "rationale": "Each frontend entry has only its named readonly RPC delegate; result rendering and native form navigation add no mutation sink. Fixed local batches and cancellation use native RPC promises; the named category loader forwards only to search_records, and partial result rendering adds no mutation sink. Home and direct Projects suggestions opt into the same scoped readonly RPC; native filters remain outside this context. The separate source button forwards only the current fixed relation, selected source and query to the reviewed source-opening RPC. The grouping row opens its filtered task list through the same reviewed readonly action RPC.",
       "reviewed_digests": {
-        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1": "fabc5adbe5c001532a9634eeb73560c1a0443d13453d4ca141181faffcd7526b",
-        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2": "1f22146774247720c0aa6dff88854a76d16438e4e3ea7515fb22915998830ea9",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:1": "ece83813f8d3961b18a31c01a2f2eaa7a50f164bab6dada21b69fe04bc770acf",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:if:rpc:2": "59e1ab90faaf3f6604fbc46c89b50ba6617990c80ac3193d73afb25d3f7fa093",
         "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:loadDocuments:rpc:1": "e663c1c551ab15dfe08a5c1575d464e05c0b92a883f3e6c697504ae361e391ec",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openGroup:rpc:1": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
+        "client:usl_home:custom-addons/usl_home/static/src/home/content_search.js:openSource:rpc:1": "ccea9ff9a9bc4cadaa66c8b3f8386fb228212de971cae2419699611ca6a0c3c0",
         "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:if:rpc:1": "c6f89f06aa43c5df3ee4de9c90a668c3264167ece9309770e4d549c651991b3e",
-        "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1": "cf91808b8322c4b0937b69f6820ae28e4f8990d301dc2ac500d3b570176ee841"
+        "client:usl_home:custom-addons/usl_home/static/src/project_search/project_search.js:loadContentCategory:rpc:1": "8f14dd29eaa1572b69c2b056ad751f2e5d2fabf3bab04bd78960e193a4e6b311"
       }
     },
     {
@@ -206363,7 +206586,8 @@
         "rpc:wiz.account.asset.report.formatted_read_grouping_sets",
         "rpc:wiz.asset.move.reverse.formatted_read_grouping_sets",
         "rpc:wizard.ir.model.menu.create.formatted_read_grouping_sets",
-        "rpc:wizard.open.tax.balances.formatted_read_grouping_sets"
+        "rpc:wizard.open.tax.balances.formatted_read_grouping_sets",
+        "rpc:usl.agent.connect.grant.formatted_read_grouping_sets"
       ],
       "classification": "read_only",
       "consequence": "Returns native grouped values and aggregates under delegated caller access without changing product or external state.",
@@ -207063,6 +207287,7 @@
         "rpc:trial.balance.report.wizard.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:uom.uom.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:update.product.attribute.value.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+        "rpc:usl.agent.connect.grant.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.agent.credential.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.agent.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.agent.key.wizard.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
@@ -214450,6 +214675,7 @@
         "rpc:trial.balance.report.wizard.web_save_offline",
         "rpc:uom.uom.web_save_offline",
         "rpc:update.product.attribute.value.web_save_offline",
+        "rpc:usl.agent.connect.grant.web_save_offline",
         "rpc:usl.agent.credential.web_save_offline",
         "rpc:usl.agent.key.wizard.web_save_offline",
         "rpc:usl.agent.transfer.wizard.web_save_offline",
@@ -219446,6 +219672,13 @@
             "rpc:update.product.attribute.value.web_save"
           ]
         },
+        "rpc:usl.agent.connect.grant.web_save_offline": {
+          "domain": "security_and_administration",
+          "targets": [
+            "rpc:usl.agent.connect.grant.onchange",
+            "rpc:usl.agent.connect.grant.web_save"
+          ]
+        },
         "rpc:usl.agent.credential.web_save_offline": {
           "domain": "security_and_administration",
           "targets": [
@@ -220923,6 +221156,7 @@
         "rpc:trial.balance.report.wizard.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:uom.uom.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:update.product.attribute.value.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
+        "rpc:usl.agent.connect.grant.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.agent.credential.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.agent.key.wizard.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.agent.transfer.wizard.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
@@ -221416,7 +221650,7 @@
         "rpc:hr.employee.skill.action_new_certification": "953fd91751934c6b2ba82369040be5612785fcd1d369638d0ea313674bb2fc2a",
         "rpc:mrp.bom.preload_phantom_boms": "bc553303934e584c9658cbd0696d12dac30e374f1b040082dd9c7df8be42be49",
         "rpc:project.project.check_allow_billable_projects": "25a4a712c0e9ec8346584a8a2d1c4eab8769e3716e338dfe472c1858d243428d",
-        "rpc:project.project.write": "da42bbad3991b901215b5a76ec6012a0c93b2a741ea595de68552e7289309277",
+        "rpc:project.project.write": "0bfaa7ea8c2d8defde5d0bc96378c882d0fc1aa022aed9ee84c47c804f98b21b",
         "rpc:res.partner.autocomplete_by_field": "84fc0d0ca72229a2203476631dcb29377b67cf315aecab7d863460f9d51f1d22",
         "sink:account:addons/account/models/account_account.py:account.account._action_unmerge:sudo:1": "3d6041a9f6b4a3523de987698a53a949f9974f69f99e9ef6ae296ad220e8a074",
         "sink:account:addons/account/models/account_account.py:account.account._action_unmerge:sudo:2": "c2bc28136ab3c7224b1c668a17a53a9d431752218631c6bbfd7aec5ae3bb6ecd",
@@ -221828,6 +222062,7 @@
           "reachability_proof": "Each sink is reached through the separately reviewed native project or task-stage mutation and inherits its ACLs and record rules."
         },
         "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.write:orm_write:1": {
+          "evidence_id": "project-dependency-settings-task-edits-v1",
           "reachability_proof": "Each sink is reached through the separately reviewed native project or task-stage mutation and inherits its ACLs and record rules."
         },
         "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.write:orm_write:1": {
@@ -221837,7 +222072,7 @@
       "rationale": "Each sink is reached through the separately reviewed native project or task-stage mutation and inherits its ACLs and record rules.",
       "reviewed_digests": {
         "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.create:orm_create:1": "fca78ccff3d094830c4df2c8ab87e728e57106067394dd4a4df23fa7de11075f",
-        "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.write:orm_write:1": "8661f778d48f99b1e86ff231464ee41e1bd5e224e057b365f0cd31bec5e98136",
+        "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.write:orm_write:1": "3205c5c6df2631408c3405f8afb7efda7f7289e945170b7867bc3df4a4404991",
         "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.write:orm_write:1": "56ccc02ee208d787ef722e3fa81ad694e04753b98a021a4f63bb3a686cabaeb0"
       }
     },
@@ -222138,27 +222373,27 @@
         "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_delete_fragments:raw_sql_mutation:1": "65ac8cd0c7b38fe4d853ed004486b1f59514881ae0e6ba1772cf1e85e5bab87c",
         "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_delete_fragments:raw_sql_mutation:2": "6cbad30824ff00b86186aa2ca0c7ce97cac963b67531c2397f7e0e01380f59b8",
         "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_delete_fragments:raw_sql_mutation:3": "0bc66ee1b6f0255536e2729d0bef0d2e5f78546dc1b01adc98549d0917268bd2",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:1": "c32637715c67c30a24b50be6b77781774c84605e80ddc30ce9fc3ef131249073",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:10": "9dfa3c3359845d7d9c0b58dc6f1339c1e07c580b7655479cc3dfada56109ddc9",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:11": "8fd08654083a1b52b655dfd6a6f89e459a106e651e0026f74ddbb2431bfce3db",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:12": "1f07b73a31dd3f0b1a49efc7274e13973d59dbdd914610e888deb8e2d9a8b7cc",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:13": "154ac370f50fd5f69e94843cb5a4ead7eaff0cbcf22b3159618387675142cdeb",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:14": "dffc4b0860c10967c2215802496bc9dbed089dfa8fde789b4f16d2ac7c4905d5",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:15": "1786968de4ad24fcd5727f5b07eff0fce1925542a5b5239354bf0b3f46e73b8e",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:16": "37aa2edc9a2e2cd981fc43970b3f3fa85b049a21233bd809d2367ddf01b6b659",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:17": "8e8a601a2576c790e1da0e5f0468e9689620e52371186b6c207685a79ea7a3eb",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:18": "1bcc68c5e9de624f535b69b40311bb290c9f4d0624a5c2300b5a2fc42e2aab73",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:19": "5efcb0a1804f436a89fb704b2992680d0a700244187e431bccb0dfc068da73dc",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:2": "49e79020d97781d9eb326abb1aee4a41da472e16ef44cc09afb3626ca3f84e6c",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:20": "1014f376eed14eef94dd64ca8f049c69c1760850eef201f5898ba0fa70f0efb2",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:21": "9b808db6ea7fdc48e624893420119b94d02a71b211026a726ed9d952a6a15ae3",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:3": "76753bd774e691dcf555afa599f4c2d65360424e4eae21d5356808e63d829687",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:4": "c42d332d2b80311b38cc45611035912af4ad4f39af7e693bee8d82e99b6172b3",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:5": "1d62e5345a50555fbb9ef7a2d3a99b34e27a37eecd5b63d92edb816b8294ed97",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:6": "f5d6300596c99a8606cd3610ad5c0c5eaadbd61de2df4997c64ada228e5c7a16",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:7": "1bdf629f818821186d00ce281735dd8a0d6ddd6d4dfbfed004321a3867f8e9e5",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:8": "6cb6955f4cf24cc30811e6a7d8fa09b0c35c5bdac00491d5242bce24d03438b6",
-        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:9": "c3adafc0ef7397c044b13efe80329e131ce17066eb85938b05502d2e3091db89",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:1": "c17fe968622689b85c79bf2af3fee69836a4940fe7b8596426c73835e81a7f33",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:10": "3e444d692061a9c1a66f1d452926ee14abdc88927cfb818dd5d45dd89cc21aba",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:11": "59ea00552e80da0bed4b03b606d08cb3d9f7894bbce026c2ddb427ef08b4ecad",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:12": "dc60f518094e5ce9763575c967fc987cd5c1fb958eb07c9ce460c357078107ee",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:13": "87d3207133c7514bfa415dc575c9e0c4999ab078efd8be08c30fd143fdcba7fb",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:14": "70e61d1f54119721264df40b468db9896c824059ce7cc49e2be66c5262167791",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:15": "9a6c6c4822723610fe9617d0ce3774f070d1ceae8f1e6969341765ae33b2375e",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:16": "affc8132dd2587df40caa0127601642a22948aca9e59d8cf84abc0e923782bfe",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:17": "66ca9f8ec6ad7b95b01dd057a88cba5a9e2246d2d1083760d67b0ae755dd500a",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:18": "3f4c2db3eb445cea74f2645041ac9024e29592133a77881123b94cbec7852a58",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:19": "fbbf56d4192fd34d0c358610782db83ac1affd4a8081800a227d4613c31940d1",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:2": "d50ab767d51d537537cd07c0b4e1eb70b378b4f7e77871882b5b77a97eacb8c2",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:20": "3e32d6f92e973088e55e61ada419b4144687e0abf8ba82420fd57a46f0d04727",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:21": "4fae57d0dfe0362591fa820b2c164aca4b3f30d864d41547c79d07f106c96957",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:3": "c056657136cc446ffa129257fff5f7a6b315edcdd793bc6f897509ace7504542",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:4": "f4bae639df8433ea9d83cabde82b024717dd22099fa1a9a90604c0a610a2dfa2",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:5": "33193a62f801ed301c1e50a9fc41956f8983e171af4d47e14541c748c57a47ee",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:6": "9871b449f70384ef3073c805e35f5d04c5ced317012ac3df10c8b14694b2bd72",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:7": "d75abaaf2d70dcfdb31168bb7cc15d28dc5a73dcaa89e65869d74e3a978ad2a5",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:8": "e9232dbe73ea6f76b37f2bc895a7d0ee12ff119539be79b2551bfd415e899eca",
+        "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_initialize_projection:raw_sql_mutation:9": "ce853c8598e4bc5751b8a30e32dd6bf3e552e604577c1f0a0b7a338ff5ac074b",
         "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_insert_fragment:raw_sql_mutation:1": "b50fe75e3a1512a51f042f4012402f5c88de9536bb60df454726401f15c82657",
         "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_insert_fragment:raw_sql_mutation:2": "9ed4f044edf1c2efdc8330b748eab047393e944846efc43d2bcb735215e23e49",
         "sink:usl_project:custom-addons/usl_project/models/content_index.py:usl.content.index.mixin._usl_insert_fragment:raw_sql_mutation:3": "5c12c90f43ba3b0ca2e761c1d5d6cdd508f4211a2317644ecd378beed3dc8967",
@@ -222966,6 +223201,131 @@
         "ui:usl_accounting.view_bill_company_transfer_form:button:object:action_prepare_mapping:1": "a614bd0ede4808936d10b37585f7ee2c92b7d5330cbdc2546a058e101c56d2c2",
         "ui:usl_accounting.view_move_form_bill_company_transfer:button:object:action_change_bill_company:1": "2bcc65aee9f3215fc0c5c2e2bec2240bce6d270e8dde980cb4bdefa0285881a7"
       }
+    },
+    {
+      "action_keys": [
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link._record_session_evidence_change:orm_write:1",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:2"
+      ],
+      "classification": "system_internal",
+      "consequence": "Protects company ownership of monthly evidence during ordinary B2C writes.",
+      "domain": "commerce_and_fulfilment",
+      "evidence_id": "b2c-session-review-2586-v1",
+      "id": "system_internal.commerce_and_fulfilment.session_company_evidence_2586",
+      "overrides": {
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link._record_session_evidence_change:orm_write:1": {
+          "rationale": "Records the native session audit stamp when evidence is linked, so a concurrent scope write observes the same row. The stamp runs as the normal operator and changes no amounts or evidence.",
+          "reachability_proof": "This sink has no independent entry point. It is reached through the existing model create or write workflow and its native access checks."
+        },
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:2": {
+          "rationale": "Updates the existing native evidence link within the same savepoint as its parent audit stamp. Existing link and client company controls remain active.",
+          "reachability_proof": "This sink has no independent entry point. It is reached through the existing model create or write workflow and its native access checks."
+        }
+      },
+      "rationale": "Session company moves retain linked evidence in its original company. Operators can still change scope when no evidence is linked.",
+      "reviewed_digests": {
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link._record_session_evidence_change:orm_write:1": "cebe9bc693ac09ae30ca520ecc87b9805939b98bdcaac74052b1fb16443377c5",
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.link.write:orm_write:2": "a0d68af6d0cf5c67e62194f0c8be9235df079dcd624ff758b3eb8a25271563fa"
+      }
+    },
+    {
+      "action_keys": [
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session._has_company_bound_evidence:sudo:1",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:b2c.accounting.session._has_company_bound_evidence:sudo:1",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link._record_b2c_archive_relationship:orm_write:1",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:1",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:2",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:1",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:2"
+      ],
+      "classification": "system_internal",
+      "consequence": "Protects the company ownership of monthly accounting evidence and archived relationships through native access.",
+      "domain": "commerce_and_fulfilment",
+      "evidence_id": "b2c-session-review-2586-v1",
+      "id": "system_internal.commerce_and_fulfilment.session_archive_evidence_2586",
+      "overrides": {
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session._has_company_bound_evidence:sudo:1": {
+          "rationale": "Checks whether native accounting evidence exists in an already authorized company move, without returning an evidence row.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        },
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:b2c.accounting.session._has_company_bound_evidence:sudo:1": {
+          "rationale": "Checks whether the authorized company move would leave any archived relationship in its prior company. Returns existence only, including inactive relationships.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        },
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link._record_b2c_archive_relationship:orm_write:1": {
+          "rationale": "Touches only the native audit columns of the validated session as the linking identity, so a competing company move retries. The native archive operation requires target read, including on locked sessions; the stamp does not grant session write.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        },
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:1": {
+          "rationale": "Delegates to the existing Documents create path when all target models are outside monthly B2C sessions.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        },
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:2": {
+          "rationale": "Uses the existing Documents create path in the transaction that also checks session company and writes the parent audit stamp.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        },
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:1": {
+          "rationale": "Delegates to existing document relationship writes when target, company and archived document are unchanged.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        },
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:2": {
+          "rationale": "Uses the existing Documents write path in the transaction that checks the target session company and writes the parent audit stamp.",
+          "reachability_proof": "This sink has no independent entry point and is reached through an already reviewed model create or write path."
+        }
+      },
+      "rationale": "Existing authorization applies to all native entry points. In the Documents integration the same session row orders company and archived-evidence changes.",
+      "reviewed_digests": {
+        "sink:usl_b2c:custom-addons/usl_b2c/models/accounting.py:b2c.accounting.session._has_company_bound_evidence:sudo:1": "8a020d771c4daedc32b8140dbd24f3582680b7f213b232ca26a2df444c9ab7af",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:b2c.accounting.session._has_company_bound_evidence:sudo:1": "daedb16b5dbb86f2dec0080aabc9e4f09bda3c2e48df0134ff8dfec7804a6a6b",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link._record_b2c_archive_relationship:orm_write:1": "46731ea8451844c8773a5ed452a47ad996d977cdd774197a20e43b5a00090ac9",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:1": "381697f8cc662147bf19364df9d92b00094996da11541e95905c94df32d82306",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.create:orm_create:2": "e9523e7703ccd09d255585f38831ba5cbd61275124c9512fda6ee755cd9ca311",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:1": "38f6402ce995abb6983bd7a975ffa74b16e37042bc9aa9ce6d4981b65b72f90f",
+        "sink:usl_documents_b2c:custom-addons/usl_documents_b2c/models/b2c_record.py:usl.document.link.write:orm_write:2": "b86222c859c521fec801f7462051406e81fc36077ab2a98241205ec9f5ed9c78"
+      }
+    },
+    {
+      "action_keys": [
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:2",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:ir.attachment._set_attachment_data:orm_write:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Creates a rendered PDF copy of the original email as an attachment of the expense itself (native preview, copy to the journal entry and access apply), links it to the email and selects it as the main of an eligible writable expense through native mail hooks; once, when a text file reaches the expense, stores whether it is only a provider's terms page. Refuses a new content for a file that holds such a role, before the native content write. Original files, history and financial state are retained.",
+      "domain": "accounting",
+      "evidence_id": "expense-email-receipt-native-3796",
+      "id": "system_internal.accounting.expense_receipt_email",
+      "rationale": "The eight exact sinks occur in private underscore-prefixed methods and native mail/main-attachment hooks. They have no independent ordinary-user RPC/controller/UI entry point. Intake checks the expense state and caller write access plus source-message read/write access, retains a genuine or explicit main, handles native rendering failures inside a savepoint, and supersedes pending retrieval generations through the existing helper. The classification write is sudo only because the caller who attached the file may lack write access on the attachment row; it sets one role marker on attachments of the expense that the caller already holds and never changes content. The ir.attachment._set_attachment_data override only refuses a changed checksum on a file with a receipt role and then calls the native private inverse unchanged, so it adds no write of its own.",
+      "reachability_proof": "odoo.orm.models.get_public_method rejects these underscore-prefixed methods. Native hr.expense mail processing reaches the override through _message_post_after_hook; native main selection reaches its private super hook. No new public method or controller is declared. ir.attachment._set_attachment_data is the private inverse of the native raw field; only the native write path reaches it.",
+      "reviewed_digests": {
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1": "c63d3880ed0e74d6c65849f387d916588ff917bc2447e24abc50ba7097b4c125",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1": "e36e3a228d16ac953861b47063501a28ccd44e0e156f8bdef711198d42b4d309",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:2": "a0359f79c6f3ea80d9619184307f515a2c30b9ed8316389c001056d9cb42ce8d",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1": "2fb446d0f12e6fc52247f1a9460f7e6f824965cc13365b12ec2d37423736ad00",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1": "e732b2cd510e59a1ad5856e68d31a1a0be152216820a73e8c88f1888d4f9440e",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1": "d9dbf6db2acb6a25a040c6172b98379863353dca017e41591d4e9a0821ec7e05",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1": "6b981f6b7e8d76d1cf0d6dafb58bbdde402439b38a2b4eed312340ef71fca657",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:ir.attachment._set_attachment_data:orm_write:1": "8af898d51f541b6722ca5ba915572cf8a28f1db888e61c18a90e7a396715e0be"
+      }
+    },
+    {
+      "action_keys": [
+        "ui:usl_accounting.action_report_expense_receipt_email"
+      ],
+      "classification": "read_only",
+      "consequence": "Renders only currently readable source email evidence for the requested native expense records without changing expense, ledger or provider state.",
+      "domain": "accounting",
+      "evidence_id": "expense-email-receipt-native-3796",
+      "id": "read_only.accounting.expense_receipt_email_report",
+      "rationale": "The standard ir.actions.report context overwrites docs/doc_ids/doc_model from its native hr.expense model and positional IDs. Trusted QWeb calls the private concrete-model helper, which validates every expense and source before returning any content. No external report content or standalone report service is accepted. HTML reads recheck rights per request; PDF rendering has no attachment cache expression and attachment_use is false. Native framework asset caching retains its existing technical behavior.",
+      "reviewed_digests": {
+        "ui:usl_accounting.action_report_expense_receipt_email": "4770b79d0f3646c0080a11d7a86d0f8ef2df534c9bcaf992da393bd02fe63bf0"
+      }
     }
   ],
   "evidence_families": {
@@ -222973,6 +223333,12 @@
       "contract": "Native company Settings writes remain attributable under ordinary delegated access, while all accounting lock keys retain irreversible authority and reject crafted client provenance. Native failures and denied calls preserve financial history.",
       "tests": [
         "custom-addons/usl_access_control/tests/test_agent_company_settings.py::TestAgentCompanySettings"
+      ]
+    },
+    "agent-connect-handoff-20261124": {
+      "contract": "An owner connects one owned Agent to the MCP OAuth server from the browser. The page needs the session of the owner, the CSRF token and a fresh identity check, lists only owned Agents in all companies of the owner, and sends a one-time code only to the configured MCP callback. The token endpoint creates the credential one time for the holder of the code and of its S256 verifier, and refuses unknown, expired, used and mismatched codes and Agents that changed owner or state.",
+      "tests": [
+        "custom-addons/usl_access_control/tests/test_agent_connect.py::TestAgentConnect"
       ]
     },
     "agent-expense-approval-cleanup": {
@@ -222998,11 +223364,19 @@
         "custom-addons/usl_access_control/tests/test_agents.py::TestAutonomousAgents.test_agent_activity_edit_refuses_other_tasks_and_companies"
       ]
     },
+    "b2c-operator-import-read-20261127": {
+      "contract": "Native upload, read and reread under the operator role preserve original bytes, replace generated findings, and recover the previous report after a late failure. Company, readable-order, source-field and delegated read/write rights are exercised. Applied batches retain their native behavior. Reopening an applied batch retains the user's native authority over the evidence, including when the batch has no generated rows.",
+      "tests": [
+        "custom-addons/usl_b2c_ingest/tests/test_import_operator_read.py::TestImportOperatorRead",
+        "custom-addons/usl_b2c_ingest/tests/test_import_batch.py::TestImportBatch.test_original_csv_and_structured_rows_follow_the_reviewers_role"
+      ]
+    },
     "b2c-session-review-2586-v1": {
-      "contract": "Monthly review returns native sessions and their existing evidence status under unchanged reader and company permissions. Reading never refreshes, approves, locks or writes financial rows; complete financial history remains available. A real editable scope change invalidates the snapshot and review; no-op edits and cancelled native previews preserve it, under current company and delegated actor authority.",
+      "contract": "Monthly review returns native sessions and their existing evidence status under unchanged reader and company permissions. Reading never refreshes, approves, locks or writes financial rows; complete financial history remains available. A real editable scope change invalidates the snapshot and review; no-op edits and cancelled native previews preserve it, under current company and delegated actor authority. A company move with linked evidence leaves the session, its scope, and its supporting files intact, including when the write targets a mixed batch. Archived evidence remains with its session company; an authorized Documents manager with read-only session access can still link a document to a locked session.",
       "tests": [
         "custom-addons/usl_b2c/tests/test_session_review.py::TestB2cSessionReview",
-        "custom-addons/usl_b2c/tests/test_session_snapshot_validity.py::TestSessionSnapshotValidity"
+        "custom-addons/usl_b2c/tests/test_session_snapshot_validity.py::TestSessionSnapshotValidity",
+        "custom-addons/usl_documents_b2c/tests/test_b2c_documents.py::TestB2cDocumentContexts"
       ]
     },
     "bank-rule-native-proof-20261015": {
@@ -223209,6 +223583,16 @@
         "custom-addons/usl_accounting/tests/test_expense_bank_matching.py::TestExpenseBankMatching.test_batch_create_and_submit_with_one_match_finishes_once"
       ]
     },
+    "expense-email-receipt-native-3796": {
+      "contract": "Native receipt email intake keeps original files and source-message visibility, distinguishes complete renewal references, preserves manual corrections and approved financial state, fails safely on native renderer errors, and uses the native concrete report context. The preview projection validates expense, source and file as the requesting actor; source withdrawal removes fresh preview/store access. No new RPC, ACL, delegated role or accounting mutation is introduced.",
+      "tests": [
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt.py::TestExpenseEmailReceipt",
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt.py::TestExpenseReceiptEmailEvidence",
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt_http.py::TestExpenseEmailReceiptHttp",
+        "custom-addons/usl_accounting/tests/test_expense_email_receipt_ui.py::TestExpenseEmailReceiptUi",
+        "custom-addons/usl_accounting/static/tests/expense_receipt_email.test.js"
+      ]
+    },
     "feedback-capture-20261013": {
       "contract": "Bounded session technical navigation is checked under reporter access and omitted on opt-out; quick offline provider completion advances at two seconds while long calls retain ten-second polling. Existing ownership, company, service permissions, lock and stale-result checks remain enforced.",
       "tests": [
@@ -223329,6 +223713,9 @@
         "custom-addons/usl_home/tests/test_content_search.py::TestHomeContentSearch.test_open_rechecks_access_and_does_not_accept_arbitrary_models",
         "custom-addons/usl_home/static/tests/content_search.test.js",
         "custom-addons/usl_home/static/tests/project_content_search.test.js",
+        "custom-addons/usl_home/tests/test_search_relevance.py::TestSearchRelevance.test_title_suggestion_paging_keeps_the_exact_set_separate",
+        "custom-addons/usl_home/tests/test_search_relevance.py::TestSearchRelevance.test_title_suggestions_honor_rules_revocation_company_and_pending_edits",
+        "custom-addons/usl_home/tests/test_search_relevance.py::TestSearchRelevance.test_title_similarity_setting_restores_prior_value_after_success_and_error",
         "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_bounded_task_page_does_not_fetch_every_matching_activity",
         "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_shared_property_schema_does_not_repeat_the_database_predicate",
         "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_shared_property_keys_keep_each_owners_selection_meaning",
@@ -223458,6 +223845,12 @@
         "custom-addons/usl_home/tests/test_project_contact_index.py",
         "custom-addons/usl_project/tests/test_task_lexical_index.py",
         "scripts/odoo/task_search_concurrency_qa.py"
+      ]
+    },
+    "project-dependency-settings-task-edits-v1": {
+      "contract": "When a project manager switches off task dependencies, dependency waits reset and external waits persist. Explicit edits, resumption and completion submitted with that save follow the normal task workflow.",
+      "tests": [
+        "custom-addons/usl_project/tests/test_task_waiting.py::TestTaskWaitingReason.test_disabling_dependencies_saves_task_edits_in_the_same_project_write"
       ]
     },
     "project-stage-reactivation-v1": {

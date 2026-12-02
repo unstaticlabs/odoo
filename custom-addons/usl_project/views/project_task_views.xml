@@ -7,7 +7,7 @@
             <xpath expr="//t[@t-name='card']/main/field[@name='name']" position="after">
                 <widget name="usl_task_return_badge" groups="base.group_user"/>
                 <span class="o_usl_task_reference text-muted small" title="Task ID">
-                    #<field name="id" options="{'enable_formatting': False}"/>
+                    #<t t-out="record.id.raw_value"/>
                 </span>
             </xpath>
         </field>

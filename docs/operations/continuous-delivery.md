@@ -861,6 +861,13 @@ filestores, Paperless content and ordinary named volumes remain Docker-managed
 on the bulk tier. Active, candidate and rollback database paths are therefore
 independent; a static singleton database bind is forbidden.
 
+A production host can also have one local disk and no Hetzner Volume. Then
+`/srv/storage` and `/srv/db` are folders on the root filesystem. Such a host
+declares `"layout": "single-disk"` in `/etc/usl-storage.json` (schema
+`usl-host-storage/v1`). A host without the file, or with no `layout`, or with
+`"layout": "split"`, uses the split layout above. The tooling refuses a
+contract with another schema or an unknown layout.
+
 `storage plan` is read-only and measures every adopted source, its tier and the
 two-copy requirement needed to create an initial active and retained rollback
 generation. `storage adopt` additionally requires persistent maintenance,
@@ -869,7 +876,10 @@ target/generation/snapshot confirmation. It copies with archive, ACL, xattr,
 hard-link, numeric-ID and sparse-file preservation, checksum-verifies each
 copy, and writes `active.json` only after both generations exist. `storage
 status` rejects legacy database volumes, wrong bind options, shared bulk/DB
-filesystems, or Docker/containerd roots outside `/srv/storage`.
+filesystems, or Docker/containerd roots outside `/srv/storage`. It compares
+the device of each tier, so two binds of one filesystem count as shared. On a
+declared single-disk host, it accepts one shared filesystem only if both tiers
+are on the root filesystem of the host (see below).
 
 Capacity admission groups tiers by the filesystem device that actually backs
 their paths. `/srv/storage` must hold the measured candidate bulk delta plus
@@ -880,7 +890,16 @@ active/rollback bytes already represented by free space are never added again.
 Checks run before and after image pulls and again before activation. Cleanup
 removes a transactional directory only after its labelled Docker volume is
 removed, it is outside active/rollback, its exact generation-derived bind is
-verified, and the database and bulk devices are distinct.
+verified, and the database and bulk devices are distinct. On a declared
+single-disk host, cleanup accepts one shared device only if both tiers are on
+the root filesystem of the host.
+
+A tier is on the root filesystem of the host if `findmnt --target <tier>`
+shows one of two views. On the host, the mount target is `/`. In the release
+container, the launcher binds the tier path from the host, so the target is
+the tier path and the source is `<device>[<tier path>]`. Both tiers must show
+the same device. A filesystem mounted at `/srv`, at the tier path, or a bind
+of another path does not pass.
 
 ## Activation boundary
 

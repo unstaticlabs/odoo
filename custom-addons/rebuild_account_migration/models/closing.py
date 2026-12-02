@@ -5,6 +5,7 @@ import json
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
+from odoo.fields import Domain
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import BinaryBytes, format_date
 
@@ -255,7 +256,12 @@ class RebuildAccountClosingPeriod(models.Model):
     )
 
     name = fields.Char(required=True)
-    review_title = fields.Char(string="Period Title", compute="_compute_review_title", inverse="_inverse_review_title")
+    review_title = fields.Char(
+        string="Period Title",
+        compute="_compute_review_title",
+        inverse="_inverse_review_title",
+        search="_search_review_title",
+    )
     company_id = fields.Many2one("res.company", required=True, index=True)
     currency_id = fields.Many2one(related="company_id.currency_id", readonly=True)
     period_type = fields.Selection(
@@ -300,6 +306,15 @@ class RebuildAccountClosingPeriod(models.Model):
         default="not_run",
         index=True,
     )
+    annual_posted_move_count = fields.Integer(
+        string="Posted Entries in the Annual Close", compute="_compute_annual_coverage",
+    )
+    annual_journal_count = fields.Integer(
+        string="Journals Used in the Annual Close", compute="_compute_annual_coverage",
+    )
+    annual_archived_journal_count = fields.Integer(
+        string="Archived Journals Used in the Annual Close", compute="_compute_annual_coverage",
+    )
     control_line_ids = fields.One2many("rebuild.account.closing.control", "closing_period_id", string="Closing Controls")
     blocking_count = fields.Integer(compute="_compute_control_counts")
     warning_count = fields.Integer(compute="_compute_control_counts")
@@ -331,6 +346,29 @@ class RebuildAccountClosingPeriod(models.Model):
     last_refreshed_at = fields.Datetime(readonly=True)
     closed_at = fields.Datetime(readonly=True)
     closed_by_id = fields.Many2one("res.users", readonly=True)
+
+    @api.depends("company_id", "period_type", "date_from", "date_to")
+    @api.depends_context("uid", "company", "allowed_company_ids")
+    def _compute_annual_coverage(self):
+        Move = self.env["account.move"]
+        Journal = self.env["account.journal"].with_context(active_test=False)
+        for closing in self:
+            closing.annual_posted_move_count = 0
+            closing.annual_journal_count = 0
+            closing.annual_archived_journal_count = 0
+            if closing.period_type != "annual" or not (closing.company_id and closing.date_from and closing.date_to):
+                continue
+            # Use Accounting Overview's scope through the reader's native accounting rules.
+            groups = Move._read_group([
+                ("company_id", "=", closing.company_id.id),
+                ("state", "=", "posted"),
+                ("date", ">=", closing.date_from),
+                ("date", "<=", closing.date_to),
+            ], ["journal_id"], ["__count"])
+            journals = Journal.search([("id", "in", [journal.id for journal, _count in groups])])
+            closing.annual_posted_move_count = sum(count for _journal, count in groups)
+            closing.annual_journal_count = len(journals)
+            closing.annual_archived_journal_count = len(journals.filtered(lambda journal: not journal.active))
 
     @api.depends("control_line_ids", "control_line_ids.status", "control_line_ids.code")
     def _compute_control_counts(self):
@@ -443,6 +481,21 @@ class RebuildAccountClosingPeriod(models.Model):
     def _compute_review_title(self):
         for period in self:
             period.review_title = period.display_name
+
+    @api.model
+    def _search_review_title(self, operator, value):
+        stored_title = Domain("name", operator, value)
+        if not self.env.lang or self.env.lang == "en_US":
+            return stored_title
+
+        # A company has only monthly, quarterly and yearly periods.
+        # Match the computed title under the caller's normal read rules.
+        periods = self.search_fetch([], ["name", "period_type", "date_from", "date_to"], order="id")
+        display_matches = periods.filtered_domain(Domain("display_name", operator, value))
+        displayed_title = Domain("id", "in", display_matches.ids)
+        if operator in Domain.NEGATIVE_OPERATORS:
+            return stored_title & displayed_title
+        return stored_title | displayed_title
 
     def _inverse_review_title(self):
         for period in self:

@@ -10,6 +10,15 @@ export function dictationTarget(element) {
     return element.isContentEditable ? element.closest('[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]') : null;
 }
 
+/**
+ * A record picker or a search box looks for the words as they are: the full stop a spoken
+ * sentence ends with would find nothing.
+ */
+export function spokenValue(element, text) {
+    return element.matches?.('.o-autocomplete--input, .o_searchview_input, [role="combobox"], input[type="search"]')
+        ? text.replace(/[\s.!?…,;:]+$/u, "") : text;
+}
+
 export function captureTarget(element) {
     const rich = element.isContentEditable;
     const original = rich ? element.innerHTML : element.value;
@@ -20,6 +29,7 @@ export function captureTarget(element) {
     const location = window.location.href;
     return {
         insert(text) {
+            text = text && spokenValue(element, text);
             if (!text || !element.isConnected || dictationTarget(element) !== element ||
                 location !== window.location.href || (rich ? element.innerHTML : element.value) !== original) {
                 return false;
@@ -140,15 +150,16 @@ export function captionBox(element, caret, host = typeHost(element)) {
 }
 
 /**
- * Whether the resting microphone is worth showing in this field. Record pickers and number or
- * date fields take a value, not words: there the keyboard shortcut still dictates, but no
- * button comes to sit over them. Search boxes do show it: nothing else says they can be spoken to.
+ * Whether the resting microphone is worth showing in this field. Number and date fields take
+ * a value, not words: there the keyboard shortcut still dictates, but no button comes to sit
+ * over them. Search boxes and record pickers (tags, assignees, a customer) do show it: a name
+ * is spoken as easily as a sentence, and nothing else says they can be spoken to.
  */
 export function wantsMicrophone(element) {
     if (element.isContentEditable || element.tagName === "TEXTAREA") {
         return true;
     }
     return ["text", "search"].includes(element.type) &&
-        !element.matches('[inputmode="numeric"], [inputmode="decimal"], .o-autocomplete--input, .o_datetime_input') &&
-        !element.closest(".o-autocomplete, .o_field_integer, .o_field_float, .o_field_monetary, .o_field_percentage, .o_field_float_time, .o_field_date, .o_field_datetime, .o_datetime_picker, .dropdown-menu");
+        !element.matches('[inputmode="numeric"], [inputmode="decimal"], .o_datetime_input') &&
+        !element.closest(".o_field_integer, .o_field_float, .o_field_monetary, .o_field_percentage, .o_field_float_time, .o_field_date, .o_field_datetime, .o_datetime_picker, .dropdown-menu");
 }
