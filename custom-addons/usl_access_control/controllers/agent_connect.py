@@ -22,6 +22,9 @@ IDENTITY_WINDOW_SECONDS = 10 * 60
 
 _STATE_RE = re.compile(r"[A-Za-z0-9_-]{16,128}")
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{43}")
+# RFC 7636, section 4.1: 43 to 128 unreserved characters. Only the S256
+# challenge has the fixed width of ``_TOKEN_RE``.
+_VERIFIER_RE = re.compile(r"[A-Za-z0-9._~-]{43,128}")
 _NO_STORE = [("Cache-Control", "no-store")]
 _PAGE_HEADERS = {
     "Cache-Control": "no-store",
@@ -41,7 +44,15 @@ def mcp_return_url():
         return None
     origin = os.getenv(MCP_ORIGIN_VARIABLE, "").strip().rstrip("/")
     parsed = urlsplit(origin)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.path or parsed.query:
+    # A path, a query or a fragment, even an empty one, would move the code
+    # away from the callback path.
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.netloc
+        or parsed.path
+        or "?" in origin
+        or "#" in origin
+    ):
         return None
     return f"{origin}{MCP_CALLBACK_PATH}"
 
@@ -208,7 +219,7 @@ class AgentConnectController(Controller):
     def token(self, code=None, code_verifier=None, **_values):
         if not mcp_return_url():
             raise NotFound()
-        if not _TOKEN_RE.fullmatch(code or "") or not _TOKEN_RE.fullmatch(code_verifier or ""):
+        if not _TOKEN_RE.fullmatch(code or "") or not _VERIFIER_RE.fullmatch(code_verifier or ""):
             return request.make_json_response({"error": "invalid_request"}, headers=_NO_STORE, status=400)
         env = api.Environment(request.env.cr, SUPERUSER_ID, {})
         result = env["usl.agent.connect.grant"]._redeem(code, code_verifier)

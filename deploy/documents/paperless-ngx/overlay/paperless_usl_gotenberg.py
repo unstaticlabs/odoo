@@ -23,6 +23,15 @@ def _uses_gotenberg_9() -> bool:
     return major == "9"
 
 
+# Gotenberg 9 answers 200 even when violations remain after a "remediate"
+# stage. This header counts them; only 0 means that the PDF conforms.
+RESIDUAL_HEADER = "Gotenberg-Remediation-Residual"
+
+
+class PdfARemediationError(RuntimeError):
+    """Gotenberg could not prove that the PDF conforms to the profile."""
+
+
 def _remediate(profile: PdfAFormat) -> dict[str, str]:
     return {"op": "remediate", "profile": profile.to_form()["pdfa"]}
 
@@ -70,4 +79,10 @@ def merge_email_pdfs(
             timeout=timeout,
         )
     response.raise_for_status()
+    if profile is not None:
+        residual = response.headers.get(RESIDUAL_HEADER, "").strip()
+        if residual != "0":
+            raise PdfARemediationError(
+                f"Gotenberg left PDF/A violations after remediation ({RESIDUAL_HEADER}: {residual or 'missing'})",
+            )
     return response.content

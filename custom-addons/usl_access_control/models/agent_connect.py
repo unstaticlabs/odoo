@@ -149,6 +149,14 @@ class UslAgentConnectGrant(models.Model):
         grant.write({"consumed_at": now})
         if not hmac.compare_digest(_s256(code_verifier), grant.code_challenge):
             return None
+        # Hold the Agent row until the key exists, so a transfer or a
+        # suspension cannot commit between these checks and the new key. If
+        # one committed first, PostgreSQL refuses this lock and Odoo retries
+        # the exchange, which then sees the change.
+        self.env.cr.execute(
+            "SELECT id FROM usl_agent WHERE id = %s FOR NO KEY UPDATE",
+            [grant.agent_id.id],
+        )
         agent = grant.agent_id
         owner = grant.owner_id
         if (

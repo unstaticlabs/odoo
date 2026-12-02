@@ -1,7 +1,9 @@
 """Check Paperless's Gotenberg request format with the shipped HTTP client."""
 
+import ast
 import json
 import os
+import sys
 import tempfile
 import unittest
 from email import policy
@@ -13,6 +15,7 @@ import httpx
 from gotenberg_client import GotenbergClient
 from gotenberg_client.options import PdfAFormat
 
+from paperless_usl_gotenberg import PdfARemediationError
 from paperless_usl_gotenberg import merge_email_pdfs
 from paperless_usl_gotenberg import pdfa_format
 
@@ -22,6 +25,7 @@ RENDERER = "http://renderer.example.test"
 class GotenbergContract(unittest.TestCase):
     def setUp(self):
         self.requests = []
+        self.residual = "0"
         transport = patch.object(httpx.Client, "send", side_effect=self.capture)
         transport.start()
         self.addCleanup(transport.stop)
@@ -47,9 +51,12 @@ class GotenbergContract(unittest.TestCase):
             else:
                 fields[name] = part.get_content()
         self.requests.append((request.url.path, fields, order))
+        headers = {"Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=preview.pdf"}
+        if "remediate" in fields.get("stages", "") and self.residual is not None:
+            headers["Gotenberg-Remediation-Residual"] = self.residual
         return httpx.Response(
             200,
-            headers={"Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=preview.pdf"},
+            headers=headers,
             content=b"%PDF-1.7\n",
             request=request,
         )
@@ -92,6 +99,52 @@ class GotenbergContract(unittest.TestCase):
         self.assert_merge_order(merge[2])
         self.assertEqual(set(merge[1]), {"stages"})
         self.assertEqual(json.loads(merge[1]["stages"]), [{"op": "merge"}, remediation])
+
+    def test_version_9_refuses_an_email_pdf_that_remediation_left_nonconforming(self):
+        # Gotenberg answers 200 and counts the violations that remain.
+        with patch.dict(os.environ, {"USL_PAPERLESS_GOTENBERG_API_MAJOR": "9"}, clear=True):
+            for residual in ("3", "", None):
+                self.residual = residual
+                with self.subTest(residual=residual), self.assertRaises(PdfARemediationError):
+                    merge_email_pdfs(RENDERER, 5, self.pages, PdfAFormat.A3b)
+            self.residual = "0"
+            self.assertEqual(merge_email_pdfs(RENDERER, 5, self.pages, PdfAFormat.A3b), b"%PDF-1.7\n")
+
+    def test_version_9_checks_a_text_only_email_merged_as_one_file(self):
+        with patch.dict(os.environ, {"USL_PAPERLESS_GOTENBERG_API_MAJOR": "9"}, clear=True):
+            self.residual = "2"
+            with self.assertRaises(PdfARemediationError):
+                merge_email_pdfs(RENDERER, 5, [self.pages[0]], PdfAFormat.A2b)
+            self.residual = "0"
+            merge_email_pdfs(RENDERER, 5, [self.pages[0]], PdfAFormat.A2b)
+        path, form, files = self.requests[-1]
+        self.assertEqual(path, "/forms/pdf/pipe")
+        self.assertEqual(json.loads(form["stages"]), [{"op": "merge"}, {"op": "remediate", "profile": "PDF/A-2b"}])
+        self.assertEqual(files, ["00000_z-text.pdf"])
+
+    def test_the_patched_mail_parser_archives_every_email_through_the_checked_merge(self):
+        # The image build runs this file after apply_overlay.py, with the
+        # patched Paperless source on the path.
+        source = next(
+            (Path(entry) / "paperless/parsers/mail.py" for entry in sys.path
+             if (Path(entry or ".") / "paperless/parsers/mail.py").is_file()),
+            None,
+        )
+        if source is None:
+            self.skipTest("The patched Paperless source is not on the path.")
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        generate = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "generate_pdf"
+        )
+        calls = [node for node in ast.walk(generate) if isinstance(node, ast.Call)]
+        merges = [call for call in calls if getattr(call.func, "id", None) == "merge_email_pdfs"]
+        self.assertEqual(len(merges), 2, "text-only and HTML emails both use the checked merge")
+        for call in calls:
+            for keyword in call.keywords:
+                if keyword.arg == "convert_to_pdfa":
+                    self.assertIs(ast.literal_eval(keyword.value), False)
+        self.assertNotIn("mail_pdf_file.read_bytes()", ast.unparse(generate))
 
     def test_managed_version_9_without_archive_profile_only_merges(self):
         with patch.dict(os.environ, {"USL_PAPERLESS_GOTENBERG_API_MAJOR": "9"}, clear=True):
