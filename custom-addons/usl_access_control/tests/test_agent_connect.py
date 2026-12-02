@@ -10,6 +10,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from lxml import html
+from psycopg2.errors import SerializationFailure
 
 from odoo import SUPERUSER_ID, Command, fields
 from odoo.exceptions import AccessError
@@ -145,6 +146,20 @@ class TestAgentConnect(HttpCase):
         with patch.dict(os.environ, {HANDOFF_VARIABLE: "false"}):
             self.assertEqual(self._page().status_code, HTTPStatus.NOT_FOUND)
             self.assertEqual(self._exchange("c" * 43).status_code, HTTPStatus.NOT_FOUND)
+
+    def test_an_origin_with_a_path_query_or_fragment_disables_the_handoff(self):
+        self._sign_in(self.owner)
+        for origin in (
+            f"{MCP_ORIGIN}#production",
+            f"{MCP_ORIGIN}#",
+            f"{MCP_ORIGIN}?",
+            f"{MCP_ORIGIN}?site=production",
+            f"{MCP_ORIGIN}/base",
+        ):
+            with self.subTest(origin=origin), patch.dict(os.environ, {MCP_ORIGIN_VARIABLE: origin}):
+                self.assertEqual(self._page().status_code, HTTPStatus.NOT_FOUND)
+                self.assertEqual(self._exchange("c" * 43).status_code, HTTPStatus.NOT_FOUND)
+        self.assertEqual(self._page().status_code, HTTPStatus.OK)
 
     def test_only_the_configured_mcp_callback_can_receive_a_code(self):
         self._sign_in(self.owner)
@@ -353,6 +368,47 @@ class TestAgentConnect(HttpCase):
         self.assertEqual(self._exchange("u" * 43).json(), {"error": "invalid_grant"})
         self.assertEqual(self._exchange(code, "short").json(), {"error": "invalid_request"})
         self.assertFalse(self._credentials())
+
+    def test_a_verifier_of_any_valid_pkce_length_redeems_its_code(self):
+        # RFC 7636, section 4.1: 43 to 128 unreserved characters.
+        self._sign_in(self.owner)
+        verifier = ("Ab9-._~" * 19)[:128]
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        code = self._code(self._submit(agent=str(self.agent.id), code_challenge=challenge))
+
+        # A malformed verifier is refused before the code is used up.
+        self.assertEqual(self._exchange(code, verifier + "A").json(), {"error": "invalid_request"})
+        self.assertEqual(self._exchange(code, verifier[:-1] + "+").json(), {"error": "invalid_request"})
+        response = self._exchange(code, verifier)
+
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.text)
+        self.assertEqual(response.json()["credential"]["id"], self._credentials().id)
+
+    def test_a_concurrent_agent_change_stops_the_exchange_before_a_key_exists(self):
+        self._sign_in(self.owner)
+        code = self._code(self._submit(agent=str(self.agent.id)))
+        cursor_type = type(self.env.cr)
+        execute = cursor_type.execute
+        locked = []
+
+        def concurrent_change(cursor, query, *args, **kwargs):
+            if isinstance(query, str) and "FROM usl_agent" in query and "FOR NO KEY UPDATE" in query:
+                # PostgreSQL answers this way when a transfer or a suspension of
+                # the Agent committed after this transaction started.
+                locked.append(query)
+                execute(cursor, "DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = '40001'; END $$")
+            return execute(cursor, query, *args, **kwargs)
+
+        grants = self.env["usl.agent.connect.grant"].sudo()
+        with patch.object(cursor_type, "execute", concurrent_change), self.assertRaises(SerializationFailure):
+            with self.env.cr.savepoint():
+                grants._redeem(code, VERIFIER)
+        self.assertTrue(locked)
+        self.env.invalidate_all()
+        self.assertFalse(self._credentials())
+        self.assertFalse(self.env["res.users.apikeys"].sudo().search_count([("user_id", "=", self.agent.user_id.id)]))
+        # Odoo retries the exchange, and the code still works once.
+        self.assertEqual(self._exchange(code).status_code, HTTPStatus.OK)
 
     def test_an_expired_code_gets_no_key(self):
         self._sign_in(self.owner)

@@ -10774,14 +10774,14 @@
       ]
     },
     {
-      "digest": "a516f0296f6e79fb38ad3abc7552f41f9d0f1a1a06d0aa86882b5c1d32c692c6",
+      "digest": "eddb1153f7732a6aac6f85035aeabca25951e714e7d72790116bdefa3bdb6496",
       "key": "route:http:POST:/usl/agent-access/token",
       "kind": "route",
       "modules": [
         "usl_access_control"
       ],
       "route": "/usl/agent-access/token",
-      "runtime_digest": "a516f0296f6e79fb38ad3abc7552f41f9d0f1a1a06d0aa86882b5c1d32c692c6",
+      "runtime_digest": "eddb1153f7732a6aac6f85035aeabca25951e714e7d72790116bdefa3bdb6496",
       "sources": [
         {
           "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
@@ -1678039,7 +1678039,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 179,
+          "line": 190,
           "path": "custom-addons/usl_access_control/controllers/agent_connect.py"
         }
       ]
@@ -1678732,7 +1678732,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 180,
+          "line": 188,
           "path": "custom-addons/usl_access_control/models/agent_connect.py"
         }
       ]
@@ -1678783,7 +1678783,7 @@
       ]
     },
     {
-      "digest": "6615b8767b8f586bf7085a3a790ff3cc3eaf60183c78597e0c315caf11e43d76",
+      "digest": "f790b2a24fcfcf22933bf7eb7f872a177e972308c6e72c927628c3340a4a490e",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1678798,7 +1678798,7 @@
       ]
     },
     {
-      "digest": "82f4117f8884e1016be47b9807b146f003fa2b9b233de23abde79c3b0f074f84",
+      "digest": "c5afc132572492cda704a8eb069b389fc59af6978a93546b6ed93ccc1a2ad6fe",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_connect.py:usl.agent.connect.grant._redeem:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1778365,7 +1778365,7 @@
       "manifest_sha256": "a0f32ea2cb882a4dfdb46f2c5a076d8cd1c926ff0a6e5cddefb306b82f81cdfe",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "17e94c09e6582e7e2bb0492d6c3b29380df6bc3b3a217b265f9027019b65e1a6",
+      "source_sha256": "3c77ea0859d1c83f0476d95f6e8b0429a69f25096d618f4f90568f29a6cbda3f",
       "version": "saas~19.3.1.8.19"
     },
     {
