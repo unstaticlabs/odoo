@@ -1158,6 +1158,30 @@ patch_file(
             "from paperless_usl_gotenberg import pdfa_format\n",
         ),
         (
+            # A text-only email was archived straight from Chromium. Send it
+            # through the merge too, so that one place checks the PDF/A result.
+            "            convert_to_pdfa=not mail_message.html,\n",
+            "            convert_to_pdfa=False,\n",
+        ),
+        (
+            "        if not mail_message.html:\n"
+            "            archive_path.write_bytes(mail_pdf_file.read_bytes())\n",
+            "        if not mail_message.html:\n"
+            "            try:\n"
+            "                archive_path.write_bytes(\n"
+            "                    merge_email_pdfs(\n"
+            "                        settings.TIKA_GOTENBERG_ENDPOINT,\n"
+            "                        settings.CELERY_TASK_TIME_LIMIT,\n"
+            "                        [mail_pdf_file],\n"
+            "                        self._settings_to_gotenberg_pdfa(),\n"
+            "                    ),\n"
+            "                )\n"
+            "            except Exception as err:\n"
+            "                raise ParseError(\n"
+            "                    f\"Error while converting email to PDF: {err}\",\n"
+            "                ) from err\n",
+        ),
+        (
             '''            with (
                 GotenbergClient(
                     host=settings.TIKA_GOTENBERG_ENDPOINT,
