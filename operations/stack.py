@@ -2018,20 +2018,53 @@ def _host_storage_layout(runner) -> str:
     return layout
 
 
+def _source_device(source: str) -> str:
+    """Return the device of a findmnt SOURCE.
+
+    findmnt shows a bind mount as "<device>[<path in that filesystem>]".
+    """
+    return source.split("[", 1)[0]
+
+
+def _root_filesystem_device(path: str, source: str, mountpoint: str) -> str | None:
+    """Return the device if a tier path is on the root filesystem of the host.
+
+    Two views pass. On the host, findmnt gives the mountpoint "/". In the
+    release container, the launcher binds the same host path, so findmnt gives
+    the mountpoint path and the source "<device>[path]". A filesystem mounted
+    at the path or above it (for example at /srv) does not pass.
+    """
+    if mountpoint == "/":
+        return source
+    device = _source_device(source)
+    if mountpoint == path and device and source == f"{device}[{path}]":
+        return device
+    return None
+
+
 def _declared_single_disk_on_root(target, runner) -> bool:
     """Return True if the host declares "single-disk" and both tiers are on "/".
 
     A filesystem mounted below "/" (for example at /srv) is not the local disk
-    of a single-disk host, so it does not pass.
+    of a single-disk host, so it does not pass. Both tiers must resolve to the
+    same device.
     """
+    devices = set()
     for tier in ("bulk", "database"):
         path = target.value["storage"]["tiers"][tier]["path"]
         probe = runner.run(
-            ["findmnt", "--target", path, "--noheadings", "--output", "TARGET"],
+            ["findmnt", "--target", path, "--noheadings", "--output", "SOURCE,TARGET"],
             check=False,
         )
-        if probe.returncode or probe.stdout.strip() != "/":
+        fields = probe.stdout.split()
+        if probe.returncode or len(fields) != 2:
             return False
+        device = _root_filesystem_device(path, fields[0], fields[1])
+        if device is None:
+            return False
+        devices.add(device)
+    if len(devices) != 1:
+        return False
     return _host_storage_layout(runner) == "single-disk"
 
 
@@ -2057,10 +2090,18 @@ def _storage_status(target, runner, runtime: dict) -> dict:
             "status": "mounted",
         }
     bulk, database = tiers.get("bulk", {}), tiers.get("database", {})
-    if bulk.get("source") == database.get("source"):
+    bulk_device = _source_device(bulk["source"]) if "source" in bulk else None
+    database_device = _source_device(database["source"]) if "source" in database else None
+    if bulk_device == database_device:
+        root_devices = {
+            _root_filesystem_device(item["path"], item["source"], item["mountpoint"])
+            if item.get("status") == "mounted"
+            else None
+            for item in (bulk, database)
+        }
         single_disk = (
-            bulk.get("status") == database.get("status") == "mounted"
-            and bulk.get("mountpoint") == database.get("mountpoint") == "/"
+            len(root_devices) == 1
+            and None not in root_devices
             and _host_storage_layout(runner) == "single-disk"
         )
         if not single_disk:
