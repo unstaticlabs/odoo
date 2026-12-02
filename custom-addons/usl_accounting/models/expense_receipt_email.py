@@ -16,7 +16,10 @@ REPORT = "usl_accounting.expense_receipt_email"
 # Only readable text can be an incidental terms page; images and PDFs are never parsed.
 TEXT_MIMETYPES = ("text/html", "text/plain")
 # Only the classification and the rendering below set the receipt file role.
+# They pass this private object in the context. A request context comes from
+# JSON, which cannot carry it, so a client cannot claim to be these paths.
 RECEIPT_KIND_CONTEXT = "usl_receipt_kind_internal"
+_RECEIPT_KIND_TOKEN = object()
 RECEIPT_KIND_MIMETYPES = {"terms": TEXT_MIMETYPES, "rendered_email": ("application/pdf",)}
 
 
@@ -31,12 +34,14 @@ class IrAttachment(models.Model):
     )
 
     # The role removes a file from duplicate detection and from the main
-    # receipt choice, so a request cannot set it. The two internal paths set
-    # it once, on a new or unclassified file, and the role stays on a file of
-    # its own kind.
+    # receipt choice, so a request cannot set, change or clear it. The two
+    # internal paths set it once, on a new or unclassified file, and the role
+    # stays on a file of its own kind.
     @api.constrains("usl_receipt_kind")
     def _check_receipt_kind_source(self):
-        if self.filtered("usl_receipt_kind") and not self.env.context.get(RECEIPT_KIND_CONTEXT):
+        # Odoo runs this check for every create or write that names the field,
+        # with any value, False included.
+        if self.env.context.get(RECEIPT_KIND_CONTEXT) is not _RECEIPT_KIND_TOKEN:
             raise AccessError(self.env._("Only Odoo sets the receipt file role."))
 
     @api.constrains("usl_receipt_kind", "mimetype")
@@ -141,7 +146,7 @@ class HrExpense(models.Model):
                 # An unreadable file stays an ordinary, unclassified receipt file.
                 continue
         if incidental:
-            incidental.sudo().with_context(**{RECEIPT_KIND_CONTEXT: True}).write({"usl_receipt_kind": "terms"})
+            incidental.sudo().with_context(**{RECEIPT_KIND_CONTEXT: _RECEIPT_KIND_TOKEN}).write({"usl_receipt_kind": "terms"})
 
     @api.depends(
         "company_id", "employee_id", "message_ids.body", "message_ids.message_type", "message_ids.attachment_ids",
@@ -241,7 +246,7 @@ class HrExpense(models.Model):
         except (UserError, OSError):
             _logger.info("Receipt email PDF rendering unavailable; original email and files retained")
             return
-        attachment = self.env["ir.attachment"].with_context(**{RECEIPT_KIND_CONTEXT: True}).create({
+        attachment = self.env["ir.attachment"].with_context(**{RECEIPT_KIND_CONTEXT: _RECEIPT_KIND_TOKEN}).create({
             "name": self.env._("Receipt email.pdf"),
             "raw": BinaryBytes(content), "mimetype": "application/pdf", "type": "binary",
             "res_model": self._name, "res_id": self.id, "company_id": self.company_id.id,

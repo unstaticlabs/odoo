@@ -14,6 +14,8 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.binary import BinaryBytes
 from markupsafe import Markup
 
+from ..models.expense_receipt_email import RECEIPT_KIND_CONTEXT, _RECEIPT_KIND_TOKEN
+
 
 TERMS = b"""<!doctype html><html lang="fr"><head><title>Conditions d'utilisation Google Play</title></head>
 <body><h1>Conditions d'utilisation Google Play</h1><p>Fictional generic legal terms for receipt QA only.</p></body></html>"""
@@ -366,6 +368,12 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         receipt = Attachment.create(values)
         with self.assertRaises(AccessError):
             receipt.write({"usl_receipt_kind": "rendered_email"})
+        # A JSON request can send the context key, but only as a plain value.
+        forged = {RECEIPT_KIND_CONTEXT: True}
+        with self.assertRaises(AccessError):
+            Attachment.with_context(**forged).create(dict(values, usl_receipt_kind="rendered_email"))
+        with self.assertRaises(AccessError):
+            receipt.with_context(**forged).write({"usl_receipt_kind": "rendered_email"})
         self.assertFalse(receipt.usl_receipt_kind)
         # The real receipt therefore stays in duplicate detection.
         other = self.create_expenses({"name": "Atelier Lune crafted role copy"})
@@ -378,9 +386,17 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         terms = expense.attachment_ids.filtered(lambda attachment: attachment.usl_receipt_kind == "terms")
         rendered = expense.message_main_attachment_id
         self.assertEqual(rendered.usl_receipt_kind, "rendered_email")
-        internal = {"usl_receipt_kind_internal": True}
+        internal = {RECEIPT_KIND_CONTEXT: _RECEIPT_KIND_TOKEN}
         with self.assertRaises((AccessError, ValidationError)):
             rendered.write({"usl_receipt_kind": "terms"})
+        # The owner can change the file, but cannot clear its role, with or
+        # without the forged context key.
+        owned_terms = terms.with_user(self.expense_user_employee)
+        owned_terms.write({"description": "Synthetic owner note"})
+        for context in ({}, {RECEIPT_KIND_CONTEXT: True}):
+            with self.subTest(context=context), self.assertRaises(AccessError):
+                owned_terms.with_context(**context).write({"usl_receipt_kind": False})
+        self.assertEqual(terms.usl_receipt_kind, "terms")
         with self.assertRaises(ValidationError):
             terms.with_context(**internal).write({"usl_receipt_kind": "rendered_email"})
         # A terms page cannot become a hidden PDF receipt.
