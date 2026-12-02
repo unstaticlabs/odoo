@@ -400,8 +400,23 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
         with self.assertRaises(ValidationError):
             terms.with_context(**internal).write({"usl_receipt_kind": "rendered_email"})
         # A terms page cannot become a hidden PDF receipt.
-        with self.assertRaises(ValidationError):
+        with self.assertRaises((AccessError, ValidationError)):
             terms.write({"raw": BinaryBytes(_pdf("Synthetic replaced receipt")), "mimetype": "application/pdf"})
+        # The rendered copy cannot carry another PDF under its role either.
+        owned_rendered = rendered.with_user(self.expense_user_employee)
+        owned_rendered.write({"description": "Synthetic owner note"})
+        original = rendered.raw.content
+        for values in (
+            {"raw": BinaryBytes(_pdf("Synthetic replaced receipt"))},
+            {"db_datas": BinaryBytes(_pdf("Synthetic replaced receipt"))},
+        ):
+            with self.subTest(field=next(iter(values))), self.assertRaises(AccessError):
+                owned_rendered.write(values)
+        # The same bytes, as a storage move writes them, keep the role.
+        rendered.write({"raw": BinaryBytes(original), "mimetype": "application/pdf"})
+        rendered.invalidate_recordset()
+        self.assertEqual(rendered.usl_receipt_kind, "rendered_email")
+        self.assertEqual(rendered.raw.content, original)
         with self.assertRaises(ValidationError):
             self.env["ir.attachment"].with_context(**internal).create({
                 "name": "Receipt.png", "mimetype": "image/png", "raw": BinaryBytes(b"\x89PNG\r\n\x1a\nrole"),

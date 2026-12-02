@@ -50,6 +50,24 @@ class IrAttachment(models.Model):
             if attachment.mimetype not in RECEIPT_KIND_MIMETYPES[attachment.usl_receipt_kind]:
                 raise ValidationError(self.env._("The receipt file role does not match the file type."))
 
+    def _set_attachment_data(self, get_data):
+        # A native ``raw`` write stores its content here. A new content under a
+        # kept role would leave a real receipt out of duplicate detection. The
+        # same bytes, as a storage move writes them, stay allowed.
+        if self.env.context.get(RECEIPT_KIND_CONTEXT) is not _RECEIPT_KIND_TOKEN:
+            for attachment in self.filtered("usl_receipt_kind"):
+                if self._compute_checksum(get_data(attachment)) != attachment.checksum:
+                    raise AccessError(self.env._("A file with a receipt file role keeps its content."))
+        return super()._set_attachment_data(get_data)
+
+    @api.constrains("db_datas")
+    def _check_receipt_kind_db_datas(self):
+        # A direct database content write must match the stored checksum, as
+        # the native ``raw`` path always writes both together.
+        for attachment in self.filtered("usl_receipt_kind"):
+            if attachment.db_datas and self._compute_checksum(attachment.db_datas) != attachment.checksum:
+                raise AccessError(self.env._("A file with a receipt file role keeps its content."))
+
 
 class HrExpense(models.Model):
     _inherit = "hr.expense"

@@ -1682887,7 +1682887,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 222,
+          "line": 240,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1682902,7 +1682902,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 222,
+          "line": 240,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1682917,7 +1682917,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 222,
+          "line": 240,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1682932,7 +1682932,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 130,
+          "line": 148,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1682947,7 +1682947,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 130,
+          "line": 148,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1682962,7 +1682962,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 261,
+          "line": 279,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1682977,7 +1682977,22 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 216,
+          "line": 234,
+          "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
+        }
+      ]
+    },
+    {
+      "digest": "8af898d51f541b6722ca5ba915572cf8a28f1db888e61c18a90e7a396715e0be",
+      "key": "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:ir.attachment._set_attachment_data:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_accounting"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 53,
           "path": "custom-addons/usl_accounting/models/expense_receipt_email.py"
         }
       ]
@@ -1778372,7 +1778387,7 @@
       "manifest_sha256": "080535594cd3083559f4a40a0af4e6328192dbc074157e41145b435c48412686",
       "name": "usl_accounting",
       "origin": "custom",
-      "source_sha256": "774d1ce4ae7987c4661dfc97389933aea0460b00baeadb7bed7112316793f90f",
+      "source_sha256": "56c8a7470be08bbb8b03a803a6fc7440ec2de917d460a4db88623c4f760350d1",
       "version": "saas~19.3.2.2.26"
     },
     {

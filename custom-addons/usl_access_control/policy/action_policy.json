@@ -223292,15 +223292,16 @@
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1",
-        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1"
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:ir.attachment._set_attachment_data:orm_write:1"
       ],
       "classification": "system_internal",
-      "consequence": "Creates a rendered PDF copy of the original email as an attachment of the expense itself (native preview, copy to the journal entry and access apply), links it to the email and selects it as the main of an eligible writable expense through native mail hooks; once, when a text file reaches the expense, stores whether it is only a provider's terms page. Original files, history and financial state are retained.",
+      "consequence": "Creates a rendered PDF copy of the original email as an attachment of the expense itself (native preview, copy to the journal entry and access apply), links it to the email and selects it as the main of an eligible writable expense through native mail hooks; once, when a text file reaches the expense, stores whether it is only a provider's terms page. Refuses a new content for a file that holds such a role, before the native content write. Original files, history and financial state are retained.",
       "domain": "accounting",
       "evidence_id": "expense-email-receipt-native-3796",
       "id": "system_internal.accounting.expense_receipt_email",
-      "rationale": "The seven exact sinks occur in private underscore-prefixed methods and native mail/main-attachment hooks. They have no independent ordinary-user RPC/controller/UI entry point. Intake checks the expense state and caller write access plus source-message read/write access, retains a genuine or explicit main, handles native rendering failures inside a savepoint, and supersedes pending retrieval generations through the existing helper. The classification write is sudo only because the caller who attached the file may lack write access on the attachment row; it sets one role marker on attachments of the expense that the caller already holds and never changes content.",
-      "reachability_proof": "odoo.orm.models.get_public_method rejects these underscore-prefixed methods. Native hr.expense mail processing reaches the override through _message_post_after_hook; native main selection reaches its private super hook. No new public method or controller is declared.",
+      "rationale": "The eight exact sinks occur in private underscore-prefixed methods and native mail/main-attachment hooks. They have no independent ordinary-user RPC/controller/UI entry point. Intake checks the expense state and caller write access plus source-message read/write access, retains a genuine or explicit main, handles native rendering failures inside a savepoint, and supersedes pending retrieval generations through the existing helper. The classification write is sudo only because the caller who attached the file may lack write access on the attachment row; it sets one role marker on attachments of the expense that the caller already holds and never changes content. The ir.attachment._set_attachment_data override only refuses a changed checksum on a file with a receipt role and then calls the native private inverse unchanged, so it adds no write of its own.",
+      "reachability_proof": "odoo.orm.models.get_public_method rejects these underscore-prefixed methods. Native hr.expense mail processing reaches the override through _message_post_after_hook; native main selection reaches its private super hook. No new public method or controller is declared. ir.attachment._set_attachment_data is the private inverse of the native raw field; only the native write path reaches it.",
       "reviewed_digests": {
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_create:1": "c63d3880ed0e74d6c65849f387d916588ff917bc2447e24abc50ba7097b4c125",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._auto_receipt_email_copy:orm_write:1": "e36e3a228d16ac953861b47063501a28ccd44e0e156f8bdef711198d42b4d309",
@@ -223308,7 +223309,8 @@
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:orm_write:1": "2fb446d0f12e6fc52247f1a9460f7e6f824965cc13365b12ec2d37423736ad00",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._classify_receipt_attachments:sudo:1": "e732b2cd510e59a1ad5856e68d31a1a0be152216820a73e8c88f1888d4f9440e",
         "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_post_after_hook:orm_write:1": "d9dbf6db2acb6a25a040c6172b98379863353dca017e41591d4e9a0821ec7e05",
-        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1": "6b981f6b7e8d76d1cf0d6dafb58bbdde402439b38a2b4eed312340ef71fca657"
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:hr.expense._message_set_main_attachment_id:orm_write:1": "6b981f6b7e8d76d1cf0d6dafb58bbdde402439b38a2b4eed312340ef71fca657",
+        "sink:usl_accounting:custom-addons/usl_accounting/models/expense_receipt_email.py:ir.attachment._set_attachment_data:orm_write:1": "8af898d51f541b6722ca5ba915572cf8a28f1db888e61c18a90e7a396715e0be"
       }
     },
     {

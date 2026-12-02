@@ -9057,6 +9057,12 @@ msgstr "Seul Odoo définit le rôle du fichier justificatif."
 #. module: usl_accounting
 #. odoo-python
 #: code:addons/usl_accounting/models/expense_receipt_email.py:0
+msgid "A file with a receipt file role keeps its content."
+msgstr "Un fichier qui a un rôle de fichier justificatif garde son contenu."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/expense_receipt_email.py:0
 msgid "The receipt file role does not match the file type."
 msgstr "Le rôle du fichier justificatif ne correspond pas au type du fichier."
 
