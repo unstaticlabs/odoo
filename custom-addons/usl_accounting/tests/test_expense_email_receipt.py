@@ -10,7 +10,7 @@ from reportlab.pdfgen import canvas
 from odoo.addons.hr_expense.tests.common import TestExpenseCommon
 from odoo.tests import TransactionCase, tagged
 from odoo import Command
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.binary import BinaryBytes
 from markupsafe import Markup
 
@@ -349,6 +349,62 @@ class TestExpenseEmailReceipt(TestExpenseCommon):
             expense.invalidate_recordset()
             self.assertFalse(expense.same_receipt_expense_ids)
         parse.assert_not_called()
+
+    def test_a_request_cannot_set_or_change_the_receipt_file_role(self):
+        expense = self.create_expenses({"name": "Atelier Lune crafted role"})
+        content = _pdf("Synthetic receipt with a crafted role")
+        Attachment = self.env["ir.attachment"].with_user(self.expense_user_employee)
+        values = {
+            "name": "Receipt.pdf", "mimetype": "application/pdf", "raw": BinaryBytes(content),
+            "res_model": "hr.expense", "res_id": expense.id, "company_id": expense.company_id.id,
+        }
+        # A PDF is also of the wrong kind for a terms page, so either check refuses it.
+        with self.assertRaises((AccessError, ValidationError)):
+            Attachment.create(dict(values, usl_receipt_kind="terms"))
+        with self.assertRaises(AccessError):
+            Attachment.create(dict(values, usl_receipt_kind="rendered_email"))
+        receipt = Attachment.create(values)
+        with self.assertRaises(AccessError):
+            receipt.write({"usl_receipt_kind": "rendered_email"})
+        self.assertFalse(receipt.usl_receipt_kind)
+        # The real receipt therefore stays in duplicate detection.
+        other = self.create_expenses({"name": "Atelier Lune crafted role copy"})
+        Attachment.create(dict(values, res_id=other.id))
+        (expense | other).invalidate_recordset(["same_receipt_expense_ids"])
+        self.assertEqual(expense.same_receipt_expense_ids, other)
+
+    def test_a_receipt_file_role_stays_on_a_file_of_its_kind(self):
+        expense = self._ingest(REFERENCES[0], token="role-set-once")
+        terms = expense.attachment_ids.filtered(lambda attachment: attachment.usl_receipt_kind == "terms")
+        rendered = expense.message_main_attachment_id
+        self.assertEqual(rendered.usl_receipt_kind, "rendered_email")
+        internal = {"usl_receipt_kind_internal": True}
+        with self.assertRaises((AccessError, ValidationError)):
+            rendered.write({"usl_receipt_kind": "terms"})
+        with self.assertRaises(ValidationError):
+            terms.with_context(**internal).write({"usl_receipt_kind": "rendered_email"})
+        # A terms page cannot become a hidden PDF receipt.
+        with self.assertRaises(ValidationError):
+            terms.write({"raw": BinaryBytes(_pdf("Synthetic replaced receipt")), "mimetype": "application/pdf"})
+        with self.assertRaises(ValidationError):
+            self.env["ir.attachment"].with_context(**internal).create({
+                "name": "Receipt.png", "mimetype": "image/png", "raw": BinaryBytes(b"\x89PNG\r\n\x1a\nrole"),
+                "res_model": "hr.expense", "res_id": expense.id, "usl_receipt_kind": "terms",
+            })
+
+    def test_an_unreadable_text_file_stays_unclassified_and_the_message_is_processed(self):
+        from odoo.addons.base.models.ir_attachment import LocalBinaryFile
+        expense = self.create_expenses({"name": "Atelier Lune unreadable file"})
+        attachment = self.env["ir.attachment"].create({
+            "name": "source-details.dat", "mimetype": "text/plain", "raw": BinaryBytes(TERMS),
+            "res_model": "hr.expense", "res_id": expense.id, "company_id": expense.company_id.id,
+        })
+        self.assertTrue(attachment.store_fname, "The test needs a file in the filestore.")
+        attachment.invalidate_recordset(["raw"])
+        with patch.object(LocalBinaryFile, "open", side_effect=PermissionError("unreadable blob")) as read:
+            expense._message_set_main_attachment_id(attachment)
+        read.assert_called()
+        self.assertFalse(attachment.usl_receipt_kind)
 
     def test_migration_classifies_terms_files_that_predate_the_receipt_file_role(self):
         import importlib.util
