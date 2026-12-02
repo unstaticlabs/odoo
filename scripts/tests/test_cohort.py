@@ -1416,7 +1416,7 @@ class CohortContractTests(unittest.TestCase):
         self.assertEqual(result["volumes"]["odoo_postgres"]["runtime_status"], "wrong-runtime-volume")
         self.assertIn("running service does not mount the active volume: db/odoo_postgres", result["failures"])
 
-    def _single_disk_status(self, contract, *, mountpoint="/"):
+    def _single_disk_status(self, contract, *, mountpoint="/", mounts=None):
         target = mock.Mock(
             value={
                 "environment": "production",
@@ -1434,8 +1434,9 @@ class CohortContractTests(unittest.TestCase):
         class SingleDiskRunner:
             def run(self, command, *, check=True):
                 if command[0] == "findmnt":
+                    source, target = (mounts or {}).get(command[2], ("/dev/sda1", mountpoint))
                     return subprocess.CompletedProcess(
-                        command, 0, f"/dev/sda1 ext4 uuid {mountpoint}\n", "",
+                        command, 0, f"{source} ext4 uuid {target}\n", "",
                     )
                 if command == ["cat", "/etc/usl-storage.json"]:
                     if contract is None:
@@ -1478,6 +1479,41 @@ class CohortContractTests(unittest.TestCase):
         )
         self.assertIn("bulk and database tiers resolve to the same filesystem", result["failures"])
 
+    def test_storage_status_accepts_a_single_disk_host_seen_from_the_release_container(self) -> None:
+        result = self._single_disk_status(
+            {"schema": "usl-host-storage/v1", "layout": "single-disk"},
+            mounts={
+                "/srv/storage": ("/dev/sda1[/srv/storage]", "/srv/storage"),
+                "/srv/db": ("/dev/sda1[/srv/db]", "/srv/db"),
+            },
+        )
+        self.assertEqual(result["failures"], [])
+        self.assertEqual(result["status"], "passed")
+
+    def test_storage_status_sees_one_filesystem_through_container_binds(self) -> None:
+        # A split host whose volume did not mount: in the release container
+        # both tiers are binds from the root disk, with different SOURCE text.
+        binds = {
+            "/srv/storage": ("/dev/sda1[/srv/storage]", "/srv/storage"),
+            "/srv/db": ("/dev/sda1[/srv/db]", "/srv/db"),
+        }
+        for contract in (None, {"schema": "usl-host-storage/v1", "layout": "split"}):
+            with self.subTest(contract=contract):
+                result = self._single_disk_status(contract, mounts=binds)
+                self.assertIn(
+                    "bulk and database tiers resolve to the same filesystem", result["failures"],
+                )
+
+    def test_storage_status_rejects_a_single_disk_bind_from_a_stray_filesystem(self) -> None:
+        result = self._single_disk_status(
+            {"schema": "usl-host-storage/v1", "layout": "single-disk"},
+            mounts={
+                "/srv/storage": ("/dev/sdb[/storage]", "/srv/storage"),
+                "/srv/db": ("/dev/sdb[/db]", "/srv/db"),
+            },
+        )
+        self.assertIn("bulk and database tiers resolve to the same filesystem", result["failures"])
+
     def test_host_storage_layout_refuses_an_unknown_layout(self) -> None:
         class Runner:
             def __init__(self, stdout):
@@ -1514,13 +1550,22 @@ class CohortContractTests(unittest.TestCase):
         }}})
 
         class Runner:
-            def __init__(self, mountpoint, contract):
-                self.mountpoint = mountpoint
+            def __init__(self, mounts, contract):
+                self.mounts = mounts
                 self.contract = contract
 
             def run(self, command, *, check=True):
                 if command[0] == "findmnt":
-                    return subprocess.CompletedProcess(command, 0, f"{self.mountpoint}\n", "")
+                    # Answer like findmnt: only the columns that --output names.
+                    line = self.mounts.get(command[2])
+                    if line is None:
+                        return subprocess.CompletedProcess(command, 1, "", "")
+                    columns = dict(zip(("SOURCE", "TARGET"), line.split()))
+                    if len(columns) < 2:
+                        return subprocess.CompletedProcess(command, 0, f"{line}\n", "")
+                    output = command[command.index("--output") + 1].split(",")
+                    stdout = " ".join(columns[column] for column in output)
+                    return subprocess.CompletedProcess(command, 0, f"{stdout}\n", "")
                 if command == ["cat", "/etc/usl-storage.json"]:
                     if self.contract is None:
                         return subprocess.CompletedProcess(command, 1, "", "No such file")
@@ -1528,12 +1573,46 @@ class CohortContractTests(unittest.TestCase):
                 raise AssertionError(command)
 
         single_disk = {"schema": "usl-host-storage/v1", "layout": "single-disk"}
-        self.assertTrue(_declared_single_disk_on_root(target, Runner("/", single_disk)))
-        self.assertFalse(_declared_single_disk_on_root(target, Runner("/srv", single_disk)))
-        self.assertFalse(_declared_single_disk_on_root(target, Runner("/", None)))
-        self.assertFalse(_declared_single_disk_on_root(
-            target, Runner("/", {"schema": "usl-host-storage/v1", "layout": "split"}),
-        ))
+        split = {"schema": "usl-host-storage/v1", "layout": "split"}
+        host_view = {"/srv/storage": "/dev/sda1 /", "/srv/db": "/dev/sda1 /"}
+        bind_view = {
+            "/srv/storage": "/dev/sda1[/srv/storage] /srv/storage",
+            "/srv/db": "/dev/sda1[/srv/db] /srv/db",
+        }
+        for name, mounts in (("host view", host_view), ("bind view", bind_view)):
+            with self.subTest(name):
+                self.assertTrue(_declared_single_disk_on_root(target, Runner(mounts, single_disk)))
+                self.assertFalse(_declared_single_disk_on_root(target, Runner(mounts, None)))
+                self.assertFalse(_declared_single_disk_on_root(target, Runner(mounts, split)))
+        refused = {
+            "mount at /srv": {"/srv/storage": "/dev/sdb /srv", "/srv/db": "/dev/sdb /srv"},
+            "different devices": {
+                "/srv/storage": "/dev/sda1[/srv/storage] /srv/storage",
+                "/srv/db": "/dev/sdb[/srv/db] /srv/db",
+            },
+            "different devices on /": {"/srv/storage": "/dev/sda1 /", "/srv/db": "/dev/sdb /"},
+            "bind of a /srv filesystem": {
+                "/srv/storage": "/dev/sdb[/storage] /srv/storage",
+                "/srv/db": "/dev/sdb[/db] /srv/db",
+            },
+            "bind of another path": {
+                "/srv/storage": "/dev/sda1[/srv/storage-old] /srv/storage",
+                "/srv/db": "/dev/sda1[/srv/db] /srv/db",
+            },
+            "filesystem at the tier path": {
+                "/srv/storage": "/dev/sdb /srv/storage",
+                "/srv/db": "/dev/sda1[/srv/db] /srv/db",
+            },
+            "source without a device": {
+                "/srv/storage": "[/srv/storage] /srv/storage",
+                "/srv/db": "[/srv/db] /srv/db",
+            },
+            "tier not found": {"/srv/storage": "/dev/sda1 /"},
+            "malformed output": {"/srv/storage": "/", "/srv/db": "/"},
+        }
+        for name, mounts in refused.items():
+            with self.subTest(name):
+                self.assertFalse(_declared_single_disk_on_root(target, Runner(mounts, single_disk)))
 
     def test_adoption_reads_the_recorded_active_release_manifest(self) -> None:
         target = mock.Mock(value={

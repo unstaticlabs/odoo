@@ -876,9 +876,10 @@ target/generation/snapshot confirmation. It copies with archive, ACL, xattr,
 hard-link, numeric-ID and sparse-file preservation, checksum-verifies each
 copy, and writes `active.json` only after both generations exist. `storage
 status` rejects legacy database volumes, wrong bind options, shared bulk/DB
-filesystems, or Docker/containerd roots outside `/srv/storage`. On a declared
-single-disk host, it accepts one shared filesystem only if both tiers resolve
-to the root mount `/`.
+filesystems, or Docker/containerd roots outside `/srv/storage`. It compares
+the device of each tier, so two binds of one filesystem count as shared. On a
+declared single-disk host, it accepts one shared filesystem only if both tiers
+are on the root filesystem of the host (see below).
 
 Capacity admission groups tiers by the filesystem device that actually backs
 their paths. `/srv/storage` must hold the measured candidate bulk delta plus
@@ -890,8 +891,15 @@ Checks run before and after image pulls and again before activation. Cleanup
 removes a transactional directory only after its labelled Docker volume is
 removed, it is outside active/rollback, its exact generation-derived bind is
 verified, and the database and bulk devices are distinct. On a declared
-single-disk host, cleanup accepts one shared device only if both tiers resolve
-to the root mount `/`.
+single-disk host, cleanup accepts one shared device only if both tiers are on
+the root filesystem of the host.
+
+A tier is on the root filesystem of the host if `findmnt --target <tier>`
+shows one of two views. On the host, the mount target is `/`. In the release
+container, the launcher binds the tier path from the host, so the target is
+the tier path and the source is `<device>[<tier path>]`. Both tiers must show
+the same device. A filesystem mounted at `/srv`, at the tier path, or a bind
+of another path does not pass.
 
 ## Activation boundary
 
