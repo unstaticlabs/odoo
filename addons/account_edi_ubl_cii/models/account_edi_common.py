@@ -12,7 +12,7 @@ from odoo import _, api, fields, models, Command
 from odoo.addons.account.tools import dict_to_xml
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import float_compare, float_is_zero, float_repr, html2plaintext, pdf, str2bool
+from odoo.tools import float_compare, float_is_zero, float_repr, format_amount, html2plaintext, pdf
 from odoo.tools.float_utils import float_round
 from odoo.tools.misc import formatLang, html_escape
 from odoo.tools.translate import _lt
@@ -89,7 +89,7 @@ EAS_MAPPING = {
     'JP': {'0221': 'vat'},
     'LI': {'9936': 'vat'},
     'LT': {'9937': 'vat'},
-    'LU': {'9938': 'vat'},
+    'LU': {'9938': 'vat', '0240': 'company_registry'},
     'LV': {'0218': 'company_registry', '9939': 'vat'},
     'MC': {'9940': 'vat'},
     'ME': {'9941': 'vat'},
@@ -806,10 +806,18 @@ class AccountEdiCommon(models.AbstractModel):
         if invoice.message_main_attachment_id.mimetype == 'application/pdf':
             # Invoice look like it was already imported, don't import attachments again
             return attachments
-        additional_docs = tree.findall('./{*}AdditionalDocumentReference')
-        for document in additional_docs:
-            attachment_name = document.find('{*}ID')
-            attachment_data = document.find('{*}Attachment/{*}EmbeddedDocumentBinaryObject')
+        additional_docs = [
+            # UBL
+            (document.find('{*}ID'), document.find('{*}Attachment/{*}EmbeddedDocumentBinaryObject'))
+            for document in tree.findall('./{*}AdditionalDocumentReference')
+        ] + [
+            # CII
+            (document.find('{*}IssuerAssignedID'), document.find('{*}AttachmentBinaryObject'))
+            for document in tree.findall(
+                './{*}SupplyChainTradeTransaction/{*}ApplicableHeaderTradeAgreement/{*}AdditionalReferencedDocument'
+            )
+        ]
+        for attachment_name, attachment_data in additional_docs:
             if attachment_name is not None and attachment_data is not None:
                 mimetype = attachment_data.attrib.get('mimeCode')
                 # Strip internal newlines/spaces to prevent 'raw' field validation failure on create
@@ -829,10 +837,13 @@ class AccountEdiCommon(models.AbstractModel):
                 })
                 # Upon receiving an email (containing an xml) with a configured alias to create invoice, the xml is
                 # set as the main_attachment. To be rendered in the form view, the pdf should be the main_attachment.
-                if invoice.message_main_attachment_id and \
-                        invoice.message_main_attachment_id.name.endswith('.xml') and \
-                        'pdf' not in invoice.message_main_attachment_id.mimetype and \
-                        mimetype == 'application/pdf':
+                if mimetype == 'application/pdf' and (
+                    not invoice.message_main_attachment_id
+                    or (
+                        invoice.message_main_attachment_id.name.endswith('.xml')
+                        and 'pdf' not in invoice.message_main_attachment_id.mimetype
+                    )
+                ):
                     invoice._message_set_main_attachment_id(attachment, force=True, filter_xml=False)
                 attachments |= attachment
 
@@ -948,15 +959,8 @@ class AccountEdiCommon(models.AbstractModel):
                 ], limit=1)
                 if tax:
                     tax_ids += tax.ids
-                elif name:
-                    logs.append(_(
-                        "Could not retrieve the tax: %(tax_percentage)s %% for line '%(line)s'.",
-                        tax_percentage=tax_amount,
-                        line=name,
-                    ))
                 else:
-                    logs.append(
-                        _("Could not retrieve the tax: %s for the document level allowance/charge.", tax_amount))
+                    logs.append(self._get_missing_tax_log_message(tax_amount, name))
 
             line_vals.append([name, quantity, price_unit, tax_ids])
         return record._get_line_vals_list(line_vals), logs
@@ -1010,7 +1014,9 @@ class AccountEdiCommon(models.AbstractModel):
             if self._need_vehicle_id(document_type):
                 line_values['vehicle_id'] = vehicle or self._import_vehicle(line_tree, 'line', document_type, record.company_id)
             lines_values.append(line_values)
-            lines_values += self._retrieve_line_charges(record, line_values, line_values['tax_ids'])
+            charge_lines, charge_logs = self._retrieve_line_charges(record, line_values, line_values['tax_ids'], tax_type=tax_type)
+            lines_values += charge_lines
+            logs += charge_logs
         return lines_values, logs
 
     def _import_rounding_amount(self, invoice, tree, xpath, document_type=False, qty_factor=1):
@@ -1352,10 +1358,12 @@ class AccountEdiCommon(models.AbstractModel):
         base_domain = [
             *self.env['account.journal']._check_company_domain(company_id),
             ('amount_type', '=', 'fixed'),
-            ('amount', '=', fixed_tax_vals['amount']),
+            ('amount', '>=', fixed_tax_vals['amount'] - 0.01),
+            ('amount', '<=', fixed_tax_vals['amount'] + 0.01),
+            ('type_tax_use', '=', fixed_tax_vals['type_tax_use']),
         ]
         for price_include in (False, True):
-            for name in (fixed_tax_vals['reason'], False):
+            for name in (fixed_tax_vals['name'], False):
                 domain = base_domain + [('price_include', '=', price_include)]
                 if name:
                     domain.append(('name', '=', name))
@@ -1363,6 +1371,40 @@ class AccountEdiCommon(models.AbstractModel):
                 if tax:
                     return tax
         return self.env['account.tax']
+
+    def _get_or_create_fixed_tax(self, company_id, name, amount, type_tax_use, line_name, currency, **kwargs):
+        """ Retrieve the fixed tax matching the charge, or create it (named after the charge and its amount)
+            if none exists, along with the logs to post on the document.
+        """
+        tax_vals = {'name': name, 'amount': amount, 'type_tax_use': type_tax_use}
+        if tax := self._retrieve_fixed_tax(company_id, tax_vals):
+            return tax, []
+
+        # The name must not depend on the language of the user importing the document.
+        formatted_amount = format_amount(self.env, amount, currency, lang_code='en_US').replace('\N{NO-BREAK SPACE}', ' ')
+        # sudo: users allowed to import documents may not be allowed to create taxes.
+        tax = self.env['account.tax'].sudo().create({
+            **tax_vals,
+            'name': f"{name or 'Fixed'} ({formatted_amount})",
+            'amount_type': 'fixed',
+            'include_base_amount': True,
+            'sequence': 0,
+            'company_id': company_id.id,
+            **kwargs,
+        }).sudo(False)
+        return tax, [self._get_created_tax_log_message(line_name, tax.name)]
+
+    def _get_missing_tax_log_message(self, amount, line_name=None):
+        if line_name:
+            return self.env._("Could not retrieve the tax: %(amount)s %% for line '%(line)s'.", amount=amount, line=line_name)
+        return self.env._("Could not retrieve the tax: %(amount)s %% for the document level allowance/charge.", amount=amount)
+
+    def _get_created_tax_log_message(self, line_name, tax_name):
+        return self.env._(
+            "Could not retrieve the tax for line '%(line)s': a new tax '%(tax_name)s' was created.",
+            line=line_name,
+            tax_name=tax_name,
+        )
 
     def _retrieve_taxes(self, record, line_values, tax_type, tax_exigibility=None):
         """
@@ -1415,18 +1457,14 @@ class AccountEdiCommon(models.AbstractModel):
                 tax = self.env['account.tax'].search(domain + [('price_include', '=', True)], limit=1)
 
             if not tax:
-                logs.append(
-                    _("Could not retrieve the tax: %(amount)s %% for line '%(line)s'.",
-                    amount=amount,
-                    line=line_values['name']),
-                )
+                logs.append(self._get_missing_tax_log_message(amount, line_values['name']))
             else:
                 taxes.append(tax.id)
                 if tax.price_include:
                     line_values['price_unit'] *= (1 + tax.amount / 100)
         return taxes, logs
 
-    def _retrieve_line_charges(self, record, line_values, taxes):
+    def _retrieve_line_charges(self, record, line_values, taxes, tax_type=False):
         """
         Handle the charges on the document line at import.
 
@@ -1435,6 +1473,7 @@ class AccountEdiCommon(models.AbstractModel):
         corresponding line had a fixed tax, so it first tries to find a matching fixed tax to apply to the current aml.
         """
         charges_vals = []
+        logs = []
         for charge in line_values.pop('charges'):
             if not charge['line_quantity']:
                 continue
@@ -1443,18 +1482,26 @@ class AccountEdiCommon(models.AbstractModel):
                 # a 1 eur fixed tax on a line with quantity=2 will yield an AllowanceCharge with amount = 2
                 charge_copy = charge.copy()
                 charge_copy['amount'] /= charge_copy['line_quantity']
-                if tax := self._retrieve_fixed_tax(record.company_id, charge_copy):
-                    taxes.append(tax.id)
-                    if tax.price_include:
-                        line_values['price_unit'] += tax.amount
-                    continue
+                tax, tax_logs = self._get_or_create_fixed_tax(
+                    record.company_id,
+                    name=charge_copy.get('reason', ''),
+                    amount=charge_copy['amount'],
+                    type_tax_use=tax_type or 'sale',
+                    line_name=line_values['name'],
+                    currency=record.currency_id,
+                )
+                logs += tax_logs
+                taxes.append(tax.id)
+                if tax.price_include:
+                    line_values['price_unit'] += tax.amount
+                continue
 
             price_subtotal_before = line_values['price_unit'] * charge['line_quantity'] * (1.0 - line_values['discount'] / 100.0)
             price_subtotal_after = price_subtotal_before + charge['amount']
             line_values['price_unit'] += charge['amount'] / charge['line_quantity']
             new_price_subtotal_before_discount = line_values['price_unit'] * charge['line_quantity']
             line_values['discount'] = (1 - (price_subtotal_after / new_price_subtotal_before_discount)) * 100.0
-        return record._get_line_vals_list(charges_vals)
+        return record._get_line_vals_list(charges_vals), logs
 
     def _get_document_allowance_charge_xpaths(self):
         # OVERRIDE
@@ -1804,22 +1851,30 @@ class AccountEdiCommon(models.AbstractModel):
                 global_tax_values['related_taxes_values'].append(tax_values)
 
         # Taxes at the document line level.
+        currency = collected_values['invoice'].currency_id
         for line_collected_values in lines_collected_values:
             to_write = line_collected_values['to_write']
             tax_ids_commands = to_write['tax_ids'] = [Command.set([])]
             for tax_values in line_collected_values['taxes_values']:
-                if tax := tax_values.get('tax'):
+                tax = tax_values.get('tax')
+                if not tax and tax_values.get('amount_type') == 'fixed':
+                    tax, tax_logs = self._get_or_create_fixed_tax(
+                        company,
+                        name=tax_values.get('name', ''),
+                        amount=tax_values['amount'],
+                        type_tax_use=tax_values.get('type_tax_use', 'sale'),
+                        line_name=line_collected_values['name'],
+                        currency=currency,
+                    )
+                    logs += tax_logs
+                    tax_values['tax'] = tax
+
+                if tax:
                     tax_ids_commands[0][2].append(tax.id)
-                elif reason := tax_values.get('name'):
-                    logs.append(self.env._(
-                        "Could not retrieve the tax: %(tax_percentage)s %% for line '%(line)s'.",
-                        tax_percentage=tax_values['amount'],
-                        line=reason,
-                    ))
                 else:
-                    logs.append(self.env._(
-                        "Could not retrieve the tax: %s for the document level allowance/charge.",
+                    logs.append(self._get_missing_tax_log_message(
                         tax_values['amount'],
+                        line_collected_values['name'],
                     ))
 
         # Taxes at the document level.
@@ -1827,17 +1882,10 @@ class AccountEdiCommon(models.AbstractModel):
             if tax_values.get('tax'):
                 continue
 
-            if reason := tax_values.get('name'):
-                logs.append(self.env._(
-                    "Could not retrieve the tax: %(tax_percentage)s %% for line '%(line)s'.",
-                    tax_percentage=tax_values['amount'],
-                    line=reason,
-                ))
-            else:
-                logs.append(self.env._(
-                    "Could not retrieve the tax: %s for the document level allowance/charge.",
-                    tax_values['amount'],
-                ))
+            logs.append(self._get_missing_tax_log_message(
+                tax_values['amount'],
+                tax_values.get('name'),
+            ))
 
     def _import_invoice_get_default_base_line_kwargs(self, collected_values):
         invoice = collected_values['invoice']
@@ -2046,8 +2094,6 @@ class AccountEdiCommon(models.AbstractModel):
         AccountTax = self.env['account.tax']
         invoice = collected_values['invoice']
         tax_total_values = collected_values['tax_total_values']
-        tolerance = 0.03
-        total_tax_amount = sum(x['tax_amount_currency'] for x in tax_total_values.values())
         currency = collected_values['currency_values']['currency']
 
         tax_to_taxes = {}
@@ -2069,10 +2115,7 @@ class AccountEdiCommon(models.AbstractModel):
 
         # If we are too far away from the total retrieved in the xml, don't fix anything: the error is elsewhere.
         collected_values['are_taxes_complete'] = is_complete
-        if (
-            not is_complete
-            or currency.compare_amounts(abs(invoice.amount_tax - total_tax_amount) - tolerance, 0.0) > 0
-        ):
+        if not is_complete:
             return
 
         # Fix the base lines.
@@ -2138,7 +2181,7 @@ class AccountEdiCommon(models.AbstractModel):
         # Collect the embedded documents.
         invoice = collected_values['invoice']
         source_attachment = collected_values['file_data']['attachment'] or self.env['ir.attachment']
-        attachments = source_attachment + self._import_attachments(invoice, collected_values['tree'])
+        attachments = source_attachment + self._generate_pdf_attachment(invoice, collected_values['tree'])
 
         # Chatter.
         body = Markup("<strong>%s</strong>") % self.env._(
@@ -2152,7 +2195,7 @@ class AccountEdiCommon(models.AbstractModel):
     def _generate_pdf_attachment(self, invoice, tree):
         """ ATTEMPTS to create a PDF attachment when the XML file doesn't provide one."""
         IrConfigParam = self.env['ir.config_parameter'].sudo()
-        disable_pdf_in_xml = str2bool(IrConfigParam.get_param("account_edi_ubl_cii.disable_pdf_in_xml", 'False'))
+        disable_pdf_in_xml = IrConfigParam.get_bool("account_edi_ubl_cii.disable_pdf_in_xml")
         additional_docs = self._import_attachments(invoice, tree)
         if (
             additional_docs or

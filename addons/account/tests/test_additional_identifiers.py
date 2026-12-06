@@ -57,6 +57,12 @@ class TestAdditionalIdentifiers(AccountTestInvoicingCommon):
         with self.assertRaisesRegex(ValidationError, "Invalid identifier: EAN/GLN."):
             self.partner.global_location_number = 'wrong_gln'
 
+    def test_identifier_hu_company_registry(self):
+        """ The Hungarian company registry number is not a GLN. """
+        self.partner.country_id = self.env.ref('base.hu')
+        self.partner.additional_identifiers = {'HU_EN': '13-09-077789'}
+        self.assertEqual(self.partner.additional_identifiers, {'HU_EN': '13-09-077789'})
+
     def test_identifier_metadata_by_country_multiple(self):
         """ Filters mapped directly to a country include generic and non-tax ids. """
         metadata = self.env['res.partner'].get_available_additional_identifiers_metadata('FR', seq_max=999)
@@ -115,16 +121,24 @@ class TestAdditionalIdentifiers(AccountTestInvoicingCommon):
             '12345674',
         )
 
-    def test_vat_deduces_at_en(self):
-        """Setting an Austrian VAT should automatically deduce AT_EN."""
+    def test_additional_identifiers_at(self):
+        """Setting an Austrian VAT should not automatically deduce AT_EN (anymore).
+        Plus testing at_en validation."""
         partner = self.env['res.partner'].create({
             'name': 'AT Partner',
             'country_id': self.env.ref('base.at').id,
         })
         partner.vat = 'ATU12345675'
+        self.assertFalse((partner.additional_identifiers or {}).get('AT_EN'))
+        partner.additional_identifiers = {'AT_EN': 'U12345675'}
         self.assertEqual(
             (partner.additional_identifiers or {}).get('AT_EN'),
             'U12345675',
+        )
+        partner.additional_identifiers = {'AT_EN': 'FN345678c'}
+        self.assertEqual(
+            (partner.additional_identifiers or {}).get('AT_EN'),
+            '345678c',
         )
 
     def test_unknown_key_dropped(self):
