@@ -12,7 +12,7 @@ _REFERENCE_RE = re.compile(
     r"^[A-Za-z][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$",
 )
 _OTHER_EXPR_RE = re.compile(
-    r"^if_other_expr_above\(([^,]+),\s*EUR\(0\)\)$",
+    r"^if_other_expr_(above|below)\(([^,]+),\s*EUR\(0\)\)$",
 )
 
 
@@ -365,13 +365,15 @@ class RebuildFrenchTaxReport(models.TransientModel):
                 continue
             match = _OTHER_EXPR_RE.fullmatch(part)
             if match:
-                reference = match.group(1).strip()
+                direction, reference = match.group(1), match.group(2).strip()
                 if not _REFERENCE_RE.fullmatch(reference):
                     raise UserError(
                         f"Condition TVA non prise en charge : {part}.",
                     )
                 line_code, label = reference.split(".", 1)
-                value = value if resolve((line_code, label)) > 0 else _ZERO
+                other = resolve((line_code, label))
+                kept = other > 0 if direction == "above" else other < 0
+                value = value if kept else _ZERO
                 continue
             raise UserError(f"Sous-formule TVA non prise en charge : {part}.")
         return value
