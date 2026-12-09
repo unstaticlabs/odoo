@@ -297,7 +297,8 @@ is right to.
 8. **Every place this brief was wrong**, unclear or missing a step. Be specific:
    the command, what it did, what the brief said it would do. The brief's defects
    are worth as much as the pull request.
-9. **Your token usage**, if you can see it.
+9. **Your token usage**, if you can see it, and the per-card values you added to
+   `usl_feedback_tokens` and any `usl_feedback_score` you rewrote.
 
 **You cannot reach the Lead mid-flight.** There is no channel back until you
 return, and at 3am nobody is awake. When you hit a decision you would normally
@@ -311,6 +312,39 @@ request exists. When there is no pull request, use whichever external URL shows 
 work. The field is how a reader opens the work from the card; Valentin had to add it
 by hand on card 3509 (2026-11-09), so an empty field on a card with a pull request is
 a defect of the delivery.
+
+## Keep the card's score and tokens current
+
+The board only works if the numbers move with the card (card 3860, 2026-12-03:
+"les scores BRICE et les tokens ne semblent pas être mis à jour au cours de la
+progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
+`project.task`:
+
+| Field | Holds |
+|---|---|
+| `usl_feedback_score` | the BRICE score after the stage multiplier |
+| `usl_feedback_tokens` | agent tokens spent on the card, cumulative |
+| `allocated_hours` | E, the effort estimate |
+| `github_url` (label "Link") | the pull request, or any URL where the work is visible |
+| `usl_feedback_pr_url` | deprecated twin of `github_url`; keep it equal until it is removed |
+| `usl_feedback_branch` | the branch |
+
+At handoff, on **every card of the cluster**:
+
+- **Tokens:** read the card's current `usl_feedback_tokens` and **add** this
+  agent's tokens to it. Never overwrite: an earlier agent's spend is part of the
+  card's cost. With several cards in one cluster, split the total across them and
+  say how.
+- **Score:** if what you learned changed a BRICE component (a failing test that
+  reproduces the bug pins C at 5; a verdict of "already fixed" or "misdescribed"
+  changes R or I), recompute per `usl-feedback-triage` and rewrite
+  `usl_feedback_score` with the Build multiplier. Say in the chatter note which
+  component moved and why. When nothing changed, leave it.
+- Write these in the **same call** as `stage_id` and `state` and the link fields
+  whenever the card moves, so one write carries the whole truth.
+
+An empty `usl_feedback_tokens` on a card you delivered is a defect of the
+delivery, listed in the handoff like an empty `github_url`.
 
 ## Never
 

@@ -281,6 +281,15 @@ fix-forward or a replacement pull request takes over the field, and the chatter 
 names the previous one. Read every moved card back before you report; a merged pull
 request on a card with an empty field is a defect of the train.
 
+**Write the final tokens when a card lands** (card 3860). For each card in the
+batch, when it is queued add the train's own tokens to `usl_feedback_tokens`
+(add, never overwrite), and when it reaches Done make sure the field holds the
+final total across delivery, review and merge and that `usl_feedback_score` is
+non-zero (rewrite it per `usl-feedback-triage` if it is not). Put these in the same
+call as `stage_id` and `state`. Fill a missing value rather than leaving it empty,
+and say in the chatter what is estimated. This is a procedure, not a gate: an empty
+field never blocks the train.
+
 Post a chatter note at each step: the merge commit when you queue it, the
 deployment evidence when staging and production accept it, and — if it comes to
 that — what broke and what happens next. Say it in the reporter's language, not
