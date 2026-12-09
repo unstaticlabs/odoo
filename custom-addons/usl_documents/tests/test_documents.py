@@ -3,7 +3,7 @@ import inspect
 import io
 import json
 import urllib.error
-from datetime import timedelta
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -1790,6 +1790,40 @@ class TestDocuments(TransactionCase):
         )
         self.assertNotEqual(operation.metadata_hash, existing.metadata_hash)
         upload.assert_called_once()
+
+    def _upload_with_document_date(self, document_date):
+        content = b"synthetic document date payload"
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(
+                PaperlessClient,
+                "upload_multipart",
+                return_value="task-document-date",
+            ),
+        ):
+            result = self.env["usl.document"].with_user(self.user).upload_from_odoo(
+                "dated.pdf",
+                base64.b64encode(content).decode(),
+                "application/pdf",
+                company_id=self.company_a.id,
+                document_date=document_date,
+            )
+        operation = self.env["usl.document.operation"].browse(result["operation_id"])
+        return operation.context_json.get("document_date")
+
+    def test_upload_accepts_iso_string_document_date(self):
+        # JSON-RPC callers (the Documents MCP) can only send a string.
+        self.assertEqual(self._upload_with_document_date("2026-12-03"), "2026-12-03")
+
+    def test_upload_accepts_date_object_document_date(self):
+        self.assertEqual(
+            self._upload_with_document_date(date(2026, 12, 3)),
+            "2026-12-03",
+        )
+
+    def test_upload_rejects_unparseable_document_date_readably(self):
+        with self.assertRaisesRegex(ValidationError, "YYYY-MM-DD"):
+            self._upload_with_document_date("not-a-date")
 
     def test_duplicate_context_uses_strictest_confidentiality_without_review_error(self):
         accounting_document = self._document(
