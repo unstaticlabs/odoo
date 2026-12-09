@@ -114,7 +114,7 @@
                     <textarea id="usl_feedback_message" class="form-control" rows="4" maxlength="8000" t-ref="message" placeholder="Describe what happened and what you expected." t-att-value="state.message" t-on-input="(ev) => state.message = ev.target.value" t-on-keydown="onInitialKeydown" t-on-paste="onInitialPaste"/>
                 </div>
 
-                <div t-if="props.pageContext.navigation?.length and state.contextAvailable" class="small text-muted mb-2">Page details include up to five recent navigation steps.</div>
+                <div t-if="props.pageContext.navigation?.length and state.contextAvailable" class="small text-muted mb-2">Last 5 pages included.</div>
                 <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
                     <label class="btn btn-sm btn-link px-0 mb-0" for="usl_feedback_files"><i class="fa fa-paperclip me-1"/>Add files</label>
                     <input id="usl_feedback_files" class="visually-hidden" type="file" multiple="multiple" t-on-change="onFilesSelected" t-att-disabled="!state.draftId or state.busy or state.attachments.length + (props.captureState === 'preparing' or (props.screenshot and state.screenshotSelected) ? 1 : 0) &gt;= 10"/>
@@ -132,10 +132,9 @@
                     </div>
                 </div>
                 <p t-if="state.phase === 'draft'" class="o-usl-FeedbackPanel-sharing small text-muted mb-2" role="note">
-                    <t t-if="state.assistantMode === 'gemini'">Gemini receives your message, any page details you share and up to three images, including the page preview. It checks up to 25 recent report titles for duplicates.</t>
-                    <t t-elif="state.assistantMode === 'local'">Odoo uses local replies. Nothing is sent to Gemini.</t>
-                    <t t-elif="state.assistantMode === 'off'">Odoo saves your feedback. The assistant is off.</t>
-                    All internal users can read your report and its files.
+                    <t t-if="state.assistantMode === 'gemini'">Sent to Gemini · visible to internal users.</t>
+                    <t t-elif="state.assistantMode === 'local'">Local replies · visible to internal users.</t>
+                    <t t-elif="state.assistantMode === 'off'">Assistant off · visible to internal users.</t>
                 </p>
                 <div t-if="props.captureState === 'preparing'" class="o-usl-FeedbackPanel-previewStatus alert alert-light border mb-3" role="status" aria-live="polite">
                     <i class="fa fa-circle-o-notch fa-spin me-2"/>Preparing page preview…

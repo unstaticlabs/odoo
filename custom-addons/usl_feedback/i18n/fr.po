@@ -1894,26 +1894,20 @@ msgstr "Sélectionnez d’abord un modèle Gemini."
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
-msgid "Gemini receives your message, any page details you share and up to three images, including the page preview. It checks up to 25 recent report titles for duplicates."
-msgstr "Gemini reçoit votre message, les détails de la page si vous les partagez et jusqu’à trois images, dont l’aperçu de la page. Il compare avec les 25 derniers titres de retours pour repérer les doublons."
+msgid "Sent to Gemini · visible to internal users."
+msgstr "Envoyé à Gemini · visible par l’équipe interne."
 
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
-msgid "Odoo uses local replies. Nothing is sent to Gemini."
-msgstr "Odoo répond localement. Rien n’est envoyé à Gemini."
+msgid "Local replies · visible to internal users."
+msgstr "Réponses locales · visible par l’équipe interne."
 
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
-msgid "Odoo saves your feedback. The assistant is off."
-msgstr "Odoo enregistre votre retour. L’assistant est désactivé."
-
-#. module: usl_feedback
-#. odoo-javascript
-#: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
-msgid "All internal users can read your report and its files."
-msgstr "Tous les utilisateurs internes peuvent lire votre retour et ses fichiers."
+msgid "Assistant off · visible to internal users."
+msgstr "Assistant désactivé · visible par l’équipe interne."
 
 #. module: usl_feedback
 msgid "Gemini API key (optional)"
@@ -2524,8 +2518,8 @@ msgstr "Navigation récente"
 #. module: usl_feedback
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
 #. odoo-javascript
-msgid "Page details include up to five recent navigation steps."
-msgstr "Les détails de la page incluent jusqu’à cinq étapes de navigation récentes."
+msgid "Last 5 pages included."
+msgstr "5 dernières pages incluses."
 
 #. module: usl_feedback
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
