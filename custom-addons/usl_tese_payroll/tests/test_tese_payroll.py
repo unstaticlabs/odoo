@@ -10,6 +10,8 @@ from odoo.tests import Form, tagged
 from odoo.tools.safe_eval import safe_eval
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+
+from ..models.tese_payslip_settlement import _label_periods
 from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.addons.usl_documents.models.paperless_client import PaperlessClient
 from odoo.addons.usl_tese_payroll.models.constants import TESE_COMPONENTS
@@ -1574,3 +1576,178 @@ class TestTesePayroll(AccountTestInvoicingCommon):
         self.assertFalse(issue.active)
         self.assertTrue(issue.resolved)
         self.assertTrue(issue.resolved_at)
+
+    def _posted_payslip_for(self, month, year=2026):
+        payslip = self._new_payslip(month=month, year=year)
+        payslip.action_prepare()
+        payslip.action_create_draft_entry()
+        self._attach_pdf(payslip)
+        payslip.action_post()
+        return payslip
+
+    def _urssaf_debit(self, payslip, amount, label, collection_date=None):
+        return self._bank_line(
+            amount,
+            collection_date or payslip.tese_payment_date,
+            self.collector,
+            label,
+        )
+
+    def test_label_period_parser_reads_french_and_numeric_months(self):
+        debit_date = date(2026, 10, 15)
+        august = {date(2026, 8, 1)}
+        cases = {
+            "PRLV URSSAF AOUT26": august,
+            "PRLV URSSAF AOUT 2026": august,
+            "Prélèvement URSSAF août 2026": august,
+            "PRLV URSSAF 08/2026": august,
+            "PRLV URSSAF 08-26": august,
+            "TESE-2026-08": august,
+            "PRLV URSSAF SEPT26": {date(2026, 9, 1)},
+            "PRLV URSSAF JUIL.26 AOUT26": {date(2026, 7, 1), date(2026, 8, 1)},
+            # A bank date or an amount is not a period.
+            "PRLV URSSAF 15/10/26": set(),
+            "PRLV URSSAF 15/10/2026": set(),
+            "PRLV URSSAF 2026-10-15": set(),
+            "PRLV URSSAF 5.20 EUR": set(),
+            "PRLV URSSAF MAISON26": set(),
+            # A month far from the debit date is a reference, not its period.
+            "PRLV URSSAF 05-20": set(),
+            "PRLV URSSAF": set(),
+        }
+        for label, expected in cases.items():
+            with self.subTest(label=label):
+                self.assertEqual(_label_periods(label, debit_date), expected)
+
+    def test_urssaf_label_month_limits_the_debit_to_its_period(self):
+        june, july, august = (
+            self._posted_payslip_for(month) for month in (6, 7, 8)
+        )
+        debit = self._urssaf_debit(august, 1550.0, "PRLV URSSAF AOUT26")
+        for payslip in (june, july, august):
+            payslip.action_refresh_candidates()
+
+        for payslip in (june, july):
+            self.assertEqual(payslip.tese_payment_candidate_count, 0)
+            self.assertFalse(payslip.tese_payment_best_line_id)
+            self.assertFalse(payslip.tese_payment_ready)
+        self.assertEqual(august.tese_payment_best_line_id, debit)
+        self.assertTrue(august.tese_payment_ready)
+        self.assertIn("unique exact safe", august.tese_payment_match_message)
+
+        august.action_reconcile_tese()
+        self.assertTrue(august.tese_payment_reconciled)
+        self.assertFalse(june.tese_payment_reconciled)
+        self.assertFalse(july.tese_payment_reconciled)
+
+    def test_unlabelled_urssaf_debit_fitting_several_months_is_ambiguous(self):
+        june, july, august = (
+            self._posted_payslip_for(month) for month in (6, 7, 8)
+        )
+        debit = self._urssaf_debit(august, 1550.0, "PRLV URSSAF TESE")
+        for payslip in (june, july, august):
+            payslip.action_refresh_candidates()
+
+        for payslip in (june, july, august):
+            others = (june | july | august) - payslip
+            with self.subTest(payslip=payslip.name):
+                self.assertEqual(payslip.tese_payment_best_line_id, debit)
+                self.assertFalse(payslip.tese_payment_ready)
+                self.assertIn(
+                    "No candidate is ready",
+                    payslip.tese_payment_match_message,
+                )
+                for other in others:
+                    self.assertIn(
+                        other.tese_reference,
+                        payslip.tese_payment_match_message,
+                    )
+                with self.assertRaisesRegex(UserError, "unique safe"):
+                    payslip.action_reconcile_tese()
+        self.assertFalse(debit.reconciled)
+
+    def test_two_payrolls_of_one_month_stay_ambiguous_despite_the_label(self):
+        other_employee = self.env["hr.employee"].sudo().create({
+            "name": "Second Employee",
+            "company_id": self.company.id,
+            "work_email": "second.payroll@example.test",
+        })
+        other_employee.version_id.write({
+            "date_version": date(2026, 1, 1),
+            "contract_date_start": date(2026, 1, 1),
+            "wage": 3000.0,
+            "hours_per_week": 35.0,
+        })
+        other_profile = self.profile.sudo().copy({
+            "name": "Second TESE 2026",
+            "employee_id": other_employee.id,
+            "hr_version_id": other_employee.version_id.id,
+        })
+        august = self._posted_payslip_for(8)
+        twin = self.env["usl.tese.payslip"].with_user(self.workflow_user).create({
+            "company_id": self.company.id,
+            "employee_id": other_employee.id,
+            "profile_id": other_profile.id,
+            "pay_period": date(2026, 8, 1),
+            "tese_reference": "TESE-2026-08-TWIN",
+        })
+        twin.action_prepare()
+        twin.action_create_draft_entry()
+        self._attach_pdf(twin)
+        twin.action_post()
+        self._urssaf_debit(august, 1550.0, "PRLV URSSAF AOUT26")
+        august.action_refresh_candidates()
+        self.assertFalse(august.tese_payment_ready)
+        self.assertIn(twin.tese_reference, august.tese_payment_match_message)
+
+    def test_september_debit_is_found_by_its_label_within_the_rounding(self):
+        august = self._posted_payslip_for(8)
+        september = self._posted_payslip_for(9)
+        self._urssaf_debit(august, 1550.0, "PRLV URSSAF AOUT26")
+        september_debit = self._urssaf_debit(
+            september,
+            1550.22,
+            "PRLV URSSAF SEPT26",
+            collection_date=date(2026, 11, 16),
+        )
+        september.action_refresh_candidates()
+        self.assertEqual(september.tese_payment_candidate_count, 1)
+        self.assertEqual(september.tese_payment_best_line_id, september_debit)
+        self.assertTrue(september.tese_payment_ready)
+        self.assertEqual(september.tese_payment_candidate_amount, 1550.22)
+
+        september.action_reconcile_tese()
+        self.assertEqual(september.tese_bank_difference, 0.22)
+        self.assertTrue(september.tese_payment_reconciled)
+
+    def test_statement_import_refreshes_open_payrolls_without_a_click(self):
+        september = self._posted_payslip_for(9)
+        self.assertEqual(september.tese_payment_candidate_count, 0)
+        debit = self._urssaf_debit(
+            september,
+            1550.0,
+            "PRLV URSSAF SEPT26",
+            collection_date=date(2026, 11, 16),
+        )
+        self.assertEqual(september.tese_payment_best_line_id, debit)
+        self.assertTrue(september.tese_payment_ready)
+
+    def test_allocated_debit_is_no_longer_offered_for_another_month(self):
+        july = self._posted_payslip_for(7)
+        august = self._posted_payslip_for(8)
+        debit = self._urssaf_debit(august, 1550.0, "PRLV URSSAF TESE")
+        july.action_refresh_candidates()
+        august.action_refresh_candidates()
+        self.assertEqual(july.tese_payment_best_line_id, debit)
+        self.assertEqual(august.tese_payment_best_line_id, debit)
+
+        # The reviewer picks August in Bank Matching.
+        august._create_settlement_bridge(
+            "tese",
+            {"line": debit, "amount": 1550.0},
+            august._debt_lines("tese"),
+        )
+        self.assertTrue(debit.reconciled)
+        self.assertEqual(july.tese_payment_candidate_count, 0)
+        self.assertFalse(july.tese_payment_best_line_id)
+        self.assertFalse(july.tese_payment_ready)
