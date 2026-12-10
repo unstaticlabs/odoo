@@ -175,6 +175,25 @@ test("a note waiting in the closed composer stays on screen, with the record nam
     await waitForKeptVoiceNotes(0);
 });
 
+test("a note recorded before the record's name arrived still names the record", async () => {
+    // The thread learns its name a moment after the composer opens: on a slow machine the writer
+    // can record before that. The panel then reads the name from the store when it is shown.
+    fakeMicrophone();
+    fakeUploads([true]);
+    await openNote();
+    after(forgetKeptVoiceNotes);
+    const thread = composers.at(-1).thread;
+    const name = thread.display_name;
+    thread.display_name = "";
+    await record();
+    await stop();
+    await contains(".o-usl-voice-bar", { count: 0 });
+    thread.display_name = name;
+    await click("button:text('Log note')"); // closed without sending
+    await contains(".o-mail-Composer", { count: 0 });
+    await contains(".o-usl-stored:contains('This voice note is waiting in the message in progress on Jane Roe.')");
+});
+
 test("a note that could not be attached or stored says it lives only in this tab, and names the record", async () => {
     fakeMicrophone();
     fakeUploads([false]);
@@ -215,7 +234,7 @@ test("a voice note that left the composer with its message, or was removed, is f
     expect(composer.uslPending).toBe(null);
     await click("button:text('Log note')");
     await contains(".o-mail-Composer", { count: 0 });
-    expect(await keptRecordings(user.userId)).toEqual([]);
+    await waitForKeptVoiceNotes(0); // forgotten once the browser has finished with it
 });
 
 test("a voice note recorded for a record is uploaded to it after the writer moved on", async () => {
@@ -366,6 +385,23 @@ async function waitForKeptVoiceNotes(count) {
     expect((await keptRecordings(user.userId)).length).toBe(count);
 }
 
+/**
+ * Forget what a test left kept. A recording whose upload gave up is released a moment later, and
+ * until then it is not listed: waiting for it keeps it from leaking into the next test.
+ */
+async function forgetKeptVoiceNotes() {
+    for (let round = 0; round < 40; round++) {
+        const entries = await keptRecordings(user.userId);
+        if (entries.length) {
+            for (const entry of entries) {
+                await forgetRecording(entry.id);
+            }
+            return;
+        }
+        await advanceTime(50);
+    }
+}
+
 test("closing the composer during upload keeps the reload warning", async () => {
     fakeMicrophone();
     let finishUpload;
@@ -383,10 +419,7 @@ test("closing the composer during upload keeps the reload warning", async () => 
         expect(event.defaultPrevented).toBe(true);
     } finally {
         finishUpload(false);
-        await animationFrame();
-        for (const entry of await keptRecordings(user.userId)) {
-            await forgetRecording(entry.id);
-        }
+        await forgetKeptVoiceNotes();
     }
 });
 

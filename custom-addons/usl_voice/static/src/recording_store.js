@@ -25,6 +25,13 @@ const owned = new Set();
  */
 const lockName = (id) => `usl-voice-${id}`;
 const releases = new Map();
+/**
+ * Letting go of a lock is not instant: the browser frees it a moment after the holder is released.
+ * A screen of this tab that reads the kept recordings, or claims one, right after another screen of
+ * this tab let it go would still see it locked, and take it for a recording another tab handles.
+ * So this tab remembers what it just let go of, and asks the browser again until it is free.
+ */
+const justLetGo = new Set();
 const CHANNEL = "usl_voice";
 /** Tell every screen the set of unused recordings changed (a panel that offered one stands down). */
 export function announceKeptChange() {
@@ -131,6 +138,9 @@ export async function forgetRecording(id) {
 
 function letGo(id) {
     owned.delete(id);
+    if (releases.has(id)) {
+        justLetGo.add(id);
+    }
     releases.get(id)?.();
     releases.delete(id);
 }
@@ -138,8 +148,19 @@ function letGo(id) {
 /** The ids another tab (or this one) holds a lock on. */
 async function lockedIds() {
     try {
-        const { held } = await navigator.locks.query();
-        return new Set(held.map(({ name }) => name));
+        // What this tab let go of before asking: each question goes through the browser, so the
+        // release has had its turn once the lock no longer shows.
+        const letGoBefore = [...justLetGo];
+        let names;
+        for (let round = 0; round < 50; round++) {
+            const { held } = await navigator.locks.query();
+            names = new Set(held.map(({ name }) => name));
+            if (!letGoBefore.some((id) => names.has(lockName(id)))) {
+                break;
+            }
+        }
+        letGoBefore.forEach((id) => justLetGo.delete(id));
+        return names;
     } catch {
         return new Set();
     }
@@ -162,6 +183,7 @@ export async function keptRecordings(userId) {
 /** A screen takes charge of a recording: it is not offered as unused while it handles it. */
 export function ownRecording(id) {
     owned.add(id);
+    justLetGo.delete(id);
     if (navigator.locks && !releases.has(id)) {
         const held = new Promise((release) => releases.set(id, release));
         navigator.locks.request(lockName(id), () => held).catch(() => {});
@@ -177,6 +199,9 @@ export async function claimRecording(id) {
         return false;
     }
     if (navigator.locks) {
+        if (justLetGo.has(id)) {
+            await lockedIds();
+        }
         let release;
         const held = new Promise((resolve) => (release = resolve));
         const granted = await new Promise((resolve) =>
