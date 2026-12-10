@@ -233,7 +233,8 @@ test("a voice note recorded for a record is uploaded to it after the writer move
     expect(uploads.length).toBe(1);
     // Not dropped, and not attached to the record now on screen: to the record it was recorded for.
     expect(uploads[0]).toMatchObject({ model: "res.partner", id: partnerId + 1000, composer: false, voice: true });
-    expect(await keptRecordings(user.userId)).toEqual([]);
+    // The upload resolves before the browser store forgets the recording: wait for it.
+    await waitForKeptVoiceNotes(0);
 });
 
 test("closing the composer while recording stops and keeps the voice note", async () => {
