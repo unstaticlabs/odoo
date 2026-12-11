@@ -1,7 +1,19 @@
 services:
+  # v3 runs as 65532:65532 and has no entrypoint. v2 gave the data volume to
+  # 1000:1000 at each start, so a volume made by v2 is not writable by v3.
+  pocket-id-data-owner:
+    image: alpine:3.24.4
+    restart: "no"
+    command: ["chown", "-R", "65532:65532", "/app/data"]
+    volumes:
+      - pocket-id-data:/app/data
+
   pocket-id:
-    image: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v2.19.3@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762}
+    image: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.0.0@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002}
     restart: unless-stopped
+    depends_on:
+      pocket-id-data-owner:
+        condition: service_completed_successfully
     environment:
       APP_ENV: production
       APP_URL: ${POCKET_ID_APP_URL:-http://pocket-id.localhost:1411}
@@ -15,9 +27,10 @@ services:
       REQUIRE_USER_EMAIL: "true"
       EMAILS_VERIFIED: "true"
       ALLOW_USER_SIGNUPS: disabled
-      EMAIL_ONE_TIME_ACCESS_AS_ADMIN_ENABLED: "false"
-      EMAIL_ONE_TIME_ACCESS_AS_UNAUTHENTICATED_ENABLED: "false"
-      EMAIL_LOGIN_NOTIFICATION_MODE: disabled
+      # v3 replaced the one-time-access settings with login codes by email,
+      # and removed the login notification setting.
+      EMAIL_LOGIN_CODES: disabled
+      EMAIL_LOGIN_CODES_FOR_ADMINS: "false"
       # USL patch (services/usl-pocket-id): the Sign client requires a fresh passkey.
       # Ignored by an upstream image, which then advertises no fresh-passkey support.
       USL_FRESH_PASSKEY_CLIENT_IDS: ${POCKET_ID_SIGN_CLIENT_ID:-usl-sign-authorization}
@@ -65,7 +78,7 @@ services:
       POCKET_ID_CLIENT_ID: ${POCKET_ID_CLIENT_ID:-usl-odoo-preproduction}
       POCKET_ID_PAPERLESS_CLIENT_ID: ${POCKET_ID_PAPERLESS_CLIENT_ID:-usl-paperless-preproduction}
       POCKET_ID_PAPERLESS_CLIENT_SECRET: ${POCKET_ID_PAPERLESS_CLIENT_SECRET:-}
-      POCKET_ID_IMAGE: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v2.19.3@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762}
+      POCKET_ID_IMAGE: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.0.0@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002}
 
   paperless-webserver:
     depends_on:
