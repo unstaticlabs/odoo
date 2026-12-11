@@ -1,8 +1,8 @@
 diff --git a/backend/internal/common/env_config.go b/backend/internal/common/env_config.go
-index e974434..9811bf1 100644
+index d2ba971..e1b0d7c 100644
 --- a/backend/internal/common/env_config.go
 +++ b/backend/internal/common/env_config.go
-@@ -73,6 +73,10 @@ type EnvConfigSchema struct {
+@@ -79,6 +79,10 @@ type EnvConfigSchema struct {
  	DisableRateLimiting       bool             `env:"DISABLE_RATE_LIMITING"`
  	VersionCheckDisabled      bool             `env:"VERSION_CHECK_DISABLED"`
  	StaticApiKey              string           `env:"STATIC_API_KEY" options:"file"`
@@ -11,8 +11,8 @@ index e974434..9811bf1 100644
 +	// only accepts the authorization-code grant and never receives refresh tokens
 +	FreshPasskeyClientIDs string `env:"USL_FRESH_PASSKEY_CLIENT_IDS"`
  
- 	FileBackend                     string `env:"FILE_BACKEND" options:"toLower"`
- 	UploadPath                      string `env:"UPLOAD_PATH"`
+ 	// AuditLogStreamURL is the HTTP collector, such as a SIEM, that audit events are shipped to, and leaving it empty turns the stream off
+ 	AuditLogStreamURL        string `env:"AUDIT_LOG_STREAM_URL"`
 diff --git a/backend/internal/common/fresh_passkey.go b/backend/internal/common/fresh_passkey.go
 new file mode 100644
 index 0000000..ff76b48
@@ -40,22 +40,10 @@ index 0000000..ff76b48
 +func HasFreshPasskeyClients() bool {
 +	return strings.Trim(EnvConfig.FreshPasskeyClientIDs, ", ") != ""
 +}
-diff --git a/backend/internal/controller/well_known_controller.go b/backend/internal/controller/well_known_controller.go
-index 187847b..28b1f22 100644
---- a/backend/internal/controller/well_known_controller.go
-+++ b/backend/internal/controller/well_known_controller.go
-@@ -109,6 +109,7 @@ func (wkc *WellKnownController) computeServerMetadata() ([]byte, error) {
- 		"grant_types_supported":                          []string{service.GrantTypeAuthorizationCode, service.GrantTypeRefreshToken, service.GrantTypeDeviceCode, service.GrantTypeClientCredentials},
- 		"scopes_supported":                               []string{"openid", "profile", "email", "groups", "offline_access"},
- 		"claims_supported":                               []string{"sub", "given_name", "family_name", "name", "display_name", "email", "email_verified", "preferred_username", "picture", "groups", "auth_time", "amr"},
-+		"fresh_passkey_reauthentication_supported":       common.HasFreshPasskeyClients(),
- 		"response_types_supported":                       []string{"code"},
- 		"response_modes_supported":                       []string{"query", "fragment", "form_post"},
- 		"subject_types_supported":                        []string{"public"},
-diff --git a/backend/internal/model/oidc.go b/backend/internal/model/oidc.go
-index 58b2cfb..d2fc200 100644
---- a/backend/internal/model/oidc.go
-+++ b/backend/internal/model/oidc.go
+diff --git a/backend/internal/model/client.go b/backend/internal/model/client.go
+index f389de8..db6702d 100644
+--- a/backend/internal/model/client.go
++++ b/backend/internal/model/client.go
 @@ -6,6 +6,7 @@ import (
  	"slices"
  	"time"
@@ -64,12 +52,12 @@ index 58b2cfb..d2fc200 100644
  	datatype "github.com/pocket-id/pocket-id/backend/internal/model/types"
  	"github.com/pocket-id/pocket-id/backend/internal/utils"
  )
-@@ -74,6 +75,11 @@ type OidcClient struct {
- 	UserAuthorizedOidcClients []UserAuthorizedOidcClient `gorm:"foreignKey:ClientID;references:ID"`
+@@ -78,6 +79,11 @@ type Client struct {
+ 	ClaimMappingPolicyId  *string
  }
  
 +// RequiresFreshPasskey reports whether the client is configured for strict fresh-passkey authorization (USL patch)
-+func (c OidcClient) RequiresFreshPasskey() bool {
++func (c Client) RequiresFreshPasskey() bool {
 +	return common.IsFreshPasskeyClient(c.ID)
 +}
 +
@@ -77,63 +65,54 @@ index 58b2cfb..d2fc200 100644
  func IsValidTokenDurationMinutes(minutes int64) bool {
  	return minutes >= MinTokenDurationMinutes && minutes <= MaxTokenDurationMinutes
 diff --git a/backend/internal/oidc/authorization_service.go b/backend/internal/oidc/authorization_service.go
-index 6e151ca..94ea2b4 100644
+index 101a7c3..7eace03 100644
 --- a/backend/internal/oidc/authorization_service.go
 +++ b/backend/internal/oidc/authorization_service.go
-@@ -153,7 +153,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
+@@ -185,7 +185,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
  
- 		interactionSession, err := s.createInteractionSession(ctx, input.requester, input.requestParams, "", interactionRequirements{
+ 		created, err := s.createInteractionSession(ctx, input.requester, input.requestParams, "", interactionRequirements{
  			AuthenticationRequired:   true,
 -			ReauthenticationRequired: prompt.has("login") || client.RequiresReauthentication,
 +			ReauthenticationRequired: prompt.has("login") || client.RequiresReauthentication || client.RequiresFreshPasskey(),
  			AccountSelectionRequired: prompt.has("select_account"),
  			ConsentRequired:          prompt.has("consent"),
  		})
-@@ -329,7 +329,7 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
+@@ -371,7 +371,7 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
  
  	requirements := interactionRequirements{
  		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, req.client.SkipConsent, req.prompt),
--		ReauthenticationRequired: req.prompt.has("login") || req.client.RequiresReauthentication || maxAgeReauthenticationRequired,
-+		ReauthenticationRequired: req.prompt.has("login") || req.client.RequiresReauthentication || req.client.RequiresFreshPasskey() || maxAgeReauthenticationRequired,
+-		ReauthenticationRequired: req.prompt.has("login") || req.client.RequiresReauthentication || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
++		ReauthenticationRequired: req.prompt.has("login") || req.client.RequiresReauthentication || req.client.RequiresFreshPasskey() || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
  		AccountSelectionRequired: req.prompt.has("select_account"),
  		AuthenticationRequired:   false,
  	}
-@@ -353,7 +353,8 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
- 		return interactionRequirements{}, authenticationTime, fosite.ErrLoginRequired
- 	}
- 
--	if requirements.ReauthenticationRequired && req.reauthenticationToken != "" && s.reauth != nil {
-+	credentialProofValid := !req.client.RequiresFreshPasskey() || isPasskeyReauthenticationToken(req.reauthenticationToken)
-+	if requirements.ReauthenticationRequired && req.reauthenticationToken != "" && credentialProofValid && s.reauth != nil {
- 		reauthenticatedAt, err := s.reauth.ConsumeReauthenticationToken(ctx, dbFromContext(ctx, s.db), req.reauthenticationToken, req.userID)
- 		if err == nil {
- 			requirements.ReauthenticationRequired = false
-@@ -376,7 +377,23 @@ func (s *authorizationService) buildAuthorizedSession(req authorizeRequest, inte
+@@ -410,11 +410,24 @@ func (s *authorizationService) buildAuthorizedSession(req authorizeRequest, inte
  		requestedAt = req.now
  	}
  
--	return NewAuthenticatedSession(req.userID, req.authenticationMethod, authenticationTime, requestedAt)
+-	session := NewAuthenticatedSession(req.userID, req.authenticationMethod, authenticationTime, requestedAt)
 +	authenticationMethod := req.authenticationMethod
-+	// A strict client reaches this point only after a passkey proof was consumed: in the interaction
-+	// when there is one, otherwise straight from the reauthentication cookie (USL patch)
-+	if req.client.RequiresFreshPasskey() &&
-+		((interactionSession != nil && interactionSession.ReauthenticatedAt != nil) ||
-+			(interactionSession == nil && isPasskeyReauthenticationToken(req.reauthenticationToken))) {
++	// A strict client reaches this point only after the interaction consumed a passkey proof (USL patch)
++	if req.client.RequiresFreshPasskey() && interactionSession != nil && interactionSession.ReauthenticatedAt != nil {
 +		authenticationMethod = passkeyReauthenticationProof
 +	}
 +
-+	return NewAuthenticatedSession(req.userID, authenticationMethod, authenticationTime, requestedAt)
-+}
-+
++	session := NewAuthenticatedSession(req.userID, authenticationMethod, authenticationTime, requestedAt)
+ 	session.SessionID = req.sessionID
+ 	return session
+ }
+ 
 +// passkeyReauthenticationProof prefixes reauthentication tokens minted from a WebAuthn assertion (USL patch)
 +const passkeyReauthenticationProof = "phr"
 +
 +func isPasskeyReauthenticationToken(token string) bool {
 +	return strings.HasPrefix(token, passkeyReauthenticationProof+".")
- }
- 
++}
++
  // interactionRequestQuery returns the authorize parameters stored for the interaction
-@@ -669,6 +686,9 @@ func (s *authorizationService) completeReauthenticationStep(ctx context.Context,
+ // session, so the handler can rebuild the re-entry request server-side.
+ func (s *authorizationService) interactionRequestQuery(ctx context.Context, interactionID string) (query url.Values, err error) {
+@@ -730,6 +743,9 @@ func (s *authorizationService) completeReauthenticationStep(ctx context.Context,
  	if reauthenticationToken == "" {
  		return apperror.MissingField("reauthenticationToken")
  	}
@@ -143,20 +122,20 @@ index 6e151ca..94ea2b4 100644
  	reauthenticatedAt, err := s.reauth.ConsumeReauthenticationToken(ctx, dbFromContext(ctx, s.db), reauthenticationToken, userID)
  	if err != nil {
  		return err
-@@ -792,7 +812,7 @@ func (s *authorizationService) interactionRequirementsForUser(ctx context.Contex
+@@ -849,7 +865,7 @@ func (s *authorizationService) interactionRequirementsForUser(ctx context.Contex
  
  	return interactionRequirements{
  		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, interactionSession.Client.SkipConsent, prompt),
--		ReauthenticationRequired: prompt.has("login") || interactionSession.Client.RequiresReauthentication || maxAgeReauthenticationRequired,
-+		ReauthenticationRequired: prompt.has("login") || interactionSession.Client.RequiresReauthentication || interactionSession.Client.RequiresFreshPasskey() || maxAgeReauthenticationRequired,
+-		ReauthenticationRequired: prompt.has("login") || interactionSession.Client.RequiresReauthentication || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
++		ReauthenticationRequired: prompt.has("login") || interactionSession.Client.RequiresReauthentication || interactionSession.Client.RequiresFreshPasskey() || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
  		AccountSelectionRequired: prompt.has("select_account"),
  		AuthenticationRequired:   false,
  	}, nil
 diff --git a/backend/internal/oidc/client.go b/backend/internal/oidc/client.go
-index b53bdec..ab8e1b7 100644
+index f92d899..5b48c3a 100644
 --- a/backend/internal/oidc/client.go
 +++ b/backend/internal/oidc/client.go
-@@ -48,6 +48,10 @@ func (c Client) GetRedirectURIs() []string {
+@@ -49,6 +49,10 @@ func (c Client) GetRedirectURIs() []string {
  }
  
  func (c Client) GetGrantTypes() fosite.Arguments {
@@ -167,7 +146,7 @@ index b53bdec..ab8e1b7 100644
  	grantTypes := fosite.Arguments{
  		string(fosite.GrantTypeAuthorizationCode),
  		string(fosite.GrantTypeRefreshToken),
-@@ -85,6 +89,9 @@ func (c Client) GetScopes() fosite.Arguments {
+@@ -89,6 +93,9 @@ func (c Client) GetScopes() fosite.Arguments {
  	scopes[2] = "email"
  	scopes[3] = "groups"
  	scopes[4] = "offline_access"
@@ -175,14 +154,26 @@ index b53bdec..ab8e1b7 100644
 +		scopes = scopes[:4]
 +	}
  	scopes = append(scopes, c.apiScopes...)
+ 	scopes = append(scopes, c.customScopes...)
  	return scopes
- }
+diff --git a/backend/internal/oidc/discovery_handler.go b/backend/internal/oidc/discovery_handler.go
+index d6bd47b..a61d42c 100644
+--- a/backend/internal/oidc/discovery_handler.go
++++ b/backend/internal/oidc/discovery_handler.go
+@@ -98,6 +98,7 @@ func (h *discoveryHandler) computeServerMetadata(ctx context.Context) ([]byte, e
+ 		"grant_types_supported":                          []fosite.GrantType{fosite.GrantTypeAuthorizationCode, fosite.GrantTypeRefreshToken, fosite.GrantTypeDeviceCode, fosite.GrantTypeClientCredentials},
+ 		"scopes_supported":                               scopesSupported,
+ 		"claims_supported":                               []string{"sub", "given_name", "family_name", "name", "display_name", "email", "email_verified", "preferred_username", "picture", "groups", "auth_time", "amr"},
++		"fresh_passkey_reauthentication_supported":       common.HasFreshPasskeyClients(),
+ 		"response_types_supported":                       []string{"code"},
+ 		"response_modes_supported":                       []string{"query", "fragment", "form_post"},
+ 		"subject_types_supported":                        []string{"public"},
 diff --git a/backend/internal/oidc/fresh_passkey_usl_test.go b/backend/internal/oidc/fresh_passkey_usl_test.go
 new file mode 100644
-index 0000000..c6f1bf1
+index 0000000..1ace262
 --- /dev/null
 +++ b/backend/internal/oidc/fresh_passkey_usl_test.go
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,166 @@
 +package oidc
 +
 +// Tests for the USL fresh-passkey patch: clients listed in
@@ -227,20 +218,20 @@ index 0000000..c6f1bf1
 +func TestFreshPasskeyClientIsConfiguredByEnvironment(t *testing.T) {
 +	withFreshPasskeyClients(t, " other , "+freshPasskeyClientID)
 +
-+	require.True(t, model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}}.RequiresFreshPasskey())
-+	require.False(t, model.OidcClient{Base: model.Base{ID: "tailscale"}}.RequiresFreshPasskey())
-+	require.False(t, model.OidcClient{}.RequiresFreshPasskey())
++	require.True(t, model.Client{Base: model.Base{ID: freshPasskeyClientID}}.RequiresFreshPasskey())
++	require.False(t, model.Client{Base: model.Base{ID: "tailscale"}}.RequiresFreshPasskey())
++	require.False(t, model.Client{}.RequiresFreshPasskey())
 +}
 +
 +func TestFreshPasskeyClientOnlyAllowsAuthorizationCode(t *testing.T) {
 +	withFreshPasskeyClients(t, freshPasskeyClientID)
 +
-+	strict := Client{OidcClient: model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}}}
++	strict := Client{Client: model.Client{Base: model.Base{ID: freshPasskeyClientID}}}
 +	require.Equal(t, fosite.Arguments{string(fosite.GrantTypeAuthorizationCode)}, strict.GetGrantTypes())
 +	require.NotContains(t, strict.GetScopes(), "offline_access")
 +
 +	// Every other client keeps upstream behaviour
-+	regular := Client{OidcClient: model.OidcClient{Base: model.Base{ID: "regular"}}}
++	regular := Client{Client: model.Client{Base: model.Base{ID: "regular"}}}
 +	require.Contains(t, regular.GetGrantTypes(), string(fosite.GrantTypeRefreshToken))
 +	require.Contains(t, regular.GetScopes(), "offline_access")
 +}
@@ -252,9 +243,8 @@ index 0000000..c6f1bf1
 +	service := newAuthorizationService(db, newInteractionSessionService(db), newClaimsService(db, nil, "", nil, appconfig.StaticResolver{}), consumer, nil, nil)
 +	userID := "fresh-passkey-user"
 +	interaction := &InteractionSession{
-+		UserID:                   &userID,
 +		ReauthenticationRequired: true,
-+		Client:                   model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}},
++		Client:                   model.Client{Base: model.Base{ID: freshPasskeyClientID}},
 +	}
 +
 +	err := service.completeReauthenticationStep(t.Context(), interaction, userID, "session.recent-login")
@@ -275,8 +265,8 @@ index 0000000..c6f1bf1
 +	service := newAuthorizationService(db, newInteractionSessionService(db), newClaimsService(db, nil, "", nil, appconfig.StaticResolver{}), nil, nil, nil)
 +	const userID = "fresh-passkey-user"
 +	require.NoError(t, db.Create(&model.User{Base: model.Base{ID: userID}}).Error)
-+	require.NoError(t, db.Create(&model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}, Name: "USL Sign"}).Error)
-+	require.NoError(t, db.Create(&model.UserAuthorizedOidcClient{
++	require.NoError(t, db.Create(&model.Client{Base: model.Base{ID: freshPasskeyClientID}, Name: "USL Sign"}).Error)
++	require.NoError(t, db.Create(&model.UserAuthorizedClient{
 +		UserID: userID, ClientID: freshPasskeyClientID, Scope: datatype.StringList{"openid"},
 +	}).Error)
 +
@@ -289,7 +279,7 @@ index 0000000..c6f1bf1
 +	require.NoError(t, err)
 +	require.True(t, authorization.RequiresInteraction)
 +
-+	interaction, err := service.getInteractionSession(t.Context(), authorization.InteractionID)
++	interaction, err := service.getInteractionSession(t.Context(), authorization.InteractionID, userID)
 +	require.NoError(t, err)
 +	require.Equal(t, interactionStepReauthenticate, interaction.CurrentStep)
 +}
@@ -305,54 +295,18 @@ index 0000000..c6f1bf1
 +				authenticationMethod: "otp",
 +				requester:            newTestAuthorizeRequester("amr-request", clientID, ""),
 +			},
-+			client: Client{OidcClient: model.OidcClient{Base: model.Base{ID: clientID}}},
++			client: Client{Client: model.Client{Base: model.Base{ID: clientID}}},
 +			now:    time.Now().UTC(),
 +		}
 +	}
 +
-+	strict := &InteractionSession{Client: model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}}, ReauthenticatedAt: &reauthenticatedAt}
++	strict := &InteractionSession{Client: model.Client{Base: model.Base{ID: freshPasskeyClientID}}, ReauthenticatedAt: &reauthenticatedAt}
 +	session := service.buildAuthorizedSession(request(freshPasskeyClientID), strict, time.Now().UTC())
 +	require.Equal(t, "phr", session.AuthenticationMethod)
 +
-+	regular := &InteractionSession{Client: model.OidcClient{Base: model.Base{ID: "regular"}}, ReauthenticatedAt: &reauthenticatedAt}
++	regular := &InteractionSession{Client: model.Client{Base: model.Base{ID: "regular"}}, ReauthenticatedAt: &reauthenticatedAt}
 +	session = service.buildAuthorizedSession(request("regular"), regular, time.Now().UTC())
 +	require.Equal(t, "otp", session.AuthenticationMethod)
-+}
-+
-+func TestFreshPasskeyAuthorizeIgnoresSessionProofCookie(t *testing.T) {
-+	withFreshPasskeyClients(t, freshPasskeyClientID)
-+
-+	authorizeWith := func(t *testing.T, token string) (authorizationResult, *trackingReauthenticationConsumer) {
-+		t.Helper()
-+		db := testutils.NewDatabaseForTest(t)
-+		consumer := &trackingReauthenticationConsumer{when: time.Now().UTC()}
-+		service := newAuthorizationService(db, newInteractionSessionService(db), newClaimsService(db, nil, "", nil, appconfig.StaticResolver{}), consumer, nil, nil)
-+		const userID = "fresh-passkey-user"
-+		require.NoError(t, db.Create(&model.User{Base: model.Base{ID: userID}}).Error)
-+		require.NoError(t, db.Create(&model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}, Name: "USL Sign"}).Error)
-+		require.NoError(t, db.Create(&model.UserAuthorizedOidcClient{
-+			UserID: userID, ClientID: freshPasskeyClientID, Scope: datatype.StringList{"openid"},
-+		}).Error)
-+		authorization, err := service.authorize(t.Context(), authorizeInput{
-+			userID:                userID,
-+			authenticationTime:    time.Now().Add(-time.Second).UTC(),
-+			requester:             newTestAuthorizeRequester("cookie-request", freshPasskeyClientID, ""),
-+			reauthenticationToken: token,
-+		})
-+		require.NoError(t, err)
-+		return authorization, consumer
-+	}
-+
-+	// A session proof in the cookie must neither be consumed nor clear reauthentication
-+	authorization, consumer := authorizeWith(t, "session.recent-login")
-+	require.True(t, authorization.RequiresInteraction)
-+	require.False(t, consumer.called)
-+
-+	// A passkey proof completes the authorization directly
-+	authorization, consumer = authorizeWith(t, "phr.credential-backed")
-+	require.False(t, authorization.RequiresInteraction)
-+	require.True(t, consumer.called)
-+	require.Equal(t, "phr", authorization.Session.AuthenticationMethod)
 +}
 +
 +func TestDiscoveryAdvertisesFreshPasskeyOnlyWhenConfigured(t *testing.T) {
@@ -369,26 +323,29 @@ index 0000000..c6f1bf1
 +	service := &authorizationService{}
 +	request := authorizeRequest{
 +		authorizeInput: authorizeInput{
-+			userID:                "u",
-+			authenticationMethod:  "otp",
-+			requester:             newTestAuthorizeRequester("amr-request", freshPasskeyClientID, ""),
-+			reauthenticationToken: "phr.forged-cookie",
++			userID:               "u",
++			authenticationMethod: "otp",
++			requester:            newTestAuthorizeRequester("amr-request", freshPasskeyClientID, ""),
 +		},
-+		client: Client{OidcClient: model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}}},
++		client: Client{Client: model.Client{Base: model.Base{ID: freshPasskeyClientID}}},
 +		now:    time.Now().UTC(),
 +	}
 +
-+	// With an interaction, only a completed reauthentication step counts, never the cookie prefix
-+	interaction := &InteractionSession{Client: model.OidcClient{Base: model.Base{ID: freshPasskeyClientID}}}
++	// Only a completed reauthentication step counts
++	interaction := &InteractionSession{Client: model.Client{Base: model.Base{ID: freshPasskeyClientID}}}
 +	session := service.buildAuthorizedSession(request, interaction, time.Now().UTC())
++	require.Equal(t, "otp", session.AuthenticationMethod)
++
++	// Without an interaction there is no passkey proof at all
++	session = service.buildAuthorizedSession(request, nil, time.Now().UTC())
 +	require.Equal(t, "otp", session.AuthenticationMethod)
 +}
 diff --git a/backend/internal/webauthn/fresh_passkey_usl_test.go b/backend/internal/webauthn/fresh_passkey_usl_test.go
 new file mode 100644
-index 0000000..123a63c
+index 0000000..a12d3b4
 --- /dev/null
 +++ b/backend/internal/webauthn/fresh_passkey_usl_test.go
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,41 @@
 +package webauthn
 +
 +// Tests for the USL fresh-passkey patch: a reauthentication token records the
@@ -401,6 +358,7 @@ index 0000000..123a63c
 +
 +	"github.com/stretchr/testify/require"
 +
++	"github.com/pocket-id/pocket-id/backend/internal/authz"
 +	"github.com/pocket-id/pocket-id/backend/internal/model"
 +	testutils "github.com/pocket-id/pocket-id/backend/internal/utils/testing"
 +)
@@ -409,13 +367,14 @@ index 0000000..123a63c
 +	db := testutils.NewDatabaseForTest(t)
 +	user := model.User{Base: model.Base{ID: "reauth-user"}, Username: "reauth-user"}
 +	require.NoError(t, db.Create(&user).Error)
-+	signer := newFakeSigner()
-+	service := &Service{db: db, signer: signer}
++	service := &Service{db: db}
 +
 +	// A recent passkey login session is not a fresh passkey assertion
-+	accessToken, err := signer.GenerateAccessToken(user, authenticationMethodPhishingResistant, time.Hour)
-+	require.NoError(t, err)
-+	sessionToken, err := service.CreateReauthenticationTokenWithAccessToken(t.Context(), accessToken)
++	sessionToken, err := service.CreateReauthenticationTokenWithSession(t.Context(), authz.Principal{
++		UserID:               user.ID,
++		AuthenticationMethod: authenticationMethodPhishingResistant,
++		AuthenticationTime:   time.Now(),
++	})
 +	require.NoError(t, err)
 +	require.True(t, strings.HasPrefix(sessionToken, "session."), sessionToken)
 +
@@ -429,19 +388,19 @@ index 0000000..123a63c
 +	require.False(t, consumedAt.IsZero())
 +}
 diff --git a/backend/internal/webauthn/service.go b/backend/internal/webauthn/service.go
-index aef219d..88ebf70 100644
+index d8240d6..5103a88 100644
 --- a/backend/internal/webauthn/service.go
 +++ b/backend/internal/webauthn/service.go
-@@ -505,7 +505,7 @@ func (s *Service) CreateReauthenticationTokenWithAccessToken(ctx context.Context
- 		return "", fmt.Errorf("failed to load user: %w", err)
- 	}
+@@ -553,7 +553,7 @@ func (s *Service) CreateReauthenticationTokenWithSession(ctx context.Context, pr
+ 		tx.Rollback()
+ 	}()
  
--	reauthToken, err := s.createReauthenticationToken(ctx, tx, user.ID)
-+	reauthToken, err := s.createReauthenticationToken(ctx, tx, user.ID, "session")
+-	reauthToken, err := s.createReauthenticationToken(ctx, tx, principal.UserID)
++	reauthToken, err := s.createReauthenticationToken(ctx, tx, principal.UserID, "session")
  	if err != nil {
  		return "", err
  	}
-@@ -572,7 +572,7 @@ func (s *Service) CreateReauthenticationTokenWithWebauthn(ctx context.Context, s
+@@ -624,7 +624,7 @@ func (s *Service) CreateReauthenticationTokenWithWebauthn(ctx context.Context, s
  	}
  
  	// Create reauthentication token
@@ -450,7 +409,7 @@ index aef219d..88ebf70 100644
  	if err != nil {
  		return "", err
  	}
-@@ -630,11 +630,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
+@@ -721,11 +721,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
  	return reauthToken.CreatedAt.UTC(), nil
  }
  
@@ -466,23 +425,11 @@ index aef219d..88ebf70 100644
  
  	reauthToken := ReauthenticationToken{
  		Token:     utils.CreateSha256Hash(token),
-diff --git a/frontend/package.json b/frontend/package.json
-index b273ce3..05b2506 100644
---- a/frontend/package.json
-+++ b/frontend/package.json
-@@ -1,6 +1,6 @@
- {
- 	"name": "pocket-id-frontend",
--	"version": "2.19.3",
-+	"version": "2.19.3-usl2",
- 	"private": true,
- 	"type": "module",
- 	"imports": {
 diff --git a/frontend/src/routes/interaction/+page.svelte b/frontend/src/routes/interaction/+page.svelte
-index 3b5d7f8..3ae061a 100644
+index 6d26b24..bf48f2c 100644
 --- a/frontend/src/routes/interaction/+page.svelte
 +++ b/frontend/src/routes/interaction/+page.svelte
-@@ -64,6 +64,15 @@
+@@ -93,6 +93,15 @@
  
  			if (currentStep === 'reauthenticate') {
  				await reauthenticate();
@@ -498,7 +445,7 @@ index 3b5d7f8..3ae061a 100644
  			}
  
  			await completeInteraction(currentStep!);
-@@ -88,12 +97,16 @@
+@@ -121,12 +130,16 @@
  		try {
  			await webauthnService.reauthenticate();
  		} catch {
@@ -519,19 +466,23 @@ index 3b5d7f8..3ae061a 100644
  		const result = await oidcService.completeAuthorizeInteractionStep(
  			interactionSession.id,
 diff --git a/frontend/src/routes/settings/+layout.ts b/frontend/src/routes/settings/+layout.ts
-index 5e72d1e..ca82dd3 100644
+index 226d9d5..cbb7d8f 100644
 --- a/frontend/src/routes/settings/+layout.ts
 +++ b/frontend/src/routes/settings/+layout.ts
-@@ -20,8 +20,11 @@ export const load: LayoutLoad = async ({ url }) => {
- 
+@@ -26,11 +26,14 @@ export const load: LayoutLoad = async ({ url, depends, parent }) => {
  	// If newestVersion is empty, it means the check is disabled or failed.
  	// In this case, we assume the version is up to date.
+ 	// Only release builds (e.g. "2.19.1") can need an update, since next builds (e.g. "v2.19.1-next") are built ahead of the latest release and other builds carry their commit.
 +	// USL patch: the build is tagged <upstream>-usl<n>. Compare only the
 +	// upstream part, so the banner shows only for a newer upstream release.
 +	const upstreamVersion = currentVersion.replace(/-usl\d+$/, '');
  	const isUpToDate =
--		newestVersion === null || newestVersion === '' || newestVersion === currentVersion;
-+		newestVersion === null || newestVersion === '' || newestVersion === upstreamVersion;
+ 		newestVersion === null ||
+ 		newestVersion === '' ||
+-		newestVersion === currentVersion ||
+-		!/^\d+\.\d+\.\d+$/.test(currentVersion);
++		newestVersion === upstreamVersion ||
++		!/^\d+\.\d+\.\d+$/.test(upstreamVersion);
  
  	const versionInformation: AppVersionInformation = {
- 		currentVersion: versionService.getCurrentVersion(),
+ 		currentVersion,
