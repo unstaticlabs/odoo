@@ -89,6 +89,16 @@ SAFE_TAILSCALE_HOST_PATTERN = re.compile(
 TAILSCALE_NETWORK = ipaddress.ip_network("100.64.0.0/10")
 
 
+POCKET_ID_IMAGE = (
+    "ghcr.io/pocket-id/pocket-id:v3.0.0@"
+    "sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002"
+)
+# An env file made before v3 pins an upstream v2 image. The bootstrap uses the
+# v3 admin API, so such a pin moves to POCKET_ID_IMAGE. Any other image, such
+# as the USL fork, stays as the operator set it.
+LEGACY_POCKET_ID_IMAGE_PREFIX = "ghcr.io/pocket-id/pocket-id:v2."
+
+
 class PocketIDError(RuntimeError):
     """A safe Pocket ID provisioning error."""
 
@@ -212,6 +222,11 @@ def _write_new_env(path: Path) -> None:
                 "POCKET_ID_SIGN_GROUP_NAME",
             },
         )
+        if values.get("POCKET_ID_IMAGE", "").startswith(
+            LEGACY_POCKET_ID_IMAGE_PREFIX,
+        ):
+            _replace_env_values(path, {"POCKET_ID_IMAGE": POCKET_ID_IMAGE})
+            values["POCKET_ID_IMAGE"] = POCKET_ID_IMAGE
         additions = {}
         requested_paperless_url = os.getenv(
             "USL_POCKET_ID_DEV_PAPERLESS_URL",
@@ -360,10 +375,7 @@ def _write_new_env(path: Path) -> None:
         "POCKET_ID_GROUP_NAME": "odoo-preproduction",
         "POCKET_ID_HOSTNAME": pocket_hostname,
         "POCKET_ID_HTTP_PORT": pocket_port,
-        "POCKET_ID_IMAGE": (
-            "ghcr.io/pocket-id/pocket-id:v3.0.0@"
-            "sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002"
-        ),
+        "POCKET_ID_IMAGE": POCKET_ID_IMAGE,
         "POCKET_ID_PROSPER_EMAIL": "prosper@preproduction.invalid",
         "POCKET_ID_PROSPER_ODOO_EMAIL": prosper_odoo_email,
         "POCKET_ID_PROSPER_ID": str(uuid.uuid4()),

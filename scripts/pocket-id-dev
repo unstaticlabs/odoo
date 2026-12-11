@@ -145,6 +145,17 @@ ensure_idp_available() {
     return
   fi
 
+  if [[ -n "${POCKET_ID_IMAGE:-}" \
+      && "$(docker inspect "$container_id" --format '{{.Config.Image}}')" != "$POCKET_ID_IMAGE" ]]; then
+    # The container runs another image than the environment pins, for
+    # example v2 after the move to v3. The bootstrap needs the pinned
+    # version, so recreate the service; its data volume stays.
+    printf 'Pocket ID runs another image than %s; recreating it.\n' \
+      "$POCKET_ID_IMAGE" >&2
+    "${COMPOSE[@]}" up -d --wait pocket-id
+    return
+  fi
+
   running="$(docker inspect "$container_id" --format '{{.State.Running}}')"
   if [[ "$running" != "true" ]]; then
     # Preserve the exact overlays, ports and networks used to create an
@@ -580,7 +591,9 @@ reset_idp() {
     printf 'Re-run with: scripts/pocket-id-dev reset-idp --confirm\n' >&2
     return 2
   fi
-  "${COMPOSE[@]}" rm -sf pocket-id
+  # The one-shot owner service also mounts the volume, and Docker refuses to
+  # remove a volume that a container still uses, even a stopped one.
+  "${COMPOSE[@]}" rm -sf pocket-id pocket-id-data-owner
   docker volume rm "${COMPOSE_PROJECT_NAME}_pocket-id-data"
 }
 
