@@ -231,7 +231,6 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             "odoo-client",
             "qa-secret-value-for-tests",
             existing=True,
-            client={},
         )
 
         self.assertEqual(
@@ -239,11 +238,11 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             [
                 unittest.mock.call(
                     "GET",
-                    "/api/oidc/clients/odoo-client/secrets",
+                    "/api/admin/clients/odoo-client/secrets",
                 ),
                 unittest.mock.call(
                     "POST",
-                    "/api/oidc/clients/odoo-client/secrets",
+                    "/api/admin/clients/odoo-client/secrets",
                     {"secret": "qa-secret-value-for-tests"},
                 ),
             ],
@@ -260,12 +259,11 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             "odoo-client",
             "qa-secret-value-for-tests",
             existing=True,
-            client={},
         )
 
         api.request.assert_called_once_with(
             "GET",
-            "/api/oidc/clients/odoo-client/secrets",
+            "/api/admin/clients/odoo-client/secrets",
         )
 
     def test_policy_reuses_source_aligned_logins_without_synthetic_odoo_email(self):
@@ -429,7 +427,7 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
         self.assertEqual(user["id"], "requested-subject")
         api.request.assert_called_once_with(
             "GET",
-            "/api/users?pagination%5Blimit%5D=100",
+            "/api/admin/users?pagination%5Blimit%5D=100",
         )
 
     def test_login_link_rejects_missing_or_ambiguous_username(self):
