@@ -592,6 +592,37 @@ test("Systray icon keeps track of earlier actions", async () => {
     await contains(".o-discuss-CallMenu-buttonContent .fa-desktop");
 });
 
+test("changing the microphone while muted keeps the microphone muted", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const env = await start();
+    const rtc = env.services["discuss.rtc"];
+    await openDiscuss(channelId);
+    await click("[title='Start Call']");
+    await click("[title='Mute']");
+    await contains("[title='Unmute']");
+    rtc.store.settings.audioInputDeviceId = "mockAudioDeviceId";
+    await waitUntil(
+        () => streams.length > 1 && rtc.micAudioTrack === streams.at(-1).getAudioTracks()[0]
+    );
+    expect(rtc.selfSession.is_muted).toBe(true);
+    await contains("[title='Unmute']");
+});
+
+test("changing the microphone twice in a row keeps the microphone unmuted", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const env = await start();
+    const rtc = env.services["discuss.rtc"];
+    await openDiscuss(channelId);
+    await click("[title='Start Call']");
+    await contains("[title='Mute']");
+    rtc.resetMicAudioTrack({ force: true });
+    await rtc.resetMicAudioTrack({ force: true });
+    expect(rtc.selfSession.is_muted).toBe(false);
+    await contains("[title='Mute']");
+});
+
 test("show call participants in discuss sidebar", async () => {
     const pyEnv = await startServer();
     const channelId = pyEnv["discuss.channel"].create({ name: "General" });
@@ -2065,11 +2096,9 @@ test("Access to Pinned Messages from Meeting Chat", async () => {
     await click(".o-mail-Meeting .o-mail-Message [title='Expand']");
     await click(".dropdown-item:text('Pin')");
     await click(".modal-footer button:text('Pin Message')");
-    await contains(
-        ".o-mail-ActionPanel-header:has(:text('In call messages')) button[title='Pinned Messages'] .badge:text('1')"
-    );
     await click(".o-mail-ActionPanel-header button[title='Pinned Messages']");
     await contains(".o-mail-ActionPanel-header:has(:text('Pinned Messages'))");
+    await contains(".o-discuss-PinnedMessagesPanel .o-mail-Message:has(:text('hey'))");
 });
 
 test("show warning when blur hardware acceleration is not available", async () => {
@@ -2139,4 +2168,42 @@ test("camera turns on without blur when the blur model fails", async () => {
     await waitFor(".o_notification:has(:text('Background blur could not be loaded'))");
     await waitFor("button[title='Stop camera']");
     await expect.waitForSteps(["warn: Blur model unavailable", "blur model closed"]);
+});
+
+test("meeting chat shows pinned messages button when pinned message is not loaded", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    pyEnv["mail.message"].create({
+        body: "Pinned message",
+        model: "discuss.channel",
+        res_id: channelId,
+        pinned_at: "2025-10-09 11:15:04",
+    });
+    let lastMessageId;
+    for (let i = 0; i < 40; i++) {
+        lastMessageId = pyEnv["mail.message"].create({
+            body: `Message ${i}`,
+            model: "discuss.channel",
+            res_id: channelId,
+        });
+    }
+    // mark all as read so the thread loads the most recent messages
+    const [selfMember] = pyEnv["discuss.channel.member"].search_read([
+        ["partner_id", "=", serverState.partnerId],
+        ["channel_id", "=", channelId],
+    ]);
+    pyEnv["discuss.channel.member"].write([selfMember.id], {
+        new_message_separator: lastMessageId + 1,
+    });
+    await start();
+    await openDiscuss(channelId);
+    await contains(".o-mail-Message", { count: 30 });
+    await contains(".o-mail-Message", { text: "Pinned message", count: 0 });
+    await click("[title='Start Video Call']");
+    await click("button[title='Fullscreen']");
+    await click(".o-mail-Meeting button[title='Chat']");
+    await contains(".o-mail-Meeting .o-mail-Message", { text: "Message 39" });
+    await contains(".o-mail-Meeting .o-mail-Message", { text: "Pinned message", count: 0 });
+    await click(".o-mail-ActionPanel-header button[title='Pinned Messages']");
+    await contains(".o-discuss-PinnedMessagesPanel .o-mail-Message:has(:text('Pinned message'))");
 });
