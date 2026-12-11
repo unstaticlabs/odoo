@@ -1,3 +1,4 @@
+import logging
 import unicodedata
 
 from dateutil.relativedelta import relativedelta
@@ -9,6 +10,8 @@ from odoo.tools import format_amount, format_date
 from .constants import (
     TESE_INTERNAL_WRITE_TOKEN,
 )
+
+_logger = logging.getLogger(__name__)
 
 
 def _normalized(value):
@@ -267,6 +270,7 @@ class UslTesePayslip(models.Model):
         check_company=True,
     )
     salary_payment_candidate_count = fields.Integer(readonly=True, copy=False)
+    salary_payment_ready = fields.Boolean(readonly=True, copy=False)
     salary_payment_match_score = fields.Float(readonly=True, copy=False)
     salary_payment_match_message = fields.Text(readonly=True, copy=False)
     salary_payment_reconciled = fields.Boolean(readonly=True, copy=False)
@@ -286,6 +290,7 @@ class UslTesePayslip(models.Model):
         check_company=True,
     )
     tese_payment_candidate_count = fields.Integer(readonly=True, copy=False)
+    tese_payment_ready = fields.Boolean(readonly=True, copy=False)
     tese_payment_match_score = fields.Float(readonly=True, copy=False)
     tese_payment_match_message = fields.Text(readonly=True, copy=False)
     tese_payment_reconciled = fields.Boolean(readonly=True, copy=False)
@@ -909,6 +914,30 @@ class UslTesePayslip(models.Model):
                 level="success" if values["payment_check_ok"] else "warning",
             )
         return values["payment_check_ok"]
+
+    def _refresh_candidates_quietly(self):
+        """Re-rank bank candidates without ever failing the caller.
+
+        Called from a statement import or a reconciliation, which must not break
+        because a payroll suggestion could not be recomputed.
+        """
+        for payslip in self.sudo():
+            try:
+                with self.env.cr.savepoint():
+                    payslip._refresh_payment_state()
+            except Exception:
+                _logger.exception(
+                    "TESE payroll %s: candidate refresh failed", payslip.id,
+                )
+
+    @api.model
+    def _refresh_open_candidates(self, companies):
+        """Re-rank the unsettled payroll records of these companies."""
+        self.sudo().search([
+            ("company_id", "in", companies.ids),
+            ("state", "=", "to_reconcile"),
+            ("move_id.state", "=", "posted"),
+        ])._refresh_candidates_quietly()
 
     def _sync_payment_state(self):
         """Keep the stored payment state in step with the ledger residuals.

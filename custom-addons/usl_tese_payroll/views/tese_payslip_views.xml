@@ -132,12 +132,12 @@
                             string="Match Salary"
                             type="object"
                             help="Reconcile the one safe salary transaction with the open salary liability."
-                            invisible="state != 'to_reconcile' or salary_payment_reconciled or salary_payment_candidate_count != 1 or not can_workflow"/>
+                            invisible="state != 'to_reconcile' or salary_payment_reconciled or not salary_payment_ready or not can_workflow"/>
                     <button name="action_reconcile_tese"
                             string="Match URSSAF Debit"
                             type="object"
                             help="Reconcile the one safe URSSAF transaction. A difference up to €5 is carried forward on 431000 without keeping this payroll open."
-                            invisible="state != 'to_reconcile' or tese_payment_reconciled or tese_payment_candidate_count != 1 or not can_workflow"/>
+                            invisible="state != 'to_reconcile' or tese_payment_reconciled or not tese_payment_ready or not can_workflow"/>
                     <button name="action_open_bank_matching"
                             string="Open Bank Matching"
                             type="object"
@@ -172,7 +172,9 @@
                     <field name="can_configure" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
                     <field name="salary_payment_candidate_count" invisible="1"/>
+                    <field name="salary_payment_ready" invisible="1"/>
                     <field name="tese_payment_candidate_count" invisible="1"/>
+                    <field name="tese_payment_ready" invisible="1"/>
                     <field name="salary_payment_reconciled" invisible="1"/>
                     <field name="tese_payment_reconciled" invisible="1"/>
                     <div class="oe_button_box" name="button_box">

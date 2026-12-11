@@ -85492,7 +85492,7 @@
         "rpc:account.bank.statement.line.add_multiple_lines": "073a977e931123e9e371a109d2f54207561115b78d1a6840cde00083bc31be60",
         "rpc:account.bank.statement.line.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:account.bank.statement.line.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:account.bank.statement.line.create": "c0403024f522994e1164dcb262cc6bb3b7522217504bbb9ad375d92dfa4dfd6e",
+        "rpc:account.bank.statement.line.create": "4ad4bda9f0262af83e6ecf2b4fbe87eaec35c9cad3242891e88f67f10f9e024d",
         "rpc:account.bank.statement.line.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:account.bank.statement.line.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:account.bank.statement.line.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
@@ -86295,7 +86295,7 @@
         "rpc:account.move.write": "1ae5e2d619f8810bb1b6fe958d8288ea2ab9d42b709f065830855e04fa194bca",
         "rpc:account.partial.reconcile.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:account.partial.reconcile.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:account.partial.reconcile.create": "a80484bb2d5eb0b26564cac2f07953cf534a9a8f853d0165a83dd2a9a735b1f3",
+        "rpc:account.partial.reconcile.create": "834dbb02b6c96bbc94f75915f543188ffea0ad3fcf6394bf10961d374d76d951",
         "rpc:account.partial.reconcile.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:account.partial.reconcile.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:account.partial.reconcile.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
@@ -150118,6 +150118,8 @@
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.statement._additional_bank_review_blockers:orm_write:1",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.statement.action_open_evidence:sudo:1",
         "sink:usl_expense_batch:custom-addons/usl_expense_batch/models/expense_batch.py:usl.expense.batch._compute_accounting_reconciliation:sudo:1",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_bank_statement_line.py:account.bank.statement.line.create:orm_create:1",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_bank_statement_line.py:account.bank.statement.line.create:sudo:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_move.py:account.move.action_post:orm_write:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_move.py:account.move.unlink:orm_unlink:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:orm_create:1",
@@ -156754,6 +156756,12 @@
         "sink:usl_expense_batch:custom-addons/usl_expense_batch/models/expense_batch.py:usl.expense.batch._compute_accounting_reconciliation:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_bank_statement_line.py:account.bank.statement.line.create:orm_create:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:account.bank.statement.line.create"
+        },
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_bank_statement_line.py:account.bank.statement.line.create:sudo:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:account.bank.statement.line.create"
+        },
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_move.py:account.move.action_post:orm_write:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:account.move.action_post"
         },
@@ -158887,14 +158895,16 @@
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.statement._additional_bank_review_blockers:orm_write:1": "65821b5c0731d11b4749d25aeb897ff187fbfcc0917d5bc1db5b12da2b0f1e11",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.statement.action_open_evidence:sudo:1": "cb1b2c1e23fffec89ce45836a7f6c008a08bc40883834c79fa130640559e8e08",
         "sink:usl_expense_batch:custom-addons/usl_expense_batch/models/expense_batch.py:usl.expense.batch._compute_accounting_reconciliation:sudo:1": "51e037d8916e88c9a9344f39cad58fc58b3a64c88760465bc6cfc02d02accaf9",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_bank_statement_line.py:account.bank.statement.line.create:orm_create:1": "6511d258e59ba2828df94fd88c3e93d3290bcc6d1351a1752199887bd06ed3d8",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_bank_statement_line.py:account.bank.statement.line.create:sudo:1": "3bd8976774b51727c52d7fe3a49cf0a6926e9183ae287b7662c8d7fa3344629a",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_move.py:account.move.action_post:orm_write:1": "c30f2aa6a536e0c58087e547833548bbc784f78ccea0eb2da17bc921175d7e64",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_move.py:account.move.unlink:orm_unlink:1": "87e51a7d52086783fb36ac0c01808e41ae09663e4f3f7927c7a3540f67e7ed13",
-        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:orm_create:1": "250cd1f5fd2d8e223aa93fb1160c11735aee1bb6cda09e91384715d75e6c7ca0",
-        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:orm_write:1": "f1dd9f2d1e3015751cfec5f7dd7e5475a5f331b75c1df592c3a6e0386728d7af",
-        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:sudo:1": "3b10a5cd77f443fd2c032270616807329ac9e6dcc344e7e4bfb606b33a74d3e5",
-        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.unlink:orm_unlink:1": "bb0ef8a9710ed4dff1be5503709dfb9cf5cbf8861f36bc25b73142f164348310",
-        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.unlink:orm_write:1": "3cdf2b75e8f7aa020a74aa62f5fb423a49211e2d2524ed10d553a09a7b5a89b5",
-        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.unlink:sudo:1": "d6a12be59ef1826abb396627bfc91421e01640542fb6552f6dbbae031d0716d1",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:orm_create:1": "76b77971e1bfd65eabb26458fb57304cd25c76b314c8956076b1b19c2a170802",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:orm_write:1": "ab703f3aef1daf4a16e7c2ff8fbdeb4a49b22512c9045d2819b3201b1734c95d",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.create:sudo:1": "b91bbe1496c1113c7b33e0804d6da9f0e612d22bb2815026aa24fcc988706e4f",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.unlink:orm_unlink:1": "120b6791e51a9c733454ecb3547d4b31009d3781f5f25d5269f64859ae3146dc",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.unlink:orm_write:1": "e942ff47d70f3cf988dbe3248d959982c1123b0fdda72f2134135a934ccdbbe3",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/account_partial_reconcile.py:account.partial.reconcile.unlink:sudo:1": "11df71fe6a7c5a65ae234532447ca2992ab3df0c0a1f9a8cb0bc9cee688407bd",
         "sink:web:addons/web/controllers/session.py:Session.account:sudo:1": "3f40e550da9675d99e6e08b3030e146eca24b98e64fef584dccbcfaaa0632138"
       }
     },
@@ -178050,6 +178060,8 @@
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:message_send:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:orm_write:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:orm_write:2",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._refresh_candidates_quietly:sudo:1",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._refresh_open_candidates:sudo:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._sync_payment_state:sudo:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip.action_cancel:orm_write:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip.action_finalize:orm_write:1",
@@ -178078,6 +178090,7 @@
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:2",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:3",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:4",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._open_rivals:sudo:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:1",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:2",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:3",
@@ -178755,6 +178768,12 @@
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:orm_write:2": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._refresh_candidates_quietly:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._refresh_open_candidates:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._sync_payment_state:sudo:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:account.partial.reconcile.create, rpc:account.partial.reconcile.unlink"
         },
@@ -178837,6 +178856,9 @@
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:4": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._open_rivals:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:1": {
@@ -179109,6 +179131,8 @@
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:message_send:1": "18c5e40b464d880995d1085983cc749bac76c0896390e28b5b487b7b821f715d",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:orm_write:1": "5c4a4cc26cad7a04ec812c2709cdaba2dd005ed4427f03a8ae0cf3856df7b730",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._apply_revised_settings:orm_write:2": "9f37b356c624df03108d5e7a406fd74760db7dfa646e0247283d488a6fe662a0",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._refresh_candidates_quietly:sudo:1": "d8cc4dcac87dd43a1542990c5711d3accf0b2b5496ce042627b4172186e6d34e",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._refresh_open_candidates:sudo:1": "3bddcb90593db0654b294605b211b3daf0c71a3bc2c8d49f80aa1b569a3e0243",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip._sync_payment_state:sudo:1": "7ffb6d016ea8f4d1eaff275625676863714c7951df2411e4a8b9c70d81ac069c",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip.action_cancel:orm_write:1": "90c58a5c3075ca9064f668f2ef6bbfd328e5dc8ad0e9d5fa184e54634f2980b0",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip.py:usl.tese.payslip.action_finalize:orm_write:1": "0a1b9a89818fd0033b5c8ffa40746c76655d099890456652d3a29f4a2fa79f92",
@@ -179137,6 +179161,7 @@
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:2": "c5524a3f7458466217bedf6e07b52e0dd1f1e9ea12c8d74585150e9984c7d71c",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:3": "7bd3b4c9cd67d005928c106ef25fbb509dff7f8a3c54ea6efdac178a7294e209",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._create_settlement_bridge:orm_create:4": "f81769a5cd7cb8000c06a66325ab7d120caa758a32ca6977fc87d604138117d4",
+        "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._open_rivals:sudo:1": "62e87f654ebb84761dc27c88203e8ec0a8902b2f97a5fa7f84c09e4e80fbf756",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:1": "a430b956d8e2df103726aa3a282f80560a8376e80d01c6110759590d83877eaf",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:2": "28becf0398866633ba17a1b0d3c1aead32efcbeef19b5ff725035ca265945e63",
         "sink:usl_tese_payroll:custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py:usl.tese.payslip._reconcile_candidate:orm_write:3": "0d4cc8de8bd98e2ba3f6f624805e0b667657c782292fc45d411e450e1f6b7bea",
@@ -199877,8 +199902,8 @@
         "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_open_settings_revision:1": "98149f79dde5c9dff135a2a31440fb8a878f533b8923f892a56d1005ad3f3aa9",
         "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_post:1": "d09a2462c3cabd930b9e23e0d934d8ad916beeccbbaac9e8292bdbd3915f28ec",
         "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_prepare:1": "6c25ab6926063bd49259398e4e13b3a60b56a96d95a88f11595058d6534dbf38",
-        "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_reconcile_salary:1": "fb0bba4f82344f6051672bfa7fe5eec216034ef9b952d6528a0cb4bc8a877488",
-        "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_reconcile_tese:1": "0d163c8301f82cef1a1a033c119565b368a86a79fd89cf02e4fdd85d1e8de968",
+        "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_reconcile_salary:1": "116625df6deb61f52e11e858c8605c4b788bbb1885298d979d7bf09264ccf1ed",
+        "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_reconcile_tese:1": "c380e7a9c73403860a7ed4fad66209b8d40bc1da3400bac9c8be0bdaa177cb5f",
         "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_refresh_candidates:1": "097e161a4b08457ae3f9090b4f92a93334a0d4d09198b480d5ebdddf51c62253",
         "ui:usl_tese_payroll.view_tese_payslip_form:button:object:action_reset_to_prepared:1": "e3f17758b5f00c4c11c9148385457f1646d486926cce4999f4cad669ac2f6450",
         "ui:usl_tese_payroll.view_tese_profile_form:button:object:action_load_french_defaults:1": "aa4da531834c76f846f92feb034652c2b2479ed3bd11329525583d6c41afca1e",
@@ -208089,7 +208114,7 @@
       "rationale": "The new code calculates payment links before unlink, then removes only invoices no longer reconciled through any remaining partial. Existing exchange/CABA reversal and native access checks remain. Preserve the exact native partial-reconcile creation reversal metadata.",
       "reversal_action": "rpc:account.partial.reconcile.create",
       "reviewed_digests": {
-        "rpc:account.partial.reconcile.unlink": "be38b0a583ef6c781181790a90ea869caa9355bf61bed18e3de0e9b524dd346c"
+        "rpc:account.partial.reconcile.unlink": "7d17de794b4be1a4a1ed7eb390cc6a5f3bea0b61d9d5e79a77308442fc481613"
       }
     },
     {

@@ -1,13 +1,75 @@
 """Bank candidate ranking, settlement bridges and reconciliation of salary and TESE payments."""
 
 import hashlib
-from datetime import timedelta
+import re
+from datetime import date, timedelta
+
+from dateutil.relativedelta import relativedelta
 
 from odoo import Command, _, models
 from odoo.exceptions import UserError
 
 from .constants import TESE_INTERNAL_WRITE_TOKEN
 from .tese_payslip import _normalized
+
+
+_MONTH_NUMBERS = {
+    "janvier": 1, "janv": 1, "jan": 1,
+    "fevrier": 2, "fevr": 2, "fev": 2,
+    "mars": 3,
+    "avril": 4, "avr": 4,
+    "mai": 5,
+    "juin": 6,
+    "juillet": 7, "juil": 7,
+    "aout": 8,
+    "septembre": 9, "sept": 9, "sep": 9,
+    "octobre": 10, "oct": 10,
+    "novembre": 11, "nov": 11,
+    "decembre": 12, "dec": 12,
+}
+# "AOUT26", "sept 2026", "juil.26": a month name glued to its year.
+_NAMED_MONTH = re.compile(
+    r"(?<![a-z])("
+    + "|".join(sorted(_MONTH_NUMBERS, key=len, reverse=True))
+    + r")[\s._/\-']*(20\d{2}|\d{2})(?!\d)",
+)
+# "08/2026", "8-26". Not a bank date: "15/10/26" and "2026-10-15" are skipped.
+_NUMERIC_MONTH = re.compile(
+    r"(?<!\d)(?<!\d[/.\-])(0?[1-9]|1[0-2])[/\-](20\d{2}|\d{2})(?![\d/.\-]\d)(?!\d)",
+)
+# "2026-08", the shape of a TESE reference.
+_ISO_MONTH = re.compile(
+    r"(?<!\d)(20\d{2})[/\-](0[1-9]|1[0-2])(?![\d/.\-]\d)(?!\d)",
+)
+
+
+def _label_periods(label, line_date):
+    """Payroll months a bank label names, as first days of the month.
+
+    A month only counts when it falls between six months before the debit and
+    the month after it: an URSSAF debit pays a month that is already over, and
+    anything further away is a reference number or an amount, not its period.
+    """
+    text = _normalized(label)
+    found = set()
+    for month_name, year in _NAMED_MONTH.findall(text):
+        found.add((int(year), _MONTH_NUMBERS[month_name]))
+    for month, year in _NUMERIC_MONTH.findall(text):
+        found.add((int(year), int(month)))
+    for year, month in _ISO_MONTH.findall(text):
+        found.add((int(year), int(month)))
+    if not line_date:
+        return set()
+    first = line_date.replace(day=1)
+    earliest = first - relativedelta(months=6)
+    latest = first + relativedelta(months=1)
+    periods = set()
+    for year, month in found:
+        year = year + 2000 if year < 100 else year
+        period = date(year, month, 1)
+        if earliest <= period <= latest:
+            periods.add(period)
+    return periods
 
 
 class UslTesePayslip(models.Model):
@@ -76,20 +138,133 @@ class UslTesePayslip(models.Model):
             and abs((line.date - expected_date).days) <= max_days
         )
 
-    def _rank_candidates(self, kind):
+    def _candidate_period_text(self, line):
+        """The part of the label a person wrote, without the journal sequence."""
+        return " ".join(filter(None, [line.name, line.ref, line.move_id.ref]))
+
+    def _candidate_figures(self, kind):
         self.ensure_one()
         if kind == "salary":
-            expected = self.net_paid
-            detailed_total = expected
-            expected_date = self.payment_date
-            partner = self.employee_partner_snapshot_id
-            tokens = {_normalized(self.employee_snapshot_name)}
+            return (
+                self.net_paid,
+                self.net_paid,
+                self.payment_date,
+                self.employee_partner_snapshot_id,
+                {_normalized(self.employee_snapshot_name)},
+            )
+        detailed_total = self.tese_detailed_total
+        return (
+            self.tese_bank_amount or detailed_total,
+            detailed_total,
+            self.tese_payment_date,
+            self.collector_partner_id,
+            {"tese", "urssaf"},
+        )
+
+    def _line_allocated_elsewhere(self, line):
+        """True when another payroll record already settles part of the line."""
+        partials = line.matched_debit_ids | line.matched_credit_ids
+        counterparts = (partials.debit_move_id | partials.credit_move_id) - line
+        return bool(counterparts.move_id.tese_payslip_id - self)
+
+    def _line_entry(self, kind, line):
+        """Score one bank line for this payroll record, or False if it cannot apply.
+
+        The line is refused when it cannot pay this record: another currency,
+        an amount outside the five euro tolerance, a debit another record
+        already settles, or a label that names a different payroll month.
+        """
+        self.ensure_one()
+        expected, detailed_total, expected_date, partner, tokens = (
+            self._candidate_figures(kind)
+        )
+        if not expected_date or self.currency_id.is_zero(expected):
+            return False
+        if line.currency_id and line.currency_id != self.currency_id:
+            return False
+        residual = abs(line.amount_residual)
+        difference = residual - expected
+        settlement_difference = residual - detailed_total
+        absolute_difference = abs(difference)
+        if (
+            absolute_difference > 5.0
+            or (kind == "tese" and abs(settlement_difference) > 5.0)
+        ):
+            return False
+        if self._line_allocated_elsewhere(line):
+            return False
+        periods = _label_periods(self._candidate_period_text(line), line.date)
+        period_match = bool(periods) and self.period_start in periods
+        if periods and not period_match:
+            return False
+        exact = self.currency_id.is_zero(difference)
+        score = 100 if exact else 60 if absolute_difference <= 1 else 20
+        day_difference = abs((line.date - expected_date).days)
+        if day_difference <= 3:
+            score += 50
+        elif day_difference <= 10:
+            score += 30
+        elif day_difference <= 31:
+            score += 10
         else:
-            detailed_total = self.tese_detailed_total
-            expected = self.tese_bank_amount or detailed_total
-            expected_date = self.tese_payment_date
-            partner = self.collector_partner_id
-            tokens = {"tese", "urssaf"}
+            score -= 20
+        label = _normalized(self._candidate_label(line))
+        if partner and line.partner_id == partner:
+            score += 60
+        elif any(token and token in label for token in tokens):
+            score += 30
+        if _normalized(self.tese_reference) in label:
+            score += 20
+        if period_match:
+            score += 40
+        fingerprint = hashlib.sha256(
+            "|".join(map(str, [
+                line.id,
+                line.write_date,
+                residual,
+                line.partner_id.id,
+                expected,
+                expected_date,
+            ])).encode(),
+        ).hexdigest()
+        return {
+            "line": line,
+            "amount": residual,
+            "difference": difference,
+            "settlement_difference": settlement_difference,
+            "exact": exact,
+            "period_match": period_match,
+            "score": score,
+            "fingerprint": fingerprint,
+        }
+
+    def _line_is_plausible(self, kind, line):
+        """Whether this record would offer the line as a safe candidate."""
+        entry = self._line_entry(kind, line)
+        return bool(
+            entry
+            and (entry["exact"] or kind == "tese")
+            and self._candidate_is_safe(
+                kind,
+                line,
+                self._candidate_figures(kind)[2],
+            ),
+        )
+
+    def _open_rivals(self, kind):
+        """Other unsettled payroll records of the company that could take a line."""
+        prefix = "salary_payment" if kind == "salary" else "tese_payment"
+        return self.sudo().search([
+            ("company_id", "=", self.company_id.id),
+            ("id", "!=", self.id),
+            ("state", "=", "to_reconcile"),
+            (f"{prefix}_reconciled", "=", False),
+        ])
+
+    def _rank_candidates(self, kind):
+        self.ensure_one()
+        expected_date = self._candidate_figures(kind)[2]
+        expected = self._candidate_figures(kind)[0]
         if not expected_date or self.currency_id.is_zero(expected):
             return []
         date_from = expected_date - timedelta(days=90)
@@ -105,67 +280,26 @@ class UslTesePayslip(models.Model):
             ("account_id.reconcile", "=", True),
             ("move_id", "!=", self.move_id.id),
         ])
+        rivals = None
         ranked = []
         for line in lines:
-            if line.currency_id and line.currency_id != self.currency_id:
+            entry = self._line_entry(kind, line)
+            if not entry:
                 continue
-            residual = abs(line.amount_residual)
-            difference = residual - expected
-            settlement_difference = residual - detailed_total
-            absolute_difference = abs(difference)
-            if (
-                absolute_difference > 5.0
-                or (
-                    kind == "tese"
-                    and abs(settlement_difference) > 5.0
+            identity_safe = (
+                (entry["exact"] or kind == "tese")
+                and self._candidate_is_safe(kind, line, expected_date)
+            )
+            competitors = self.browse()
+            if identity_safe:
+                if rivals is None:
+                    rivals = self._open_rivals(kind)
+                competitors = rivals.filtered(
+                    lambda rival, line=line: rival._line_is_plausible(kind, line),
                 )
-            ):
-                continue
-            exact = self.currency_id.is_zero(difference)
-            score = 100 if exact else 60 if absolute_difference <= 1 else 20
-            day_difference = abs((line.date - expected_date).days)
-            if day_difference <= 3:
-                score += 50
-            elif day_difference <= 10:
-                score += 30
-            elif day_difference <= 31:
-                score += 10
-            else:
-                score -= 20
-            label = _normalized(self._candidate_label(line))
-            if partner and line.partner_id == partner:
-                score += 60
-            elif any(token and token in label for token in tokens):
-                score += 30
-            if _normalized(self.tese_reference) in label:
-                score += 20
-            fingerprint = hashlib.sha256(
-                "|".join(map(str, [
-                    line.id,
-                    line.write_date,
-                    residual,
-                    line.partner_id.id,
-                    expected,
-                    expected_date,
-                ])).encode(),
-            ).hexdigest()
-            ranked.append({
-                "line": line,
-                "amount": residual,
-                "difference": difference,
-                "settlement_difference": settlement_difference,
-                "exact": exact,
-                "safe": (
-                    (exact or kind == "tese")
-                    and self._candidate_is_safe(
-                        kind,
-                        line,
-                        expected_date,
-                    )
-                ),
-                "score": score,
-                "fingerprint": fingerprint,
-            })
+            entry["competitors"] = competitors
+            entry["safe"] = identity_safe and not competitors
+            ranked.append(entry)
         return sorted(
             ranked,
             key=lambda candidate: (
@@ -195,6 +329,11 @@ class UslTesePayslip(models.Model):
             ),
         }
         safe = [candidate for candidate in ranked if candidate["safe"]]
+        contested = next(
+            (candidate for candidate in ranked if candidate["competitors"]),
+            False,
+        )
+        values[f"{prefix}_ready"] = len(safe) == 1
         if not ranked:
             message = _(
                 "No candidate found. Next: check the expected date and amount, "
@@ -204,6 +343,30 @@ class UslTesePayslip(models.Model):
             message = _(
                 "%(count)s plausible candidates found. Review them in Bank Matching.",
                 count=len(safe),
+            )
+        elif contested and not safe:
+            names = ", ".join(
+                f"{rival.tese_reference} ({rival.period_label})"
+                for rival in contested["competitors"]
+            )
+            message = (
+                _(
+                    "This debit also fits %(count)s other payroll record(s): "
+                    "%(names)s. Its label names this month, but the records "
+                    "share it. No candidate is ready; choose the right one "
+                    "in Bank Matching.",
+                    count=len(contested["competitors"]),
+                    names=names,
+                )
+                if contested["period_match"]
+                else _(
+                    "This debit also fits %(count)s other payroll record(s): "
+                    "%(names)s, and its label names no single month. No "
+                    "candidate is ready; choose the right one in Bank "
+                    "Matching.",
+                    count=len(contested["competitors"]),
+                    names=names,
+                )
             )
         elif len(safe) != 1:
             message = _(
