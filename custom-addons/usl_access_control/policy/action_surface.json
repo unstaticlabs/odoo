@@ -973152,7 +973152,7 @@
       ],
       "sources": [
         {
-          "line": 607,
+          "line": 608,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973184,7 +973184,7 @@
       ],
       "sources": [
         {
-          "line": 552,
+          "line": 553,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973213,7 +973213,7 @@
       ],
       "sources": [
         {
-          "line": 630,
+          "line": 631,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973246,7 +973246,7 @@
       ],
       "sources": [
         {
-          "line": 570,
+          "line": 571,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973315,7 +973315,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 655,
+          "line": 656,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973348,7 +973348,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 659,
+          "line": 660,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973381,7 +973381,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 644,
+          "line": 645,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973414,7 +973414,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 583,
+          "line": 584,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973450,7 +973450,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 284,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973486,7 +973486,7 @@
       ],
       "sources": [
         {
-          "line": 565,
+          "line": 566,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -973519,7 +973519,7 @@
       ],
       "sources": [
         {
-          "line": 275,
+          "line": 276,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -977298,7 +977298,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 720,
+          "line": 721,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         },
         {
@@ -1656211,7 +1656211,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 254,
+          "line": 255,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656226,7 +1656226,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 267,
+          "line": 268,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656241,7 +1656241,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 328,
+          "line": 329,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656256,7 +1656256,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 380,
+          "line": 381,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656271,7 +1656271,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 380,
+          "line": 381,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656286,7 +1656286,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 443,
+          "line": 444,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656304,7 +1656304,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 607,
+          "line": 608,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656322,7 +1656322,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 552,
+          "line": 553,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656340,7 +1656340,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 630,
+          "line": 631,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656358,7 +1656358,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 570,
+          "line": 571,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656376,7 +1656376,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 283,
+          "line": 284,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656394,7 +1656394,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 283,
+          "line": 284,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656412,7 +1656412,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 565,
+          "line": 566,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656430,7 +1656430,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 275,
+          "line": 276,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656445,7 +1656445,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 711,
+          "line": 712,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1656460,7 +1656460,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 711,
+          "line": 712,
           "path": "custom-addons/rebuild_account_migration/models/declaration.py"
         }
       ]
@@ -1778079,7 +1778079,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "6e93097ba7be0ee0673dba1a8ef6ce8b85528004a03ebbaf78491443f22e15f7",
+      "source_sha256": "39a42624e3ea3d5b955eb433ddde4f361def532e6a2d8581c599362917896400",
       "version": "saas~19.3.1.13.58"
     },
     {
