@@ -312,8 +312,11 @@ class UslTesePayslip(models.Model):
 
     def _candidate_values(self, kind, ranked):
         prefix = "salary_payment" if kind == "salary" else "tese_payment"
-        best = ranked[0] if ranked else False
+        safe = [candidate for candidate in ranked if candidate["safe"]]
+        ready = len(safe) == 1
+        best = safe[0] if ready else next(iter(ranked), False)
         values = {
+            f"{prefix}_ready": ready,
             f"{prefix}_candidate_count": len(ranked),
             f"{prefix}_match_score": best["score"] if best else 0,
             f"{prefix}_best_line_id": best["line"].id if best else False,
@@ -328,12 +331,10 @@ class UslTesePayslip(models.Model):
                 self._candidate_label(best["line"]) if best else False
             ),
         }
-        safe = [candidate for candidate in ranked if candidate["safe"]]
         contested = next(
             (candidate for candidate in ranked if candidate["competitors"]),
             False,
         )
-        values[f"{prefix}_ready"] = len(safe) == 1
         if not ranked:
             message = _(
                 "No candidate found. Next: check the expected date and amount, "

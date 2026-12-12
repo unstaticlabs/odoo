@@ -35,9 +35,22 @@ class AccountPartialReconcile(models.Model):
         partials = super().create(vals_list)
         sudo_partials = partials.sudo()
         own = sudo_partials._tese_payslips()
+        open_payments = [
+            (payslip, kind)
+            for payslip in own
+            if payslip.state == "to_reconcile"
+            for kind in ("salary", "tese")
+            if not payslip[f"{kind}_payment_reconciled"]
+        ]
         own._sync_payment_state()
-        offering = sudo_partials._tese_payslips_offering_lines() - own
-        offering._refresh_candidates_quietly()
+        affected = sudo_partials._tese_payslips_offering_lines() - own
+        # A newly settled payment also stops competing for other bank lines.
+        # Only refresh the open rivals that could take those remaining lines.
+        for payslip, kind in open_payments:
+            if payslip[f"{kind}_payment_reconciled"]:
+                for candidate in payslip._rank_candidates(kind):
+                    affected |= candidate["competitors"]
+        affected._refresh_candidates_quietly()
         return partials
 
     def unlink(self):

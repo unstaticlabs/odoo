@@ -847,6 +847,34 @@ class TestTesePayroll(AccountTestInvoicingCommon):
             | payslip._debt_lines("tese")
         ))
 
+    def test_salary_match_reconciles_the_displayed_transfer(self):
+        payslip = self._posted_payslip()
+        unrelated = self._bank_line(
+            payslip.net_paid,
+            payslip.payment_date,
+            self.env["res.partner"],
+            "VIR UNRELATED",
+        )
+        salary = self._bank_line(
+            payslip.net_paid,
+            payslip.payment_date + relativedelta(days=40),
+            self.env["res.partner"],
+            "VIR ALICE PAYROLL",
+        )
+        self.assertEqual(payslip.salary_payment_candidate_count, 2)
+        self.assertTrue(payslip.salary_payment_ready)
+        shown = payslip.salary_payment_best_line_id
+        shown_date = payslip.salary_payment_candidate_date
+        shown_label = payslip.salary_payment_candidate_label
+
+        payslip.action_reconcile_salary()
+
+        self.assertTrue(salary.reconciled)
+        self.assertFalse(unrelated.reconciled)
+        self.assertEqual(shown, salary)
+        self.assertEqual(shown_date, salary.date)
+        self.assertIn("VIR ALICE PAYROLL", shown_label)
+
     def test_duplicate_exact_requires_bank_matching(self):
         payslip = self._posted_payslip()
         self._bank_line(
@@ -1635,10 +1663,14 @@ class TestTesePayroll(AccountTestInvoicingCommon):
         self.assertTrue(august.tese_payment_ready)
         self.assertIn("unique exact safe", august.tese_payment_match_message)
 
+        # Matching August must preserve the control message on unrelated June.
+        june.action_finalize(notify=False)
+        june_message = june.bank_reconcile_message
         august.action_reconcile_tese()
         self.assertTrue(august.tese_payment_reconciled)
         self.assertFalse(june.tese_payment_reconciled)
         self.assertFalse(july.tese_payment_reconciled)
+        self.assertEqual(june.bank_reconcile_message, june_message)
 
     def test_unlabelled_urssaf_debit_fitting_several_months_is_ambiguous(self):
         june, july, august = (
@@ -1665,6 +1697,39 @@ class TestTesePayroll(AccountTestInvoicingCommon):
                 with self.assertRaisesRegex(UserError, "unique safe"):
                     payslip.action_reconcile_tese()
         self.assertFalse(debit.reconciled)
+
+    def test_matching_one_urssaf_debit_releases_the_other_month(self):
+        july = self._posted_payslip_for(7)
+        august = self._posted_payslip_for(8)
+        amount = july.tese_detailed_total
+        july_debit = self._urssaf_debit(july, amount, "PRLV URSSAF A")
+        august_debit = self._urssaf_debit(august, amount, "PRLV URSSAF B")
+
+        self.assertEqual(july.tese_payment_best_line_id, july_debit)
+        self.assertEqual(august.tese_payment_best_line_id, august_debit)
+        self.assertFalse(july.tese_payment_ready)
+        self.assertFalse(august.tese_payment_ready)
+        self.assertIn(july.tese_reference, august.tese_payment_match_message)
+
+        # The accountant chooses July manually while both debits are ambiguous.
+        july._create_settlement_bridge(
+            "tese",
+            {"line": july_debit, "amount": amount},
+            july._debt_lines("tese"),
+        )
+
+        self.assertTrue(july_debit.reconciled)
+        self.assertTrue(july.tese_payment_reconciled)
+        self.assertEqual(july.state, "to_reconcile")  # Salary is still open.
+        self.assertFalse(august_debit.reconciled)
+        self.assertTrue(august.tese_payment_ready)
+        self.assertEqual(august.tese_payment_candidate_count, 1)
+        self.assertEqual(august.tese_payment_best_line_id, august_debit)
+        self.assertNotIn(july.tese_reference, august.tese_payment_match_message)
+
+        august.action_reconcile_tese()
+        self.assertTrue(august_debit.reconciled)
+        self.assertTrue(august.tese_payment_reconciled)
 
     def test_two_payrolls_of_one_month_stay_ambiguous_despite_the_label(self):
         other_employee = self.env["hr.employee"].sudo().create({
