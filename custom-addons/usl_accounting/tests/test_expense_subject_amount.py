@@ -73,6 +73,49 @@ class TestExpenseSubjectAmount(TestExpenseCommon):
                 self.assertEqual(currency, expected)
                 self.assertIn(SYNTHETIC_SUBJECT, label)
 
+    def test_forwarded_receipt_keeps_date_after_suffix_price(self):
+        currency = self.company_data["currency"]
+        expense = self._create(f"Taxi 18.75 {currency.name} 2026-12-12", "dated-receipt")
+        self.assertEqual(expense.total_amount_currency, 18.75)
+        self.assertEqual(expense.currency_id, currency)
+        self.assertEqual(expense.name, "Taxi 2026-12-12")
+
+    def test_suffix_price_before_date_or_reference(self):
+        eur = self.env.ref("base.EUR")
+        eur.active = True
+        for subject, expected, label in (
+            ("Taxi 18.75 EUR 2026-12-12", 18.75, "Taxi 2026-12-12"),
+            ("Taxi 18.75 EUR 42424242", 18.75, "Taxi 42424242"),
+            ("Taxi 18,75 € 42", 18.75, "Taxi 42"),
+            ("Taxi 18€ 42424242", 18.0, "Taxi 42424242"),
+            ("Taxi 18 EUR 2026-12-12", 18.0, "Taxi 2026-12-12"),
+            ("Taxi 2026-12-12 EUR 18.75", 18.75, "Taxi 2026-12-12"),
+            ("Taxi 42424242 EUR 18.75", 18.75, "Taxi 42424242"),
+            ("Taxi 42424242 €18", 18.0, "Taxi 42424242"),
+        ):
+            with self.subTest(subject=subject):
+                _, amount, currency, description = self.env["hr.expense"]._parse_expense_subject(subject, eur)
+                self.assertEqual(amount, expected)
+                self.assertEqual(currency, eur)
+                self.assertEqual(description, label)
+
+    def test_dates_and_ambiguous_numbers_stay_in_description(self):
+        eur = self.env.ref("base.EUR")
+        eur.active = True
+        for subject in (
+            "Taxi EUR 2026-12-12",
+            "Taxi 2026-12-12 EUR",
+            "Taxi EUR 12/12/2026",
+            "Taxi 12.12.2026 EUR",
+            "Order 42 EUR 42424242",
+            "Taxi 18.75 EUR 19.25",
+        ):
+            with self.subTest(subject=subject):
+                _, amount, currency, description = self.env["hr.expense"]._parse_expense_subject(subject, eur)
+                self.assertEqual(amount, 0.0)
+                self.assertEqual(currency, eur)
+                self.assertEqual(description, subject)
+
     def test_unaccepted_currency_still_marks_an_amount(self):
         # Native behaviour: a currency the company does not accept is ignored,
         # the number is kept as an amount in the company currency.

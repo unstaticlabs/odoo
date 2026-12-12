@@ -5,6 +5,40 @@ import re
 from odoo import api, models
 
 
+# Match a complete number on either side of the marker. Never take one
+# component of a date or a hyphenated reference as the price.
+_NUMBER = r"(?P<number>[+-]?\d+(?:[.,]\d+)?)"
+_BEFORE = re.compile(rf"(?<![\w.,/+-]){_NUMBER}(?P<gap>\s*)\Z")
+_AFTER = re.compile(rf"(?P<gap>\s*){_NUMBER}(?![\w/+-]|[.,]\d)")
+
+
+def _price_priority(match):
+    """Prefer a number touching the currency, then one with a decimal part."""
+    number = match["number"]
+    return not match["gap"], "." in number or "," in number
+
+
+def _marked_price_span(subject, markers):
+    previous_end = 0
+    for marker in re.finditer(markers, subject):
+        before = _BEFORE.search(subject, previous_end, marker.start())
+        previous_end = marker.end()
+        after = _AFTER.match(subject, marker.end())
+        if before and after:
+            left = _price_priority(before)
+            right = _price_priority(after)
+            if left == right:
+                # Two equally plausible numbers need an employee's decision.
+                return None
+            if right > left:
+                before = None
+        if before:
+            return before.start(), marker.end()
+        if after:
+            return marker.start(), after.end()
+    return None
+
+
 class HrExpense(models.Model):
     _inherit = "hr.expense"
 
@@ -30,19 +64,13 @@ class HrExpense(models.Model):
             rf"(?<![A-Za-z]){re.escape(m)}(?![A-Za-z])" if m.isalpha() else re.escape(m)
             for m in sorted(markers, key=len, reverse=True)
         )
-        marker = f"(?:{alternatives})"
-        number = r"(?<!\d)[+-]?\d+(?:[.,]\d*)?"
-        # In "42424242 €18.75" the symbol starts the price. Only treat a
-        # separated marker as a suffix when no number follows it.
-        match = re.search(
-            rf"{marker}\s*{number}|{number}{marker}(?![+-]?\d)|{number}\s+{marker}(?!\s*[+-]?\d)",
-            expense_description,
-        )
-        if not match:
+        span = _marked_price_span(expense_description, alternatives)
+        if span is None:
             return 0.0, currencies[:1], expense_description
 
         # Give Odoo only the marked price so it cannot pick a reference.
-        marked_price = re.sub(r"\s+", " ", match.group())
+        start, end = span
+        marked_price = re.sub(r"\s+", " ", expense_description[start:end])
         price, currency, remainder = super()._parse_price(marked_price, currencies)
-        label = expense_description[:match.start()] + (remainder or " ") + expense_description[match.end():]
+        label = expense_description[:start] + (remainder or " ") + expense_description[end:]
         return price, currency, re.sub(" +", " ", label.strip())
