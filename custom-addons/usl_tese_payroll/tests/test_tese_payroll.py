@@ -1698,6 +1698,62 @@ class TestTesePayroll(AccountTestInvoicingCommon):
                     payslip.action_reconcile_tese()
         self.assertFalse(debit.reconciled)
 
+    def _check_posting_refreshes_existing_rival(self, *, post_move):
+        january = self._posted_payslip_for(1)
+        july = self._posted_payslip_for(7)
+        debit = self._urssaf_debit(july, july.tese_detailed_total, "PRLV URSSAF")
+        january.action_finalize(notify=False)
+        january_message = january.bank_reconcile_message
+
+        august = self._new_payslip(month=8)
+        august.action_prepare()
+        august.action_create_draft_entry()
+        self._attach_pdf(august)
+        self.assertTrue(july.tese_payment_ready)
+        self.assertEqual(july.tese_payment_best_line_id, debit)
+
+        (august.move_id if post_move else august).action_post()
+
+        self.assertEqual(august.state, "to_reconcile")
+        self.assertFalse(july.tese_payment_ready)
+        self.assertIn(august.tese_reference, july.tese_payment_match_message)
+        self.assertFalse(august.tese_payment_ready)
+        self.assertIn(july.tese_reference, august.tese_payment_match_message)
+        self.assertIn(july.tese_reference, august.bank_reconcile_message)
+        self.assertEqual(january.bank_reconcile_message, january_message)
+        with self.assertRaisesRegex(UserError, "unique safe"):
+            july.action_reconcile_tese()
+        self.assertFalse(debit.reconciled)
+
+    def test_posting_payslip_refreshes_existing_rival(self):
+        self._check_posting_refreshes_existing_rival(post_move=False)
+
+    def test_posting_journal_entry_refreshes_existing_rival(self):
+        self._check_posting_refreshes_existing_rival(post_move=True)
+
+    def test_posting_ignores_another_companys_urssaf_debit(self):
+        journal = self.setup_other_company()["default_journal_bank"]
+        journal.suspense_account_id.reconcile = True
+        august = self._new_payslip(month=8)
+        august.action_prepare()
+        august.action_create_draft_entry()
+        self._attach_pdf(august)
+        foreign = self.env["account.bank.statement.line"].with_company(
+            journal.company_id,
+        ).create({
+            "journal_id": journal.id,
+            "payment_ref": "PRLV URSSAF",
+            "amount": -august.tese_detailed_total,
+            "date": august.tese_payment_date,
+        })
+        self.assertNotEqual(foreign.company_id, august.company_id)
+
+        august.action_post()
+
+        self.assertEqual(august.tese_payment_candidate_count, 0)
+        self.assertFalse(august.tese_payment_ready)
+        self.assertFalse(foreign.is_reconciled)
+
     def test_matching_one_urssaf_debit_releases_the_other_month(self):
         july = self._posted_payslip_for(7)
         august = self._posted_payslip_for(8)

@@ -915,20 +915,23 @@ class UslTesePayslip(models.Model):
             )
         return values["payment_check_ok"]
 
-    def _refresh_candidates_quietly(self):
+    def _refresh_candidates_quietly(self, *, include_rivals=False):
         """Re-rank bank candidates without ever failing the caller.
 
-        Called from a statement import or a reconciliation, which must not break
-        because a payroll suggestion could not be recomputed.
+        On posting, collect the existing payrolls that compete for a candidate
+        and refresh them once, after the entire batch has been ranked.
         """
+        rival_ids = set() if include_rivals else None
         for payslip in self.sudo():
             try:
                 with self.env.cr.savepoint():
-                    payslip._refresh_payment_state()
+                    payslip._refresh_payment_state(rival_ids=rival_ids)
             except Exception:
                 _logger.exception(
                     "TESE payroll %s: candidate refresh failed", payslip.id,
                 )
+        if rival_ids:
+            (self.browse(rival_ids) - self)._refresh_candidates_quietly()
 
     @api.model
     def _refresh_open_candidates(self, companies):

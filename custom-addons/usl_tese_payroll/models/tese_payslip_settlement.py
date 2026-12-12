@@ -394,7 +394,7 @@ class UslTesePayslip(models.Model):
         values[f"{prefix}_match_message"] = message
         return values
 
-    def _refresh_payment_state(self):
+    def _refresh_payment_state(self, *, rival_ids=None):
         """Re-rank candidates and rewrite the payment state from the ledger."""
         self.ensure_one()
         control = self._payment_control_values()
@@ -425,6 +425,9 @@ class UslTesePayslip(models.Model):
         self.with_context(
             _tese_internal_write=TESE_INTERNAL_WRITE_TOKEN,
         ).write(values)
+        if rival_ids is not None:
+            for candidate in salary_ranked + tese_ranked:
+                rival_ids.update(candidate["competitors"].ids)
         return values
 
     def action_refresh_candidates(self):
