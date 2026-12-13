@@ -47,12 +47,9 @@ class HrExpense(models.Model):
         # Native Odoo reads the number in "Demo invoice 42424242" as a price.
         # Without a currency symbol or ISO code, keep the number in the
         # description and leave the amount at zero.
-        if not currencies:
-            return 0.0, currencies, expense_description
-
-        # A foreign marker still identifies the price. Only the currencies
-        # passed to the native parser may become the expense currency.
-        known = currencies | self.env["res.currency"].search([])
+        # Inactive currencies also mark prices. Native Odoo alone decides
+        # which currency to return from the caller's allowed recordset.
+        known = self.env["res.currency"].with_context(active_test=False).search([])
         markers = {
             marker
             for currency in known
