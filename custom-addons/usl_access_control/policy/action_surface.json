@@ -1778466,7 +1778466,7 @@
       "manifest_sha256": "080535594cd3083559f4a40a0af4e6328192dbc074157e41145b435c48412686",
       "name": "usl_accounting",
       "origin": "custom",
-      "source_sha256": "f9eca2e6f5f0b06ed6e6ae99a1fce1f19b9fd9ec4c689c15d16e9d6bac03b04e",
+      "source_sha256": "8ae129a346f62a6e141b5d6bb1afe058a31e424e141587fcae82caf5f8389178",
       "version": "saas~19.3.2.2.26"
     },
     {

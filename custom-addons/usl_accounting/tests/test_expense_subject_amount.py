@@ -116,6 +116,29 @@ class TestExpenseSubjectAmount(TestExpenseCommon):
                 self.assertEqual(currency, eur)
                 self.assertEqual(description, subject)
 
+    def test_inactive_currency_marks_a_forwarded_price_without_becoming_its_currency(self):
+        foreign = self.env.ref("base.JPY")
+        foreign.active = False
+        for marker in (foreign.name, foreign.symbol):
+            with self.subTest(marker=marker):
+                expense = self._create(f"{SYNTHETIC_SUBJECT} {marker} 18.75", f"inactive-{len(marker)}")
+                self.assertEqual(expense.total_amount_currency, 18.75)
+                self.assertEqual(expense.currency_id, self.company_data["currency"])
+                self.assertIn(SYNTHETIC_SUBJECT, expense.name)
+                self.assertFalse(foreign.active)
+
+    def test_empty_allowed_currencies_keep_only_explicit_prices(self):
+        currencies = self.env["res.currency"]
+        for subject, expected in (
+            (SYNTHETIC_SUBJECT, 0.0),
+            (f"{SYNTHETIC_SUBJECT} EUR 18.75", 18.75),
+        ):
+            with self.subTest(subject=subject):
+                amount, currency, label = self.env["hr.expense"]._parse_price(subject, currencies)
+                self.assertEqual(amount, expected)
+                self.assertFalse(currency)
+                self.assertIn(SYNTHETIC_SUBJECT, label)
+
     def test_unaccepted_currency_still_marks_an_amount(self):
         # Native behaviour: a currency the company does not accept is ignored,
         # the number is kept as an amount in the company currency.
