@@ -1500,7 +1500,7 @@ class ProductTemplate(models.Model):
         if query_params:
             url = f"{url}?{urls.url_encode(query_params)}"
 
-        return url
+        return self.env["ir.http"]._url_for(url) if request else url
 
     def _can_be_added_to_comparison(self):
         self.ensure_one()
@@ -1566,7 +1566,7 @@ class ProductTemplate(models.Model):
 
     @api.model
     def _get_additional_configurator_data(
-            self, product_or_template, date, currency, pricelist, *, uom=None, **kwargs
+        self, product_or_template, date, currency, pricelist, *, uom=None, **kwargs
     ):
         """Override of `sale` to append basic stock data.
 
@@ -1581,7 +1581,7 @@ class ProductTemplate(models.Model):
         :return: A dict containing additional data about the specified product.
         """
         data = super()._get_additional_configurator_data(
-            product_or_template, date, currency, pricelist, **kwargs
+            product_or_template, date, currency, pricelist, uom=uom, **kwargs
         )
 
         if (website := ir_http.get_request_website()) and product_or_template.is_product_variant:

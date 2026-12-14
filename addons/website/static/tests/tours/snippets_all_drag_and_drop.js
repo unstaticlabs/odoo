@@ -64,7 +64,10 @@ registry.category("web_tour.tours").add("snippets_all_drag_and_drop", {
                         snippet.group ? "group" : "snippet"
                     } [${n}/${snippetsNames.length}]`,
                     trigger: draggableElSelector,
-                    run: "drag_and_drop :iframe #wrapwrap .oe_drop_zone",
+                    run(helpers) {
+                        helpers.delay = 0;
+                        return helpers.drag_and_drop(":iframe #wrapwrap .oe_drop_zone");
+                    },
                 },
                 {
                     content: "Wait for the drag and drop to be over", // TODO find a better way
@@ -107,6 +110,10 @@ registry.category("web_tour.tours").add("snippets_all_drag_and_drop", {
                 snippetSteps.splice(5, 0, {
                     content: `Make sure ${snippet.name} is shown`,
                     trigger: ":iframe body.modal-open",
+                });
+                snippetSteps.splice(-1, 0, {
+                    content: `Wait for ${snippet.name} to be fully hidden`,
+                    trigger: ":iframe body:not(.modal-open)",
                 });
             } else if (isDropInOnlySnippet) {
                 // The 'drop in only' snippets have their 'data-snippet' attribute

@@ -1299,10 +1299,14 @@ export class SearchModel extends EventBus {
      */
     async _fetchPropertiesDefinition(resModel, fieldName) {
         const domain = [];
-        if (this.context.active_id) {
-            // assume the active id is the definition record
-            // and show only its properties
-            domain.push(["id", "=", this.context.active_id]);
+        if (this.context.active_id && this.context.active_model) {
+            // if the active record is the definition record, show only its
+            // properties; otherwise the active id has nothing to do with it
+            const fieldDefs = await this.fieldService.loadFields(resModel);
+            const { definition_record: definitionRecord } = fieldDefs[fieldName];
+            if (fieldDefs[definitionRecord].relation === this.context.active_model) {
+                domain.push(["id", "=", this.context.active_id]);
+            }
         }
 
         const definitions = await this.fieldService.loadPropertyDefinitions(
@@ -1348,8 +1352,9 @@ export class SearchModel extends EventBus {
     }
 
     /**
-     * Creates one "Shared" filter from a domain in the current route.
-     * @param {string} urlDomain - Domain decoded by the router
+     * Creates 1 "Shared" filter from the URL domain.
+     * The router already decodes the query string: values are used as is.
+     * @param {string} urlDomain - domain from the URL
      * @param {{ anyErrors: boolean, anySuccess: boolean }} urlApplyStatus
      */
     _createUrlFilter(urlDomain, urlApplyStatus) {
@@ -1371,8 +1376,8 @@ export class SearchModel extends EventBus {
     }
 
     /**
-     * Recreates GroupBys (including sub-items and order) from the current route.
-     * @param {string} urlGroupBy - list of fields decoded by the router
+     * Recreates GroupBys (including sub items and order) filter from encoded parameters
+     * @param {string} urlGroupBy - JSON list of fields to group by
      * @param {{ anyErrors: boolean, anySuccess: boolean }} urlApplyStatus
      */
     _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
@@ -1389,8 +1394,8 @@ export class SearchModel extends EventBus {
     }
 
     /**
-     * Recreates ordering logic (either from fields or groupBy).
-     * @param {string} urlOrderBy - orderBy decoded by the router (can contain multiple terms)
+     * Recreates ordering logic (either from fields or groupBy)
+     * @param {string} urlOrderBy - JSON orderBy (can be multiple)
      * @param {{ anyErrors: boolean, anySuccess: boolean }} urlApplyStatus
      */
     _createUrlOrderBy(urlOrderBy, urlApplyStatus) {

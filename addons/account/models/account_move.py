@@ -1073,6 +1073,12 @@ class AccountMove(models.Model):
 
     @api.depends('bank_partner_id', 'currency_id', 'preferred_payment_method_line_id')
     def _compute_partner_bank_id(self):
+        company_bank_journals = self.env['account.journal'].search([
+            ('type', '=', 'bank'),
+            *self.env['account.journal']._check_company_domain(self.company_id.ids),
+            ('currency_id', 'in', self.currency_id.ids),
+            ('bank_account_id', '!=', False),
+        ]).grouped(lambda journal: (journal.company_id, journal.currency_id))
         for move in self:
             if move.is_inbound() and (
                 payment_method := (
@@ -1083,10 +1089,13 @@ class AccountMove(models.Model):
                 move.partner_bank_id = payment_method.journal_id.bank_account_id
                 continue
 
-            move.partner_bank_id = move.bank_partner_id.bank_ids.filtered_domain([
-                *self.env['res.partner.bank']._check_company_domain(move.company_id),
-                ('active', '=', True),  # active_test could be False in the context
-            ]).sorted(lambda b: not b.allow_out_payment)[:1]
+            if (journal := company_bank_journals.get((move.company_id, move.currency_id))) and move.is_inbound():
+                move.partner_bank_id = journal[0].bank_account_id
+            else:
+                move.partner_bank_id = move.bank_partner_id.bank_ids.filtered_domain([
+                    *self.env['res.partner.bank']._check_company_domain(move.company_id),
+                    ('active', '=', True),  # active_test could be False in the context
+                ]).sorted(lambda b: not b.allow_out_payment)[:1]
 
     @api.depends('partner_id')
     def _compute_invoice_payment_term_id(self):
@@ -1816,8 +1825,7 @@ class AccountMove(models.Model):
         non_deductible_lines = []
         for line in non_deductible_product_lines:
             percentage = 1 - line.deductible_percentage
-            non_deductible_subtotal = line.currency_id.round(line.price_subtotal * percentage)
-            non_deductible_base_currency = line.company_currency_id.round(sign * non_deductible_subtotal / rate) if rate else 0.0
+            non_deductible_base_currency = line.currency_id.round(sign * line.price_subtotal * percentage)
             non_deductible_lines_base_total_currency += non_deductible_base_currency
 
             non_deductible_lines += [
@@ -1830,6 +1838,7 @@ class AccountMove(models.Model):
                     special_type='non_deductible',
                     tax_ids=line.tax_ids.filtered(lambda tax: tax.amount_type != 'fixed'),
                     currency_id=self.currency_id,
+                    rate=rate,
                 )
             ]
         non_deductible_lines += [
@@ -1841,6 +1850,7 @@ class AccountMove(models.Model):
                 special_mode='total_excluded',
                 special_type=False,
                 currency_id=self.currency_id,
+                rate=rate,
             )
         ]
         return non_deductible_lines
@@ -3398,7 +3408,6 @@ class AccountMove(models.Model):
                 for field in ('currency_id', 'partner_id', 'move_type', 'invoice_currency_rate', 'invoice_date')
             }
             for move in container['records']
-            if move.state == 'draft'
         }
         base_lines_values_before = {
             move: {
@@ -3611,9 +3620,8 @@ class AccountMove(models.Model):
                     continue
 
                 percentage = (1 - line.deductible_percentage)
-                non_deductible_subtotal = line.currency_id.round(line.price_subtotal * percentage)
-                non_deductible_base = line.currency_id.round(sign * non_deductible_subtotal)
-                non_deductible_base_currency = line.company_currency_id.round(sign * non_deductible_subtotal / rate) if rate else 0.0
+                non_deductible_base_currency = line.currency_id.round(sign * line.price_subtotal * percentage)
+                non_deductible_base = line.company_currency_id.round(non_deductible_base_currency / rate) if rate else 0.0
                 non_deductible_base_total += non_deductible_base
                 non_deductible_base_currency_total += non_deductible_base_currency
 
@@ -5750,16 +5758,31 @@ class AccountMove(models.Model):
         :param reverse_moves:       An account.move recordset, reverse of the current self.
         :return:                    An account.move recordset, reverse of the current self.
         '''
-        reconciliation_plan = []
+        receivable_payable_plan = []
+        other_plan = []
         for move, reverse_move in zip(self, reverse_moves):
-            group = (move.line_ids + reverse_move.line_ids) \
+            groups = (move.line_ids + reverse_move.line_ids) \
                 .filtered(lambda l: not l.reconciled and (
                     l.is_account_reconcile or
                     l.move_id.tax_cash_basis_origin_move_id
                 )) \
                 .grouped(lambda l: (l.account_id, l.currency_id))
-            reconciliation_plan.extend(group.values())
-        self.env['account.move.line'].with_context(move_reverse_cancel=move_reverse_cancel)._reconcile_plan(reconciliation_plan)
+            for (account, _currency), lines in groups.items():
+                if account.account_type in ('asset_receivable', 'liability_payable'):
+                    receivable_payable_plan.append(lines)
+                else:
+                    other_plan.append(lines)
+
+        AccountMoveLine = self.env['account.move.line'].with_context(move_reverse_cancel=move_reverse_cancel)
+        # Reconcile the receivable/payable lines first, in batch. This creates the cash basis entries, which
+        # reconcile the cash basis tax lines of both moves with their own cash basis entries.
+        if receivable_payable_plan:
+            AccountMoveLine._reconcile_plan(receivable_payable_plan)
+        # Then reconcile the remaining groups, skipping those in which a line was already reconciled by the
+        # cash basis entries created above.
+        other_plan = [lines for lines in other_plan if not any(lines.mapped('reconciled'))]
+        if other_plan:
+            AccountMoveLine._reconcile_plan(other_plan)
         return reverse_moves
 
     def _reverse_moves(self, default_values_list=None, cancel=False):
