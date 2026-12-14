@@ -155,14 +155,17 @@ field names: `usl_feedback_score`, `usl_feedback_tokens`, `allocated_hours`,
 it equal to `github_url`), and `usl_feedback_branch`. Write them in the same call
 as `stage_id` and `state`.
 
-- **Moving a card to Review:** **add** the reviewer's tokens (yours plus any
-  reviewer subagent) to `usl_feedback_tokens`, never overwrite; add the delivery
-  agent's tokens too if its handoff did not. Recompute the BRICE score and rewrite
-  `usl_feedback_score` with the **Review multiplier (3)** from
-  `usl-feedback-triage`.
-- **Moving a card to Release or Done:** write the **final token total** (delivery,
-  review, merge) and the **final score**. A card that closes with a zero score or
-  empty tokens is a defect; check before you move it.
+- **Moving a card to Review:** you are the single writer of the delivery's tokens.
+  **Add** to `usl_feedback_tokens` (never overwrite) the delivery agent's count
+  **as the harness reported it** (the agent's own figure in its handoff is only a
+  cross-check and is not added), plus your own review tokens and any reviewer
+  subagent's. Delivery agents do not write the field, so nothing is counted twice.
+  Recompute the BRICE score and rewrite `usl_feedback_score` with the **Review
+  multiplier (3)** from `usl-feedback-triage`.
+- **Moving a card to Release or Done:** the token field must hold the final total
+  (delivery, review, merge), and `usl_feedback_score` the **Release/Done rule of
+  `usl-feedback-triage`** (raw score, ×1, non-zero). A card that closes with a zero
+  score or empty tokens is a defect; check before you move it.
 - **Cards you pick up with neither field set** (moved by another session or tool):
   fill what you can evidence, say in the chatter what is estimated, and do not
   leave the field blank.

@@ -101,7 +101,17 @@ Applied after the score, so work already in flight finishes before new work star
 | Review, not yet approved | **3** |
 | Build | **2** |
 | Triage, approved | **1** |
+| Release or Done | **1** |
 | Inbox, or Triage not approved | not allocatable — triage it first |
+
+**Release and Done carry the raw score (×1).** Nothing is left to prioritise, so no
+multiplier pushes the card up a queue; the number records the value the card
+delivered. Recompute B, R, I, C and E from what was actually built (a "misdescribed"
+or "already fixed" verdict changes R or I), keep the components in the chatter
+note, and write `usl_feedback_score` = raw score. It must be non-zero. A card with
+no pull request (false alarm, Icebox) keeps its last score with the multiplier
+removed. `usl-lead-review` and `usl-merge-train` apply this rule when they move a
+card to Release or Done.
 
 ## Setting state
 
