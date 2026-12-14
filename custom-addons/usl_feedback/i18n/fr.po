@@ -2518,8 +2518,8 @@ msgstr "Navigation récente"
 #. module: usl_feedback
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
 #. odoo-javascript
-msgid "Last 5 pages included."
-msgstr "5 dernières pages incluses."
+msgid "Recent pages included."
+msgstr "Pages récentes incluses."
 
 #. module: usl_feedback
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
