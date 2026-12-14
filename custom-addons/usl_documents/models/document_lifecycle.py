@@ -431,7 +431,16 @@ class UslDocument(models.Model):
             }
         )
         if document_date:
-            archive_context["document_date"] = fields.Date.to_string(document_date)
+            # JSON-RPC callers (the Documents MCP) can only send a string.
+            try:
+                parsed_date = fields.Date.to_date(document_date)
+            except (TypeError, ValueError):
+                parsed_date = None
+            if not parsed_date:
+                raise ValidationError(
+                    _("The document date must be a date written as YYYY-MM-DD."),
+                )
+            archive_context["document_date"] = fields.Date.to_string(parsed_date)
         if document_type:
             archive_context.update(
                 {

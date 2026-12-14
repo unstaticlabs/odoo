@@ -316,8 +316,25 @@ jobs:
                   assert download.suggested_filename == "receipt.pdf"
                   await browser.close()
           asyncio.run(main())'
+      # A run can push the image and then fail before attesting it (a Rekor
+      # 500 did this on 2026-12-11). Its rerun finds the image, skips the
+      # build, and would publish a release GitOps intake refuses for want of
+      # an attestation. Attest a reused image whenever its bundle is missing.
+      - name: Check reused image attestation
+        id: attested
+        if: steps.existing.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ matrix.image }}
+          DIGEST: ${{ steps.release.outputs.digest }}
+        run: |
+          if gh attestation verify "oci://$IMAGE@$DIGEST" --repo "$GITHUB_REPOSITORY" --bundle-from-oci > /dev/null; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Attest component image
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.existing.outputs.exists != 'true' || steps.attested.outputs.present != 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-name: ${{ matrix.image }}

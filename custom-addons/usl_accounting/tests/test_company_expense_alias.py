@@ -30,7 +30,7 @@ class TestCompanyExpenseAliases(TestExpenseCommon):
         native = EmailMessage()
         native["From"] = sender or self.sender.email
         native["To"] = ", ".join((alias | (extra_alias or self.env["mail.alias"])).mapped("alias_full_name"))
-        native["Subject"] = subject or "Synthetic receipt 12.50"
+        native["Subject"] = subject or f"Synthetic receipt 12.50 {self.company_b.currency_id.name}"
         native["Message-ID"] = f"<{reference}@example.invalid>"
         native.set_content("Synthetic disposable receipt.")
         if receipt:

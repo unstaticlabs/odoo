@@ -201,13 +201,14 @@ class RebuildAccountDeclaration(models.Model):
 
     @api.model
     def _search_is_overdue(self, operator, value):
-        positive = (operator in ("=", "==") and value) or (operator == "!=" and not value)
-        domain = [
+        # Odoo normalizes booleans to [True] and negates the whole domain for "not in".
+        if operator != "in":
+            return NotImplemented
+        return [
             ("deadline_date", "<", fields.Date.context_today(self)),
             ("applicability", "=", "applicable"),
             ("status", "not in", ["filed", "paid", "archived", "not_applicable"]),
         ]
-        return domain if positive else ["!", *domain]
 
     def _latest_declaration_reviews(self, state="recorded"):
         """Return the latest decision in the requested state for each declaration."""

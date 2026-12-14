@@ -17,6 +17,7 @@ from . import (
     expense_bank_matching,
     expense_batch_reporting,
     fiscal_year,
+    hr_expense_subject,
     multi_company_expenses,
     multi_company_setup,
     payment_suggestion,

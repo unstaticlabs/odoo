@@ -163,6 +163,7 @@ false
 | **Salary Payment Candidate Label** (`salary_payment_candidate_label`) | char |  |  |
 | **Salary Payment Match Message** (`salary_payment_match_message`) | text |  |  |
 | **Salary Payment Match Score** (`salary_payment_match_score`) | float |  |  |
+| **Salary Payment Ready** (`salary_payment_ready`) | boolean |  |  |
 | **Salary Payment Reconciled** (`salary_payment_reconciled`) | boolean |  |  |
 | **Salary Settlement Entry** (`salary_settlement_move_id`) | many2one → `account.move` |  |  |
 | **Setup Message** (`setup_message`) | char |  |  |
@@ -182,6 +183,7 @@ false
 | **TESE Collection Date** (`tese_payment_date`) | date |  |  |
 | **Tese Payment Match Message** (`tese_payment_match_message`) | text |  |  |
 | **Tese Payment Match Score** (`tese_payment_match_score`) | float |  |  |
+| **Tese Payment Ready** (`tese_payment_ready`) | boolean |  |  |
 | **Tese Payment Reconciled** (`tese_payment_reconciled`) | boolean |  |  |
 | **TESE Reference** (`tese_reference`) | char | yes |  |
 | **TESE Settlement Entry** (`tese_settlement_move_id`) | many2one → `account.move` |  |  |

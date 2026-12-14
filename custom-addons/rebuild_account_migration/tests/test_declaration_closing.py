@@ -12,6 +12,7 @@ from lxml import etree
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
+from odoo.tests.common import new_test_user
 from odoo.tools import format_date
 
 from odoo.addons.rebuild_account_migration.models.closing import (
@@ -170,7 +171,7 @@ class TestDeclarationAndClosing(TransactionCase):
         )
         self.assertEqual(company_nodes[0].get("optional"), "show")
 
-    def _declaration(self, company, rule_xmlid="declaration_rule_3517_2026"):
+    def _declaration(self, company, rule_xmlid="declaration_rule_3517_2026", **values):
         rule = self.env.ref(f"rebuild_account_migration.{rule_xmlid}")
         return self.env["rebuild.account.declaration"].with_company(company).create({
             "name": "Unit declaration",
@@ -183,7 +184,72 @@ class TestDeclarationAndClosing(TransactionCase):
             "deadline_date": "2026-12-31",
             "deadline_basis": "Unit-test deadline basis.",
             "applicability_reason": "Unit-test confirmed profile.",
+            **values,
         })
+
+    def test_overdue_search_matches_read_in_selected_companies(self):
+        first = self._company("Overdue A", profile=False)
+        second = self._company("Overdue B", profile=False)
+        companies = first | second
+        reader = new_test_user(
+            self.env, login="declaration.overdue.reader", groups="account.group_account_readonly",
+            company_id=first.id, company_ids=[Command.set(companies.ids)],
+            context={"no_reset_password": True, "usl_governed_identity_provisioning": True},
+        )
+        today = date(2026, 12, 12)
+        yesterday = date(2026, 12, 11)
+        overdue = self._declaration(first, deadline_date=yesterday)
+        blocked = self._declaration(second, deadline_date=yesterday, status="blocked")
+        second_today = self._declaration(second, instalment_number=1, deadline_date=today)
+        cases = [
+            (today, {}),
+            (yesterday, {"status": "filed"}),
+            (yesterday, {"status": "paid"}),
+            (yesterday, {"status": "archived"}),
+            (yesterday, {"status": "not_applicable"}),
+            (yesterday, {"applicability": "not_applicable"}),
+            (yesterday, {"applicability": "conditional"}),
+            *((date(2026, 12, day), {}) for day in range(13, 19)),
+        ]
+        first_not_overdue = self.env["rebuild.account.declaration"]
+        for number, (deadline, values) in enumerate(cases, start=1):
+            first_not_overdue |= self._declaration(first, instalment_number=number, deadline_date=deadline, **values)
+
+        Declaration = self.env["rebuild.account.declaration"].with_user(reader)
+        domain = [("company_id", "in", companies.ids)]
+        with patch.object(fields.Date, "context_today", return_value=today):
+            for selected, expected_true, expected_false in (
+                (first, overdue, first_not_overdue),
+                (second, blocked, second_today),
+                (companies, overdue | blocked, first_not_overdue | second_today),
+            ):
+                scoped = Declaration.with_context(allowed_company_ids=selected.ids)
+                rows = scoped.search_read(domain, ["is_overdue"])
+                positive = {row["id"] for row in rows if row["is_overdue"]}
+                negative = {row["id"] for row in rows if not row["is_overdue"]}
+                self.assertEqual(positive, set(expected_true.ids))
+                self.assertEqual(negative, set(expected_false.ids))
+                for condition, ids in (
+                    ([("is_overdue", "=", True)], positive),
+                    ([("is_overdue", "=", False)], negative),
+                    ([("is_overdue", "!=", False)], positive),
+                    ([("is_overdue", "!=", True)], negative),
+                    ([("is_overdue", "in", [True])], positive),
+                    ([("is_overdue", "not in", [True])], negative),
+                    ([("is_overdue", "in", [False])], negative),
+                    ([("is_overdue", "not in", [False])], positive),
+                    (["!", ("is_overdue", "=", True)], negative),
+                ):
+                    with self.subTest(companies=selected.ids, condition=condition):
+                        self.assertEqual(set(scoped.search(domain + condition).ids), ids)
+
+            scoped = Declaration.with_context(allowed_company_ids=first.ids)
+            future = [("company_id", "=", first.id), ("deadline_date", ">", today)]
+            self.assertEqual(scoped.search_count(future), 6)
+            self.assertEqual(
+                [scoped.search_count([*future, ("is_overdue", "=", value)]) for value in (True, False)],
+                [0, 6],
+            )
 
     def _account(self, company, code, name, account_type, reconcile=False):
         return self.env["account.account"].with_company(company).create({

@@ -480,6 +480,10 @@ export class FieldDictation extends Component {
             if (this.state.mode !== "idle" || this.pendingAudio || this.state.recovered) {
                 return;
             }
+            // The field the writer is in, before anything is waited for: taking the entry off the
+            // list removes the button that was tapped, and a browser that gave it the focus then
+            // blurs it, which forgets the field.
+            const field = this.target?.isConnected ? this.target : null;
             this.state.stored = this.state.stored.filter((stored) => stored !== entry);
             // Another tab may have taken this recording since the list was drawn.
             if (!(await claimRecording(entry.id))) {
@@ -498,8 +502,7 @@ export class FieldDictation extends Component {
             this.recordedAt = entry.createdAt;
             this.persisted = true;
             // Into the field the writer is in, at its selection; else the text is offered for copying.
-            const field = this.target?.isConnected ? this.target : null;
-            this.destination = field ? captureTarget(field) : null;
+            this.destination = field?.isConnected ? captureTarget(field) : null;
             this.pin = null;
             field?.focus({ preventScroll: true });
         }
@@ -558,7 +561,7 @@ export class FieldDictation extends Component {
         }
         if (await uploadVoiceNote(this.env, entry.destination, entry.blob)) {
             await forgetRecording(entry.id);
-            this.notify.add(_t("Voice note attached to %s.", entry.destination.name), { type: "success" });
+            this.notify.add(_t("Voice note attached to %s.", this.destinationName(entry)), { type: "success" });
         } else {
             disownRecording(entry.id); // native upload error already shown; restore the recovery actions
         }
@@ -569,15 +572,24 @@ export class FieldDictation extends Component {
     expandStored() {
         this.state.collapsed = false;
     }
+    /**
+     * The record a voice note was made for. The thread learns its name a moment after the composer
+     * opens, so a note recorded at once may not have carried it: the store has it by now.
+     */
+    destinationName(entry) {
+        const { model, id, name } = entry.destination || {};
+        const thread = model && id && this.env.services["mail.store"]?.["mail.thread"]?.get({ model, id });
+        return name || thread?.display_name || _t("the record");
+    }
     get storedBody() {
         const [entry, ...others] = this.state.stored;
         let text;
         if (entry && this.hasPendingVoiceAttachment(entry)) {
-            text = _t("This voice note is waiting in the message in progress on %s. Reopen “Send message” or “Log note” on that record to send it, or download the audio.", entry.destination?.name || _t("the record"));
+            text = _t("This voice note is waiting in the message in progress on %s. Reopen “Send message” or “Log note” on that record to send it, or download the audio.", this.destinationName(entry));
         } else if (entry?.volatile) {
-            text = _t("It could not be attached to %s. It is only kept in this tab: attach it or download it before closing the tab.", entry.destination?.name || _t("the record"));
+            text = _t("It could not be attached to %s. It is only kept in this tab: attach it or download it before closing the tab.", this.destinationName(entry));
         } else if (entry?.kind === "voice_note") {
-            text = _t("It was not attached to %s. Your recording is kept.", entry.destination.name);
+            text = _t("It was not attached to %s. Your recording is kept.", this.destinationName(entry));
         } else {
             text = _t("Your recording is kept. Transcribe it again, or download it.");
         }

@@ -55,7 +55,8 @@ class AccountMove(models.Model):
             if move.tese_attachment_id != payslip.attachment_id:
                 move.tese_attachment_id = payslip.attachment_id
         result = super().action_post()
-        for move in payroll_moves.filtered(lambda item: item.state == "posted"):
+        posted = payroll_moves.filtered(lambda item: item.state == "posted")
+        for move in posted:
             payslip = move.tese_payslip_id
             payslip.with_context(
                 _tese_internal_write=TESE_INTERNAL_WRITE_TOKEN,
@@ -63,6 +64,9 @@ class AccountMove(models.Model):
                 "state": "to_reconcile",
                 "move_ref": move.ref,
             })
+        # All newly posted payrolls must be visible to each other's ranking.
+        if posted:
+            posted.tese_payslip_id._refresh_candidates_quietly(include_rivals=True)
         return result
 
     def button_cancel(self):

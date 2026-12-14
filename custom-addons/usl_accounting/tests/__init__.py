@@ -6,6 +6,7 @@ from . import (
     test_bank_period_tour,
     test_company_expense_alias,
     test_expense_bank_matching,
+    test_expense_subject_amount,
     test_expense_batch_reporting,
     test_immediate_settlement,
     test_immediate_settlement_tour,

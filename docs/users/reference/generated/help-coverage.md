@@ -55,4 +55,4 @@ documentation work done in the code.
 | `usl_pocketid` | 9 | 40 | 22 % |
 | `usl_project` | 5 | 7 | 71 % |
 | `usl_sign` | 6 | 384 | 2 % |
-| `usl_tese_payroll` | 3 | 172 | 2 % |
+| `usl_tese_payroll` | 3 | 174 | 2 % |

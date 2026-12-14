@@ -2,18 +2,18 @@
 # Python 3.12 Docker image. Keep direct Odoo requirements in requirements.txt.
 attrs==26.1.0
 beautifulsoup4==4.15.0
-certifi==2026.10.23
+certifi==2026.11.20
 cffi==2.1.1
-charset-normalizer==3.5.2
+charset-normalizer==3.5.3
 docopt==0.6.2
 et-xmlfile==2.0.0
 isodate==0.7.2
 # Cleaner 0.4.5 requires lxml>=6.1.1; retain the qualified older-runtime pins.
 lxml-html-clean==0.4.4; python_version < '3.14'
-lxml-html-clean==0.4.6; python_version >= '3.14'
+lxml-html-clean==0.4.7; python_version >= '3.14'
 maxminddb==3.3.0
 mdurl==0.1.2
-platformdirs==4.14.8
+platformdirs==4.14.9
 phonenumbers==8.13.55
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
