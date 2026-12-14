@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-# Pocket ID v3.0.0 with the USL fresh-passkey patch. The build stages mirror
+# Pocket ID v3.1.0 with the USL fresh-passkey patch. The build stages mirror
 # upstream's docker/Dockerfile for this release; only the source checkout, the
 # patch and the test stage are ours.
 # Renovate reads the version and the commit of the tag together
@@ -16,12 +16,12 @@ WORKDIR /src
 RUN git clone --filter=blob:none https://github.com/pocket-id/pocket-id.git . \
     && git checkout --detach "${POCKET_ID_COMMIT}" \
     && test "$(git rev-parse HEAD)" = "${POCKET_ID_COMMIT}"
-COPY services/usl-pocket-id/pocket-id-v3.0.0-fresh-passkey.patch /tmp/fresh-passkey.patch
+COPY services/usl-pocket-id/pocket-id-v3.1.0-fresh-passkey.patch /tmp/fresh-passkey.patch
 RUN git apply --check /tmp/fresh-passkey.patch \
     && git apply /tmp/fresh-passkey.patch \
     && rm -rf .git
 
-FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.8.0 AS frontend-builder
+FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.10.0 AS frontend-builder
 ENV CI=true
 WORKDIR /app
 COPY --from=source --chown=vp:vp /src/package.json /src/pnpm-workspace.yaml /src/pnpm-lock.yaml /src/.node-version ./
