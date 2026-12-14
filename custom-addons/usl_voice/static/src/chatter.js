@@ -144,6 +144,11 @@ patch(Composer.prototype, {
     },
     /** Keep the finished recording in this browser, with the record it was made for. */
     holdUslVoice(file) {
+        const destination = this.uslVoiceDestination;
+        if (destination && !destination.name && this.thread?.model === destination.model && this.thread?.id === destination.id) {
+            // The thread learns its name after the composer opens: a quick recording may precede it.
+            destination.name = this.thread.name || this.thread.display_name || "";
+        }
         const draft = { id: newRecordingId(), discarded: false };
         const kept = {
             id: draft.id,

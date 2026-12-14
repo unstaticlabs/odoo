@@ -8,7 +8,8 @@ import { user } from "@web/core/user";
 import { VoiceCapture } from "@usl_voice/capture";
 import { FieldDictation } from "@usl_voice/dictation";
 import {
-    disownRecording, forgetRecording, keepRecording, keptRecordings, recordingFileName, recordingTime,
+    claimRecording, disownRecording, forgetRecording, keepRecording, keptRecordings, ownRecording, recordingFileName,
+    recordingTime,
 } from "@usl_voice/recording_store";
 
 defineMailModels();
@@ -395,6 +396,84 @@ test("an unused recording is retried into the field the writer is in", async () 
     // The text is where it belongs: the audio is no longer kept.
     disownRecording("earlier");
     expect(await kept()).toEqual([]);
+});
+
+test("an unused recording is still retried into the field when the tapped button takes the blur with it", async () => {
+    // A touch gives the focus to the button; taking the entry off the list removes it, and the
+    // browser then blurs it. That must not make the dictation forget the field it was for.
+    patchWithCleanup(FieldDictation.prototype, {
+        async transcribe() {
+            return "Said earlier";
+        },
+    });
+    const dictation = await mountDictation([earlier()]);
+    const input = field();
+    input.value = "Before ";
+    input.focus();
+    input.setSelectionRange(7, 7);
+    await waitFor(".o-usl-stored");
+    const retried = dictation.retry("earlier");
+    input.blur();
+    expect(dictation.target).toBe(null);
+    await retried;
+    await waitUntil(() => input.value !== "Before ");
+    expect(input.value).toBe("Before Said earlier");
+    expect(dictation.state.recovered).toBe("");
+    disownRecording("earlier");
+});
+
+/**
+ * A browser frees a lock a moment after its holder lets go. This one frees it only once it has been
+ * asked three times, as a busy machine does: what this tab let go of is then still locked when the
+ * next screen looks.
+ */
+function slowLocks() {
+    realLocks();
+    const locks = navigator.locks;
+    let asked = 0;
+    let free;
+    const freed = new Promise((resolve) => (free = resolve));
+    patchWithCleanup(navigator, {
+        locks: {
+            request: (name, ...rest) => {
+                const work = rest.pop();
+                return locks.request(name, ...rest, async (lock) => {
+                    const result = await work(lock);
+                    await freed;
+                    return result;
+                });
+            },
+            query: async () => {
+                if (++asked >= 3) {
+                    free();
+                }
+                return locks.query();
+            },
+        },
+    });
+}
+
+test("a recording this tab just let go of is offered again, however late the browser frees its lock", async () => {
+    slowLocks();
+    await wipeStorage();
+    after(wipeStorage);
+    await keepRecording(earlier());
+    ownRecording("earlier");
+    expect((await kept()).length).toBe(0);
+    disownRecording("earlier");
+    expect((await kept()).map((entry) => entry.id)).toEqual(["earlier"]);
+});
+
+test("a recording this tab just let go of can be taken again, however late the browser frees its lock", async () => {
+    slowLocks();
+    await wipeStorage();
+    after(wipeStorage);
+    await keepRecording(earlier());
+    ownRecording("earlier");
+    await advanceTime(50);
+    disownRecording("earlier");
+    expect(await claimRecording("earlier")).toBe(true);
+    disownRecording("earlier");
 });
 
 test("a recording another tab is handling is not offered", async () => {

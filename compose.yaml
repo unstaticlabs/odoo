@@ -591,8 +591,8 @@ services:
       context: .
       dockerfile: services/usl-receipt-egress/Dockerfile
       args:
-        SMOKESCREEN_COMMIT: d4da883a671475551d78da812db547341c8fe6c3
-    image: ${USL_RECEIPT_EGRESS_IMAGE:-usl-receipt-egress:d4da883a6714}
+        SMOKESCREEN_COMMIT: dfc1430b2d14ecbe2624d1805314ec34deaa320f
+    image: ${USL_RECEIPT_EGRESS_IMAGE:-usl-receipt-egress:dfc1430b2d14}
     restart: unless-stopped
     read_only: true
     init: true
