@@ -287,7 +287,7 @@ request on a card with an empty field is a defect of the train.
 batch, when it is queued add the train's own tokens to `usl_feedback_tokens`
 (add, never overwrite), and when it reaches Done make sure the field holds the
 final total across delivery, review and merge and that `usl_feedback_score` is
-non-zero (rewrite it per `usl-feedback-triage` if it is not). Put these in the same
+non-zero (rewrite it with the Release/Done rule of `usl-feedback-triage`, the raw score at ×1, if it is not). Put these in the same
 call as `stage_id` and `state`. Fill a missing value rather than leaving it empty,
 and say in the chatter what is estimated. This is a procedure, not a gate: an empty
 field never blocks the train.

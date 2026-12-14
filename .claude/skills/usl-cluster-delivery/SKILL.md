@@ -297,8 +297,10 @@ is right to.
 8. **Every place this brief was wrong**, unclear or missing a step. Be specific:
    the command, what it did, what the brief said it would do. The brief's defects
    are worth as much as the pull request.
-9. **Your token usage**, if you can see it, and the per-card values you added to
-   `usl_feedback_tokens` and any `usl_feedback_score` you rewrote.
+9. **Your token usage**, if you can see it, as one figure (split across cards if
+   the cluster has several, and say how). Report it; do not write it to
+   `usl_feedback_tokens`. The lead writes the harness count once, so the delivery
+   is never counted twice. Also report any `usl_feedback_score` you rewrote.
 
 **You cannot reach the Lead mid-flight.** There is no channel back until you
 return, and at 3am nobody is awake. When you hit a decision you would normally
@@ -331,10 +333,9 @@ progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
 
 At handoff, on **every card of the cluster**:
 
-- **Tokens:** read the card's current `usl_feedback_tokens` and **add** this
-  agent's tokens to it. Never overwrite: an earlier agent's spend is part of the
-  card's cost. With several cards in one cluster, split the total across them and
-  say how.
+- **Tokens:** do not write `usl_feedback_tokens`. Report your figure in the
+  handoff (item 9); `usl-lead-review` adds the harness-reported count to the card
+  when it moves to Review. One writer, so the delivery is counted once.
 - **Score:** if what you learned changed a BRICE component (a failing test that
   reproduces the bug pins C at 5; a verdict of "already fixed" or "misdescribed"
   changes R or I), recompute per `usl-feedback-triage` and rewrite
@@ -343,8 +344,8 @@ At handoff, on **every card of the cluster**:
 - Write these in the **same call** as `stage_id` and `state` and the link fields
   whenever the card moves, so one write carries the whole truth.
 
-An empty `usl_feedback_tokens` on a card you delivered is a defect of the
-delivery, listed in the handoff like an empty `github_url`.
+A handoff without a token figure is a defect of the delivery, listed like an empty
+`github_url`.
 
 ## Never
 
