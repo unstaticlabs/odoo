@@ -1,5 +1,6 @@
 # ruff: noqa: I001 - Documents extends the payslip model declared above
 from . import (
+    account_bank_statement_line,
     account_move,
     account_partial_reconcile,
     hr_employee,

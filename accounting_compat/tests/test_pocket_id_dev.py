@@ -170,6 +170,45 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             upgraded["POCKET_ID_PAPERLESS_CLIENT_SECRET"],
         )
 
+    def _environment_with_image(self, directory, image):
+        path = Path(directory) / ".pocket-id.env"
+        with patch.dict(os.environ, {}, clear=True):
+            POCKET_ID_DEV._write_new_env(path)
+        original = POCKET_ID_DEV._read_env(path)
+        POCKET_ID_DEV._replace_env_values(path, {"POCKET_ID_IMAGE": image})
+        path.chmod(0o600)
+        with patch.dict(os.environ, {}, clear=True):
+            POCKET_ID_DEV._write_new_env(path)
+        return original, POCKET_ID_DEV._read_env(path)
+
+    def test_existing_v2_image_pin_moves_to_v3_and_keeps_credentials(self):
+        v2_image = (
+            "ghcr.io/pocket-id/pocket-id:v2.19.3@sha256:"
+            "189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762"
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            original, upgraded = self._environment_with_image(
+                temporary_directory, v2_image,
+            )
+
+        self.assertEqual(upgraded["POCKET_ID_IMAGE"], POCKET_ID_DEV.POCKET_ID_IMAGE)
+        for key in (
+            "POCKET_ID_ENCRYPTION_KEY",
+            "POCKET_ID_STATIC_API_KEY",
+            "POCKET_ID_CLIENT_SECRET",
+            "POCKET_ID_ROGER_ID",
+        ):
+            self.assertEqual(upgraded[key], original[key], key)
+
+    def test_existing_custom_image_pin_is_kept(self):
+        fork_image = "ghcr.io/unstaticlabs/usl-pocket-id:3.0.0-usl1"
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            _original, upgraded = self._environment_with_image(
+                temporary_directory, fork_image,
+            )
+
+        self.assertEqual(upgraded["POCKET_ID_IMAGE"], fork_image)
+
     def test_paperless_client_has_distinct_supported_oidc_callback(self):
         payload = POCKET_ID_DEV._paperless_client_payload(
             {
@@ -231,7 +270,6 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             "odoo-client",
             "qa-secret-value-for-tests",
             existing=True,
-            client={},
         )
 
         self.assertEqual(
@@ -239,11 +277,11 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             [
                 unittest.mock.call(
                     "GET",
-                    "/api/oidc/clients/odoo-client/secrets",
+                    "/api/admin/clients/odoo-client/secrets",
                 ),
                 unittest.mock.call(
                     "POST",
-                    "/api/oidc/clients/odoo-client/secrets",
+                    "/api/admin/clients/odoo-client/secrets",
                     {"secret": "qa-secret-value-for-tests"},
                 ),
             ],
@@ -260,12 +298,11 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
             "odoo-client",
             "qa-secret-value-for-tests",
             existing=True,
-            client={},
         )
 
         api.request.assert_called_once_with(
             "GET",
-            "/api/oidc/clients/odoo-client/secrets",
+            "/api/admin/clients/odoo-client/secrets",
         )
 
     def test_policy_reuses_source_aligned_logins_without_synthetic_odoo_email(self):
@@ -429,7 +466,7 @@ class TestPocketIDDevEnvironment(unittest.TestCase):
         self.assertEqual(user["id"], "requested-subject")
         api.request.assert_called_once_with(
             "GET",
-            "/api/users?pagination%5Blimit%5D=100",
+            "/api/admin/users?pagination%5Blimit%5D=100",
         )
 
     def test_login_link_rejects_missing_or_ambiguous_username(self):

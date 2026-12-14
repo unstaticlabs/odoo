@@ -588,14 +588,10 @@ class UslTesePayslip(models.Model):
             raise UserError(_("Create the draft payroll entry before posting it."))
         if not self.attachment_id:
             raise UserError(_("Attach the provider payroll PDF before posting."))
-        self.move_id.action_post()
+        result = self.move_id.action_post()
+        if self.move_id.state != "posted":
+            return result
         message = _(
             "Payroll posted. Reconcile the salary payment and TESE collection next.",
         )
-        self.with_context(
-            _tese_internal_write=TESE_INTERNAL_WRITE_TOKEN,
-        ).write({
-            "state": "to_reconcile",
-            "bank_reconcile_message": message,
-        })
         return self._notify(message)

@@ -63,12 +63,21 @@ class DistributionReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("all(type == \"number\")", self.workflow)
         self.assertNotIn("push: true", self.workflow)
 
-    def test_existing_content_image_skips_build_and_attestation(self) -> None:
-        self.assertGreaterEqual(
-            self.workflow.count("if: steps.existing.outputs.exists != 'true'"),
-            2,
+    def test_existing_content_image_skips_build(self) -> None:
+        self.assertIn(
+            "        id: build\n        if: steps.existing.outputs.exists != 'true'",
+            self.workflow,
         )
         self.assertIn("docker buildx imagetools inspect", self.workflow)
+
+    def test_reused_image_is_attested_when_its_bundle_is_missing(self) -> None:
+        self.assertIn("name: Check reused image attestation", self.workflow)
+        self.assertIn("--bundle-from-oci", self.workflow)
+        self.assertIn(
+            "if: steps.existing.outputs.exists != 'true'"
+            " || steps.attested.outputs.present != 'true'",
+            self.workflow,
+        )
 
     def test_receipt_images_are_qualified_before_attestation(self) -> None:
         self.assertIn("Qualify isolated receipt component", self.workflow)

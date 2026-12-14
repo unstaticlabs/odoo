@@ -89,6 +89,16 @@ SAFE_TAILSCALE_HOST_PATTERN = re.compile(
 TAILSCALE_NETWORK = ipaddress.ip_network("100.64.0.0/10")
 
 
+POCKET_ID_IMAGE = (
+    "ghcr.io/pocket-id/pocket-id:v3.0.0@"
+    "sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002"
+)
+# An env file made before v3 pins an upstream v2 image. The bootstrap uses the
+# v3 admin API, so such a pin moves to POCKET_ID_IMAGE. Any other image, such
+# as the USL fork, stays as the operator set it.
+LEGACY_POCKET_ID_IMAGE_PREFIX = "ghcr.io/pocket-id/pocket-id:v2."
+
+
 class PocketIDError(RuntimeError):
     """A safe Pocket ID provisioning error."""
 
@@ -212,6 +222,11 @@ def _write_new_env(path: Path) -> None:
                 "POCKET_ID_SIGN_GROUP_NAME",
             },
         )
+        if values.get("POCKET_ID_IMAGE", "").startswith(
+            LEGACY_POCKET_ID_IMAGE_PREFIX,
+        ):
+            _replace_env_values(path, {"POCKET_ID_IMAGE": POCKET_ID_IMAGE})
+            values["POCKET_ID_IMAGE"] = POCKET_ID_IMAGE
         additions = {}
         requested_paperless_url = os.getenv(
             "USL_POCKET_ID_DEV_PAPERLESS_URL",
@@ -360,10 +375,7 @@ def _write_new_env(path: Path) -> None:
         "POCKET_ID_GROUP_NAME": "odoo-preproduction",
         "POCKET_ID_HOSTNAME": pocket_hostname,
         "POCKET_ID_HTTP_PORT": pocket_port,
-        "POCKET_ID_IMAGE": (
-            "ghcr.io/pocket-id/pocket-id:v2.19.3@"
-            "sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762"
-        ),
+        "POCKET_ID_IMAGE": POCKET_ID_IMAGE,
         "POCKET_ID_PROSPER_EMAIL": "prosper@preproduction.invalid",
         "POCKET_ID_PROSPER_ODOO_EMAIL": prosper_odoo_email,
         "POCKET_ID_PROSPER_ID": str(uuid.uuid4()),
@@ -495,7 +507,7 @@ class PocketIDAPI:
         timeout_seconds = 60
         for _attempt in range(timeout_seconds * 2):
             try:
-                self.request("GET", "/api/users?pagination%5Blimit%5D=100")
+                self.request("GET", "/api/admin/users?pagination%5Blimit%5D=100")
                 return
             except PocketIDError:
                 time.sleep(0.5)
@@ -667,7 +679,7 @@ def _ensure_group(
     friendly_name: str,
 ) -> dict[str, object]:
     groups = _paginated_data(
-        api.request("GET", "/api/user-groups?pagination%5Blimit%5D=100"),
+        api.request("GET", "/api/admin/user-groups?pagination%5Blimit%5D=100"),
         "group",
     )
     matches = [
@@ -680,9 +692,9 @@ def _ensure_group(
         "name": name,
     }
     if matches:
-        group = api.request("PUT", f"/api/user-groups/{matches[0]['id']}", payload)
+        group = api.request("PUT", f"/api/admin/user-groups/{matches[0]['id']}", payload)
     else:
-        group = api.request("POST", "/api/user-groups", payload)
+        group = api.request("POST", "/api/admin/user-groups", payload)
     if not isinstance(group, dict) or not isinstance(group.get("id"), str):
         raise PocketIDError("Pocket ID did not return the configured group.")
     return group
@@ -694,7 +706,7 @@ def _ensure_users(
     group_id: str,
 ) -> list[dict[str, object]]:
     users = _paginated_data(
-        api.request("GET", "/api/users?pagination%5Blimit%5D=100"),
+        api.request("GET", "/api/admin/users?pagination%5Blimit%5D=100"),
         "user",
     )
     result = []
@@ -712,9 +724,9 @@ def _ensure_users(
                 f"Pocket ID username {username!r} has an unexpected immutable ID.",
             )
         if matches:
-            user = api.request("PUT", f"/api/users/{payload['id']}", payload)
+            user = api.request("PUT", f"/api/admin/users/{payload['id']}", payload)
         else:
-            user = api.request("POST", "/api/users", payload)
+            user = api.request("POST", "/api/admin/users", payload)
         if not isinstance(user, dict) or user.get("id") != payload["id"]:
             raise PocketIDError(f"Pocket ID did not return user {username!r}.")
         result.append(user)
@@ -728,15 +740,15 @@ def _ensure_client(
     group_id: str,
 ) -> dict[str, object]:
     clients = _paginated_data(
-        api.request("GET", "/api/oidc/clients?pagination%5Blimit%5D=100"),
+        api.request("GET", "/api/admin/clients?pagination%5Blimit%5D=100"),
         "OIDC client",
     )
     client_id = str(payload["id"])
     matches = [client for client in clients if client.get("id") == client_id]
     if matches:
-        client = api.request("PUT", f"/api/oidc/clients/{client_id}", payload)
+        client = api.request("PUT", f"/api/admin/clients/{client_id}", payload)
     else:
-        client = api.request("POST", "/api/oidc/clients", payload)
+        client = api.request("POST", "/api/admin/clients", payload)
     _ensure_client_secret(
         api,
         client_id,
@@ -745,7 +757,7 @@ def _ensure_client(
     )
     api.request(
         "PUT",
-        f"/api/oidc/clients/{client_id}/allowed-user-groups",
+        f"/api/admin/clients/{client_id}/allowed-user-groups",
         {"userGroupIds": [group_id]},
     )
     if not isinstance(client, dict) or client.get("id") != client_id:
@@ -765,24 +777,7 @@ def _ensure_client_secret(
     # presence does not mean the environment-owned secret is installed. Read
     # the dedicated secret metadata and add our configured value only when
     # absent; leave every existing credential in place.
-    try:
-        secrets = api.request("GET", f"/api/oidc/clients/{client_id}/secrets")
-    except PocketIDError as error:
-        # Pocket ID 2.12 supports one write-only secret through the singular
-        # endpoint. Existing QA clients already own the environment secret;
-        # rotating it on every refresh would invalidate active OIDC sessions.
-        if (
-            "returned HTTP 404" not in str(error)
-            or "API endpoint not found" not in str(error)
-        ):
-            raise
-        if not existing:
-            api.request(
-                "POST",
-                f"/api/oidc/clients/{client_id}/secret",
-                {"secret": secret},
-            )
-        return
+    secrets = api.request("GET", f"/api/admin/clients/{client_id}/secrets")
     if not isinstance(secrets, list) or any(
         not isinstance(item, dict) for item in secrets
     ):
@@ -795,7 +790,7 @@ def _ensure_client_secret(
         return
     api.request(
         "POST",
-        f"/api/oidc/clients/{client_id}/secrets",
+        f"/api/admin/clients/{client_id}/secrets",
         {"secret": secret},
     )
 
@@ -816,12 +811,12 @@ def provision(values: dict[str, str]) -> None:
     users = _ensure_users(api, values, str(group["id"]))
     api.request(
         "PUT",
-        f"/api/user-groups/{group['id']}/users",
+        f"/api/admin/user-groups/{group['id']}/users",
         {"userIds": [str(user["id"]) for user in users]},
     )
     api.request(
         "PUT",
-        f"/api/user-groups/{sign_group['id']}/users",
+        f"/api/admin/user-groups/{sign_group['id']}/users",
         {"userIds": [str(user["id"]) for user in users]},
     )
     clients = [
@@ -960,10 +955,10 @@ def _find_user(
 ) -> dict[str, object]:
     if username in USER_DEFINITIONS:
         user_id = values[USER_DEFINITIONS[username]["id_key"]]
-        user = api.request("GET", f"/api/users/{user_id}")
+        user = api.request("GET", f"/api/admin/users/{user_id}")
     else:
         users = _paginated_data(
-            api.request("GET", "/api/users?pagination%5Blimit%5D=100"),
+            api.request("GET", "/api/admin/users?pagination%5Blimit%5D=100"),
             "user",
         )
         matches = [user for user in users if user.get("username") == username]
@@ -989,7 +984,7 @@ def ensure_unlinked_test_user(values: dict[str, str]) -> None:
         friendly_name="Odoo Preproduction",
     )
     users = _paginated_data(
-        api.request("GET", "/api/users?pagination%5Blimit%5D=100"),
+        api.request("GET", "/api/admin/users?pagination%5Blimit%5D=100"),
         "user",
     )
     matches = [
@@ -1011,12 +1006,12 @@ def ensure_unlinked_test_user(values: dict[str, str]) -> None:
         "locale": "en",
     }
     if matches:
-        user = api.request("PUT", f"/api/users/{payload['id']}", payload)
+        user = api.request("PUT", f"/api/admin/users/{payload['id']}", payload)
     else:
-        user = api.request("POST", "/api/users", payload)
+        user = api.request("POST", "/api/admin/users", payload)
     if not isinstance(user, dict) or user.get("id") != payload["id"]:
         raise PocketIDError("Pocket ID did not return the unlinked lifecycle user.")
-    full_group = api.request("GET", f"/api/user-groups/{group['id']}")
+    full_group = api.request("GET", f"/api/admin/user-groups/{group['id']}")
     if not isinstance(full_group, dict) or not isinstance(
         full_group.get("users"),
         list,
@@ -1030,7 +1025,7 @@ def ensure_unlinked_test_user(values: dict[str, str]) -> None:
     user_ids.add(str(user["id"]))
     api.request(
         "PUT",
-        f"/api/user-groups/{group['id']}/users",
+        f"/api/admin/user-groups/{group['id']}/users",
         {"userIds": sorted(user_ids)},
     )
     print("Provisioned Pocket ID-only lifecycle user unlinked-test.")
@@ -1041,7 +1036,7 @@ def one_time_link(values: dict[str, str], username: str, ttl: str) -> None:
     user = _find_user(api, values, username)
     result = api.request(
         "POST",
-        f"/api/users/{user['id']}/one-time-access-token",
+        f"/api/admin/users/{user['id']}/one-time-access-token",
         {"ttl": ttl},
     )
     if not isinstance(result, dict) or not isinstance(result.get("token"), str):
@@ -1062,7 +1057,7 @@ def set_disabled(values: dict[str, str], username: str, disabled: bool) -> None:
     )
     payload = _user_payload(values, username, str(group["id"]))
     payload["disabled"] = disabled
-    api.request("PUT", f"/api/users/{user['id']}", payload)
+    api.request("PUT", f"/api/admin/users/{user['id']}", payload)
     print(f"Pocket ID user {username} disabled={str(disabled).lower()}.")
 
 
@@ -1087,7 +1082,7 @@ def set_profile(
             "displayName": display_name,
         },
     )
-    api.request("PUT", f"/api/users/{user['id']}", payload)
+    api.request("PUT", f"/api/admin/users/{user['id']}", payload)
     print(f"Pocket ID user {username} profile updated.")
 
 
@@ -1101,7 +1096,7 @@ def set_group(values: dict[str, str], username: str, present: bool) -> None:
     )
     current_users = group.get("users")
     if not isinstance(current_users, list):
-        full_group = api.request("GET", f"/api/user-groups/{group['id']}")
+        full_group = api.request("GET", f"/api/admin/user-groups/{group['id']}")
         if not isinstance(full_group, dict) or not isinstance(
             full_group.get("users"),
             list,
@@ -1119,7 +1114,7 @@ def set_group(values: dict[str, str], username: str, present: bool) -> None:
         user_ids.discard(str(user["id"]))
     api.request(
         "PUT",
-        f"/api/user-groups/{group['id']}/users",
+        f"/api/admin/user-groups/{group['id']}/users",
         {"userIds": sorted(user_ids)},
     )
     print(f"Pocket ID user {username} group_present={str(present).lower()}.")

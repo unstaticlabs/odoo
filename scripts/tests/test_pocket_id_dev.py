@@ -14,22 +14,16 @@ class _PocketIdApi:
         *,
         existing_client=None,
         updated_client=None,
-        legacy_secret_api=False,
         client_secrets=None,
     ):
         self.existing_client = existing_client
         self.updated_client = updated_client
-        self.legacy_secret_api = legacy_secret_api
         self.client_secrets = client_secrets or []
         self.calls = []
 
     def request(self, method, path, payload=None):
         self.calls.append((method, path, payload))
         if method == "GET" and path.endswith("/secrets"):
-            if self.legacy_secret_api:
-                raise pocket_id_dev.PocketIDError(
-                    "Pocket ID returned HTTP 404: API endpoint not found",
-                )
             return self.client_secrets
         if method == "GET":
             clients = [self.existing_client] if self.existing_client else []
@@ -38,15 +32,13 @@ class _PocketIdApi:
             return None
         if method == "PUT":
             return self.updated_client
-        if method == "POST" and path == "/api/oidc/clients":
+        if method == "POST" and path == "/api/admin/clients":
             return self.updated_client
         if method == "POST" and path.endswith("/secrets"):
             return {
                 "id": "credential-id", "isActive": True,
                 "prefix": payload["secret"][:4], "secret": payload["secret"],
             }
-        if method == "POST" and path.endswith("/secret"):
-            return {"id": "credential-id", "isActive": True}
         raise AssertionError(f"Unexpected request: {method} {path}")
 
 
@@ -72,7 +64,7 @@ class PocketIdClientProvisioningTest(unittest.TestCase):
 
         secret_request = (
             "POST",
-            "/api/oidc/clients/odoo-client/secrets",
+            "/api/admin/clients/odoo-client/secrets",
             {"secret": "configured-secret"},
         )
         self.assertNotIn(secret_request, api.calls)
@@ -90,7 +82,7 @@ class PocketIdClientProvisioningTest(unittest.TestCase):
 
         secret_request = (
             "POST",
-            "/api/oidc/clients/odoo-client/secrets",
+            "/api/admin/clients/odoo-client/secrets",
             {"secret": "configured-secret"},
         )
         self.assertIn(secret_request, api.calls)
@@ -106,7 +98,7 @@ class PocketIdClientProvisioningTest(unittest.TestCase):
         )
 
         self.assertIn(
-            ("POST", "/api/oidc/clients/odoo-client/secrets",
+            ("POST", "/api/admin/clients/odoo-client/secrets",
              {"secret": "configured-secret"}), api.calls,
         )
         self.assertFalse(any(method == "DELETE" for method, _, _ in api.calls))
@@ -124,7 +116,7 @@ class PocketIdClientProvisioningTest(unittest.TestCase):
         )
 
         self.assertIn(
-            ("POST", "/api/oidc/clients/odoo-client/secrets",
+            ("POST", "/api/admin/clients/odoo-client/secrets",
              {"secret": "configured-secret"}), api.calls,
         )
         self.assertFalse(any(method == "DELETE" for method, _, _ in api.calls))
@@ -146,42 +138,6 @@ class PocketIdClientProvisioningTest(unittest.TestCase):
             ),
         )
 
-    def test_existing_client_on_legacy_api_keeps_write_only_secret(self):
-        client = {"id": "odoo-client"}
-        api = _PocketIdApi(
-            existing_client=client,
-            updated_client=client,
-            legacy_secret_api=True,
-        )
-
-        pocket_id_dev._ensure_client(
-            api,
-            {"id": "odoo-client", "name": "Odoo"},
-            "configured-secret",
-            "odoo-users",
-        )
-
-        self.assertFalse(any(path.endswith("/secret") for _, path, _ in api.calls))
-
-    def test_new_client_on_legacy_api_uses_singular_secret_endpoint(self):
-        client = {"id": "odoo-client"}
-        api = _PocketIdApi(updated_client=client, legacy_secret_api=True)
-
-        pocket_id_dev._ensure_client(
-            api,
-            {"id": "odoo-client", "name": "Odoo"},
-            "configured-secret",
-            "odoo-users",
-        )
-
-        self.assertIn(
-            (
-                "POST",
-                "/api/oidc/clients/odoo-client/secret",
-                {"secret": "configured-secret"},
-            ),
-            api.calls,
-        )
 
 
 class PocketIdOdooPolicyTest(unittest.TestCase):
