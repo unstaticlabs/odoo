@@ -3,7 +3,7 @@
     <t t-name="usl_expense_batch.ListButtons"
        t-inherit="hr_expense.ListButtons"
        t-inherit-mode="extension">
-        <xpath expr="//button[@t-if='this.displaySubmit()']" position="before">
+        <xpath expr="//button[contains(@t-on-click, 'action_submit')]" position="before">
             <button t-if="this.displayCreateExpenseBatch()"
                     t-att-class="{'btn-primary': this.batchActionIsPrimary(), 'btn-secondary': !this.batchActionIsPrimary()}"
                     class="btn text-nowrap"

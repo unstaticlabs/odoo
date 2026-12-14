@@ -1,3 +1,4 @@
+import { ExpenseKanbanController } from "@hr_expense/views/kanban";
 import { ExpenseListController } from "@hr_expense/views/list";
 import { patch } from "@web/core/utils/patch";
 
@@ -27,17 +28,25 @@ export async function refreshExpenseList(controller) {
     controller.render(true);
 }
 
-patch(ExpenseListController.prototype, {
-    displaySubmit() {
+// Odoo offers Submit through one predicate: the desktop list button and the
+// mobile action menu of the list and kanban views both ask `_displayAction`.
+// A fresh object per patch keeps `super` bound to the class being patched.
+const hideSubmitForBatchedExpenses = () => ({
+    _displayAction(action) {
         if (
-            this.props.context?.usl_expense_batch_flow ||
-            this.model.root.selection.some((record) => record.data.expense_batch_id)
+            action === "action_submit" &&
+            (this.props.context?.usl_expense_batch_flow ||
+                this.model.root.selection.some((record) => record.data.expense_batch_id))
         ) {
             return false;
         }
-        return super.displaySubmit();
+        return super._displayAction(action);
     },
+});
 
+patch(ExpenseKanbanController.prototype, hideSubmitForBatchedExpenses());
+patch(ExpenseListController.prototype, hideSubmitForBatchedExpenses());
+patch(ExpenseListController.prototype, {
     displayCreateExpenseBatch() {
         return canCreateExpenseBatch(this.model.root.selection);
     },
