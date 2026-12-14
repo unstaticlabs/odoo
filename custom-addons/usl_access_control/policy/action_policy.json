@@ -1597,7 +1597,7 @@
       },
       "rationale": "Native expense submission changes approval state and therefore is not read-only. The exact batch-only private delegate adds restrictions without granting access or replacing native accounting and audit behavior. Standalone expenses retain native submission.",
       "reviewed_digests": {
-        "rpc:hr.expense.action_submit": "954b4d88c8c8873cbe170d7a4ca8078b8b0394665f5abd869a9d41827f308270"
+        "rpc:hr.expense.action_submit": "2de6e256b2d60c2533d949fa50cd913957e2e651b6d6f20d739f632cd4b6f4cb"
       }
     },
     {
@@ -27969,7 +27969,7 @@
         "rpc:product.pricelist.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
         "rpc:product.pricelist.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:product.pricelist.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
-        "rpc:product.product.action_archive": "f6d504b0f9c8efa4f9c9ee8df3fe22601e982fb77e14845cc449fb2f07bcefae",
+        "rpc:product.product.action_archive": "3bcb6fc429d8a1d455d24e51eb0bd041804cf1bcafa6c9e58c8e44b05898c9c1",
         "rpc:product.product.action_open_documents": "cb28dfdd63d981ea5c8f0c993415f26a8ca666ae9b545ee0ba753da72385911e",
         "rpc:product.product.action_open_label_layout": "a2fd8cc595462fc5776cd8e42a3356fac5ed9c25e36dab2ab55c249cd60b66d5",
         "rpc:product.product.action_open_product_lot": "5d6e8a0f2eb492cebc481c6f9897f2a5af666030185567935f803bc139cae562",
@@ -28150,7 +28150,7 @@
         "rpc:product.tag.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
         "rpc:product.tag.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:product.tag.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
-        "rpc:product.template.action_archive": "87459be655a4c4cd75c7a38ebceb46860a5cd0a4f4c07070ab66b0ac14615193",
+        "rpc:product.template.action_archive": "87c596002d1dfc4ed94276739b7525a36f220905df21b61719f09239a96ef455",
         "rpc:product.template.action_open_documents": "3516a9c79e418b9303a6761553c75c1bfcbb3ec87eade0e750e37c3d8f47d2e7",
         "rpc:product.template.action_open_label_layout": "95a899a0803950654f8f0558e09d9514b4c9c37fc213fd761c99f63ae9665004",
         "rpc:product.template.action_open_product_lot": "426beb37d5f594d6c021e0ebaa15981f629733a86ed9cb37392c936cddd86dcc",
@@ -29008,7 +29008,7 @@
         "rpc:sale.edi.xml.ubl_bis3.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:sale.edi.xml.ubl_bis3.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
         "rpc:sale.mass.cancel.orders.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
-        "rpc:sale.mass.cancel.orders.action_mass_cancel": "dfc1c8c65b8cb70fc832ca21a1e084b65d2dff7f44f30bdce98a00f004e660f2",
+        "rpc:sale.mass.cancel.orders.action_mass_cancel": "d8decdd6ac26b59ad5f422ccd4a97d5a0500b2b007f78e7e38c05cf1804be579",
         "rpc:sale.mass.cancel.orders.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:sale.mass.cancel.orders.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:sale.mass.cancel.orders.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
@@ -41364,7 +41364,7 @@
         "rpc:hr.expense.action_open_expense_batch": "cfc4ab7e717755687e934b9562909434012068b96eec91e26343c22ec3c30e57",
         "rpc:hr.expense.action_open_split_expense": "a78350bb203fc4b268337516cedf1b1cf36d8aed3f938be6d66c6b6bc084f7f9",
         "rpc:hr.expense.action_pay": "a83893cc44e3ea52988b09823c2cc1e8ccc4dcff8b805b026a8f48408f702200",
-        "rpc:hr.expense.action_refuse": "bf4f4e06534a8ddf82df95255a0aa140c6881d7b01987a0d0b840c37dc9cd246",
+        "rpc:hr.expense.action_refuse": "116f308adc4c9beed1c09a57913c744f5c2c921fba323bbe21cf6ee57d6d08a2",
         "rpc:hr.expense.action_show_same_receipt_expense_ids": "555d29ec780a4b07786c9b2fe4008db416bc1c789c367b39be522329d3957143",
         "rpc:hr.expense.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:hr.expense.approve.duplicate.action_approve": "cb59068dc5a95c8027d6abad7e288fab247ef784dd8e1d42eb7d020fc7a4009a",
@@ -41458,7 +41458,7 @@
         "rpc:hr.expense.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
         "rpc:hr.expense.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
         "rpc:hr.expense.refuse.wizard.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
-        "rpc:hr.expense.refuse.wizard.action_refuse": "85ec33955e87e2638c6cf0f741e676a486b4a168662b84a37c63529a24cd7a0a",
+        "rpc:hr.expense.refuse.wizard.action_refuse": "8e0308462ff2c88288a51b53b82b953d2f67d9fbdb1df4ed4bab176345d0ce29",
         "rpc:hr.expense.refuse.wizard.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:hr.expense.refuse.wizard.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:hr.expense.refuse.wizard.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
@@ -87183,7 +87183,7 @@
         "rpc:product.product.create": "160abb1619e78515bd78ef720dc74cfa5322d70d15cc4c2e94902da5a4887082",
         "rpc:product.product.mcp_revise_own_message": "7ad1a612a46aad9c2814e60fb446e6d89f1d8f5d0c81921d55dbea5b6786334d",
         "rpc:product.product.message_post": "27cdef973a8e709b71a11ac7175d7363d81ef607a4f942b987d71028d6c9f72d",
-        "rpc:product.product.write": "e60ddf44db924ee6e1786c445b908944411a52af84a740411800a62a1c9d52f0",
+        "rpc:product.product.write": "8f4ae7da34f25cf4dfc5e81bb525b7603210cc61640f18bda9d95f5d55c70101",
         "rpc:product.template.mcp_revise_own_message": "7ad1a612a46aad9c2814e60fb446e6d89f1d8f5d0c81921d55dbea5b6786334d",
         "rpc:product.template.message_post": "27cdef973a8e709b71a11ac7175d7363d81ef607a4f942b987d71028d6c9f72d",
         "rpc:product.value.create": "9bd6a653d5d18594e32f6da01400b570487f7387206ab4c0fb32ff83be8ae436",
@@ -124559,7 +124559,7 @@
         "rpc:hr.employee.type.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:hr.employee.type.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:hr.employee.type.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
-        "rpc:hr.employee.write": "5f6ce90657a69480f0a431d155eed5689c7b1f7a4a1202a58ba56d26496aee7d",
+        "rpc:hr.employee.write": "a88134f50461790b08ef45d3ab5f8a816ed2fe9cfd92a06236d0c481ce56f7a2",
         "rpc:hr.expense.approve.duplicate.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:hr.expense.approve.duplicate.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:hr.expense.approve.duplicate.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -125122,7 +125122,7 @@
         "rpc:mail.link.preview.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
         "rpc:mail.mail.create": "e72895777e6be291d4001efed80a8b736b4f03c0fbc70415a92a3af4aa12381a",
         "rpc:mail.mail.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
-        "rpc:mail.mail.unlink": "fcc4d2474690dab63a48aca54582c5987addb1bfef569316a8244c1290e84313",
+        "rpc:mail.mail.unlink": "14bcd24dfed0012284abc51d2f3d6ad8936417cbb999541ba8d622c954da024d",
         "rpc:mail.mail.write": "483f76584c805eff43ac93716563466063f8356ae6de428bf0018caa991c8fce",
         "rpc:mail.message.create": "ae742e097c8e0195f58e42b266defb3c8f28852aa8d41c00bb5f7fa5e6d8e2cd",
         "rpc:mail.message.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
@@ -126169,7 +126169,7 @@
         "rpc:stock.move.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:stock.move.line.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:stock.move.unlink": "f7c4fe2cea862e3ae3acdd682eec72728a7b0bcb8a9f6f822ddb20bb781234d6",
-        "rpc:stock.move.write": "823fd5f41e84f7b2b21bf205c6457b35a424c5738f1488be91542206a514cb12",
+        "rpc:stock.move.write": "a5e311a2deeea229e44879f257cc5dd9bfea5fedf5e5f65567bf5caa5d8ab714",
         "rpc:stock.orderpoint.snooze.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:stock.orderpoint.snooze.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:stock.orderpoint.snooze.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -126189,7 +126189,7 @@
         "rpc:stock.package.type.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:stock.package.type.write": "42ad5f21018b5d1c6ed3dc975306b946305cd4c3a868ba2682aed844a32e4641",
         "rpc:stock.package.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
-        "rpc:stock.package.write": "3e81c9a070a4dabdcc3438a1eaca71cd9feb1ba0b24dee6d9daf05a28f0b3a38",
+        "rpc:stock.package.write": "407edd06fccf0611730ca9d9c899c813c213576ceec484e737b1f55ecbcb7be3",
         "rpc:stock.picking.create": "8ebec94ca5fc9c16d72abb995935259918c8f7381a052f653d9d6d287a5288ac",
         "rpc:stock.picking.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:stock.picking.type.create": "a8f91a4d8a0a21b156b350321b332dc0d851d9fb30eefb51b635b737eb7d0f5c",
@@ -149703,6 +149703,7 @@
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:3",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:4",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:5",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:6",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:sudo:1",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._create_account_move:orm_create:1",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._create_account_move:orm_create:2",
@@ -155485,6 +155486,9 @@
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:5": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:6": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -157063,13 +157067,13 @@
         "sink:account:addons/account/models/account_move.py:account.move._sync_dynamic_line:orm_write:3": "1e9e6f40c36a20f1545703aee36e7868acefca5799c9f48c2ca7a2ff20a7a71b",
         "sink:account:addons/account/models/account_move.py:account.move._sync_dynamic_lines:orm_write:1": "0ff08f1bb0640979583424a519f3926b683304c8edf86b19ec40adabc8773e33",
         "sink:account:addons/account/models/account_move.py:account.move._sync_dynamic_lines:orm_write:2": "1dcc35cd3bb4e1aa079aa2a27a0b1aba1121b929b4b447a9ec620785fc7f3abb",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_non_deductible_base_lines:orm_create:1": "9f1bca8cb14a05c7c4b26127a4672fb4fc3ee7e9ba1cd07720f287f2b3c50740",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_non_deductible_base_lines:orm_unlink:1": "bdd67b60b5e208900fd7936c4fd9404a0a26796a37730e314d8a3b720c83c586",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_non_deductible_base_lines:orm_write:1": "dc347c8bbc19fa0756f3594eb454947b9a5b6feee299b2805b31f7d383f80b27",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_create:1": "19132eb887223cc9746d59585d7f54322ad5a48912172a1f2697ebc561150e55",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_unlink:1": "dddb843e95f8fae349112a8d50a1d46f5a65573725634b4d26f1666b63373445",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_write:1": "71f7dd661748505baaa5c8ca4b6320136a161582d52913f9e91b1a94ec0c9325",
-        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_write:2": "666b46f0eec32ade18609a8dc3a26a78e809190ef1fe9668a97ccbc519bacb32",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_non_deductible_base_lines:orm_create:1": "129f73b37490199e5a48fd8696448cb8c414675a65a500d59543cbaf42ef6368",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_non_deductible_base_lines:orm_unlink:1": "d8aa6b21b8f0a699f55240971b79f5ac928f8ec84c3445e7816cf345fa6fbbb5",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_non_deductible_base_lines:orm_write:1": "141ca8e9c0988472a3c710f200cb523d32b5014022a14b46ce618da17be59832",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_create:1": "a3eaae67e228069c0dbf22d343da18e9970979ec9fe77a9af10548b93772a510",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_unlink:1": "1d53f428cb14da5bd488eeb8a53a320de2ed7c6be3ef07b244291ed352e93cbd",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_write:1": "aec45bf57ab307c5f3b19f00fc38bb5e95984fd564fcd3e55bfaa896dfe533a9",
+        "sink:account:addons/account/models/account_move.py:account.move._sync_tax_lines:orm_write:2": "73f936a9b596767594b70e0c226c3efe6df86ca16760eed2bc1ed5ea9daafdc0",
         "sink:account:addons/account/models/account_move.py:account.move._sync_unbalanced_lines:orm_create:1": "4a3482537d81dbf8fd65daa84a5ec6794677380eb49ced80b4ca77c76c8d8fdc",
         "sink:account:addons/account/models/account_move.py:account.move._sync_unbalanced_lines:orm_write:1": "562798ab472fb7e056bd0adcb3d04cc2b4a2b788e37f27b7fe61e535eaa6af62",
         "sink:account:addons/account/models/account_move.py:account.move._synchronize_business_models:orm_write:1": "af50cf73b33efb0a81a9f5728a630cc26193323a60d144b406873109337e33f0",
@@ -157222,7 +157226,7 @@
         "sink:account:addons/account/models/account_tax.py:account.tax._filter_taxes_by_company:sudo:1": "6eddb17f150848287d186bdc17c7434da20fd0596bfb2b196c3ecca606c7d117",
         "sink:account:addons/account/models/account_tax.py:account.tax._message_log_repartition_lines:orm_write:1": "413abcb078930c403a28c9086d724b941ded7bb3282a960ea648b0668dc6a00d",
         "sink:account:addons/account/models/account_tax.py:account.tax._message_log_repartition_lines:orm_write:2": "da7ea1384a498c680638b88708b6e60d12fa4a60f2a716b839c9c5101921fd77",
-        "sink:account:addons/account/models/account_tax.py:account.tax._reduce_base_lines_to_target_amount:orm_write:1": "7f15900d270ee32e9418cbfe6a3f5db0992f24e16cf0af5ce9f6cf648197daad",
+        "sink:account:addons/account/models/account_tax.py:account.tax._reduce_base_lines_to_target_amount:orm_write:1": "fa38d0782313227c779bdeb94361ca222f63fad0bd20ff516093ae38cead2f20",
         "sink:account:addons/account/models/account_tax.py:account.tax._sanitize_vals:orm_create:1": "ad02a82735c3da2a13bc178a28535e81012dbe2b3908b656d2b3d86b033d30d3",
         "sink:account:addons/account/models/account_tax.py:account.tax.compute_all:orm_write:1": "c189fe9995cc071e54c833f06478d7e6c59061dfd285f1bc6662f30ee49cff8f",
         "sink:account:addons/account/models/account_tax.py:account.tax.compute_all:orm_write:2": "95fb7ef9811534707c1acaa8b2a599d91c4d3f8e1d7a840e71f18790cea07a64",
@@ -157247,7 +157251,7 @@
         "sink:account:addons/account/models/chart_template.py:account.chart.template._post_load_data:sudo:3": "540eadc25df8b383d249c892fc373554879d965c3a06fc6d4cb65ba97c96c071",
         "sink:account:addons/account/models/chart_template.py:account.chart.template._post_load_data:sudo:4": "6b918538c8f5a5a7b93d2308ae9dcbe7a80aa0685b70ba9045e120aee65e14e4",
         "sink:account:addons/account/models/chart_template.py:account.chart.template._post_model_setup__:orm_write:1": "c3d5c7ee82ad261036b33cab0fec82e3e504b78809822cef8293d09230429723",
-        "sink:account:addons/account/models/chart_template.py:account.chart.template._pre_load_data:orm_write:1": "e2f209dad9ba9715e6d17c0b3f39fab824b598e9f6782ed0fd4a7daddd26a28b",
+        "sink:account:addons/account/models/chart_template.py:account.chart.template._pre_load_data:orm_write:1": "2172a4a1bd1a38278402478b97e31c4c86beef3208197a720d83ef729af3b1ac",
         "sink:account:addons/account/models/chart_template.py:account.chart.template._pre_reload_data:orm_unlink:1": "b5aebc993187e285930954f96cd2f29842051b97f6ce0aa3de59fefa3050ea1f",
         "sink:account:addons/account/models/chart_template.py:account.chart.template._pre_reload_data:orm_write:1": "f875e0a8604c086dad4d21ec833e6764d205a34c8227f381819e573f51a20591",
         "sink:account:addons/account/models/chart_template.py:account.chart.template._pre_reload_data:orm_write:2": "e7b9640861fa7930e3ec69f717b0730a9b8820c6d13bcd0da861e5339b8bbb71",
@@ -157344,10 +157348,10 @@
         "sink:account:addons/account/wizard/account_move_send_wizard.py:account.move.send.wizard.action_send_and_print:orm_write:3": "c187bdc19e06596b4936cd49e61abe004284bc6c82fd164afe200b464083280d",
         "sink:account:addons/account/wizard/account_move_send_wizard.py:account.move.send.wizard.create_mail_template:orm_create:1": "0270be9d3553a6ab2f09333b84143d7b3beb15ffd61dac5375f702acdacad98b",
         "sink:account:addons/account/wizard/account_move_send_wizard.py:account.move.send.wizard.create_mail_template:orm_write:1": "402633ca3ee277258a69c61baee91f95a42c8312c7b4375dc5566fdcbf2def19",
-        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:orm_write:1": "34d42f07bfdf1893758a1f3173b6a92fd1edeba132905ab76196e880bf4eae5d",
-        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:orm_write:2": "dc4a73d98b2760a1564c3bfe7470514e2d074b89049d4eba3a740e1a8f9b3643",
-        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:orm_write:3": "3a7893123673138bfc1965dd496a3b04963f5d9a4202029fdf0e61409c6203d6",
-        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:sudo:1": "e4606a86065f8c6aa99fe1504cbf26769f0729d862c57d3cd729736eed3bafe8",
+        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:orm_write:1": "9927e11f675d142d6a7e36398139ef0d4d4272425ca62332f838a0d69bb26567",
+        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:orm_write:2": "9e44b5bd23716133d612f7c92e4736d20b996aa613a15c454d8524c3f54e79c6",
+        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:orm_write:3": "d809184fed92211ea5461d62e4798eaa1f04ca5d479cae757030be0045135dce",
+        "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._create_payments:sudo:1": "4cc49e1352cf8d98ae59c7c609f1a89bcc56633e48633afa99588f0745ec590d",
         "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._get_batch_available_partner_banks:sudo:1": "29370ed9ea759e90194e0210ce78866916ab3f6c04a6fe111276f48e6f6a4642",
         "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._get_wizard_values_from_batch:sudo:1": "dce3fec9f8a3a25d50d9e648694a028cd554b16ff4bde56e6af82ae81370afd9",
         "sink:account:addons/account/wizard/account_payment_register.py:account.payment.register._init_payments:orm_create:1": "9468774e354ffcebc4347e9af64c2723a06df07d13c013f5c2fa964bd8e758f8",
@@ -157517,12 +157521,12 @@
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._import_ubl_invoice_fix_untaxed_amount:orm_create:1": "8318b89816f58babf12dec17792a005559cefb568357fffbb4097021ab2c770f",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._import_ubl_invoice_fix_untaxed_amount:orm_write:1": "b4d213935ef7775b749eae5321f97201c17fbd95fb36aa098a1ff1586db26efe",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._import_ubl_invoice_retrieve_vehicles:sudo:1": "5960c02f1bf27bed47b1fce91423db9a778f1768c818d51c6a7482585a517cf0",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:1": "777d67e2af1d710c758df6f33b243e7e0f748b6d59fcba21130371a2c6a66f4f",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:2": "d09671ec3eccfebd80403d2f7976797d35333055890483c2804935f5d07f62d6",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:3": "d605db7dc3a5c853d0416e389e55379b25c8dd9ec45e6daa511efa2055e47029",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:4": "f6adb5963305b5b0c7339d333ba44d40481d9890c181d38a517d96fc727d8aab",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:5": "7dbe5a3795038b4b80246dc3da41a758f4a590c61406e07f33e0eb9e88abd5dd",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:6": "a9041401f0f79502d03fe981055638487c3283b07a9256c3c5b211c4d501b66e",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:1": "eff44e6570dcc1b4f02348afc4a47758ecf0077c82b35cf895441e36a43ba532",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:2": "73539b325d2560d7dbbd90cb5ac585a65653073de1be8931b93a47fe36e48891",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:3": "939a11afb474e6ed21f70c00ae728007cfcf524257d903a52e498b97205e7d26",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:4": "29290f87916eed672652c362700f90b5423779b15c2c882442de14fe790d5473",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:5": "80a24833138773cabca7d98db8cd302dede0f8804f2f165f6720b4ba37fa1971",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._init_invoice_export_values:orm_write:6": "6e8d6a1ba652d759fe5d92686100500035e16bda81b3f3e43c66edfeb348830d",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._ubl_add_accounting_customer_party_contact_node:orm_write:1": "0938a02e6205f5c4e7fa9c8f0e0d39fad50e6c127bd4d40cdf90e4b18e36e407",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._ubl_add_accounting_customer_party_endpoint_id_node:orm_write:1": "9a7eddfd4dab654e8d37d7ca76ba989c1734e0b7ec5c34c400f9669c16afc06a",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl.py:account.edi.ubl._ubl_add_accounting_customer_party_identification_nodes:orm_write:1": "e5655c9daf9fb8abc695a3a96460766d88f321da5fb99e3c501047af9b82dbe4",
@@ -157635,7 +157639,7 @@
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_ubl_pint_eu.py:account.edi.ubl_pint_eu._ubl_get_delivery_node_from_delivery_address:orm_write:1": "1fc641cd70dadb307b05d98edb86f81c45deee73c124e26c8a44544395de4e12",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_cii_facturx.py:account.edi.xml.cii._import_fill_invoice:orm_create:1": "67c384afb15f81736b1a73af12c913ecfde10770ea5cd3b5069384da4d374189",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_cii_facturx.py:account.edi.xml.cii._import_fill_invoice:orm_write:1": "436a8ff86d2880ab1cb3e653cfe5964cf4e46dd1658813651e436baffb806f24",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_cii_facturx.py:account.edi.xml.cii._import_retrieve_partner_vals:orm_write:1": "8db5fe0a2100b58260b96ef8aa47f34acdceac3d6409b53403acf2687061680e",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_cii_facturx.py:account.edi.xml.cii._import_retrieve_partner_vals:orm_write:1": "8dfeaad27e3aa92d7b8b990f58de9190f9ed97898964e0ad84d0eed0ddc831d6",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_ubl_20.py:account.edi.xml.ubl_20._add_document_line_vals:orm_write:1": "12682aa90728c1d55a46bf106496dc8a7f14d322a84889e88d945b7472b9f0b1",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_ubl_20.py:account.edi.xml.ubl_20._add_document_line_vals:orm_write:2": "851c316f70dd19f0f5ccd42df013d6683db902b39ea268d9297533af3c0f02b8",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_xml_ubl_20.py:account.edi.xml.ubl_20._add_invoice_allowance_charge_nodes:orm_write:1": "cf2f74ceb54067f9e3626e0f35ee40976ab9d83e4e7a8ae8bc4b3792ae1a857f",
@@ -157780,7 +157784,7 @@
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_move_send.py:account.move.send._hook_invoice_document_after_pdf_report_render:orm_write:2": "f0601822f073777c6f403aaef7932f339de6fba9753f88f9ec417a1b9ac0c673",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_move_send.py:account.move.send._hook_invoice_document_after_pdf_report_render:sudo:1": "da15c7ed7f4c9751e1610713675b7a6ff27e609dc48e7b0a1ad288877251249a",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_move_send.py:account.move.send._link_invoice_documents:orm_create:1": "a0c275c3986b167a51f4152f88e20b7c7e835c69fe62f01d45fb3fb130df59b9",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_move_send.py:account.move.send._postprocess_invoice_ubl_xml:orm_write:1": "e52aee6ea63af4d0c7b35dcf9e78157c1968e788e335fb3bda20d56d85ac9c04",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_move_send.py:account.move.send._postprocess_invoice_ubl_xml:orm_write:1": "a796f20c457a528ebd00fb86b3a77d96cc8c9e054590e03d9b9931d947ed041c",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/ir_actions_report.py:ir.actions.report._render_qweb_pdf_prepare_streams:sudo:1": "cfdefb26d8f7680e4e18f66eecf918be9844488722e34a03d4bde456757f8c6e",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/res_partner.py:res.partner._get_peppol_endpoint_value:orm_write:1": "85a6b2725f32e29617966eac697302366109e045249679451c9fa52a9270c91b",
         "sink:account_financial_report:oca-addons/account_financial_report/models/account_move_line.py:account.move.line.init:raw_sql_mutation:1": "dadae6a8282e0f8e614e36c0aa678d0b17365751014b207ad0d1bb1575d6ec37",
@@ -157833,7 +157837,7 @@
         "sink:account_payment:addons/account_payment/models/payment_provider.py:payment.provider._setup_payment_method:sudo:1": "9fbc85d9c2711fe6d261284190547bcf4b00cbe85355e507789f250faee0b245",
         "sink:account_payment:addons/account_payment/models/payment_provider.py:payment.provider._setup_provider:orm_write:1": "c9c7060985e326eff7ed19bce26013a727bbb5fee711126a6f6628ed0cad015c",
         "sink:account_payment:addons/account_payment/models/payment_provider.py:payment.provider._setup_provider:orm_write:2": "5041f9555d20627a1a429aae8f661bc329ac4baddb64bdec49694ac7ae08d33e",
-        "sink:account_payment:addons/account_payment/models/payment_transaction.py:payment.transaction._create_payment:orm_create:1": "dfda148ddf03b7e30bf600a49ad54c50bf1fd8c560f268f18f799c309103b809",
+        "sink:account_payment:addons/account_payment/models/payment_transaction.py:payment.transaction._create_payment:orm_create:1": "260399e659623438d6564351e72afb38cdec9eb94a926b1fe10bc1212ff6f6c5",
         "sink:account_payment:addons/account_payment/models/payment_transaction.py:payment.transaction._log_message_on_linked_documents:message_send:1": "fc6ea69a53641c4bc253c7b209d327f21a31f8d2f519a1e8ca9294cf19927939",
         "sink:account_payment:addons/account_payment/models/payment_transaction.py:payment.transaction._log_message_on_linked_documents:message_send:2": "48ba64167005479b338d381e679f0f4dd4b7551e6e0026d091aa3d1acb95a131",
         "sink:account_payment:addons/account_payment/models/payment_transaction.py:payment.transaction._log_message_on_linked_documents:message_send:3": "c555000e57e26c9f792055a1777a5457944aff10f009c59fe9063262f7c9c530",
@@ -158511,12 +158515,13 @@
         "sink:stock_account:addons/stock_account/models/stock_lot.py:stock.lot.create:orm_create:1": "d4bce2955f288e169aacb730dfeaed423bf42afb434cacd48f60d4ff65e01d85",
         "sink:stock_account:addons/stock_account/models/stock_lot.py:stock.lot.create:orm_write:1": "1cd49e16d82023cda8c2af7b1595f572e6396f65c3837426f5b0145e22b39582",
         "sink:stock_account:addons/stock_account/models/stock_lot.py:stock.lot.write:orm_write:1": "4e01fe9ecf52c7645cdc24cf591a9d0543be90ee133a19209378046fc24d811d",
-        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:1": "3c3de740c9f6aa6af246efffbe77826f39b7d261cdace05792f6ba9fc3b04ef1",
-        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:2": "eca5d96cb3bf10c3c86765f5400b640e91de17d1d50cf21ccdbd9ff7ab5f1099",
-        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:3": "4648307eb6e8503bffaff168dd647589a598827312306d1a57770f761244d491",
-        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:4": "727f8f1d8b687e63f9827a756cd22aa7ef47bf31da340ade6f80d07eb01ecaaf",
-        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:5": "b6223d34b02dfbb1d5ebf68c7f546f53526478996862af57f1d9b9d7a29818fd",
-        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:sudo:1": "000a8350974b0c1a0c7477565de84d44a0831e6ed3186e71a4c1c73f313f8d63",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:1": "eddfc0b13b6068915a90af4cf91fc72e1e71401e799bbfad91ca20f8d2e65d00",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:2": "2cbd42d497c48d88d325b07b737dad3925c390612f36b805cb7197034e0f5bc2",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:3": "e38983ada2c000f1df90c33689abb524a2b70704dbe5c2508adb8610eee6dd5e",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:4": "bdb7130297892a0edb4d02a4aece1e2e0b32bf3306de87dd69c922e68023dc94",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:5": "44c1cce76f482d30e99f72c6673eaf738e363efa34bf16db1bb0c81524ea63d9",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:orm_write:6": "1df84e59b80e08008cb7b92e40eb6c019d930c0cdd92e3a2ab8f8579c4fa3bd0",
+        "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._action_done:sudo:1": "acbf5b0065eb53448038fd887dbfaad864ad3fd584d58578a14cee84a4d906d3",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._create_account_move:orm_create:1": "3746860334b60d5b9fc751a8c4bd7b1d3cb7b8f7f3929f3c211136a295287b3a",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._create_account_move:orm_create:2": "18eafc5e2828e2fa14374324a0f04a66c4f6b20dc66dc33dc6107a2c1f602048",
         "sink:stock_account:addons/stock_account/models/stock_move.py:stock.move._create_account_move:orm_write:1": "25336964063b3b46b76c164399e84f2300b0d53dc05d3fd47392a2b245b8bf81",
@@ -160202,8 +160207,8 @@
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_create_missing_customer:orm_write:1": "03ce7da48ee5ff2048c841d7c6d91962ca9f43872d735054534d1c1366bb8012",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_add_base_lines:orm_write:1": "6181b381ca3170b7b4a0185872a73291727d22da3d43a5535791f9633e888cff",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_add_base_lines:orm_write:2": "eec0e64b6e2eb9d149ba8630c53da977ea70585a01af0d1a076157f679355237",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_fix_taxes_amounts:orm_write:1": "d748ef64c6f19b708e0d1f141bf69be7b57562faa20d2a0ee236a1100c00a754",
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_fix_taxes_amounts:orm_write:2": "432ef20ce1ea935422b6daf97722a7c20d2564a8f899147a4eddcff85591bb14",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_fix_taxes_amounts:orm_write:1": "0a03bc58c38989c165ecd255552551cd1db663b0a4249dba3fcd104dab29b9a4",
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_fix_taxes_amounts:orm_write:2": "14a746ca9f73cdc3cd126de266299572d834484e30c0a3a88330b8a79c8c1340",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_line_get_product_base_line_kwargs:orm_write:1": "8f5030b956792367dd6a40f0a4bfe7544db05c06c5e5c508a3c9d28c256a22a8",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_post_processing:message_send:1": "053442e87a76c63d1b5389187ae40f6c380443cbe63732119cd4b88174c51ecd",
         "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_common.py:account.edi.common._import_invoice_post_processing:orm_write:1": "f7ec2c9cc25991d4d202704ae404f7e767b15de1f03c33e74432a7d67bd6541e",
@@ -160303,7 +160308,7 @@
         "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/account_edi_xml_ubl_21_fr.py:account.edi.xml.ubl_21_fr._export_invoice_constraints:sudo:1": "ab9cc30d14bdf0332c810e01d18073d906488af2190b27c9640b338946698bcc",
         "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/account_move.py:account.move._compute_peppol_can_send_response:orm_write:1": "2f3c3546cddc5829487f6c7c67ac7ac38208d1f519c8d682bb1edbcf2dcb56cc",
         "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/res_company.py:res.company._compute_l10n_fr_f10_enable_reporting:orm_write:1": "a000ff21fc32f8f27a5f422791c947425a01bca1482cc9942da67e0153c29c10",
-        "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/res_company.py:res.company._reset_peppol_configuration:orm_write:1": "353170e65e0f63aacfec9bea261f53a2539471be4d79d7f757948b69e1841bcf",
+        "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/res_company.py:res.company._reset_peppol_configuration:orm_write:1": "3e998f1be52bd973a15f2b1748d5c1b230f250419a5dbf5dfb6139da0ae3fe6f",
         "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/res_config_settings.py:res.config.settings._pdp_ensure_selection_value:orm_write:1": "84f2650c5cf8a6d387e82f593464c52d7aeb61077ae6b740f44fc66de81487ae",
         "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/res_config_settings.py:res.config.settings._pdp_ensure_selection_value:sudo:1": "e81b926c392dfc2957182a7add52590c6883e5e1c642425d21ae53057ed5d19b",
         "sink:l10n_fr_pdp:addons/l10n_fr_pdp/models/res_partner.py:res.partner._pdp_annuaire_lookup_participant:external_call:1": "7a01fd071bddd223968da93b860671d40e2522df3b4d0ea88251e4a5939be6c2",
@@ -161108,12 +161113,16 @@
         "sink:mrp:addons/mrp/models/product.py:product.product._search_is_kits:sudo:1",
         "sink:mrp:addons/mrp/models/product.py:product.product._search_is_kits:sudo:2",
         "sink:mrp:addons/mrp/models/product.py:product.product._update_uom:orm_write:1",
+        "sink:mrp:addons/mrp/models/product.py:product.product.action_archive:sudo:1",
         "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:1",
         "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:2",
+        "sink:mrp:addons/mrp/models/product.py:product.product.write:sudo:1",
         "sink:mrp:addons/mrp/models/product.py:product.template._compute_is_kits:sudo:1",
         "sink:mrp:addons/mrp/models/product.py:product.template._search_is_kits:sudo:1",
+        "sink:mrp:addons/mrp/models/product.py:product.template.action_archive:sudo:1",
         "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:1",
         "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:2",
+        "sink:mrp:addons/mrp/models/product.py:product.template.write:sudo:1",
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_per_company_sequences:orm_write:1",
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_per_company_sequences:orm_write:2",
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_unbuild_sequence:orm_create:1",
@@ -161869,6 +161878,7 @@
         "sink:stock:addons/stock/models/product.py:product.product._update_uom:orm_write:1",
         "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:1",
         "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:2",
+        "sink:stock:addons/stock/models/product.py:product.product.write:sudo:1",
         "sink:stock:addons/stock/models/product.py:product.template._inverse_serial_prefix_format:orm_create:1",
         "sink:stock:addons/stock/models/product.py:product.template._inverse_serial_prefix_format:sudo:1",
         "sink:stock:addons/stock/models/product.py:product.template._onchange_type:sudo:1",
@@ -162897,10 +162907,16 @@
         "sink:mrp:addons/mrp/models/product.py:product.product._update_uom:orm_write:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:mrp:addons/mrp/models/product.py:product.product.action_archive:sudo:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.product.action_archive"
+        },
         "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.product.write"
         },
         "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:2": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.product.write"
+        },
+        "sink:mrp:addons/mrp/models/product.py:product.product.write:sudo:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.product.write"
         },
         "sink:mrp:addons/mrp/models/product.py:product.template._compute_is_kits:sudo:1": {
@@ -162909,10 +162925,16 @@
         "sink:mrp:addons/mrp/models/product.py:product.template._search_is_kits:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:mrp:addons/mrp/models/product.py:product.template.action_archive:sudo:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.template.action_archive"
+        },
         "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.template.write"
         },
         "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:2": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.template.write"
+        },
+        "sink:mrp:addons/mrp/models/product.py:product.template.write:sudo:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.template.write"
         },
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_per_company_sequences:orm_write:1": {
@@ -165238,6 +165260,9 @@
         "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:2": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.product.write"
         },
+        "sink:stock:addons/stock/models/product.py:product.product.write:sudo:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:product.product.write"
+        },
         "sink:stock:addons/stock/models/product.py:product.template._inverse_serial_prefix_format:orm_create:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -166868,11 +166893,11 @@
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._get_bom_values:orm_create:1": "a6b3ac60d2d8178c446f3e4710c0f2baf0080aa04f3b7d15e6934cee22d3b5aa",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._get_bom_values:orm_create:2": "3920d583739d17832f02f1fb365befb4b3ac49f504ed460ab4baac8304e9e53a",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._get_bom_values:orm_create:3": "5b9c2dfdfbe500f832e212823d209c9ae6c22496f2d2379631d630c00f60c7bc",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_create:1": "bc54bad3e0505b4434d4ad83a33bfe0c70969777195e56b76d3cbf9ab6a16a0b",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_create:2": "62c56a48b5603e982da01e300c97687dcd38988cbc2529952cdb4abb50173f65",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_create:3": "d419bb50f6287702fb0f0a8f17ecf42801c1d5f9659ef5c5e7ef0f0fb2ce4875",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_unlink:1": "5569deb9b56d765030f86c71b5f9d2c212a0ad32bbc7a4f874019d8ef922ddcf",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_write:1": "0ecc15d01a1d11b6b6ec7ec1f7c3910792ca9766669cd2cadcb59d126c9c4f0d",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_create:1": "5704c279a01a6203f5a6a5eb52ce6bfaf5658fef1ec38619a75bb59b227d696a",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_create:2": "75a3dca3c0ec47ffffd69a15f15443703fc3f1d2665bbfa6271e0628cf9332cf",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_create:3": "15080c9999dc7bb61a99d467f4c4af601a5a68e2f492f5290cc36ed743740cd6",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_unlink:1": "cb73bdbebc10b72585d7d93652332b2e394917f51b3d2b3beab7f045ceda0e65",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_bom:orm_write:1": "b8ec9e1eaae306d0e03077cf04e20e5ef14aaf21072f56bde8eb7a6f08a24a8d",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._link_workorders_and_moves:orm_write:1": "2555dca9b72fe2f8fb0d7ac3515f94f65964a085b98776d0de8538d1b6f1ac3c",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._log_downside_manufactured_quantity:orm_write:1": "1df116f9e309827ef0a97b59c44364d3c56b1ca737e480ecd29ab34775e3ae69",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._post_run_manufacture:message_send:1": "c9c378ed0cb1e54ca705b7f07f89919c91aac0623ec066f4d077f6731ab7f3ac",
@@ -166880,17 +166905,17 @@
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._set_qty_producing:orm_write:2": "19eb9ad22e9b57cf3bd51d8b8ac114014356f013e382d961ed1572f44643bbd8",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._set_qty_producing:sudo:1": "da2ac7c0aef4c299701c7a18fdc51f8b3f4aea1c47dfc998bcb0707fce9522a2",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._set_quantities:orm_write:1": "5c7f46386897574f13c1c45d75b8df966f1d5870cd4a4b509fa4407dcc6b450b",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_create:1": "1e4c72a3b6b95eba404cae662210e0aa93912738835f0b1ba052c7d9ba3ff0a2",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_create:2": "d164e68eb486981cebbb48a3c819a889df9a8b90b79eb3291779f71af2bdc2e5",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_create:3": "2d367733e9be9b3d38fd33bb807c76a26c40485a4a3e69ad4164d7dc906e8eed",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_unlink:1": "0fc71a35e75e6f71f7b779aff94fda8504aed6edbd18338d5b89579f5afc2fca",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:1": "1d1410a93a03dba1640a5dffe2bc37231a90eb0097e8cc44065271c8365c9d85",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:2": "60d49ba21c1316ca62d509e5c2b9d0a0c93e23a119d0f1a902bb92560e8789b1",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:3": "aabef42c9c33a265bc4835a72eb93d3dc1c2d399a56197ae428857e42c430ce0",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:4": "4ca5519f57b0a45fab9cee779615b0ce869c418354949bf4eee9b90af6d9679d",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:5": "cedbfc1b7ed4ceecd9f31d9f1a5178907cd5555aa2b6870b04273f3e3e2e31f5",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:sudo:1": "7f2237729d488cc2759525f794d0c4d27eda509e9003e47cdfda48935783e684",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:sudo:2": "052f50e7fc71b08912e06d38f372097b43f89dfc4fbd49302e96faf3dbc3962d",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_create:1": "f5c2e9432f1919376329d277e30a3ac1c6e4b60b3506a1299b0f82d9e795f1e3",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_create:2": "ee6ff45e2140ffdd78a8167f9992365c1e3f59b48fcc5e64c1fe7efbfba66fdd",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_create:3": "51e4eff035bb4c412799f53322da149fa21dfb292e14c4d2be74b13e93584b09",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_unlink:1": "3b4a55336623a63790db9739f37bb0e23115886a4e4f987c638d0144735b3e11",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:1": "45a12a264123b96b333345a29b77922a42d1f9d74c8c489237c562746be94ee1",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:2": "0ef27b5a1fbef4b3b656b88a90be8fb95b5883ff3e87effc84b2d3fc76b40c95",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:3": "add2346c5cad3a014a5d99fb6ae09e60e47302b2cd148c35234616dd0662cf7f",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:4": "7ce93243dba841064de182b5556e08b268d1bd3a44006527c6f562f3819f7d67",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:orm_write:5": "a735449aa815c1de37a51a3603f6502c720ddc709a2ab1c61d9a88b5beacdcf3",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:sudo:1": "6e7ed269d6b50cf282f38278aff0a59f07a0814cbdaae0920a11fb970ba571d2",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._split_productions:sudo:2": "3f92ad254249fd4a1379ecea47d626b87202d8462b2228cc4e1effe5a68ffd1e",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._update_order_line_info:orm_create:1": "9e7ccacc2550a0ce8f64691bcc243f02412a3dce0720344b13fa2cd2c996af63",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._update_order_line_info:orm_write:1": "6fa4f1a783e5e974b210f6065e5b4a08b03de6cc48fe8c0b13c5b59141dff9d7",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production._update_order_line_info:orm_write:2": "618cccd7f4df3286c05625214dd304e379a82471f683cdc3ed24a45de65e128c",
@@ -166926,10 +166951,10 @@
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.pre_button_mark_done:orm_write:1": "8c0bf248425f91de9cacf751611e614182b177b61e1f4783f7f72933b2ff0557",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.set_qty_producing:orm_write:1": "6a7c7d1336353cf771f7666c164992ca68e66400356e6596d9fd3385560a4a71",
         "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.unlink:orm_unlink:1": "ede8db1dd692748a5888254f596f8ca625c6d37b34cfc0496e63752b7aed112b",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:1": "0b8e07d7716e5acd0d652c7ed2da244ab739d37d0eb7edc0260cfc2b146346f9",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:2": "b53cc333eca7c2267b98a1b8c164b096544c1c268bd877d97b86b9db5636ea05",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:3": "1d0c2b11778cdda2bf9c56271904473f4cd4cc2bd8079bd01823fdde10ed6508",
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:4": "d2f120f1d6984a6e5d84dbe8235fc7a322d08fba596c4d529afff073a17c0da6",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:1": "c5dacff78adf6148231ada2db684a05abaf3bca30634c6e378e87a7b8660006f",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:2": "abdb4bc5666dffbeb309157648475b51d7ef9cf98771eb500de3518eac560fde",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:3": "7e332b11cf958b81c2f43196545f1b99be238387cacfc68fcdb5e5462edf9128",
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:4": "c8dfaed6fb522054c3001b49276a64a167fe82c425c6409528ab613c88724224",
         "sink:mrp:addons/mrp/models/mrp_routing.py:mrp.routing.workcenter.action_archive:orm_write:1": "82fb764935019fbc3a55781f32de727088f78d226f76725c9e36e115875d8ed0",
         "sink:mrp:addons/mrp/models/mrp_routing.py:mrp.routing.workcenter.action_archive:orm_write:2": "d75f636fae662fa27a56f2afe33bfa9554f4a587089d877081205b914d4a6cb2",
         "sink:mrp:addons/mrp/models/mrp_routing.py:mrp.routing.workcenter.action_archive:orm_write:3": "9c5b04ab065d1e77dcb696f4dad37ae6c7ad1b8fb222d8b7c09fba4fd0f92a80",
@@ -166982,12 +167007,16 @@
         "sink:mrp:addons/mrp/models/product.py:product.product._search_is_kits:sudo:1": "2d025752f0b45581b5cdc6053a1df65fb7596deb95fded78f8fea5d8f6e9efcf",
         "sink:mrp:addons/mrp/models/product.py:product.product._search_is_kits:sudo:2": "e0d1c68b98ec39214a38397ebe01129dbe0180589a1a3503d689fd43c4ec81e5",
         "sink:mrp:addons/mrp/models/product.py:product.product._update_uom:orm_write:1": "4d0b06733ae116eb4014809a599f37987d08c9a7741266fdfaaf8e6d6ae8091d",
-        "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:1": "9fc4192ab8538f0625d62a8af19ab5a617e3fcf36a52b145719e09096d7ab893",
-        "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:2": "e39332607504d542eb66e7f06357a43bea118424522d4098f0fdab4ed6a3545d",
+        "sink:mrp:addons/mrp/models/product.py:product.product.action_archive:sudo:1": "33d07b5ac931882916ca900e5b8a388fa489a20758e1815d44931cca8edbcd9c",
+        "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:1": "43ec763d26e000126c7fc5fbe687518e7d46494fe591186c6dfa74dbf9132433",
+        "sink:mrp:addons/mrp/models/product.py:product.product.write:orm_write:2": "6898f6e8324016fc096f1a213b9d7fed9f7ea3c5932f318f6d2526e349482eb1",
+        "sink:mrp:addons/mrp/models/product.py:product.product.write:sudo:1": "eebdc7cd32f9941ebc6fa0c433919a47d411b7ca7edf9d6f059dfe8fbcf56579",
         "sink:mrp:addons/mrp/models/product.py:product.template._compute_is_kits:sudo:1": "232b019a300d9f8b16f8eb2cfa0bcbd6d0b2bbbf0117ffa7d302f98fdef07c73",
         "sink:mrp:addons/mrp/models/product.py:product.template._search_is_kits:sudo:1": "cd4660195e0626964dc494d1c7c1ce0f9e39aea00ec643523af001342d4ca713",
-        "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:1": "4e40d34914e0712d59291feb27ddad703228470b547535a5f93a782f17b9ac49",
-        "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:2": "3df6b76eb23818f1845d271e1db9e51029165da60baf94bf51a0971759356af8",
+        "sink:mrp:addons/mrp/models/product.py:product.template.action_archive:sudo:1": "18de61376a39bc18ae8a73939eaa8eb211706c9eecd66ebc822d7bc63ceee976",
+        "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:1": "d5d4d199d5a9c7d7ef9b359b48a02fef69c0957ffadc4f40c005ac2c963ae9a0",
+        "sink:mrp:addons/mrp/models/product.py:product.template.write:orm_write:2": "1f732550f79fad8ccd230e5204ef1599dc79353b8de44ce9ea225b7ef862a5ae",
+        "sink:mrp:addons/mrp/models/product.py:product.template.write:sudo:1": "572e5fb787c7bc14d6a1aa609817565356aae865ba0cb6b942ae9e1d61af37b2",
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_per_company_sequences:orm_write:1": "b2a9cd6285e2f92ed221149a6b0d8ddf18e8eb59ccc098dfcfc6a82e0484df00",
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_per_company_sequences:orm_write:2": "cfa450eb0a204cb02b80aff9328a2609897fa7e7cd8536b4b6d46edb9382eb31",
         "sink:mrp:addons/mrp/models/res_company.py:res.company._create_unbuild_sequence:orm_create:1": "ee88362ee34a62711323ecbf2def95577bf56327aa180ee375d06a08748d7849",
@@ -167002,9 +167031,9 @@
         "sink:mrp:addons/mrp/models/stock_move.py:stock.move.action_explode:sudo:2": "4640fe697f4ca3571505daa31c4b11e7371c8823bb41752c8aba40e0020e315c",
         "sink:mrp:addons/mrp/models/stock_move.py:stock.move.action_explode:sudo:3": "6cbfb374de72d496ab5b47f598ce042df1afa9839b94cfe5b5071301f10dfa93",
         "sink:mrp:addons/mrp/models/stock_move.py:stock.move.create:orm_create:1": "a00c5581e6dffe9d95328f0085238604f7b4994ddac5e8920324139056c3fa6e",
-        "sink:mrp:addons/mrp/models/stock_move.py:stock.move.write:orm_write:1": "8944935c065d4032fb1d5856e456ce668ae0df783cd4b80763cdcd759206ff7d",
-        "sink:mrp:addons/mrp/models/stock_move.py:stock.move.write:orm_write:2": "4a631b491e20752e1aa0e9a07ef7c2694e88eb3e326864e2f78687a65ba5b17f",
-        "sink:mrp:addons/mrp/models/stock_move.py:stock.move.write:orm_write:3": "e6a4964947be708e7d36c9db72fe8b4b9e2eaf370dffad293d4e33124b52a2a9",
+        "sink:mrp:addons/mrp/models/stock_move.py:stock.move.write:orm_write:1": "d951a7836c36698ad205510a62b7cd718472f92e15a77f966771607b2c82bc56",
+        "sink:mrp:addons/mrp/models/stock_move.py:stock.move.write:orm_write:2": "8677ae4582918d5cb3d2b233854429266834a0e79d1bc6d66894e3a8ab7c576c",
+        "sink:mrp:addons/mrp/models/stock_move.py:stock.move.write:orm_write:3": "19f1ebdd25bd09fcd921784e14c5ba64c46761f1485923edc667a6a4fbcfe00c",
         "sink:mrp:addons/mrp/models/stock_move_line.py:stock.move.line.create:orm_create:1": "34f7bc697bbed2b8ffa2510851f370a4a872e275bc504f8f28fbbe0484fff8ee",
         "sink:mrp:addons/mrp/models/stock_move_line.py:stock.move.line.write:orm_write:1": "4f9af299bc514675d443e5ab04b155e0a7d15f5c62aec701884647007489290c",
         "sink:mrp:addons/mrp/models/stock_orderpoint.py:stock.warehouse.orderpoint._post_process_scheduler:orm_write:1": "2cddbdf76ebfea51feb9fa8d6fb17cc1e2183cb4befa372d22df06c3b1d8f700",
@@ -167741,8 +167770,9 @@
         "sink:stock:addons/stock/models/product.py:product.product._inverse_qty_available:orm_create:1": "8c5f90f65ebb2686bc88dd5ad004c3a2ac17c26a51315e8891f0c166cc350422",
         "sink:stock:addons/stock/models/product.py:product.product._trigger_uom_warning:sudo:1": "2a08ba26d52b58948216af7242923010be8eaff2788a9c4fc49359be5c0a1cec",
         "sink:stock:addons/stock/models/product.py:product.product._update_uom:orm_write:1": "a71701ff7e76c9aac9f9e6e6b3700ab283b61e8b6afa0be97a93631351d98976",
-        "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:1": "e059c61ea5d973765b6fa94084cb9109330255ae00d355a32cea1c266b84d374",
-        "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:2": "98d60054f18a8f8761410684870c573e0de8cd319fe7d436c136db84630f6214",
+        "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:1": "e7117479603ac8559355eafc3037fe25b5d50e635b9db4211de80dc21c9e7419",
+        "sink:stock:addons/stock/models/product.py:product.product.write:orm_write:2": "070970fce9f73db8de74796a1dffdf3f35ff2e0ce1167261c70ef2353ba4d33c",
+        "sink:stock:addons/stock/models/product.py:product.product.write:sudo:1": "ee92dfca94871aa81bb1766e1806e78f9a27a580269eecaab570fa46d4aba696",
         "sink:stock:addons/stock/models/product.py:product.template._inverse_serial_prefix_format:orm_create:1": "0fad5ba9d3e02042c82e17f82a99c885466ac06c76280838c6ca462fcff49533",
         "sink:stock:addons/stock/models/product.py:product.template._inverse_serial_prefix_format:sudo:1": "b47fcdb2c7a33a899fdacff7cc1e612be86d00ca96c22d32166530dc9807e424",
         "sink:stock:addons/stock/models/product.py:product.template._onchange_type:sudo:1": "795a5268dfe38cc05f5afb42c0503e723fc9118f41adbe6c7a7eeabe441f4a72",
@@ -167933,7 +167963,7 @@
         "sink:stock:addons/stock/models/stock_package.py:stock.package.action_remove_package:orm_write:1": "7fea57a8100ec474d0e9db4041104144a9eb9685c055bd26d1c7390ef21a48ee",
         "sink:stock:addons/stock/models/stock_package.py:stock.package.action_remove_package:orm_write:2": "e6c044455b45f8882493c49f0e1ff0be12ac19a1611e815b0a8a69f7daab772d",
         "sink:stock:addons/stock/models/stock_package.py:stock.package.create:orm_create:1": "63a2bd43c06619fd36f6371c59cae68d6c9b7d69f9b18dd1b2730a1a7006396b",
-        "sink:stock:addons/stock/models/stock_package.py:stock.package.write:orm_write:1": "8a0a42286a97cc8775a1dc4ecf180c2127536bd540895c597f85b02b45415bde",
+        "sink:stock:addons/stock/models/stock_package.py:stock.package.write:orm_write:1": "12454605e34da683da621c550dbae14b8c9cf3f7acc151fd735145b693df68ab",
         "sink:stock:addons/stock/models/stock_package_type.py:stock.package.type.create:orm_create:1": "6e72989de00ab753b9e0c62ee45c56d6a51824bc16e75dde38fd2ea6e58e0009",
         "sink:stock:addons/stock/models/stock_package_type.py:stock.package.type.create:orm_create:2": "eeb2b8d7bd5fbc6771a7a8ba0fd65ec74b2a46e9decf9fab619ec105ca1bc7e1",
         "sink:stock:addons/stock/models/stock_package_type.py:stock.package.type.create:sudo:1": "b10cc0320aa7458b70acb663cba18507b0c0533d821a252e369b1bb3fd6dc299",
@@ -168118,8 +168148,8 @@
         "sink:stock:addons/stock/report/report_stock_reception.py:report.stock.report_reception.action_unassign:orm_create:1": "dc6099a4e5d7ec2233b74f280c47b18154e6753aa5cda6068612daff49bf2fee",
         "sink:stock:addons/stock/report/report_stock_reception.py:report.stock.report_reception.action_unassign:orm_write:1": "4ffc1c4312705729bb8bf82d490c744a9cb746cd35250b636867c5229cd98879",
         "sink:stock:addons/stock/report/stock_forecasted.py:stock.forecasted_product_product._get_report_header:orm_write:1": "b87eae9240c8f8d925c007d3869cbaf4ec627d82bc28f5e52ae22e6c0af33af0",
-        "sink:stock:addons/stock/report/stock_forecasted.py:stock.forecasted_product_product._prepare_report_line:sudo:1": "e85d44a3a35b16c5d5d7817654e84a21dfdd88d387606aa4a06c35cf56f5d594",
-        "sink:stock:addons/stock/report/stock_forecasted.py:stock.forecasted_product_product._prepare_report_line:sudo:2": "b9d89ec60a8b11d8fae423fd4da07ecd04d72a125232e324b02b988625064138",
+        "sink:stock:addons/stock/report/stock_forecasted.py:stock.forecasted_product_product._prepare_report_line:sudo:1": "3e62c1b97d907711281910f03e915709bd69181dbc9861cb1e7f204c4cd88c86",
+        "sink:stock:addons/stock/report/stock_forecasted.py:stock.forecasted_product_product._prepare_report_line:sudo:2": "7e88a60ab1883ff2ccae62ceadc00d94f3866e4b2cca9b39fb3deda4c0cef43f",
         "sink:stock:addons/stock/report/stock_traceability.py:stock.traceability.report.get_main_lines:orm_create:1": "f3f83330a7b0dc163fbc2b07a7b69e41d28a61775ba1c567b9e0a99cd1936b26",
         "sink:stock:addons/stock/report/stock_traceability.py:stock.traceability.report.get_pdf:sudo:1": "a37c2a81461993755d6258348b60f1f76c752ab1d60ce3322262aad58dedf19e",
         "sink:stock:addons/stock/wizard/stock_orderpoint_snooze.py:stock.orderpoint.snooze.action_snooze:orm_write:1": "c0a1fbe7144dcc5d7087b090c5d6ae950d84bbf6dfd5a966c7f62b20a5d91b52",
@@ -169090,6 +169120,7 @@
         "sink:mail:addons/mail/models/mail_link_preview.py:mail.link.preview._search_or_create_from_url:orm_create:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._compute_restricted_attachments:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:1",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:2",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._inverse_unrestricted_attachment_ids:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._post_model_setup__:orm_write:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:1",
@@ -169098,14 +169129,10 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:2",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:3",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:4",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:2",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:3",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:4",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:5",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:6",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:7",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:8",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:2",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:3",
@@ -169116,9 +169143,13 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:8",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:2",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:3",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:4",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:orm_write:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:2",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:3",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:4",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:2",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:3",
@@ -169136,6 +169167,7 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.send_after_commit:message_send:2",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:2",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:sudo:1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.write:orm_write:1",
         "sink:mail:addons/mail/models/mail_message.py:_find_allowed_doc_ids:sudo:1",
         "sink:mail:addons/mail/models/mail_message.py:exists_in_cache:sudo:1",
@@ -171657,6 +171689,9 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:2": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._inverse_unrestricted_attachment_ids:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -171681,6 +171716,9 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:3": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:4": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -171688,21 +171726,6 @@
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:3": {
-          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
-        },
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:4": {
-          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
-        },
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:5": {
-          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
-        },
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:6": {
-          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
-        },
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:7": {
-          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
-        },
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:8": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:1": {
@@ -171735,6 +171758,12 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:2": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:3": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:4": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:orm_write:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -171742,6 +171771,12 @@
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:2": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:3": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:4": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:1": {
@@ -171793,6 +171828,9 @@
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:mail.mail.unlink"
         },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:2": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:mail.mail.unlink"
+        },
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:sudo:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:mail.mail.unlink"
         },
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.write:orm_write:1": {
@@ -175667,8 +175705,8 @@
         "sink:mail:addons/mail/controllers/discuss/settings.py:DiscussSettingsController.discuss_custom_notifications:orm_write:1": "8a2474eb4b5416a3f688506d72aaf1e5438a6c51d05bb81fe68a302dc3f5604f",
         "sink:mail:addons/mail/controllers/discuss/settings.py:DiscussSettingsController.discuss_custom_notifications:orm_write:2": "27ac29d1aef4f43fa82e022e3d763485db5b7d809cc3cee98b9a7ecaf089ae9f",
         "sink:mail:addons/mail/controllers/discuss/settings.py:DiscussSettingsController.discuss_mute:orm_write:1": "679d91abb4da26543255785af334c871b5f551516117c4870ae6dd964374ebf0",
-        "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._detect_source_lang:orm_write:1": "7e4c6b05c91c0e7f71e8f219563fff702fbc28c2681c497cf027691d3b413e08",
-        "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._detect_source_lang:sudo:1": "cf07982f4512fd4b2a10e1e9fbdd6d2ee7cb0f75f92369dc16f80d41639dc373",
+        "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._detect_source_lang:orm_write:1": "afe19dc560641afd70552656c5df501ff6553061af3d5bcc58fc555e748b405a",
+        "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._detect_source_lang:sudo:1": "818057c46b526f210a8b174a4eb480cf1b3fefcbb5174b3d825f444431c3a72e",
         "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._get_translation:orm_write:1": "76906f2553587c42c60bf2478935588613320f864665fb79b654b4039c06a5d4",
         "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._post:external_call:1": "eb9e8a420c1bc1a2be520b1c9953d8d9afd970b7b598e92beb69d18370f560b2",
         "sink:mail:addons/mail/controllers/google_translate.py:GoogleTranslateController._post:sudo:1": "1d937580a7308024d45e263c39830045117763781e430ccf5c1a6432760f3a4e",
@@ -175949,36 +175987,37 @@
         "sink:mail:addons/mail/models/mail_link_preview.py:mail.link.preview._is_link_preview_enabled:sudo:1": "12036dbf6d712b0fd5aa77d13d4ec0f49c5e1452098ad672eb813d901f7cc113",
         "sink:mail:addons/mail/models/mail_link_preview.py:mail.link.preview._search_or_create_from_url:orm_create:1": "e476b0badd17480475b075bc73c8697a88a391b1e0f8d5c49c3d748e07c2815b",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._compute_restricted_attachments:sudo:1": "c71a513ab9e2279324892567d3d4d9d22b54ebf3b992b68ab824eab8390736b3",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:1": "555bd9a128f619315a60a34373548e3f921fbfc77fa5dcafa2888c8f6a6e7b29",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:1": "954de4f377ad122884835b487a0ff70f0d05c851f44294072c5b067683d29280",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._filter_mail_mail_servers:sudo:2": "cec3404928d177a837f7c773097d1abce101e083b0c4c8b30e4cd703725402bd",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._inverse_unrestricted_attachment_ids:sudo:1": "c57ac992837105f71cde818b68e21e994860e698997a8f23e4d64e37ad23395e",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._post_model_setup__:orm_write:1": "e7baeb903bfdbab87c636e4511957b8b69127461502004561a6f9578ad6575d7",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:1": "30807f81100979965aee2d8f8a4373c90ae784e7652bb97622b90936b1f204fb",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:2": "ff8ab0b79699f6a58d767b61385bde0ce424599ec3931ba40199c761cf206c06",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:3": "20479adfeb6e6767f662bc0e7090a3f301620ec5afb5fa85a3c74455e5e9c897",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:1": "c3aec6f597d2cc5b25145455ffe81a885e70374efb912575d1916ed4d75e4825",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:2": "9416509d9841c8d6234fdb2b108e3ca48bc3e73af7e8aa72579c3e79f7a1448f",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:3": "13723334769d7b10a4b85e5ff7ff577642f21f5622bb6a77814a82606a95f733",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:1": "f5b900d9ebcf0da8ad81e3d2e8fc088a10bef91bb331ef0f866695d2ec8b153f",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:2": "a46218f6ceb7752294d63ffef9122b72ad1f92689a11866876265fe30ebe7c78",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:3": "4c2eb6826b2ff65f90644d0f89427713457ab6ab96da2448435e7f8592aa6982",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:4": "1e40ca0cb7997288fc65b9210a727a694a9aab78e62860b5fb7b0cbe29ef156d",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:5": "c3ed16e364dab04d2aabf1a144865644c6a5c71fc97b3cd2295501bdee01a00a",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:6": "cb2b2e418bd4ca2e6ae6b6521e13da0ba87d3722bf8b56d0465f4cf43eeb12cf",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:7": "fa2d48992f0ae280cd256d92cbe7eda27e2a81532639be656055a0a73a07ccb1",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:8": "c44a9d4a518d5cf6caff6ada5eff22a3c998b7b79a95588c1a54f948d96b6a44",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:1": "3fd4f372ec8deb1fe561cca93978f667beb483dcf8be09276e65d3cec8eb14ba",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:2": "26079bb463b3e56b5c79cfb60fad0ce5497594199488787dbe9d638866754b67",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:3": "a30f94e173cfb5d556d8fabdb845ad7a43907e72f6f5fd8346a52fc279649850",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:4": "d36ee6768bda3b43b0c1ae2bb3550b49441db0e9239850bca01e4ed13a4b03c8",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:5": "5dabd53a59ee7f482110e5f78f8e36b4eff1cd087ae85d9d6f56746d390a0f9f",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:6": "52686098a405158d46b5eee815b0a3f8dca25876d6e396d4d70f14f86829088e",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:7": "d608514a82ec2a7777cf4734828f787a254124d4764d56536e0275984503a9fb",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:8": "72fdc7eed597b57012bf6205535da4302d013bcb36f728c95c611a2cb0d5351b",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:1": "7b1399e4cf7cb7ebce40e0698fff3be93d5fd421cf5403873d2e8cba7d9ff57c",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:2": "6dec46e0b37c75ed9b5c9a55efdc1dade670ef6013aa3de929b8b3c06e007fa0",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:orm_write:1": "348bc11a83628768b97694b5cc74ec62fdeedef508b338a6fc28f362ab052d4d",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:1": "d8e9a1fa5957c3c6afec76eb8481dc5c004aa1cedf4dbc9172357ab0da0cb68c",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:2": "6bc177fd077e4e62dab34cad75bfc2d0762905c280eaac640e0939df4505a300",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:1": "ad3d06f616e1910ada8c8d4e398b397b92b6edc0df0b0fc33577a6f959cb1683",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:2": "1024deea330c598e40aac0387f61282117e1c919b4279149f1f0e8b9363ed23d",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:orm_write:3": "91a2fbe37e9c237393102b840326bff86a8147b351086a7fbcbc3ddd15caf233",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:1": "8f405f2386bfd7ca4e8812810efc996ef5fe83dc5cd29f1a86b0ae180b8c3055",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:2": "52a53b8cac8b52377772f51fe77898077ab12ff947d8619085b7f9664d281705",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:3": "c45899960adc5e12a94d0b7dc7cb2dc322f59531222159d899b79aa5393b5b8b",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._postprocess_sent_message:sudo:4": "7968a47f137df65fe731c46d6cfc2186145206f42708acb96cbf266e0288b2c5",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:1": "f93c83d614d933d4eb00e2ea6720fb10d3a5d0da6a4b03caf6efa8ef764c8037",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:2": "0fe60a9220a66a16d699fb9745d41fd829e9f4400a6a0a80b33bdc43408f8ae0",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._prepare_outgoing_list:sudo:3": "545937bee9fd017af22ebdb4a6055095ac63fa54d6a81222d967ca392c1b44d7",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:1": "7412cfbdb1ac2d94f2649473bfabd9de9e565dc7fb47eaee55b038fe0413464f",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:2": "1bf413108f1782ba8b9a7e93d4976613a2b4417e21f62d3b701647f78679ad67",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:3": "7ed682e190c2712cf49a14baf9f3f05243ef7234e31904b291c5a3231d89e474",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:4": "584ef40c47fd8bf4df3ffe43efc8629a68519148f27d2f5e4a2532f15a048671",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:5": "dc1186971b8a8d5e9eff4fe18b445c2b2b7c7c091d780a20bdc55d6c6b92398d",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:6": "de296525d856c49942e714f89d801871649f6a07711bd5c1ffdf8a991f4afafa",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:7": "8b537b854f88f733393228fd8fa67035e5cbf2c7d519e71c1ac72707e50450de",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:orm_write:8": "4c3d00fff3fc8f0ddda864db908589053c52ad84a7de49c67bdbaf3685ec4787",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:1": "6d260a3619f14c1be577952c1282d9c20f97356233018793e59caa7dac688ec8",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:2": "52a3334e2712ebddd315f83e57eb5dd8bb7116229beec73a5ac8bfe2e59d40e8",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:3": "46415f8e1be273ed12d9d9c27ac3102a0b7a7dc2026c65e5a2fee39c4835b148",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._send:sudo:4": "d03622896ef4d31916cb2990eab7cf1d88d9f4760ac05225babdacea5622de9a",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:orm_write:1": "d9cd5cb79471559161402c25a05f7a19416050da2c8be6c9d0133de30b648b4b",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:1": "ece939c458f1062710f47bb174766b170b96e13abc3290a8d1e571f76ce7869e",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:2": "cab9fb78d68dbfb935d01a89483b51d006db0c4a1ed903181c115505660a31b1",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:3": "1f21a1a498d204c573707efea794b7a4902f0887bdcd02cb5f8c25a1e3834457",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_delayed_batch:sudo:4": "6828d9d36d06c1a2ec26a86bf7c09cc0a468a24a6daf064dd8dafa7364b945a6",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:1": "e0a5680a028c912e589c7d2d91125842032d655ea39195ac931a065266cefed5",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:2": "7454e14bbecdab6e7b2f1b4788179dc42cda2fb2a1f0102db327ef68dc64157c",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail._split_by_mail_configuration:sudo:3": "f7c39b9e7452692ec8b2e368c462d14180ceecb90d4c2dd3c0b01eeabd45a927",
@@ -175994,8 +176033,9 @@
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.send:orm_write:3": "adaec25c03b7eb322c4876404103c733ae51f48970b78402e8da47b26dfdc056",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.send_after_commit:message_send:1": "187b4a7eee5987987fe56474b8f31aae18603e748f65503f5b8343ee2500aca1",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.send_after_commit:message_send:2": "59243b6208cf65d2d84f1cee1df071158542ee7562dd90c6f6a781ab8265723e",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:1": "7dad71d3428bdd9aafb24c47d28b4a9fee28c496e4bc883b5c464f8002e2f3ab",
-        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:2": "2ee5120646c7e73ad884894ce84bfb76ac1be1f892b58e7ed0a7ab4acad7979c",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:1": "53066bb66d045697ac80778eeba5376c8fe0d93d88f53d62acce4313aeed0b97",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:orm_unlink:2": "975c60e55e5de678ae17302027c317b4f46ae41ba9339d963bc5b7db3c349f14",
+        "sink:mail:addons/mail/models/mail_mail.py:mail.mail.unlink:sudo:1": "4116ded227e89e3f5c0a89f21be7bfbbae1d53a4d9bfdfe4922c8d2412b8d0c4",
         "sink:mail:addons/mail/models/mail_mail.py:mail.mail.write:orm_write:1": "8d7c4bfe00153c9f9247a89a22326f7ee1163d9cf3d1d2593c2d82af77a64f6f",
         "sink:mail:addons/mail/models/mail_message.py:_find_allowed_doc_ids:sudo:1": "8d6a28489870861a1c20e9fc0a0feffb21fa90a90ad534e7ce3dbbd2e52ae81f",
         "sink:mail:addons/mail/models/mail_message.py:exists_in_cache:sudo:1": "36457c2c0b73ddf927fd1ad2e8b81e258810586c87259172f116599d324280f9",
@@ -176012,11 +176052,11 @@
         "sink:mail:addons/mail/models/mail_message.py:mail.message._message_reaction:orm_create:1": "c15993c50de775e63ad1f679f35d4204a0dbe709fd25b9a53c91d99cb569c74f",
         "sink:mail:addons/mail/models/mail_message.py:mail.message._message_reaction:orm_write:1": "03a2e007534916f715027efd7e9f231a4fbdd64dfe38069cac006edcc561bb90",
         "sink:mail:addons/mail/models/mail_message.py:mail.message._records_by_model_name:sudo:1": "9e06f651641ee10e3e1e171ed4d9d0ef5a9ba62831ed62fdd29a412d75254684",
-        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:1": "a314993d92bdcbd4af7b3e6ae7c2c24574fb03ec1186930d3503b85d89ab2927",
-        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:2": "593e0846da3cadfa854eaa8f4f18086bbf22ef2a2d10efdd4f25a7cbebcf70b4",
-        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:3": "d64d7354a2e17423cc4c5c0152ac609b37b70fd3b760aac87d62dcfebfe6f33a",
-        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:4": "ee405519f5276dd03c2e3cd1bd085bc888f20b6e705295895100a85250bacc2d",
-        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:5": "941be7146df40fa855f2914b81cf66d34962b0afbb77454f068a99874561c318",
+        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:1": "5f5979dccb5fd9ce52dd3239e421a4b0f9625b9bc7e4effce24745b72a8d27f0",
+        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:2": "0ca1499f55b9bc097229964742b2039b911e58519eb107051413bc140acbf632",
+        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:3": "fe13e847321b57ccb723ba6469fc7d6b322a607f810d22f7123dcf0ef45999a8",
+        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:4": "60df7def04f1fad4c902fd6ee7d5a3416ca71bbceb0c8c1945b704aaf57e8926",
+        "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_fields:sudo:5": "188d1ababd6c43be0ab720cbcdd6fbb7718f4810a96724388cff41236efb57ad",
         "sink:mail:addons/mail/models/mail_message.py:mail.message._store_message_link_previews_fields:sudo:1": "0a913a9fd184b96504d2588ae9b133b65d88a52d6779e0b4395d113d5f368071",
         "sink:mail:addons/mail/models/mail_message.py:mail.message.create:orm_create:1": "49e7bd2fbb365681c9c039e6ccac959ec02afd80671b2695f211fcecc8e883da",
         "sink:mail:addons/mail/models/mail_message.py:mail.message.create:orm_create:2": "ed7ab9e99664ad40474df1eebafd0128cb2ed438ff8cc1fcc8118a2272777a8e",
@@ -177997,6 +178037,7 @@
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:1",
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:2",
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:3",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:4",
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure._check_departure_validity:sudo:1",
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure.action_register:orm_write:1",
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure.action_register:sudo:1",
@@ -178406,6 +178447,9 @@
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:hr.employee.write"
         },
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:3": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:hr.employee.write"
+        },
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:4": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:hr.employee.write"
         },
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure._check_departure_validity:sudo:1": {
@@ -179053,17 +179097,18 @@
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.get_formview_action:sudo:1": "2f520a40a1026f92322e10ab4236a0892d228a8753560baa91734724f434621a",
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.get_formview_id:sudo:1": "1e9bd38d437655619cc6d83607c54b4698cafa0ccacc57267879c6c7d773d81f",
         "sink:hr:addons/hr/models/hr_employee.py:hr.employee.unlink:orm_unlink:1": "dc3f314238a0c69cf5eb8cf56838efdf528202ff0ccd222c1628dea7dc241c8d",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:message_send:1": "74ad4637aa80ee056dfa9f1e81a09b1dfe5f576f0fe633b83f52c94ea5f7b90c",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:1": "5c3b51b7ae6697e5ec9b030ac2f8bf82083884f537c95a3925a6a1c7cc03c134",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:2": "b0a275a148ab11d3efd11bba7b7f1f5e354eb3114fca89a8027dd4046c45927f",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:3": "6aace146b5825b793297aa3a93da143f711c8266a59c21cc293b3c431fd997e4",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:4": "b4ac9d8cf72c202afcdbad3ea788e522858cad6c7dffd872e8d142dd7b6c1ff1",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:5": "6b10611d2629d94ca0219c6a02c09403eb9739c45acc8c03b7c52ce3fc864c86",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:6": "a7a77aebdfb573578624313107cfc7b957c1dd87f4c768f1184a206f91a7d837",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:7": "9e0446a3832f7c906dec3ede7dfdcd8298b6fe30db3be7f499ef4aa825096160",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:1": "818e2bb44292ee836040558e13c38dbd0cc8482da127e7c402ffb1c3369209e4",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:2": "63c615c8f98b5ec006fb3dcd885d4d6d0cc11c574dcf28bb8a8edbccf4787d16",
-        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:3": "eb0be91b9b701358ae349cdfb5e2392d0c82990e5d90b9aead2dfc90610b1ccc",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:message_send:1": "3065a0f5d64c97755634de752588ee348c2c871d557150b3de7af830d3dd96bc",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:1": "f7cc520f9d899eb8346b4450cdd85727c6112df11b6e6ab566d24ccb29c0f446",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:2": "2227dd38acf186d4b8f2ce2e2c63d47d6edca63e31a991baca982fd20497e70e",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:3": "e8ce2c16979cd918f5f17ff144f3f4033b9514658354c0c308905b770b0cc1b7",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:4": "16ed987963ebc8bf44b38045b83590812e9bc28b6811748a5ef3dde2e32d501f",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:5": "89fe630689e7b357e0ac891254c78c349964abe0df8cca36762fda5099458c41",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:6": "ff476ca3ee7fcb0b716172f54ecd483d6534b0fa0d0ba47779180df72ddbbdd7",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:orm_write:7": "014915b836485387b54733b1241bef37ffd7fa194faec6a6a80a454bcea83a19",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:1": "9fa3239574339a6c44ed5abeed63ddcd070a7b28c31b146bf9036416ac336ec5",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:2": "90604320ce16386187856c605fb16b11c69bd01ffde0d9741d7d7c6bac869f90",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:3": "fb9c79b7b58b9858bbe18e3348fc85bc856a9449b0bbed05906320630712db1f",
+        "sink:hr:addons/hr/models/hr_employee.py:hr.employee.write:sudo:4": "1b0541e355b26f18cd6a80ff04994d163e4cb3e4d83abb336fc8a04e0ef89c85",
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure._check_departure_validity:sudo:1": "972a8db23e804bc646ba2a68285b0d86610931b81162d1e8846917288f7de98f",
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure.action_register:orm_write:1": "3633be4500003f4769d9ffd30e9f18e0ca51d28a225725ba5d331e9da4a4f581",
         "sink:hr:addons/hr/models/hr_employee_departure.py:hr.employee.departure.action_register:sudo:1": "bdcf9f4f00bc48bb9dd3cdb2d79750982d6c824c67f0353d09600a40161486a9",
@@ -179139,8 +179184,8 @@
         "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_reset:sudo:1": "829bd348810f89bc4fd4ad2bbf9dc057b84e388c97b3e763853b331a57cab31f",
         "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_split_wizard:orm_create:1": "9d37c4b11654371e19082ec654635709c4f7483759b011ef6f96d494aaa22074",
         "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_split_wizard:orm_create:2": "c3e8708d8ad56bdb3dbadc446ceb821159802c5270bebeb56adc7c542ca49b48",
-        "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_submit:sudo:1": "f506f3e45f10d3c7a205651067eebe021b4a83873570d317786ec641a68a8ccc",
-        "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_submit:sudo:2": "7f67bae8134d9c4886d60eca97a34f010c2ee59b47bbdc47ef1cdd3fcb91c540",
+        "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_submit:sudo:1": "6fb560ed2ca058660e62104d843fca1ba91851186fc4c307722cdf8de99dac9d",
+        "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.action_submit:sudo:2": "d44e16e1b3745eafec3dd33df2c5e49077644074e1c0678db1c1070d8e8cc08b",
         "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.attach_document:orm_write:1": "d72fa0baf0b95856ab99ac4c03093593bb8ee905d6f57784295d7bde2b0a0b98",
         "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.attach_document:orm_write:2": "5b161f09305e8558b3129cb448961d1ff6d1caccdc83d375fbb8909b4aa9a26f",
         "sink:hr_expense:addons/hr_expense/models/hr_expense.py:hr.expense.attach_document:sudo:1": "5febf9f1d0de0b5b817735a4057fb92610281c35fdfc887f0247a4346d9806ea",
@@ -189537,10 +189582,10 @@
         "sink:web:addons/web/controllers/database.py:Database.restore:filesystem_delete:1": "d588dd4064e78634e9bc4584b303b8f12b39fe8bca96c785ec929440db470407",
         "sink:web:addons/web/controllers/domain.py:DomainController.validate:sudo:1": "fc54819f2fb20b99f93ac06e901824561adbc81bb4fcf38a22e1d7678efa4cf9",
         "sink:web:addons/web/controllers/export.py:Export._get_property_fields:sudo:1": "56eb603f4fb46d6f7b8453a41dc2f74bfc14e0c5103b72f0e515e0eb75f57fd8",
-        "sink:web:addons/web/controllers/export.py:ExportXlsxWriter.write_cell:orm_write:1": "3e776bfe8c4eaaaf4691937a8967bc923b2f3584de381da4bf51161f327a1368",
+        "sink:web:addons/web/controllers/export.py:ExportXlsxWriter.write_cell:orm_write:1": "6fe628e455c27459ba3d5bc28b2347de5d48ffc97f569d418ba219735354aed2",
         "sink:web:addons/web/controllers/export.py:ExportXlsxWriter.write_header:orm_write:1": "49eaf5c1cb0f980da5fbe1038ae811c581599f11237ce7cb49356c2a0d8cc3e7",
-        "sink:web:addons/web/controllers/export.py:GroupExportXlsxWriter._write_group_header:orm_write:1": "085ead4435d3e493ace769697c65e9deacb6b93c3ee9aaf4c566a8807d69b6a5",
-        "sink:web:addons/web/controllers/export.py:GroupExportXlsxWriter._write_group_header:orm_write:2": "f22b0425d08fa3732fd209a45306b5296f1dc50cb001c15f389c725cf4585b75",
+        "sink:web:addons/web/controllers/export.py:GroupExportXlsxWriter._write_group_header:orm_write:1": "bd5da02720d27cc0fab65ebf3e2c1527ce400dd682abd7f79a83f16e9bbdb617",
+        "sink:web:addons/web/controllers/export.py:GroupExportXlsxWriter._write_group_header:orm_write:2": "3f4efdd81892dd30df2fac17d2d3e93686db72ca44f0180049b66aac3ba96ca1",
         "sink:web:addons/web/controllers/export.py:GroupExportXlsxWriter.write_group:orm_write:1": "3bd706e8d18ead2e28dfe03077a8c317bf44068a250e4fed497e07492d1e65f6",
         "sink:web:addons/web/controllers/export.py:GroupExportXlsxWriter.write_group:orm_write:2": "b71829c6c898b875b023f465eb3d74c993c0c27b8b166daa99e02900ae3d85cd",
         "sink:web:addons/web/controllers/json.py:WebJsonController._check_json_route_active:sudo:1": "442fbaddcb053777649334cecdb949bdf4cd1bfe3083f35820a651c92fc5f82f",
@@ -198977,13 +199022,13 @@
         "ui:mail.view_email_server_form:button:object:set_draft:1": "f0f8f74cb5fa7392d9283ce1fbd299db47d6e9096473f1cc90f75e34a93ceefa",
         "ui:mail.view_mail_form:button:action:mail.action_email_compose_message_wizard:1": "a21e1e0a3b83345f561a65d4d553d0a8590ac55a602b5db44efe243f71bfca45",
         "ui:mail.view_mail_form:button:object:action_open_document:1": "c1331e2b9950fcec445bcaf1e52ad5c46e37c845cb1709070f2d986f95bf5fae",
-        "ui:mail.view_mail_form:button:object:action_send_and_close:1": "3e87a7cf1f69b8ac7f75e884ebe2fe70c31ec0a75f707d65feea11c72dadee2f",
+        "ui:mail.view_mail_form:button:object:action_send_and_close:1": "6716deb36ff6c7a69c0c03d22fef623a34aa061518be8ed0579c16f34a10808d",
         "ui:mail.view_mail_form:button:object:cancel:1": "fbb616daa6349d2be54b72177f7e1502ff14e81505b5acbe069387e2056ee584",
         "ui:mail.view_mail_form:button:object:mark_outgoing:1": "f097aa25384b513b21fc2cb5a789580c02c6b3db1b782b3378faf8ad36affadb",
         "ui:mail.view_mail_tree:button:object:action_retry:1": "ef5146f34c59410e59777f1c40d38e0fb832bc873e82efec9e1d0cda89f6af93",
         "ui:mail.view_mail_tree:button:object:cancel:1": "5f53178b7dd5e65db0a1ade5fd448dcee57dcbc1d10ba56f6a1144c52f665861",
         "ui:mail.view_mail_tree:button:object:mark_outgoing:1": "a65de001595b826a4c63869e4839d0893d612b5ed34643d4868615e53976c259",
-        "ui:mail.view_mail_tree:button:object:send:1": "cb9b2e44a8b9fa5967a9ee3c07340eb8acfe1c3a96899424ef3bb9d5758516f0",
+        "ui:mail.view_mail_tree:button:object:send:1": "b75593fd25876e7006fe130b2e29e43d9b5840b2b2c1353797feae46fca1fd7c",
         "ui:microsoft_outlook.fetchmail_server_view_form:button:object:open_microsoft_outlook_uri:1": "cfccb6c64f12717d6b9a02c3f91582c8d1219f067d87a992233128a1e17702a5",
         "ui:microsoft_outlook.fetchmail_server_view_form:button:object:open_microsoft_outlook_uri:2": "035ef9ec303fae4ddd4a4125c187faed8fe9d143ff4061e6576b478fb46c8207",
         "ui:microsoft_outlook.ir_mail_server_view_form:button:object:open_microsoft_outlook_uri:1": "64668e4e3724a099f35f4124583019277666965145d3fc6770380c200cb61161",
@@ -203405,7 +203450,7 @@
       },
       "rationale": "Native manufacturing write refuses changed completion dates for finished orders with posted stock/workorder entries regardless of an unchanged state supplied by the actor. A private ContextVar permits only the genuine initial completion, resets on exit, and cannot be set through RPC context. Native ACL/company, future-date constraint, stock propagation and analytic synchronization remain. Existing sudo sites read only linked journal evidence. Native first, repeat and mixed-batch completion, ordinary-user refusal and posted-entry preservation tests pass.",
       "reviewed_digests": {
-        "rpc:mrp.production.write": "73a04d0a8a0e0cc5fcc4f435851d741b6b5206067ec8041e68f13321e0a69409"
+        "rpc:mrp.production.write": "1a95ee583b47c403e5f89766f9d55a44888eb8d23c29844d6edba8a8a55c1e18"
       }
     },
     {
@@ -203471,7 +203516,7 @@
       },
       "rationale": "Template UoM edit elevates only product._update_uom. Sale and purchase helpers group all historical lines for these variants, require old UoM equivalence, and replace UoM with skip_uom_conversion. Stock helper similarly replaces stock moves/lines including done rows. Product manager authority intentionally includes linked shared-product history across companies; arbitrary Purchase ACL is not granted. Native template write still checks original actor, failed transactions roll back internal changes. No claim that a generic self-write restores all derived history.",
       "reviewed_digests": {
-        "rpc:product.template.write": "d57ff12397bc1b4a3872a2c20a9ee585ffd8609650f4611c5887ea6743bc72a4"
+        "rpc:product.template.write": "5b557e97e3175841946c658f4762c364b615b163fe0b814583ed6ed309c2de99"
       }
     },
     {
@@ -204298,7 +204343,7 @@
       "rationale": "Core write propagates completion date to raw and finished stock moves, adjusts start when necessary; future done completion rejected by constraint. mrp_account checks linked stock journal and workorder journal rows with narrow sudo reads, then after super writes dates of analytic rows with sudo. Existing mrp.group_mrp_user model write ACL and company rule apply. Same unchanged-state/date combination requires disposable consistency verification; no new permission or global capability is appropriate.",
       "reachability_proof": "Exact implementation sink only; it has no independent public method/controller dispatch. Its reviewed native parent owns actor, record and company authority.",
       "reviewed_digests": {
-        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:5": "40d0a4bbf6ab58cc478bd165ce2e0c653d2c64d662e4099746075568cf996ae0"
+        "sink:mrp:addons/mrp/models/mrp_production.py:mrp.production.write:orm_write:5": "cc0419f2b375e3c83a1d8d0c83b3835af71b0339833cbe03f7041b5bee0a644e"
       }
     },
     {
@@ -209494,7 +209539,7 @@
       "rationale": "The revised builder now derives invoicing periods only when every base line has both deferred dates; local values are passed to node builders and no stored optional field is read unsafely. The USL obsolete override has been removed after parity tests.",
       "reachability_proof": "This AST sink is not an independently callable RPC/controller/UI action. Its enclosing native workflow or public parent is reviewed separately; underscore-prefixed helpers are not generic RPC entry points.",
       "reviewed_digests": {
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:1": "a404599c67e08312d925f2545b170d7e103aadf7e119cd815d59b01b4288fae3"
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:1": "787426b075bdfa22b874858886c89264a95fac115f925d7247cac5c04c008c3d"
       }
     },
     {
@@ -209509,7 +209554,7 @@
       "rationale": "The revised builder now derives invoicing periods only when every base line has both deferred dates; local values are passed to node builders and no stored optional field is read unsafely. The USL obsolete override has been removed after parity tests.",
       "reachability_proof": "This AST sink is not an independently callable RPC/controller/UI action. Its enclosing native workflow or public parent is reviewed separately; underscore-prefixed helpers are not generic RPC entry points.",
       "reviewed_digests": {
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:2": "b7d931dbdd9f61a7e984815cf913b10b16ad7f2d32ac5e305b8c31547e804041"
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:2": "8d931e6fc5b8e3cbc1bbc4c3ccd6c79098f26f67fe003038fee73285093042d8"
       }
     },
     {
@@ -209524,7 +209569,7 @@
       "rationale": "_cii_add_invoice_config_vals mutates vals and tax-calculation dictionaries. Native complete deferred periods produce billing dates; otherwise billing period is absent and delivery/invoice date is used. No invoice or company is written by these local builders.",
       "reachability_proof": "This AST sink is not an independently callable RPC/controller/UI action. Its enclosing native workflow or public parent is reviewed separately; underscore-prefixed helpers are not generic RPC entry points.",
       "reviewed_digests": {
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:3": "10d62c91828ce99bf94970733ccab522a9b84d7b7a8b9e28eb8ef983303f0d12"
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:3": "1133a913ea66f5024c51910e86a21a18ab435eeddfc1c862edb74a20d5e9bd7d"
       }
     },
     {
@@ -209539,7 +209584,7 @@
       "rationale": "_cii_add_invoice_config_vals mutates vals and tax-calculation dictionaries. Native complete deferred periods produce billing dates; otherwise billing period is absent and delivery/invoice date is used. No invoice or company is written by these local builders.",
       "reachability_proof": "This AST sink is not an independently callable RPC/controller/UI action. Its enclosing native workflow or public parent is reviewed separately; underscore-prefixed helpers are not generic RPC entry points.",
       "reviewed_digests": {
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:4": "5a5d0a36570b6e538a68743262f67038a71041efb745e7ac195a9574a2cd7e53"
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:4": "8aac2ce8a230b4ccfe0c2c53b38ab92584ab1bee8d4358862b6efc011102b33a"
       }
     },
     {
@@ -209554,7 +209599,7 @@
       "rationale": "_cii_add_invoice_config_vals mutates vals and tax-calculation dictionaries. Native complete deferred periods produce billing dates; otherwise billing period is absent and delivery/invoice date is used. No invoice or company is written by these local builders.",
       "reachability_proof": "This AST sink is not an independently callable RPC/controller/UI action. Its enclosing native workflow or public parent is reviewed separately; underscore-prefixed helpers are not generic RPC entry points.",
       "reviewed_digests": {
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:5": "d12222f9b22b1f147fbb0e50b7de960e25232dabfc58e50197390a7c77e30c74"
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_add_invoice_config_vals:orm_write:5": "5b8e4e21cfe89853dc528ca0711b27092ae287b5e9f3f0dcfebe1a50151878d0"
       }
     },
     {
@@ -209574,7 +209619,7 @@
       "rationale": "Native code now omits invalid/void VAT and supports additional tax registrations such as no-VAT French SIRET. It mutates in-memory node/value dictionaries only, not partner tax identifiers or invoices.",
       "reachability_proof": "This AST sink is not an independently callable RPC/controller/UI action. Its enclosing native workflow or public parent is reviewed separately; underscore-prefixed helpers are not generic RPC entry points.",
       "reviewed_digests": {
-        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_get_buyer_trade_party_node:orm_write:1": "276da8acd525fbbcbb82c8bce345fbff21dea4f2f515b29021729289c0e62a34"
+        "sink:account_edi_ubl_cii:addons/account_edi_ubl_cii/models/account_edi_cii.py:account.edi.cii._cii_get_buyer_trade_party_node:orm_write:1": "2c47916d4f9c9173f5ecf20447cd379461b559635ba01527c8dc97ce832c4d54"
       }
     },
     {
@@ -210829,7 +210874,7 @@
       "rationale": "Creates the existing membership-governed subchannel and notifies readable parent-channel subscribers of the linked message/subchannel; the additional Store update is derived bus metadata. The exact changed source and delegates were inspected against 8a5848530ac4..df8dc02eec50; existing enforcement/reversal/target contracts are retained.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:mail:addons/mail/models/discuss/discuss_channel.py:discuss.channel._create_sub_channel:message_send:1": "d79584fa689645d26648d235f7680dd52f0124da2a0f257f1a576ef7d8141dba"
+        "sink:mail:addons/mail/models/discuss/discuss_channel.py:discuss.channel._create_sub_channel:message_send:1": "dcac6255b62e41ece1620fa8d8b86f1434ba8a75d25089311d837546cddf5a35"
       }
     },
     {
@@ -210844,7 +210889,7 @@
       "rationale": "Creates the existing membership-governed subchannel and notifies readable parent-channel subscribers of the linked message/subchannel; the additional Store update is derived bus metadata. The exact changed source and delegates were inspected against 8a5848530ac4..df8dc02eec50; existing enforcement/reversal/target contracts are retained.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:mail:addons/mail/models/discuss/discuss_channel.py:discuss.channel._create_sub_channel:orm_create:1": "15922cd6c1861c9de61c025ad9ffb949eb30ef462e07e347c9710d086c3dd5df"
+        "sink:mail:addons/mail/models/discuss/discuss_channel.py:discuss.channel._create_sub_channel:orm_create:1": "941d27ea08414cf4dad1d57ab54db2f7d690667b6900b8ffa5d58cd5fc5d739f"
       }
     },
     {
@@ -210859,7 +210904,7 @@
       "rationale": "Creates the existing membership-governed subchannel and notifies readable parent-channel subscribers of the linked message/subchannel; the additional Store update is derived bus metadata. The exact changed source and delegates were inspected against 8a5848530ac4..df8dc02eec50; existing enforcement/reversal/target contracts are retained.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:mail:addons/mail/models/discuss/discuss_channel.py:discuss.channel._create_sub_channel:orm_write:1": "1237d8b1f9aaf5d7bcdd7e501b2636a9b58c23bc393f73dec07f3cfa7ba7db9c"
+        "sink:mail:addons/mail/models/discuss/discuss_channel.py:discuss.channel._create_sub_channel:orm_write:1": "81bc3911bca7aa29a98f1dad873aadbac5710d86881bb3b6797a88d346da90c3"
       }
     },
     {
@@ -212149,7 +212194,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_create:1": "d42b9d44abd08c0a6328aaafe5b3d06a7162ea05e478d514c012a9772d9c5d7c"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_create:1": "a726b459793e57fb5cbc417d4e083e9748a5580c48cace70027fe4475f62587e"
       }
     },
     {
@@ -212164,7 +212209,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:1": "e1ef4717b36d8b04d2967ce0e06557eb85400ba4172896832cee22970164296e"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:1": "05f55a679da78ff77a834ba4b5e8251fe25be51050ca73e0d309cfeb6b54b426"
       }
     },
     {
@@ -212179,7 +212224,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:2": "ee1d5f8ea267c82012c1519b3c98bc910463111cc1a2c55765088c7a65b03648"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:2": "bcb13108e98c0309bb8669faacc1e47746d9ca625b2eaa0471807617571cba9a"
       }
     },
     {
@@ -212194,7 +212239,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:3": "7523072c4db773fdbb41142b80a1488e258ecbe4a38ff5c00a634d17ce0dc251"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:3": "4adf1575780205192df2a38900682fac1f1700834e63d2a36ce05b425ec80bb1"
       }
     },
     {
@@ -212209,7 +212254,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:4": "34b40849accd33c5a19cddfca63918a0d3be7e780f8a54994d51506711eed046"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:4": "29e11fe5dbf92004f087eaf9680bd0c9836798c65c78c12d82ae6d745c4a2f5e"
       }
     },
     {
@@ -212224,7 +212269,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:5": "7e855900ba1d576eca201523a36d79121b3cea434db55667d7466a075721f6cd"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._action_done:orm_write:5": "9aa20e4e8a19824793f53347cc7f1e23ac8781f0f88869a9b02193144e62df61"
       }
     },
     {
@@ -212239,7 +212284,7 @@
       "rationale": "Reservation cache is restricted to matching lot/package/owner keys; the same native completed-line and reservation workflows retain authority. Packing cleans the same context at its actual entry point.",
       "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key.",
       "reviewed_digests": {
-        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._free_reservation:orm_write:1": "840237bcb5823c831d6f87b8dc3505877ae15a73145d0305812a9c5f5c4b5f7c"
+        "sink:stock:addons/stock/models/stock_move_line.py:stock.move.line._free_reservation:orm_write:1": "fd0fc865452236bd74d76759d462e542d197e2384ae228430385a47dbf7a8cde"
       }
     },
     {
