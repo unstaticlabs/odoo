@@ -7,8 +7,8 @@
 # (renovate.json). A new release changes both in one pull request, and the
 # patch then fails `git apply --check` until someone rebases it.
 # renovate: datasource=github-tags depName=pocket-id/pocket-id
-ARG POCKET_ID_VERSION=v3.1.0
-ARG POCKET_ID_COMMIT=399466bdc8e650a54f1b2078f0394a4e401ba765
+ARG POCKET_ID_VERSION=v3.2.0
+ARG POCKET_ID_COMMIT=8747fce106914b1fd9bed746779390685b25de6d
 
 FROM alpine/git:v2.54.0 AS source
 ARG POCKET_ID_COMMIT
