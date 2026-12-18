@@ -1,8 +1,8 @@
 diff --git a/backend/internal/common/env_config.go b/backend/internal/common/env_config.go
-index d2ba971..e1b0d7c 100644
+index d027fb73..bd4e4e08 100644
 --- a/backend/internal/common/env_config.go
 +++ b/backend/internal/common/env_config.go
-@@ -79,6 +79,10 @@ type EnvConfigSchema struct {
+@@ -80,6 +80,10 @@ type EnvConfigSchema struct {
  	DisableRateLimiting       bool             `env:"DISABLE_RATE_LIMITING"`
  	VersionCheckDisabled      bool             `env:"VERSION_CHECK_DISABLED"`
  	StaticApiKey              string           `env:"STATIC_API_KEY" options:"file"`
@@ -15,7 +15,7 @@ index d2ba971..e1b0d7c 100644
  	AuditLogStreamURL        string `env:"AUDIT_LOG_STREAM_URL"`
 diff --git a/backend/internal/common/fresh_passkey.go b/backend/internal/common/fresh_passkey.go
 new file mode 100644
-index 0000000..ff76b48
+index 00000000..ff76b48e
 --- /dev/null
 +++ b/backend/internal/common/fresh_passkey.go
 @@ -0,0 +1,21 @@
@@ -41,7 +41,7 @@ index 0000000..ff76b48
 +	return strings.Trim(EnvConfig.FreshPasskeyClientIDs, ", ") != ""
 +}
 diff --git a/backend/internal/model/client.go b/backend/internal/model/client.go
-index f389de8..db6702d 100644
+index f389de8f..db6702db 100644
 --- a/backend/internal/model/client.go
 +++ b/backend/internal/model/client.go
 @@ -6,6 +6,7 @@ import (
@@ -65,7 +65,7 @@ index f389de8..db6702d 100644
  func IsValidTokenDurationMinutes(minutes int64) bool {
  	return minutes >= MinTokenDurationMinutes && minutes <= MaxTokenDurationMinutes
 diff --git a/backend/internal/oidc/authorization_service.go b/backend/internal/oidc/authorization_service.go
-index 101a7c3..7eace03 100644
+index 85ac69fc..c7a42987 100644
 --- a/backend/internal/oidc/authorization_service.go
 +++ b/backend/internal/oidc/authorization_service.go
 @@ -185,7 +185,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
@@ -132,7 +132,7 @@ index 101a7c3..7eace03 100644
  		AuthenticationRequired:   false,
  	}, nil
 diff --git a/backend/internal/oidc/client.go b/backend/internal/oidc/client.go
-index f92d899..5b48c3a 100644
+index f61cc2cd..3ea3c163 100644
 --- a/backend/internal/oidc/client.go
 +++ b/backend/internal/oidc/client.go
 @@ -49,6 +49,10 @@ func (c Client) GetRedirectURIs() []string {
@@ -146,31 +146,35 @@ index f92d899..5b48c3a 100644
  	grantTypes := fosite.Arguments{
  		string(fosite.GrantTypeAuthorizationCode),
  		string(fosite.GrantTypeRefreshToken),
-@@ -89,6 +93,9 @@ func (c Client) GetScopes() fosite.Arguments {
- 	scopes[2] = "email"
- 	scopes[3] = "groups"
- 	scopes[4] = "offline_access"
+@@ -83,7 +87,12 @@ func (c Client) GetResponseTypes() fosite.Arguments {
+ }
+ 
+ func (c Client) GetScopes() fosite.Arguments {
+-	return slices.Concat[fosite.Arguments](standardScopes, c.apiScopes, c.customScopes)
++	scopes := slices.Concat[fosite.Arguments](standardScopes, c.apiScopes, c.customScopes)
++	// A fresh-passkey client never receives refresh tokens (USL patch)
 +	if c.RequiresFreshPasskey() {
-+		scopes = scopes[:4]
++		scopes = slices.DeleteFunc(scopes, func(scope string) bool { return scope == "offline_access" })
 +	}
- 	scopes = append(scopes, c.apiScopes...)
- 	scopes = append(scopes, c.customScopes...)
- 	return scopes
++	return scopes
+ }
+ 
+ func (c Client) IsPublic() bool {
 diff --git a/backend/internal/oidc/discovery_handler.go b/backend/internal/oidc/discovery_handler.go
-index d6bd47b..a61d42c 100644
+index 05ccfbec..a2a8d678 100644
 --- a/backend/internal/oidc/discovery_handler.go
 +++ b/backend/internal/oidc/discovery_handler.go
-@@ -98,6 +98,7 @@ func (h *discoveryHandler) computeServerMetadata(ctx context.Context) ([]byte, e
+@@ -99,6 +99,7 @@ func (h *discoveryHandler) computeServerMetadata(ctx context.Context) ([]byte, e
  		"grant_types_supported":                          []fosite.GrantType{fosite.GrantTypeAuthorizationCode, fosite.GrantTypeRefreshToken, fosite.GrantTypeDeviceCode, fosite.GrantTypeClientCredentials},
  		"scopes_supported":                               scopesSupported,
- 		"claims_supported":                               []string{"sub", "given_name", "family_name", "name", "display_name", "email", "email_verified", "preferred_username", "picture", "groups", "auth_time", "amr"},
+ 		"claims_supported":                               []string{"sub", "given_name", "family_name", "name", "display_name", "email", "email_verified", "preferred_username", "picture", "groups", "client_groups", "auth_time", "amr"},
 +		"fresh_passkey_reauthentication_supported":       common.HasFreshPasskeyClients(),
  		"response_types_supported":                       []string{"code"},
  		"response_modes_supported":                       []string{"query", "fragment", "form_post"},
  		"subject_types_supported":                        []string{"public"},
 diff --git a/backend/internal/oidc/fresh_passkey_usl_test.go b/backend/internal/oidc/fresh_passkey_usl_test.go
 new file mode 100644
-index 0000000..1ace262
+index 00000000..1ace2626
 --- /dev/null
 +++ b/backend/internal/oidc/fresh_passkey_usl_test.go
 @@ -0,0 +1,166 @@
@@ -342,7 +346,7 @@ index 0000000..1ace262
 +}
 diff --git a/backend/internal/webauthn/fresh_passkey_usl_test.go b/backend/internal/webauthn/fresh_passkey_usl_test.go
 new file mode 100644
-index 0000000..a12d3b4
+index 00000000..a12d3b45
 --- /dev/null
 +++ b/backend/internal/webauthn/fresh_passkey_usl_test.go
 @@ -0,0 +1,41 @@
@@ -388,7 +392,7 @@ index 0000000..a12d3b4
 +	require.False(t, consumedAt.IsZero())
 +}
 diff --git a/backend/internal/webauthn/service.go b/backend/internal/webauthn/service.go
-index d8240d6..5103a88 100644
+index a6326643..d7abd454 100644
 --- a/backend/internal/webauthn/service.go
 +++ b/backend/internal/webauthn/service.go
 @@ -553,7 +553,7 @@ func (s *Service) CreateReauthenticationTokenWithSession(ctx context.Context, pr
@@ -409,7 +413,7 @@ index d8240d6..5103a88 100644
  	if err != nil {
  		return "", err
  	}
-@@ -721,11 +721,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
+@@ -729,11 +729,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
  	return reauthToken.CreatedAt.UTC(), nil
  }
  
@@ -426,10 +430,10 @@ index d8240d6..5103a88 100644
  	reauthToken := ReauthenticationToken{
  		Token:     utils.CreateSha256Hash(token),
 diff --git a/frontend/src/routes/interaction/+page.svelte b/frontend/src/routes/interaction/+page.svelte
-index 6d26b24..bf48f2c 100644
+index 55ee5c58..72158eca 100644
 --- a/frontend/src/routes/interaction/+page.svelte
 +++ b/frontend/src/routes/interaction/+page.svelte
-@@ -93,6 +93,15 @@
+@@ -94,6 +94,15 @@
  
  			if (currentStep === 'reauthenticate') {
  				await reauthenticate();
@@ -445,7 +449,7 @@ index 6d26b24..bf48f2c 100644
  			}
  
  			await completeInteraction(currentStep!);
-@@ -121,12 +130,16 @@
+@@ -122,12 +131,16 @@
  		try {
  			await webauthnService.reauthenticate();
  		} catch {
@@ -466,7 +470,7 @@ index 6d26b24..bf48f2c 100644
  		const result = await oidcService.completeAuthorizeInteractionStep(
  			interactionSession.id,
 diff --git a/frontend/src/routes/settings/+layout.ts b/frontend/src/routes/settings/+layout.ts
-index 226d9d5..cbb7d8f 100644
+index 226d9d54..cbb7d8f0 100644
 --- a/frontend/src/routes/settings/+layout.ts
 +++ b/frontend/src/routes/settings/+layout.ts
 @@ -26,11 +26,14 @@ export const load: LayoutLoad = async ({ url, depends, parent }) => {
