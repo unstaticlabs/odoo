@@ -135,7 +135,7 @@ loses an approval.
 | draft PR open | Build | In Progress | `github_url` (the pull request, or any external URL where the work is visible), chatter note |
 | you send it back | Build | **Changes Requested** | review notes on the PR, agent resumed or re-allocated, chatter note |
 | the agent returns a revision | Build | In Progress | re-review from the top |
-| you accept | Review | In Progress | PR ready, reviewers assigned, chatter note mentioning the reporter, **Approval activity** for the reporter |
+| you accept | Review | In Progress | tokens added, score rewritten (×3), PR ready, reviewers assigned, chatter note mentioning the reporter, **Approval activity** for the reporter |
 | Valentin approves | Review | **Approved** | *his step — the merge train's input* |
 | queued, deployed, released | Release | *see `usl-merge-train`* | the train owns the card from here |
 
@@ -149,10 +149,33 @@ Schedule the **Approval** activity (`mail.activity.type` id 11, scoped to
 `project.task`) on the reporter, so reviewing the pull request lands in their Odoo
 to-do rather than depending on them noticing a notification.
 
-Add the agent's token usage to `usl_feedback_tokens`, and append a row to
-`ledger.jsonl`. **Take the token count from the harness**, which reports it
-authoritatively when the agent finishes; the agent's own figure is a cross-check,
-not the source.
+**Score and tokens move with the card, at every transition** (card 3860). Real
+field names: `usl_feedback_score`, `usl_feedback_tokens`, `allocated_hours`,
+`github_url` (the "Link" field), the deprecated twin `usl_feedback_pr_url` (keep
+it equal to `github_url`), and `usl_feedback_branch`. Write them in the same call
+as `stage_id` and `state`.
+
+- **Moving a card to Review:** you are the single writer of the delivery's tokens.
+  **Add** to `usl_feedback_tokens` (never overwrite) the delivery agent's count
+  **as the harness reported it** (the agent's own figure in its handoff is only a
+  cross-check and is not added), plus your own review tokens and any reviewer
+  subagent's. Delivery agents do not write the field, so nothing is counted twice.
+  Recompute the BRICE score and rewrite `usl_feedback_score` with the **Review
+  multiplier (3)** from `usl-feedback-triage`.
+- **Moving a card to Release or Done:** the token field must hold the final total
+  (delivery, review, merge), and `usl_feedback_score` the **Release/Done rule of
+  `usl-feedback-triage`** (raw score, ×1, non-zero). A card that closes with a zero
+  score or empty tokens is a defect; check before you move it.
+- **Cards you pick up with neither field set** (moved by another session or tool):
+  fill what you can evidence, say in the chatter what is estimated, and do not
+  leave the field blank.
+
+Append a row to `ledger.jsonl`. **Take the token count from the harness**, which
+reports it authoritatively when the agent finishes; the agent's own figure is a
+cross-check, not the source.
+
+This is a procedure, not a gate: an empty field does not block a move. Whether to
+enforce it in Odoo is Valentin's open question on card 3860.
 
 Cards that produced no pull request are documented too — the verdict, the evidence,
 and a move to Release or Icebox. Never silently. A false alarm still deserves a
