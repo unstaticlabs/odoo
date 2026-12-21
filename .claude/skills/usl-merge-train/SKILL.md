@@ -299,7 +299,14 @@ on a delivered card. Add to `usl_feedback_tokens` the tokens measured as
   never add the full count to each card.
 
 When it reaches Done, measure the card's own again and add what is new, and check
-the score is still non-zero. Put these in the same call as `stage_id` and `state`.
+the score is still non-zero. Measure the train's shared agents again too, once for
+the batch, at the last move this run makes on it: Done when the run promotes,
+Release / Approved when it stops at staging, as the feedback burn does. The landing
+and the promotion happen after the queuing measurement, so only this one records
+them. Only usage since the queuing write is added, because that write's ledger rows
+hold each agent's count in `tokens_agents`; split it as above. A later run that
+moves the card to Done skips the shared part: `=` finds only that run's agents, and
+they worked for another batch. Put these in the same call as `stage_id` and `state`.
 When nothing can be measured, leave the field as it is and write "unmeasured" in
 the chatter note and the ledger row; never an estimate. This is a procedure, not a
 gate: an empty field never blocks the train.
