@@ -109,5 +109,49 @@ class ChangedPathsTests(unittest.TestCase):
             self.assertTrue(touches_web_suite(paths))
 
 
+class MergeCommitSelectionTests(unittest.TestCase):
+    """The tested commit is a merge; its first parent is the current staging tip."""
+
+    def merge(self, head_changes_web: bool) -> list[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+
+            def git(*arguments):
+                return subprocess.run(
+                    ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments],
+                    cwd=repo, check=True, capture_output=True, text=True,
+                ).stdout.strip()
+
+            def write(path, text):
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                (repo / path).write_text(text)
+
+            git("init", "-q", "-b", "staging")
+            write("addons/web/static/src/a.js", "one\n")
+            write("docs/note.md", "one\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "base")
+            git("checkout", "-q", "-b", "pr")
+            write("docs/note.md", "pull request\n")
+            if head_changes_web:
+                write("addons/web/static/src/b.js", "new\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "head")
+            git("checkout", "-q", "staging")
+            write("addons/web/static/src/a.js", "staging moved\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "staging advances with an addons/web change")
+            git("merge", "-q", "--no-ff", "-m", "merge", "pr")
+            return changed_paths("HEAD^1", "HEAD", repo)
+
+    def test_staging_moving_does_not_select_the_suite(self):
+        paths = self.merge(head_changes_web=False)
+        self.assertEqual(paths, ["docs/note.md"])
+        self.assertFalse(touches_web_suite(paths))
+
+    def test_a_pull_request_changing_addons_web_selects_it(self):
+        self.assertTrue(touches_web_suite(self.merge(head_changes_web=True)))
+
+
 if __name__ == "__main__":
     unittest.main()

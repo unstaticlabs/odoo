@@ -319,10 +319,14 @@ class DistributionReleaseWorkflowTests(unittest.TestCase):
         run = selection.split("        run: |\n", 1)[1]
         script = "\n".join(line[10:] for line in run.splitlines())
         self.assertNotIn('printf \'web=%s\\n" "$(', script)
+        self.assertNotIn("pull_request.base.sha", selection)
+        self.assertNotIn("BASE_SHA", selection)
+        self.assertIn("fetch-depth: 2", selection)
+        self.assertIn('--base "$(git rev-parse HEAD^1)" --head HEAD', script)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "bin").mkdir()
-            (root / "bin/git").write_text("#!/bin/sh\nexit 0\n")
+            (root / "bin/git").write_text("#!/bin/sh\necho abc123\n")
             (root / "scripts").mkdir()
             planner = root / "scripts/qualification-test-plan"
             (root / "bin/git").chmod(0o755)
@@ -343,7 +347,6 @@ class DistributionReleaseWorkflowTests(unittest.TestCase):
                         ["bash", "-e", "-o", "pipefail", "-c", script],
                         cwd=root,
                         env={**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
-                             "BASE_SHA": "a" * 40, "GITHUB_SHA": "b" * 40,
                              "GITHUB_OUTPUT": str(output)},
                         capture_output=True, text=True,
                     )

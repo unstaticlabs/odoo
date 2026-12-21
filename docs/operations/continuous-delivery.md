@@ -106,7 +106,9 @@ event-gated database job. Staging pull requests and merge-queue commits run no
 database qualification, with one exception: a staging pull request that
 changes `addons/web/**` also runs the core web HOOT suites, desktop and mobile
 (`/web:WebSuite.test_unit_desktop` and `/web:MobileWebSuite.test_unit_mobile`).
-`qualification-test-plan --web-suites` reads the changed paths, the
+`qualification-test-plan --web-suites` compares the tested merge commit with
+its first parent, the staging tip it was merged into, so a staging that moved
+after the pull request opened does not change the answer. The
 `Core web HOOT suites` job installs the canonical product database through
 `ci-product-database` with `USL_WEB_SUITES_ONLY=1`, and `USL qualification`
 fails unless the suites passed. Pull requests that touch nothing under

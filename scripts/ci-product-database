@@ -79,10 +79,11 @@ odoo_shell < scripts/odoo/enforce_product_module_scope.py
 # production runs.
 if [[ "${USL_WEB_SUITES_ONLY:-0}" == "1" ]]; then
   # Exactly 24 tests are excluded, and nothing else. They assert pixel widths
-  # of list columns and date fields, which depend on the font metrics of the
-  # runner: they miss by 1 to 6 pixels on an aarch64 Linux container and fail
-  # the same way on GitHub's x86 runner (run 50810132357, 2026-12-21). The
-  # exclusion is a HOOT negative filter in the test-tags parameter.
+  # of list columns and date fields, which depend on the fonts and Chromium of
+  # the test image: they miss by 1 to 22 pixels on aarch64 and on GitHub's x86
+  # runner alike (run 50810132357, 2026-12-21; for example [40,187,310,263]
+  # expected, [40,197,322,241] received). The exclusion is a HOOT negative
+  # filter in the test-tags parameter.
   # Desktop (18): the four daterange and two datetime column-width tests...
   web_desktop_excluded=(
     "-@web/views/fields/daterange_field/list daterange: column widths"

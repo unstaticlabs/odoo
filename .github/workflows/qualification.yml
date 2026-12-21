@@ -121,15 +121,17 @@ jobs:
       web: ${{ steps.plan.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tested merge commit and its first parent, the staging tip it
+          # was merged into. The base commit in the event payload is the tip
+          # from when the pull request was opened and does not follow staging.
+          fetch-depth: 2
       - name: Select the core web suites from the changed paths
         id: plan
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
           # A plain assignment, so a failing planner fails this step. Inside
           # printf the substitution's status would be masked.
-          web="$(scripts/qualification-test-plan --web-suites --base "$BASE_SHA" --head "$GITHUB_SHA")"
+          web="$(scripts/qualification-test-plan --web-suites --base "$(git rev-parse HEAD^1)" --head HEAD)"
           case "$web" in
             true|false) ;;
             *) echo "Unexpected web suite selection: '$web'" >&2; exit 1 ;;
