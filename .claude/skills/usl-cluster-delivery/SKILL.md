@@ -302,7 +302,8 @@ is right to.
    `- '=deliver:<slug>'`, counts your own transcript up to that moment. Report
    it; do not write it to `usl_feedback_tokens`. The lead measures your
    transcript once you return and writes it, so the delivery is counted once.
-   Also report any `usl_feedback_score` you rewrote.
+   Also report any BRICE component your work moved, with its new value and why:
+   the lead rewrites the score.
 
 **You cannot reach the Lead mid-flight.** There is no channel back until you
 return, and at 3am nobody is awake. When you hit a decision you would normally
@@ -333,18 +334,18 @@ progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
 | `usl_feedback_pr_url` | deprecated twin of `github_url`; keep it equal until it is removed |
 | `usl_feedback_branch` | the branch |
 
-At handoff, on **every card of the cluster**:
+You write neither number. The lead does, from what you report, for **every card of
+the cluster**:
 
 - **Tokens:** do not write `usl_feedback_tokens`. The lead measures your
   transcript after you return (`usl-lead-review/tokens.md`) and adds it to the
   card each time you hand back. One writer, so the delivery is counted once.
-- **Score:** if what you learned changed a BRICE component (a failing test that
-  reproduces the bug pins C at 5; a verdict of "already fixed" or "misdescribed"
-  changes R or I), recompute per `usl-feedback-triage` and rewrite
-  `usl_feedback_score` with the Build multiplier. Say in the chatter note which
-  component moved and why. When nothing changed, leave it.
-- Write these in the **same call** as `stage_id` and `state` and the link fields
-  whenever the card moves, so one write carries the whole truth.
+- **Score:** do not write `usl_feedback_score`. If what you learned changed a BRICE
+  component (a failing test that reproduces the bug pins C at 5; a verdict of
+  "already fixed" or "misdescribed" changes R or I), name the component, its new
+  value and why in the handoff (item 9). The lead recomputes the score per
+  `usl-feedback-triage` and writes it with the multiplier of the stage the card
+  lands in.
 
 ## Never
 
