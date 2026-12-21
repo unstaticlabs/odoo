@@ -297,11 +297,12 @@ is right to.
 8. **Every place this brief was wrong**, unclear or missing a step. Be specific:
    the command, what it did, what the brief said it would do. The brief's defects
    are worth as much as the pull request.
-9. **Your token usage**, if you can measure it: the command in
-   `.claude/skills/usl-lead-review/tokens.md`, given the arguments
-   `- '=deliver:<slug>'`, counts your own transcript up to that moment. Report
-   it; do not write it to `usl_feedback_tokens`. The lead measures your
-   transcript once you return and writes it, so the delivery is counted once.
+9. **Your token usage**, if you can measure it:
+   `python3 -I <skills folder>/usl-lead-review/tokens.py - '=deliver:<slug>'`
+   counts your own transcript up to that moment (`usl-lead-review/tokens.md`
+   explains it). Report it; do not write it to `usl_feedback_tokens`. The lead
+   measures your transcript once you return and writes it, so the delivery is
+   counted once.
    Also report any BRICE component your work moved, with its new value and why:
    the lead rewrites the score.
 
