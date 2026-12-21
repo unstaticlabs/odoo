@@ -787,7 +787,12 @@ export function makeActionManager(env, router = _router) {
         viewProps.updateActionState = (controller, patchState) => {
             const oldState = { ...currentState };
             applyStatePatch(currentState, patchState);
-            controller.props.urlState = pick(currentState, ...URL_STATE_KEYS);
+            const urlState = pick(currentState, ...URL_STATE_KEYS);
+            if (!shallowEqual(urlState, controller.props.urlState || {})) {
+                // Only a changed search state gets a new object: a new object is a new prop, and
+                // the next render of a dialog would reload its view and drop the user's input.
+                controller.props.urlState = urlState;
+            }
             const changed = !shallowEqual(currentState, oldState);
             if (changed && target !== "new" && controller.isMounted) {
                 pushState();
