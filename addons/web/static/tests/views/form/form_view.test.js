@@ -478,6 +478,50 @@ test(`[Offline] reopen a new record saved offline with all field types`, async (
     ]);
 });
 
+test(`[Offline] new record isn't saved offline when clicking on an action button`, async () => {
+    expect.errors(1);
+    let offline = false;
+    onRpc("/*", () => {
+        if (offline) {
+            return new Response("", { status: 502 });
+        }
+    });
+    onRpc("web_save", ({ args }) => {
+        expect.step(["web_save", args[1].type_ids]);
+    });
+    onRpc("web_save_offline", () => {
+        expect.step("web_save_offline");
+    });
+    onRpc("partner", "do_something", () => {
+        expect.step("do_something");
+        return false;
+    });
+    Partner._fields.type_ids = fields.Many2many({
+        relation: "partner.type",
+        default: [[4, 12]],
+    });
+    await mountViewInDialog({
+        resModel: "partner",
+        type: "form",
+        arch: `
+            <form>
+                <field name="type_ids" widget="many2many_tags"/>
+                <button name="do_something" type="object" string="Do something" class="do_something"/>
+            </form>`,
+    });
+    expect(".o_field_widget[name=type_ids] .o_tag").toHaveCount(1);
+
+    offline = true;
+    await contains(".do_something").click();
+    await animationFrame();
+    expect.verifyErrors([/Connection to .* couldn't be established/]);
+
+    offline = false;
+    await runAllTimers(); // execute checkConnection
+    await contains(".do_something").click();
+    await expect.waitForSteps([["web_save", [[4, 12]]], "do_something"]);
+});
+
 test(`[Offline] save a form view offline (autosave when leaving)`, async () => {
     expect.errors(1); // 1x ConnectionLostError
     // this test is the same as above, but in this one we don't manually save
@@ -5997,6 +6041,56 @@ test(`discard invalid value`, async () => {
     await contains(`.o_form_button_cancel`).click();
     expect(`.o_field_invalid`).toHaveCount(0);
     expect(`.o_field_widget[name=int_field] input`).toHaveValue("10");
+});
+
+test(`retype invalid value and save`, async () => {
+    onRpc("web_save", () => expect.step("web_save"));
+    await mountView({
+        resModel: "partner",
+        type: "form",
+        arch: `<form><field name="int_field"/></form>`,
+        resId: 1,
+    });
+    await contains(`.o_field_widget[name=int_field] input`).edit("abc", { confirm: false });
+    await contains(`.o_form_button_save`).click();
+    expect(`.o_field_invalid`).toHaveCount(1);
+    await contains(`.o_field_widget[name=int_field] input`).edit("abcd", { confirm: false });
+    expect(`.o_field_invalid`).toHaveCount(0);
+    await contains(`.o_field_widget[name=int_field] input`).edit("abc", { confirm: false });
+    await contains(`.o_form_button_save`).click();
+    expect(`.o_field_invalid`).toHaveCount(1);
+    expect(`.o_field_widget[name=int_field] input`).toHaveValue("abc");
+    expect.verifySteps([]);
+});
+
+test(`discard invalid value on new record`, async () => {
+    Partner._views = {
+        form: `<form><field name="int_field"/></form>`,
+        list: `<list><field name="int_field"/></list>`,
+        search: `<search/>`,
+    };
+    defineActions([
+        {
+            id: 1,
+            name: "Partner",
+            res_model: "partner",
+            views: [
+                [false, "list"],
+                [false, "form"],
+            ],
+        },
+    ]);
+
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(1);
+    await contains(`.o_list_button_add`).click();
+    await contains(`.o_field_widget[name=int_field] input`).edit("tralala");
+    expect(`.o_field_invalid`).toHaveCount(1);
+
+    await contains(`.o_form_button_cancel`).click();
+    expect(`.o_list_view`).toHaveCount(1);
+    expect(`.o_form_view`).toHaveCount(0);
+    expect(`.o_notification`).toHaveCount(0);
 });
 
 test(`Domain: allow empty domain on fieldInfo`, async () => {

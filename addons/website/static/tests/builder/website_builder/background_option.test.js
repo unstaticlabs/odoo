@@ -1,5 +1,5 @@
 import { BackgroundOption } from "@html_builder/plugins/background_option/background_option";
-import { addBuilderOption } from "@html_builder/../tests/helpers";
+import { addBuilderOption, dummyBase64Img } from "@html_builder/../tests/helpers";
 import { Plugin } from "@html_editor/plugin";
 import { expect, test } from "@odoo/hoot";
 import { animationFrame, press, queryOne, scroll, waitFor, waitForNone } from "@odoo/hoot-dom";
@@ -140,7 +140,7 @@ test("Background position overlay layout", async () => {
     const { getEditor, waitSidebarUpdated } = await setupWebsiteBuilder(
         `<section>
             <div class="container">
-                <section style="background-image: url('/web/image/123/transparent.png'); width: 500px; height: 500px">
+                <section style="background-image: url('${dummyBase64Img}'); width: 500px; height: 500px">
                 </section>
             </div>
         </section>`
@@ -224,7 +224,7 @@ test("Background position overlay behavior", async () => {
     const { getEditor, waitSidebarUpdated } = await setupWebsiteBuilder(
         `<section>
             <div class="container">
-                <section style="background-image: url('/web/image/123/transparent.png'); width: 500px;">
+                <section style="background-image: url('${dummyBase64Img}'); width: 500px;">
                 </section>
             </div>
         </section>`,
@@ -354,7 +354,7 @@ async function openBgPositionOverlay(editingElement, waitSidebarUpdated) {
 async function dragAndDropBgImage(builderOptions = {}) {
     const { waitSidebarUpdated } = await setupWebsiteBuilder(
         `
-        <section style="background-image: url('/web/image/123/transparent.png'); width: 500px; height:500px">
+        <section style="background-image: url('${dummyBase64Img}'); width: 500px; height:500px">
             <div class="o_we_shape o_html_builder_Connections_01">
                 AAAA
             </div>
@@ -413,7 +413,7 @@ test("open the media dialog to toggle the image background but do not choose an 
 
 test("remove the background image of a snippet", async () => {
     const { waitSidebarUpdated } = await setupWebsiteBuilder(`
-        <section style="background-image: url('/web/image/123/transparent.png'); width: 500px; height:500px">
+        <section style="background-image: url('${dummyBase64Img}'); width: 500px; height:500px">
             <div class="o_we_shape o_html_builder_Connections_01">
                 AAAA
             </div>
@@ -449,11 +449,10 @@ test("changing shape's background color doesn't hide the shape itself", async ()
 });
 
 test("remove background image removes color filter", async () => {
-    const backgroundImageUrl = "url('/web/image/123/transparent.png')";
     await setupWebsiteBuilder(`
         <section>
         <span class="s_parallax_bg_wrap">
-            <span class='s_parallax_bg oe_img_bg o_bg_img_center' style="background-image: ${backgroundImageUrl} !important;">aaa</span>
+            <span class='s_parallax_bg oe_img_bg o_bg_img_center' style="background-image: url('${dummyBase64Img}') !important;">aaa</span>
         </span>
             <div class="o_we_bg_filter bg-black-50"><br></div>
         </section>`);
@@ -465,7 +464,7 @@ test("remove background image removes color filter", async () => {
 
 test("remove background image removes gradient color filter", async () => {
     await setupWebsiteBuilder(`
-        <section style="background-image: url('/web/image/123/transparent.png');">
+        <section style="background-image: url('${dummyBase64Img}');">
             <div class="o_we_bg_filter"
                 style="background-image: linear-gradient(135deg, red, blue);"></div>
             AAAA
@@ -477,7 +476,7 @@ test("remove background image removes gradient color filter", async () => {
 
 test("change background size", async () => {
     const { waitSidebarUpdated } = await setupWebsiteBuilder(`
-        <section class="o_bg_img_opt_repeat" style="background-image: url('/web/image/123/transparent.png'); width: 500px; height:500px; background-size: 100px;">
+        <section class="o_bg_img_opt_repeat" style="background-image: url('${dummyBase64Img}'); width: 500px; height:500px; background-size: 100px;">
         </section>`);
 
     const section = await waitFor(":iframe section");
@@ -497,7 +496,7 @@ test("change background size", async () => {
     await contains(heightInput).edit("0");
     await animationFrame();
     expect(heightInput).toHaveValue(1, { message: "minimum value is 1" });
-    expect(section).toHaveStyle("background-size: 100px 1px");
+    expect(section).toHaveStyle("background-size: 100px 1px, cover", { inline: true });
 
     await contains(heightInput).edit("");
     expect(heightInput).toHaveValue(NaN);
@@ -506,7 +505,7 @@ test("change background size", async () => {
     await contains(widthInput).edit("");
     expect(widthInput).toHaveValue(NaN, { message: "height input should stay empty" });
     expect(heightInput).toHaveValue(NaN, { message: "height input should stay empty" });
-    expect(section).toHaveStyle("background-size: auto");
+    expect(section).toHaveStyle("background-size: auto, cover", { inline: true });
 
     await contains(widthInput).edit("0");
     await animationFrame();

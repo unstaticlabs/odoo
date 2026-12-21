@@ -1073,12 +1073,6 @@ class AccountMove(models.Model):
 
     @api.depends('bank_partner_id', 'currency_id', 'preferred_payment_method_line_id')
     def _compute_partner_bank_id(self):
-        company_bank_journals = self.env['account.journal'].search([
-            ('type', '=', 'bank'),
-            *self.env['account.journal']._check_company_domain(self.company_id.ids),
-            ('currency_id', 'in', self.currency_id.ids),
-            ('bank_account_id', '!=', False),
-        ]).grouped(lambda journal: (journal.company_id, journal.currency_id))
         for move in self:
             if move.is_inbound() and (
                 payment_method := (
@@ -1089,13 +1083,10 @@ class AccountMove(models.Model):
                 move.partner_bank_id = payment_method.journal_id.bank_account_id
                 continue
 
-            if (journal := company_bank_journals.get((move.company_id, move.currency_id))) and move.is_inbound():
-                move.partner_bank_id = journal[0].bank_account_id
-            else:
-                move.partner_bank_id = move.bank_partner_id.bank_ids.filtered_domain([
-                    *self.env['res.partner.bank']._check_company_domain(move.company_id),
-                    ('active', '=', True),  # active_test could be False in the context
-                ]).sorted(lambda b: not b.allow_out_payment)[:1]
+            move.partner_bank_id = move.bank_partner_id.bank_ids.filtered_domain([
+                *self.env['res.partner.bank']._check_company_domain(move.company_id),
+                ('active', '=', True),  # active_test could be False in the context
+            ]).sorted(lambda b: not b.allow_out_payment)[:1]
 
     @api.depends('partner_id')
     def _compute_invoice_payment_term_id(self):
@@ -2527,7 +2518,8 @@ class AccountMove(models.Model):
             invoice_ids=tuple(self.ids),
         ))) if self.ids else {}
         for move in self:
-            move.reconciled_payment_ids = self.env['account.payment'].browse(invoice_payment_links.get(move.id))._filtered_access('read') | move.matched_payment_ids
+            payments = self.env['account.payment'].browse(invoice_payment_links.get(move.id)) | move.sudo().matched_payment_ids
+            move.sudo().reconciled_payment_ids = payments._filtered_access('read')
 
     def _search_next_payment_date(self, operator, value):
         if operator not in ('in', '<', '<='):
@@ -3372,6 +3364,8 @@ class AccountMove(models.Model):
             return record._fields[field].convert_to_write(record[field], record)
 
         def get_tax_line_tracked_fields(line):
+            if line.move_id.is_invoice(include_receipts=True):
+                return ('amount_currency', 'analytic_distribution')
             return ('amount_currency', 'balance', 'analytic_distribution')
 
         def get_base_line_tracked_fields(line):
@@ -3966,7 +3960,7 @@ class AccountMove(models.Model):
         return vals
 
     def _stolen_move(self, vals):
-        for command in vals.get('line_ids', ()):
+        for command in (*vals.get('line_ids', ()), *vals.get('invoice_line_ids', ())):
             if command[0] == Command.LINK:
                 yield self.env['account.move.line'].browse(command[1]).move_id.id
             if command[0] == Command.SET:
@@ -4789,7 +4783,7 @@ class AccountMove(models.Model):
 
         sequence_number_reset = last_move_in_chain._deduce_sequence_number_reset(last_move_in_chain.name)
         date_start, date_end, _, _ = last_move_in_chain._get_sequence_date_range(sequence_number_reset)
-        last_move_hashed = self.env['account.move'].search_fetch([
+        last_move_hashed = self.env['account.move'].sudo().search_fetch([
             *common_domain,
             ('inalterable_hash', '!=', False),
             ('date', '>=', date_start),

@@ -127,6 +127,7 @@ class MailMail(models.Model):
             mail.mail_message_id_int = mail.mail_message_id.id
 
     @api.depends('attachment_ids')
+    @api.depends_context("uid")
     def _compute_restricted_attachments(self):
         """We might not have access to all the attachments of the emails.
         Compute the attachments we have access to,
@@ -659,13 +660,14 @@ class MailMail(models.Model):
                     'mail_message_id': mail.mail_message_id.id,
                     'recipient_ids': recipient_ids[:to_keep],
                 })
-                mail.write({
+                # sudo: as user, links to inaccessible recipients would be kept, sending to them twice
+                mail.sudo().write({
                     'recipient_ids': recipient_ids[to_keep:],
                     'email_cc': False,
                     'email_to': False,
                 })
                 mail_server.owner_limit_count += to_keep or 1
-                notifs.filtered(lambda n: n.mail_mail_id == mail and n.res_partner_id in recipient_ids[:to_keep]).mail_mail_id = new_mail
+                notifs.filtered(lambda n: n.mail_mail_id == mail and n.res_partner_id.id in recipient_ids[:to_keep]).mail_mail_id = new_mail
                 to_send |= new_mail
                 to_delay |= mail
             else:
@@ -936,6 +938,9 @@ class MailMail(models.Model):
                     # /!\ can't use mail.state here, as mail.refresh() will cause an error
                     # see revid:odo@openerp.com-20120622152536-42b2s28lvdv3odyr in 6.1
                 else:
+                    if no_recipients:
+                        failure_type = 'mail_email_missing'
+                        failure_reason = IrMailServer.NO_VALID_RECIPIENT
                     mail_vals = {}
                     if failure_reason:
                         mail_vals['failure_reason'] = failure_reason
