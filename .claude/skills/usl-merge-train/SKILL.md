@@ -283,14 +283,18 @@ fix-forward or a replacement pull request takes over the field, and the chatter 
 names the previous one. Read every moved card back before you report; a merged pull
 request on a card with an empty field is a defect of the train.
 
-**Write the final tokens when a card lands** (card 3860). For each card in the
-batch, when it is queued add the train's own tokens to `usl_feedback_tokens`
-(add, never overwrite), and when it reaches Done make sure the field holds the
-final total across delivery, review and merge and that `usl_feedback_score` is
-non-zero (rewrite it with the Release/Done rule of `usl-feedback-triage`, the raw score at ×1, if it is not). Put these in the same
-call as `stage_id` and `state`. Fill a missing value rather than leaving it empty,
-and say in the chatter what is estimated. This is a procedure, not a gate: an empty
-field never blocks the train.
+**Write the final tokens and score when a card lands** (card 3860). For each card in the
+batch, when it is queued, rewrite `usl_feedback_score` as the raw score at ×1 (the
+Release/Done rule of `usl-feedback-triage`) every time, not only when it is 0:
+a card from review still carries the ×3 Review score, which would otherwise stay
+on a delivered card. Add the card's share of the train's own tokens to
+`usl_feedback_tokens` (add, never overwrite). Split the train's usage across the
+cards of the batch, so the shares sum to the actual spend; never add the full
+count to each card. When it reaches Done make sure the field holds the final
+total across delivery, review and merge and that the score is still non-zero.
+Put these in the same call as `stage_id` and `state`. Fill a missing value rather
+than leaving it empty, and say in the chatter what is estimated. This is a
+procedure, not a gate: an empty field never blocks the train.
 
 Post a chatter note at each step: the merge commit when you queue it, the
 deployment evidence when staging and production accept it, and — if it comes to
