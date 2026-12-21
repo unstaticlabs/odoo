@@ -230,7 +230,7 @@ class UslDocument(models.Model):
                 context=archive_context,
             )
         mirrored, mirrored_version, unknown_remote_matches = (
-            self._upload_remote_matches(checksum, metadata_hash)
+            self._upload_remote_matches(checksum, metadata_hash, company)
         )
         if mirrored:
             retry_operation.acknowledge()
@@ -514,11 +514,13 @@ class UslDocument(models.Model):
         )
 
     @api.model
-    def _upload_remote_matches(self, checksum, metadata_hash):
+    def _upload_remote_matches(self, checksum, metadata_hash, company):
         """Find a mirrored Paperless document with the same fingerprint.
 
         Return the matching mirrored document and version, and the remote
-        matches that no authorized Odoo document mirrors.
+        matches that no authorized Odoo document mirrors. A copy that belongs
+        to another company is neither: the upload archives its own company's
+        copy, whichever companies the uploader has switched on.
         """
         # Paperless declares only text lookups on the root file's checksum and
         # ignores a bare ``checksum`` parameter, so the exact lookup is the
@@ -543,6 +545,11 @@ class UslDocument(models.Model):
         mirrored_version = self.env["usl.document.version"]
         for remote_match in remote_matches:
             remote_id = int(remote_match["id"])
+            # Only the owning company is read here, to set the copy aside;
+            # nothing from the elevated lookup reaches the user or the result.
+            owner = self.sudo().search([("paperless_id", "=", remote_id)], limit=1)
+            if owner.company_id and owner.company_id != company:
+                continue
             mirrored = self.search([("paperless_id", "=", remote_id)], limit=1)
             if not mirrored:
                 unknown_remote_matches.append(remote_match)

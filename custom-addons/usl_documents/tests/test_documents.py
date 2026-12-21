@@ -1943,6 +1943,81 @@ class TestDocuments(TransactionCase):
             [(held.id, "releve-fournisseur.pdf", expected_message)],
         )
 
+    def _upload_file_held_by_other_company(self, uploader, allowed_companies):
+        """Upload a file whose only Paperless copy is mirrored in company B.
+
+        The uploader works for company A. Return the upload result, the
+        ``upload_multipart`` mock and the message asking for access.
+        """
+        content = b"%PDF-1.4 synthetic statement held by another company"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        paperless = [
+            self._paperless_v10_document(908, "a" * 64),
+            self._paperless_v10_document(907, checksum),
+        ]
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(paperless),
+            ),
+            patch.object(
+                PaperlessClient,
+                "upload_multipart",
+                return_value="task-company-a-copy",
+            ) as upload,
+        ):
+            result = (
+                self.env["usl.document"]
+                .with_user(uploader)
+                .with_context(
+                    lang="fr_FR",
+                    allowed_company_ids=[company.id for company in allowed_companies],
+                )
+                .upload_from_odoo(
+                    "releve-societe.pdf",
+                    base64.b64encode(content).decode(),
+                    "application/pdf",
+                    company_id=self.company_a.id,
+                )
+            )
+        return result, upload
+
+    def test_copy_held_by_another_company_never_blocks_the_upload(self):
+        both = mail_new_test_user(
+            self.env,
+            login="documents-two-companies",
+            name="Documents Two Companies",
+            company_id=self.company_a.id,
+            company_ids=[Command.set((self.company_a | self.company_b).ids)],
+            groups="usl_documents.group_documents_user",
+        )
+        self._document(907, company_id=self.company_b.id)
+        cases = {
+            # Belongs to company A only: company B's document is invisible.
+            "single-company user": (self.user, self.company_a),
+            # Belongs to both, company B switched off.
+            "company B switched off": (both, self.company_a),
+            # Belongs to both, company B switched on: the outcome is the same.
+            "company B switched on": (both, self.company_a | self.company_b),
+        }
+        for label, (uploader, allowed) in cases.items():
+            with self.subTest(label), self.env.cr.savepoint():
+                result, upload = self._upload_file_held_by_other_company(
+                    uploader, allowed,
+                )
+                # Company A's own copy is archived; the other company's
+                # document is neither reused nor mentioned.
+                self.assertEqual(result["state"], "processing")
+                self.assertNotIn("administrateur", result["message"])
+                upload.assert_called_once()
+                operation = self.env["usl.document.operation"].browse(
+                    result["operation_id"],
+                )
+                self.assertEqual(operation.company_id, self.company_a)
+                self.assertFalse(operation.document_id)
+
     def _upload_with_document_date(self, document_date):
         content = b"synthetic document date payload"
         with (

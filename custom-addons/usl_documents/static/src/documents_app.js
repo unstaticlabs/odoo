@@ -3458,6 +3458,11 @@ export class DocumentsWorkspaceView extends Component {
                 await this.pollOperation(result.operation_id);
             } else {
                 await this.openDocumentById(this.state.selected.id);
+                if (result.document_id) {
+                    // The file is already one of this document's versions:
+                    // nothing is left to follow, as for upload().
+                    this.state.operation = null;
+                }
             }
         } catch (error) {
             const message =
@@ -3498,7 +3503,10 @@ export class DocumentsWorkspaceView extends Component {
             );
             this.state.operation = { name: file.name, ...result };
             if (result.state === "duplicate") {
-                this.notification.add(result.message, { type: "warning" });
+                if (!result.error) {
+                    // A held upload is explained once, by the banner.
+                    this.notification.add(result.message, { type: "warning" });
+                }
                 await this.load();
                 if (result.document_id) {
                     // The identical archive document was reused: like a

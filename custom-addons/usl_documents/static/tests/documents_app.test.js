@@ -542,6 +542,8 @@ test("an upload held as a duplicate stays explained instead of spinning", async 
     expect(".alert-warning").toHaveText(/This file was not archived/);
     expect(".alert-warning .fa-exclamation-triangle").toHaveCount(1);
     expect(".fa-spin").toHaveCount(0);
+    // The paragraph is shown once, in the banner: no toast repeats it.
+    expect(".o_notification").toHaveCount(0);
 });
 
 test("reusing an identical archive document leaves no upload in progress", async () => {
@@ -569,6 +571,66 @@ test("reusing an identical archive document leaves no upload in progress", async
     await animationFrame();
 
     expect(".alert").toHaveCount(0);
+    expect(".fa-spin").toHaveCount(0);
+});
+
+test("a new version identical to an existing one leaves no upload banner", async () => {
+    const document = {
+        id: 77,
+        name: "Supplier statement",
+        paperless_id: 177,
+        date: "2026-07-30",
+        company: "USL",
+        review_state: "reviewed",
+        availability_state: "available",
+        access_error: false,
+        correspondent: "Northstar Retail",
+        document_type: "Contract",
+        tags: [],
+        link_count: 0,
+    };
+    browser.sessionStorage.setItem(
+        storageKey("global"),
+        JSON.stringify({ workspace: "all", selectedDocumentId: document.id }),
+    );
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        documents: [document],
+        count: 1,
+    }));
+    onRpc("usl.document", "document_detail", () => ({
+        ...document,
+        can_edit: true,
+        can_change_links: true,
+        can_manage: true,
+        links: [],
+        versions: [],
+    }));
+    onRpc("usl.document", "upload_new_version", ({ args }) => {
+        expect.step(`version ${args[1]}`);
+        return {
+            state: "duplicate",
+            document_id: 77,
+            message: "“Supplier statement” already contains this exact file.",
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await animationFrame();
+    await contains(".o_usl_action_menu_items input[type=file]", {
+        visible: false,
+    }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await expect.waitForSteps(["version statement.pdf"]);
+    await animationFrame();
+
+    // The notification says it once; no banner is left reading "duplicate".
+    expect(".alert.mb-0").toHaveCount(0);
+    expect(".alert-warning").not.toHaveText(/duplicate/);
     expect(".fa-spin").toHaveCount(0);
 });
 
