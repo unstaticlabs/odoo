@@ -294,9 +294,9 @@ on a delivered card. Add to `usl_feedback_tokens` the tokens measured as
   per pull request when it carries several cards. That picks up `fix:#<pr>`, the
   fresh reviewers and any other pass on the card that no earlier write counted;
 - **its share of the train's:** measure the train's shared agents of this run once
-  for the batch, with `-` as the card: `=queue` and `=land queue`, or `=Land` in a
-  run's Land phase. Split the figure evenly across the batch's pull requests, then
-  across each one's cards; never add the full count to each card.
+  for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split
+  the figure evenly across the batch's pull requests, then across each one's cards;
+  never add the full count to each card.
 
 When it reaches Done, measure the card's own again and add what is new, and check
 the score is still non-zero. Put these in the same call as `stage_id` and `state`.

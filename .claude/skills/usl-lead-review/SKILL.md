@@ -158,8 +158,8 @@ as `stage_id` and `state`.
 - **Each time a delivery agent hands back, whether you accept the pass or send it
   back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
   card, the cluster's slug and its pull request. That counts the delivery or fix
-  agent, any reviewer before you and your own transcript, each once, and skips
-  what an earlier write already counted. **Add** the figure to
+  agent, any reviewer before you and your own transcript, and adds only what
+  each spent since an earlier write measured it. **Add** the figure to
   `usl_feedback_tokens`. The agent's own figure in its handoff is a cross-check,
   never added; delivery agents do not write the field, so nothing is counted
   twice. Rewrite `usl_feedback_score` from the BRICE components, including any

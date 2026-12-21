@@ -24,7 +24,8 @@ Each launch of a workflow writes one folder:
 
 `-Users-valentin-Code-odoo` is the conductor's checkout, `/Users/valentin/Code/odoo`,
 with each `/` turned into `-`. Search only that folder: other projects run workflows
-too, and their `fix:#12` is not ours.
+too, and their `fix:#12` is not ours. A workflow agent finds its conductor session in
+`CLAUDE_CODE_SESSION_ID`.
 
 The burn names an agent after the card's work: `deliver:<slug>`, `review:<slug>` (the
 lead) and `fresh-review:<slug>` for a delivery; `fix:#<pr>`, `fresh-review:#<pr>` and
@@ -35,8 +36,11 @@ whole merge-train batch, and so does the Land phase's agent, which has no label.
 
 Claude Code writes one message on several lines that repeat its `message.id` and its
 usage, so the script counts each id once: one review transcript had 91 usage lines for
-49 messages. It also skips every agent a ledger row already lists in `tokens_agents` for
-the card, so a transcript is counted once, whoever measures it and in whatever run.
+49 messages. Each ledger row records, in `tokens_agents`, the counts every agent had
+when it was measured, and the script adds only what each agent spent since. A
+transcript is therefore never counted twice on a card, whoever measures it and in
+whatever run, and an agent that kept working after a measurement (a resumed delivery,
+the lead's own last calls) has the rest counted at the next one.
 
 ```bash
 python3 -I - <card id> <slug> '#<pr>' <<'EOF'
@@ -47,6 +51,7 @@ root = os.path.expanduser(os.environ.get(
     "USL_TRANSCRIPTS", "~/.claude/projects/-Users-valentin-Code-odoo"))
 ledger = os.path.expanduser(os.environ.get(
     "USL_LEDGER", "~/.claude/scheduled-tasks/usl-monday-feedback-burn/ledger.jsonl"))
+session = os.environ.get("CLAUDE_CODE_SESSION_ID")  # the conductor, for a workflow agent
 keys = ("output_tokens", "input_tokens",
         "cache_creation_input_tokens", "cache_read_input_tokens")
 
@@ -59,12 +64,15 @@ def rows(path):  # the JSON objects of a .jsonl file; a partial last line is ski
         if isinstance(row, dict):
             yield row
 
-counted = set()  # agents a ledger row already counted for this card
-if card != "-" and os.path.exists(ledger):
+counted = {}  # agent -> the four counts a ledger row already took, for this card or "-": all
+if os.path.exists(ledger):
     for row in rows(ledger):
         cards = row.get("cards") if isinstance(row.get("cards"), list) else []
-        if card in {str(c) for c in [row.get("card"), row.get("task"), *cards]}:
-            counted.update(row.get("tokens_agents") or [])
+        took = row.get("tokens_agents")
+        if isinstance(took, dict) and (card == "-" or card in {
+                str(c) for c in [row.get("card"), row.get("task"), *cards]}):
+            for agent, seen in took.items():
+                counted[agent] = [max(a, b) for a, b in zip(counted.get(agent, [0] * 4), seen)]
 
 agents = []  # (mtime, agent id, label, phase, transcript)
 for meta in glob.glob(f"{root}/*/subagents/workflows/*/agent-*.meta.json"):
@@ -78,32 +86,41 @@ for meta in glob.glob(f"{root}/*/subagents/workflows/*/agent-*.meta.json"):
                        info.get("description") or "", info.get("workflowPhase") or "",
                        transcript))
 
+# "=" selects the train's shared agents of one run: the run of the newest match in this
+# conductor session. An agent absent from that run is not taken from another one.
+shared = [s[1:] for s in selectors if s.startswith("=")]
+mine = [a for a in agents if session and a[4].startswith(f"{root}/{session}/")
+        and (a[2] in shared or a[3] in shared)]
+run = os.path.dirname(max(mine)[4]) if mine else None
 chosen = {}
 for s in selectors:
-    if s.startswith("="):  # the newest agent with this label, or of this phase
-        hits = sorted(a for a in agents if s[1:] in (a[2], a[3]))[-1:]
+    if s.startswith("="):  # the newest agent of that run with this label, or of this phase
+        hits = sorted(a for a in mine if os.path.dirname(a[4]) == run
+                      and s[1:] in (a[2], a[3]))[-1:]
     else:  # every agent whose label names this slug, or this pull request as #<n>
         tail = r"( .*)?$" if s.startswith("#") else "$"
         hits = [a for a in agents if re.match("[a-z-]+:" + re.escape(s) + tail, a[2])]
     chosen.update((a[1], a) for a in hits)
 
-total, new = dict.fromkeys(keys, 0), []
+total, checkpoints = dict.fromkeys(keys, 0), {}
 for mtime, agent, label, phase, transcript in sorted(chosen.values()):
     usage = {}  # a message is written on several lines: one usage per message id
     for record in rows(transcript):
         message = record.get("message")
         if isinstance(message, dict) and message.get("usage"):
             usage[message.get("id") or record.get("uuid")] = message["usage"]
-    sums = {k: sum(u.get(k) or 0 for u in usage.values()) for k in keys}
+    now = [sum(u.get(k) or 0 for u in usage.values()) for k in keys]
+    before = counted.get(agent, [0] * 4)
+    new = [max(0, n - b) for n, b in zip(now, before)]  # only what grew since a row took it
     print(time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(mtime)), agent, label[:44].ljust(44),
-          *(f"{sums[k]:>11,}" for k in keys), "counted before" if agent in counted else "")
-    if agent not in counted:
-        new.append(agent)
-        total = {k: total[k] + sums[k] for k in keys}
-print("columns: output, input, cache creation, cache read")
+          f"{now[0]:>9,}", f"{before[0]:>9,}", f"{new[0]:>9,}")
+    checkpoints[agent] = now
+    total = {k: total[k] + n for k, n in zip(keys, new)}
+print("columns: output now, output counted before, output added")
 print(json.dumps({"tokens": total["output_tokens"] if chosen else None,
                   "tokens_source": "measured" if chosen else "unmeasured",
-                  "tokens_unit": "output", "tokens_detail": total, "tokens_agents": new}))
+                  "tokens_unit": "output", "tokens_detail": total,
+                  "tokens_agents": checkpoints}))
 EOF
 ```
 
@@ -111,15 +128,18 @@ EOF
 - `#<pr>`: every transcript labelled `<step>:#<pr>`, with or without a suffix. It means
   a pull request on `unstaticlabs/odoo`; for a card whose pull request is on another
   repository, pass the slug alone.
-- `=<label or phase>`: the newest transcript with that label or of that phase, such as
-  `=queue`, `=land queue` or `=Land`. Use it for agents of the run you are in.
-- `-` as the card id measures without skipping anything the ledger counted.
+- `=<label or phase>`: the newest agent with that label or of that phase, from one run
+  only: the run of the newest match in your conductor session, which is your own run
+  while you work in it. An agent absent from that run counts nothing, and outside a
+  workflow nothing matches. The merge train passes its shared agents, `=queue`,
+  `=land queue` and `=Land`; a delivery agent measures itself with `=deliver:<slug>`.
+- `<card id>`: what the ledger already took is read from that card's rows. With `-`,
+  from every row, which is how the train's shared agents are measured once for a batch.
 
-It prints one line per transcript, oldest first: time, agent, label, the four counts,
-and "counted before" when the ledger already holds it. Then it prints the token fields
-of the ledger row. Read the lines before you write: drop a transcript of another card
-that reused the slug. Your own transcript counts up to the moment you run the script,
-so run it last, just before the write.
+It prints one line per transcript, oldest first: time, agent, label, its output tokens
+now, what the ledger already took, and what this measurement adds. Then it prints the
+token fields of the ledger row. Read the lines before you write: drop a transcript of
+another card that reused the slug.
 
 ## Write it down
 
