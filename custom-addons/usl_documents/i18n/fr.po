@@ -2058,15 +2058,15 @@ msgstr ""
 
 #. module: usl_documents
 #. odoo-python
-#: code:addons/usl_documents/models/document.py:0
+#: code:addons/usl_documents/models/document_lifecycle.py:0
 msgid ""
-"Identical content exists outside your authorized Odoo archive view, but its "
-"classification fingerprint cannot be verified. A Documents administrator "
-"must classify it before reuse."
+"This file was not archived: the archive already holds it, in a document you "
+"cannot see. Ask a Documents administrator to give you access to that "
+"document rather than uploading this file again."
 msgstr ""
-"Un contenu identique existe en dehors de votre vue d'archive Odoo autorisée, "
-"mais son empreinte de classification ne peut pas être vérifiée. Un "
-"administrateur de Documents doit le classer avant de le réutiliser."
+"Ce fichier n’a pas été archivé : l’archive le contient déjà, dans un document "
+"que vous ne pouvez pas voir. Demandez à un administrateur de Documents de "
+"vous donner accès à ce document plutôt que d’importer ce fichier à nouveau."
 
 #. module: usl_documents
 #. odoo-python

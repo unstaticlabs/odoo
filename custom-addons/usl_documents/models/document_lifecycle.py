@@ -262,17 +262,26 @@ class UslDocument(models.Model):
                 {
                     "state": "duplicate",
                     "error_message": _(
-                        "Identical content exists outside your authorized Odoo archive "
-                        "view, but its classification fingerprint cannot be verified. "
-                        "A Documents administrator must classify it before reuse.",
+                        "This file was not archived: the archive already holds it, "
+                        "in a document you cannot see. Ask a Documents "
+                        "administrator to give you access to that document rather "
+                        "than uploading this file again.",
                     ),
                 },
             )
             operation = self._upload_store_operation(operation, operation_values)
+            # A retry held for the same reason replaces the earlier attempt in
+            # Needs attention; retry_of_id keeps the history.
+            retry_operation.acknowledge()
+            status = operation._workspace_values()
             return {
                 "state": "duplicate",
                 "operation_id": operation.id,
                 "message": operation.error_message,
+                # The workspace keeps this outcome on screen: label and explain
+                # it the way Needs attention does.
+                "status_label": status["status_label"],
+                "error": status["error"],
             }
         operation = self._upload_store_operation(operation, operation_values)
         try:
@@ -511,8 +520,11 @@ class UslDocument(models.Model):
         Return the matching mirrored document and version, and the remote
         matches that no authorized Odoo document mirrors.
         """
+        # Paperless declares only text lookups on the root file's checksum and
+        # ignores a bare ``checksum`` parameter, so the exact lookup is the
+        # one that filters. API v10 lists each file's checksum in ``versions``.
         remote_candidates = self._paperless().search(
-            "", page=1, page_size=2, filters={"checksum": checksum},
+            "", page=1, page_size=2, filters={"checksum__iexact": checksum},
         ).get("results", [])
         remote_matches = [
             item

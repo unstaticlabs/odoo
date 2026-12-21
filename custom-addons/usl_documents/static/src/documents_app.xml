@@ -465,9 +465,9 @@
                 </header>
 
                 <div t-if="state.operation" class="px-3 pt-3">
-                    <div t-att-class="'alert mb-0 ' + (state.operation.state === 'failed' ? 'alert-danger' : state.operation.state === 'archived' ? 'alert-success' : 'alert-info')">
+                    <div t-att-class="'alert mb-0 ' + (state.operation.state === 'failed' ? 'alert-danger' : state.operation.state === 'archived' ? 'alert-success' : state.operation.state === 'duplicate' ? 'alert-warning' : 'alert-info')">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <i t-att-class="'fa ' + (state.operation.state === 'failed' ? 'fa-times-circle' : state.operation.state === 'archived' ? 'fa-check-circle' : 'fa-circle-o-notch fa-spin')"/>
+                            <i t-att-class="'fa ' + (state.operation.state === 'failed' ? 'fa-times-circle' : state.operation.state === 'archived' ? 'fa-check-circle' : state.operation.state === 'duplicate' ? 'fa-exclamation-triangle' : 'fa-circle-o-notch fa-spin')"/>
                             <strong t-esc="state.operation.name"/>
                             <span t-esc="state.operation.status_label || state.operation.state"/>
                             <span t-if="state.operation.error" t-esc="state.operation.error"/>
@@ -502,7 +502,9 @@
                                 <strong t-esc="operation.name"/>
                                 <div class="small" t-esc="operation.error || 'Archive processing needs review.'"/>
                             </div>
-                            <label t-if="state.canUpload"
+                            <!-- A file held as already archived needs an administrator,
+                                 not another upload. -->
+                            <label t-if="state.canUpload and operation.state !== 'duplicate'"
                                    class="btn btn-sm btn-primary mb-0"
                                    title="Choose the same file to retry safely. Its checksum prevents a duplicate archive item.">
                                 Choose file to retry

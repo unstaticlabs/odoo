@@ -3500,6 +3500,11 @@ export class DocumentsWorkspaceView extends Component {
             if (result.state === "duplicate") {
                 this.notification.add(result.message, { type: "warning" });
                 await this.load();
+                if (result.document_id) {
+                    // The identical archive document was reused: like a
+                    // finished upload, nothing is left to follow.
+                    this.state.operation = null;
+                }
             } else {
                 this.notification.add(result.message, { type: "info" });
                 await this.pollOperation(result.operation_id);
