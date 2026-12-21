@@ -703,8 +703,8 @@ msgstr "Son début planifié est atteint, ou son échéance est dépassée ou pr
 #. module: usl_project
 #: code:addons/usl_project/static/src/task_reactivation/indicators.xml:0
 #. odoo-javascript
-msgid "It is reopened or changes to another open status."
-msgstr "Elle est rouverte ou passe à un autre statut ouvert."
+msgid "It is reopened or changes to another open status, except Waiting."
+msgstr "Elle est rouverte ou passe à un autre statut ouvert, sauf En attente."
 
 #. module: usl_project
 #: code:addons/usl_project/static/src/task_reactivation/indicators.xml:0

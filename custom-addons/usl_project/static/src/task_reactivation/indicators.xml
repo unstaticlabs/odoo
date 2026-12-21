@@ -17,7 +17,7 @@
                 <p class="fw-bold mb-2" t-out="this.summary"/>
                 <ul class="mb-0 ps-3">
                     <li>Its scheduled start has arrived, or its deadline is overdue or due within three calendar days.</li>
-                    <li>It is reopened or changes to another open status.</li>
+                    <li>It is reopened or changes to another open status, except Waiting.</li>
                     <li>Its last blocking dependency is resolved or removed.</li>
                     <li>All eligible direct subtasks are now done or canceled.</li>
                     <li t-if="this.props.help.personal">Its project stage is changed manually.</li>
