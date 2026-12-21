@@ -311,7 +311,8 @@ moves the card to Done skips the shared part: `=` finds only that run's agents, 
 they worked for another batch. Put these in the same call as `stage_id` and `state`.
 When nothing can be measured, leave the field as it is and write "unmeasured" in
 the chatter note and the ledger row; never an estimate. This is a procedure, not a
-gate: an empty field never blocks the train.
+gate, as Valentin decided on 2026-12-21 (card 3860, note 154152): an empty field
+never blocks the train.
 
 Post a chatter note at each step: the merge commit when you queue it, the
 deployment evidence when staging and production accept it, and — if it comes to

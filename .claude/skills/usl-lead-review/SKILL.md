@@ -178,8 +178,10 @@ When no transcript can be measured, `usl_feedback_tokens` stays as it is, and th
 chatter note and the ledger row say "unmeasured". Never write an estimate into the
 field.
 
-This is a procedure, not a gate: an empty field does not block a move. Whether to
-enforce it in Odoo is Valentin's open question on card 3860.
+This is a procedure, not a gate: an empty field does not block a move. Valentin
+decided against a rule on 2026-12-21 (card 3860, note 154152): Odoo does not refuse
+Review or Release when the score or the tokens are empty, and the skills keep both
+current by discipline.
 
 Cards that produced no pull request are documented too — the verdict, the evidence,
 and a move to Release or Icebox. Never silently. A false alarm still deserves a
