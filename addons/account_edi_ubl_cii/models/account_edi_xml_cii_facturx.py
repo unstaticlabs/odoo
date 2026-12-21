@@ -291,8 +291,9 @@ class AccountEdiXmlCii(models.AbstractModel):
         # The country_code is important because the _import_retrieve_customer_from_vat()
         # method will take it into account when searching for the partner, regardless
         # of whether it is defined as 1234567V or EU1234567V
-        if res["country_code"] and res["country_code"] not in res["vat"]:
-            res["vat"] = f"{res['country_code']}{res['vat']}"
+        country_code = res["postal_address"]["country_code"]
+        if country_code and res["vat"] and country_code not in res["vat"]:
+            res["vat"] = f"{country_code}{res['vat']}"
         return res
 
     def _get_postal_address(self, tree, role):
