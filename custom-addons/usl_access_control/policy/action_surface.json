@@ -143662,7 +143662,7 @@
       ],
       "sources": [
         {
-          "line": 316,
+          "line": 320,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         },
         {
@@ -145097,7 +145097,7 @@
           "path": "addons/sale/models/account_move.py"
         },
         {
-          "line": 394,
+          "line": 398,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         },
         {
@@ -145266,7 +145266,7 @@
           "path": "custom-addons/usl_accounting/models/vendor_bill_merge.py"
         },
         {
-          "line": 780,
+          "line": 784,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         },
         {
@@ -1621422,7 +1621422,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 522,
+          "line": 526,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1621437,7 +1621437,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 522,
+          "line": 526,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1621452,7 +1621452,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 420,
+          "line": 424,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1621482,7 +1621482,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 322,
+          "line": 326,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1621497,7 +1621497,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 322,
+          "line": 326,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1621515,7 +1621515,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 316,
+          "line": 320,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1621533,7 +1621533,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 780,
+          "line": 784,
           "path": "addons/l10n_fr_pdp/models/account_move.py"
         }
       ]
@@ -1778500,7 +1778500,7 @@
       "manifest_sha256": "594236788a1d21c86dc83edf07e1da3b3c3bd1ae90f313c9455090a0202c0804",
       "name": "account_peppol_response",
       "origin": "native",
-      "source_sha256": "9669cc9d85ab482bd31930533dc97163c4fbbe1a25ce9d76ced0616acccf0095",
+      "source_sha256": "08acd887f651508a9418e61104dfe710e7a6d1f6aa2d45c281b2b9684136b229",
       "version": ""
     },
     {
@@ -1778787,7 +1778787,7 @@
       "manifest_sha256": "b6011c1c48080769d2de8ba32cc4ee158fd15847c23068ce59fd70ad96996b19",
       "name": "hr",
       "origin": "native",
-      "source_sha256": "75d8653f5fc07e9b5de8adcc5d0667f0747735c577ca872e98263d2264a962b6",
+      "source_sha256": "0d647ba395fc739d329d6f0932aefcb0f7dee5d2b8bd78a5d63e0c549d6a385a",
       "version": "1.1"
     },
     {
@@ -1778850,7 +1778850,7 @@
       "manifest_sha256": "5b83a7bd62204a75a843bb624854b0891e6675b0876fb2526ec29739913a11d2",
       "name": "l10n_fr_pdp",
       "origin": "native",
-      "source_sha256": "a33fdab1ef7b73387a0216da535a0373b78e4a74c13432beb3ad0a550b938fa0",
+      "source_sha256": "99889c796232e963f5839654b04bf44459f90409b8a26af7cc7e741caca67da8",
       "version": ""
     },
     {
