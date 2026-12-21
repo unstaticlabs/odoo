@@ -620750,7 +620750,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 193,
+          "line": 224,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -620959,7 +620959,7 @@
         "rpc:l10n_fr.fec.export.wizard.with_context",
         "rpc:l10n_fr.fec.export.wizard.with_env"
       ],
-      "digest": "2634f3c4611ee3e984d4a10388e6344408941d2acb067645b2e4ac703ca70c2e",
+      "digest": "cfe68d4c4850d200e356963adfb3237054e2b62dd83b4edb84a8ed807c9fe3f9",
       "guards": [],
       "key": "rpc:l10n_fr.fec.export.wizard.generate_fec",
       "kind": "rpc",
@@ -620971,7 +620971,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "4538ced547b5f502ba5e1f408e61c531cabe7d9b686316dc6611032c1c64fe57",
+      "runtime_digest": "e1b33f1c73fae23562981bb4d6f94f0fee986010046559e3ef0b0f2b11ce8af4",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1779135,7 +1779135,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "b9c1c658ed80a81d3e6db83f9ca7edf3044ea547a4455584e81fe700ab0801b9",
+      "source_sha256": "0949709f31e1bc5769c4cdbd3172dad4413872b51daed7df1c13a593b4ee4739",
       "version": "saas~19.3.1.13.58"
     },
     {

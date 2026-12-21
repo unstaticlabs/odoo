@@ -150,9 +150,36 @@ class L10nFrFecExportWizard(models.TransientModel):
             # Download starts a new HTTP request. Native env.company rechecks
             # current company access before generating the file or updating a lock.
             wizard = self.with_context(allowed_company_ids=self.rebuild_closing_company_id.ids)
+        # Refuse before Odoo writes a lock date and before the download starts:
+        # a failure while the file streams would reach the browser as a
+        # truncated file that looks complete.
+        wizard._rebuild_check_unaffected_earnings_account_code()
         result = super(L10nFrFecExportWizard, wizard).generate_fec()
         result["file_name"] = result["file_name"].removesuffix(".txt")
         return result
+
+    def _rebuild_check_unaffected_earnings_account_code(self):
+        """Refuse an unaffected-earnings account that has no code for the company.
+
+        Odoo picks this account exactly as below and writes its code as the
+        opening row's account number, which is ``False`` when the code is empty.
+        """
+        company = self.env.company
+        Account = self.env["account.account"]
+        account = Account.search([
+            *Account._check_company_domain(company),
+            ("account_type", "=", "equity_unaffected"),
+        ], order="code desc", limit=1)
+        if account and not account.code:
+            raise UserError(
+                self.env._(
+                    "The unaffected-earnings account \"%(account)s\" has no "
+                    "code for company %(company)s. Give this account a code "
+                    "for the company before exporting the FEC.",
+                    account=account.name,
+                    company=company.display_name,
+                ),
+            )
 
     def _get_fec_stream(self):
         """Validate every row Odoo streams: 18 columns, a real account number."""
@@ -162,8 +189,9 @@ class L10nFrFecExportWizard(models.TransientModel):
                 "The FEC generator emitted a malformed row at line %(line)s.",
             ),
             "invalid": self.env._(
-                "The FEC account number at line %(line)s is invalid. "
-                "Correct the account configuration before exporting.",
+                "The FEC account number of entry %(entry)s (%(label)s, line "
+                "%(line)s) is invalid. Correct the account configuration "
+                "before exporting.",
             ),
         }
         # ``super()`` opens independent cursors while the file is streamed.
@@ -182,11 +210,14 @@ class L10nFrFecExportWizard(models.TransientModel):
                 raise UserError(
                     messages["malformed"] % {"line": line_number},
                 )
+            row = parsed_rows[0]
             if line_number > 1 and not self._fec_account_number_pattern.match(
-                parsed_rows[0][4] or "",
+                row[4] or "",
             ):
                 raise UserError(
-                    messages["invalid"] % {"line": line_number},
+                    messages["invalid"] % {
+                        "entry": row[2], "label": row[5], "line": line_number,
+                    },
                 )
             yield chunk
 

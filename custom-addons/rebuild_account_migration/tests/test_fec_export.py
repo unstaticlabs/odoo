@@ -5,6 +5,9 @@ from datetime import date
 from unittest.mock import patch
 
 from odoo import Command
+from odoo.addons.l10n_fr_account.wizard.account_fr_fec_export_wizard import (
+    L10n_FrFecExportWizard as FrFecExportWizard,
+)
 from odoo.exceptions import UserError
 from odoo.tests import HttpCase, new_test_user, tagged
 
@@ -126,13 +129,8 @@ class TestFecExport(HttpCase):
         self.assertTrue(all(re.match(r"^\d{3}", row[4]) for row in rows[1:]))
         self.assertFalse(result["file_name"].endswith(".txt"))
 
-    def test_fec_refuses_shared_retained_earnings_account_without_code(self):
-        """A shared account with no code for the company stops the export.
-
-        Odoo still selects it and writes ``False`` as the account number. The
-        fork no longer guesses another account; the row validation raises.
-        """
-        company = self.env.company
+    def _shared_account_without_code(self, company):
+        """An unaffected-earnings account of ``company`` that has no code for it."""
         foreign_company = self.env["res.company"].create({
             "name": "FEC shared-account regression fixture",
         })
@@ -144,6 +142,16 @@ class TestFecExport(HttpCase):
         })
         shared.write({"company_ids": [Command.link(company.id)]})
         self.assertFalse(shared.with_company(company).code)
+        return shared
+
+    def test_fec_refuses_shared_retained_earnings_account_without_code(self):
+        """Odoo would write ``False`` as the account number: refuse up front.
+
+        The check runs in ``generate_fec`` itself, before Odoo can write a lock
+        date and before any byte of the file exists.
+        """
+        company = self.env.company
+        shared = self._shared_account_without_code(company)
         wizard = self.env["l10n_fr.fec.export.wizard"].sudo().with_company(
             company,
         ).with_context(
@@ -155,23 +163,79 @@ class TestFecExport(HttpCase):
             "test_file": True,
             "export_type": "official",
         })
-        opening_result = [
-            "OUV", "Balance initiale", "OUVERTURE/2026", "20260101",
-            "120/129", "Bénéfice (perte) reporté(e)", "", "", "-",
-            "20260101", "Balance initiale", "0,00", "100,00", "", "",
-            "20260101", "", "",
+        with self.assertRaises(UserError) as caught:
+            wizard.generate_fec()
+        message = str(caught.exception)
+        self.assertIn(shared.name, message)
+        self.assertIn(company.display_name, message)
+        self.assertIn("code", message)
+
+    def test_fec_download_refuses_before_lock_or_bytes(self):
+        """The Generate journey fails cleanly: no file bytes, no lock date moved."""
+        company = self.env.company
+        self._shared_account_without_code(company)
+        accounts = self.env["account.account"].with_company(company)
+        expense, revenue = accounts.create([
+            {"code": code, "name": label, "account_type": account_type, "company_ids": [Command.set(company.ids)]}
+            for code, label, account_type in (
+                ("698842", "Synthetic expense", "expense"), ("798842", "Synthetic revenue", "income"),
+            )
+        ])
+        journal = self.env["account.journal"].with_company(company).create({
+            "name": "Synthetic prior year", "code": "FXP", "type": "general",
+        })
+        # Previous-year result: this is what makes Odoo write the opening row.
+        self.env["account.move"].with_company(company).create({
+            "journal_id": journal.id, "date": date(2025, 6, 1),
+            "line_ids": [
+                Command.create({"name": "prior", "account_id": expense.id, "debit": 40}),
+                Command.create({"name": "prior", "account_id": revenue.id, "credit": 40}),
+            ],
+        }).action_post()
+        # An official file moves the fiscal-year lock date, which takes an
+        # administrator: that is the write this check must precede.
+        administrator = new_test_user(
+            self.env,
+            login="fec-lock-administrator",
+            password=self.password,
+            company_id=company.id,
+            company_ids=[Command.set(company.ids)],
+            groups="account.group_account_manager,base.group_system",
+        )
+        wizard = self.env["l10n_fr.fec.export.wizard"].with_user(administrator).create({
+            "date_from": "2026-01-01",
+            "date_to": "2026-12-31",
+            "test_file": False,
+        })
+        self.assertFalse(wizard.test_file)
+        locks_before = (company.fiscalyear_lock_date, company.tax_lock_date)
+        url = wizard.create_fec_report_action()["url"]
+        self.authenticate(administrator.login, self.password)
+        response = self.url_open(url)
+        self.assertNotIn(b"JournalCode|", response.content)
+        self.assertNotIn("attachment", response.headers.get("Content-Disposition", ""))
+        self.assertIn(company.name.encode(), response.content)
+        self.assertIn(b"Shared retained earnings", response.content)
+        company.invalidate_recordset(["fiscalyear_lock_date", "tax_lock_date"])
+        self.assertEqual((company.fiscalyear_lock_date, company.tax_lock_date), locks_before)
+
+    def test_fec_stream_error_names_the_entry_and_account(self):
+        wizard = self.env["l10n_fr.fec.export.wizard"].sudo().create({
+            "date_from": "2026-01-01", "date_to": "2026-01-31", "test_file": True,
+        })
+        header = b"|".join(b"c%d" % index for index in range(18)) + b"\r\n"
+        row = [
+            "ACH", "Achats", "ACH/2026/0007", "20260105", "ABC", "Compte sans numero",
+            "", "", "-", "20260105", "libelle", "1,00", "0,00", "", "", "20260105", "", "",
         ]
+        source = iter([header, "|".join(row).encode() + b"\r\n"])
         with patch.object(
-            type(wizard),
-            "_do_query_unaffected_earnings",
-            return_value=opening_result,
-        ):
-            result = wizard.generate_fec()
-            chunks = []
-            with self.assertRaisesRegex(UserError, "account number at line"):
-                for chunk in result["file_content"]:
-                    chunks.append(chunk)
-        self.assertNotIn(b"False", b"".join(chunks))
+            FrFecExportWizard, "_get_fec_stream", return_value=source,
+        ), self.assertRaises(UserError) as caught:
+            list(wizard._get_fec_stream())
+        message = str(caught.exception)
+        self.assertIn("ACH/2026/0007", message)
+        self.assertIn("Compte sans numero", message)
 
     def test_closing_company_survives_the_http_download(self):
         """An accountant's default company A differs from the open B closing."""
