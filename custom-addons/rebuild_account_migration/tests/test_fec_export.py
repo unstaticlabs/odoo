@@ -5,6 +5,7 @@ from datetime import date
 from unittest.mock import patch
 
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, new_test_user, tagged
 
 
@@ -47,7 +48,10 @@ class TestFecExport(HttpCase):
         self.assertNotIn(".txt", response.headers["Content-Disposition"])
         self.assertTrue(response.content.startswith(b"JournalCode|JournalLib|"))
 
-    def test_fec_repairs_cross_company_retained_earnings_fallback(self):
+    def test_fec_uses_company_retained_earnings_despite_foreign_account(self):
+        # Renamed from ``test_fec_repairs_...``: the fork no longer repairs the
+        # row. Odoo (de4a22710c5f) now picks the exporting company's own
+        # account, and this test keeps proving that outcome.
         company = self.env.company
         Account = self.env["account.account"]
         retained_earnings_accounts = Account.with_company(company).search([
@@ -121,6 +125,53 @@ class TestFecExport(HttpCase):
         self.assertEqual(opening_rows[0][5], retained_earnings.name)
         self.assertTrue(all(re.match(r"^\d{3}", row[4]) for row in rows[1:]))
         self.assertFalse(result["file_name"].endswith(".txt"))
+
+    def test_fec_refuses_shared_retained_earnings_account_without_code(self):
+        """A shared account with no code for the company stops the export.
+
+        Odoo still selects it and writes ``False`` as the account number. The
+        fork no longer guesses another account; the row validation raises.
+        """
+        company = self.env.company
+        foreign_company = self.env["res.company"].create({
+            "name": "FEC shared-account regression fixture",
+        })
+        shared = self.env["account.account"].with_company(foreign_company).create({
+            "name": "Shared retained earnings",
+            "code": "998877",
+            "account_type": "equity_unaffected",
+            "company_ids": [Command.set(foreign_company.ids)],
+        })
+        shared.write({"company_ids": [Command.link(company.id)]})
+        self.assertFalse(shared.with_company(company).code)
+        wizard = self.env["l10n_fr.fec.export.wizard"].sudo().with_company(
+            company,
+        ).with_context(
+            allowed_company_ids=company.ids,
+            fec_test_mode=True,
+        ).create({
+            "date_from": "2026-01-01",
+            "date_to": "2026-01-31",
+            "test_file": True,
+            "export_type": "official",
+        })
+        opening_result = [
+            "OUV", "Balance initiale", "OUVERTURE/2026", "20260101",
+            "120/129", "Bénéfice (perte) reporté(e)", "", "", "-",
+            "20260101", "Balance initiale", "0,00", "100,00", "", "",
+            "20260101", "", "",
+        ]
+        with patch.object(
+            type(wizard),
+            "_do_query_unaffected_earnings",
+            return_value=opening_result,
+        ):
+            result = wizard.generate_fec()
+            chunks = []
+            with self.assertRaisesRegex(UserError, "account number at line"):
+                for chunk in result["file_content"]:
+                    chunks.append(chunk)
+        self.assertNotIn(b"False", b"".join(chunks))
 
     def test_closing_company_survives_the_http_download(self):
         """An accountant's default company A differs from the open B closing."""
