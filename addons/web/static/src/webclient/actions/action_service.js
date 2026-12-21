@@ -787,7 +787,14 @@ export function makeActionManager(env, router = _router) {
         viewProps.updateActionState = (controller, patchState) => {
             const oldState = { ...currentState };
             applyStatePatch(currentState, patchState);
-            controller.props.urlState = pick(currentState, ...URL_STATE_KEYS);
+            const urlState = pick(currentState, ...URL_STATE_KEYS);
+            // A new object is a new prop, and a parent that renders again reloads the view. A
+            // dialog renders again whenever another dialog opens over it, and it is neither
+            // written to the URL nor restored from a breadcrumb, so it keeps its props. Elsewhere,
+            // only a changed search state gets a new object.
+            if (target !== "new" && !shallowEqual(urlState, controller.props.urlState || {})) {
+                controller.props.urlState = urlState;
+            }
             const changed = !shallowEqual(currentState, oldState);
             if (changed && target !== "new" && controller.isMounted) {
                 pushState();

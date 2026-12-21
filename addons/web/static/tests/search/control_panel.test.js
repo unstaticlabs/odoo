@@ -96,6 +96,60 @@ test("breadcrumbs keep unknown history navigable without a placeholder", async (
 });
 
 test.tags("desktop");
+test("an unnamed current record reads Unnamed, unknown history keeps its arrow", async () => {
+    await mountWithSearch(
+        ControlPanel,
+        { resModel: "foo" },
+        {
+            breadcrumbs: [
+                {
+                    jsId: "unknown_controller",
+                    name: undefined,
+                    onSelected: () => expect.step("unknown_controller"),
+                },
+                {
+                    jsId: "current_controller",
+                    name: "",
+                    isFormView: true,
+                    onSelected: () => expect.step("current_controller"),
+                },
+            ],
+        }
+    );
+
+    expect(`.o_breadcrumb .o_back_button .oi-arrow-left`).toHaveCount(1);
+    expect(`.o_breadcrumb .o_back_button`).not.toHaveText(/Unnamed/);
+    expect(`.o_breadcrumb .o_last_breadcrumb_item`).toHaveText("Unnamed");
+    expect(`.o_breadcrumb .o_last_breadcrumb_item .text-warning`).toHaveCount(1);
+});
+
+test.tags("mobile");
+test("an unnamed current record reads Unnamed in the navbar colour on a phone", async () => {
+    await mountWithSearch(
+        ControlPanel,
+        { resModel: "foo" },
+        {
+            breadcrumbs: [
+                {
+                    jsId: "previous_controller",
+                    name: "Previous",
+                    onSelected: () => expect.step("previous_controller"),
+                },
+                {
+                    jsId: "current_controller",
+                    name: "",
+                    isFormView: true,
+                    onSelected: () => expect.step("current_controller"),
+                },
+            ],
+        }
+    );
+
+    expect(`.o_breadcrumb .o_last_breadcrumb_item em`).toHaveText("Unnamed");
+    expect(`.o_breadcrumb .o_last_breadcrumb_item .text-warning`).toHaveCount(0);
+});
+
+test.tags("desktop");
 test("view switcher", async () => {
     await mountWithSearch(
         ControlPanel,

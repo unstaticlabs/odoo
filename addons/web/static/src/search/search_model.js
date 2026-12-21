@@ -1421,7 +1421,17 @@ export class SearchModel extends EventBus {
      * @returns {{ domain?: string, groupBy?: string, orderBy?: string }}
      */
     getURLState() {
-        const { preFavorite } = this._getIrFilterDescription();
+        // Describing the search as a favorite can fill the getter caches with values meant for
+        // that description only: graph and pivot favorites give their saved group-bys instead
+        // of the view's while it runs. This runs on every search update, before the view reads
+        // those caches, so put them back as they were.
+        const caches = [this._context, this._domain, this._groupBy, this._orderBy];
+        let preFavorite;
+        try {
+            ({ preFavorite } = this._getIrFilterDescription());
+        } finally {
+            [this._context, this._domain, this._groupBy, this._orderBy] = caches;
+        }
         const { domain, groupBys, orderBy } = preFavorite; // No need for context, as its only used for groupBys
         return {
             domain: domain === "[]" ? undefined : domain,

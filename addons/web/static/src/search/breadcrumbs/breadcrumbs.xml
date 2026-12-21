@@ -66,6 +66,8 @@
 
     <t t-name="web.Breadcrumb.Name">
         <t t-if="breadcrumb.name" t-out="breadcrumb.name"/>
+        <!-- On a phone the breadcrumb sits in the navbar, where amber text is unreadable. -->
+        <em t-else="" t-att-class="{ 'text-warning': !this.env.isSmall }">Unnamed</em>
     </t>
 
 </templates>
