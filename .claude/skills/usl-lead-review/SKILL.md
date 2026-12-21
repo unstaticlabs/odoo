@@ -161,7 +161,8 @@ as `stage_id` and `state`.
   earlier ledger rows record for those cards. That counts the delivery or fix
   agent, any reviewer before you and your own transcript, and adds only what
   each spent since an earlier write measured it. **Add** the figure to
-  `usl_feedback_tokens`. The agent's own figure in its handoff is a cross-check,
+  `usl_feedback_tokens`, or replace the field on the card's first measured write (see
+  [`tokens.md`](tokens.md)); a `partial` figure is not written to the card. The agent's own figure in its handoff is a cross-check,
   never added; delivery agents do not write the field, so nothing is counted
   twice. Rewrite `usl_feedback_score` from the BRICE components, including any
   the agent reports as moved, with the multiplier of the stage the card lands in,

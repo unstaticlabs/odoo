@@ -288,13 +288,16 @@ batch, when it is queued, rewrite `usl_feedback_score` as the raw score at ×1 (
 Release/Done rule of `usl-feedback-triage`) every time, not only when it is 0:
 a card from review still carries the ×3 Review score, which would otherwise stay
 on a delivered card. Add to `usl_feedback_tokens` the tokens measured as
-`.claude/skills/usl-lead-review/tokens.md` says:
+`.claude/skills/usl-lead-review/tokens.md` says (or replace the field on the card's first
+measured write, as that file says; a `partial` figure is not written):
 
 - **the card's own:** measure once per pull request, with its card id, or all its
   card ids joined by commas, and `'#<pr>'`. You need no slug: the script adds every
   slug that the cards' ledger rows record as `cluster`, and prints them. That picks
   up each pass's delivery, lead review and fresh review, `fix:#<pr>`, the train's
-  fresh reviewers and any other pass on the card that no earlier write counted;
+  fresh reviewers and any other pass on the card that no earlier write counted, among
+  the workflow agents only: an agent the conductor launched itself is not seen, and a card with no `deliver:`
+  line prints `partial`, which is not written to the card;
 - **its share of the train's:** measure the train's shared agents of this run once
   for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split
   the figure evenly across the batch's pull requests, then across each one's cards;

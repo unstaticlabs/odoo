@@ -199,8 +199,38 @@ class TokenMeasurementTests(unittest.TestCase):
                       tokens_agents={"d2": [5, 1, 10, 100]})
 
         self.assertEqual(self.tree.measure("201", "#9")["tokens"], (20 - 5) + 40)
-        self.assertEqual(self.tree.measure("200,201", "#9")["tokens"],
-                         (10 - 4) + (20 - 5) + 40)
+        full = (10 - 4) + (20 - 5) + 40
+        # Every id of the list counts, whatever its place: keeping only the first id
+        # (or only the last) of "201,200" or "200,201" loses a slug.
+        self.assertEqual(self.tree.measure("200,201", "#9")["tokens"], full)
+        self.assertEqual(self.tree.measure("201,200", "#9")["tokens"], full)
+
+    def test_a_card_without_a_delivery_transcript_is_partial(self) -> None:
+        # A conductor-built pull request: only the train's fresh review is a workflow
+        # agent. Its figure is not the card's work, so it must not read "measured".
+        self.tree.agent("r1", "fresh-review:#9", [("msg_1", 98, 1)], phase="Merge train")
+
+        partial = self.tree.measure("300", "#9")
+
+        self.assertEqual(partial["tokens_source"], "partial")
+        self.assertEqual(partial["tokens_agents"], {})  # no checkpoint: a later pass recounts it
+        self.assertIn("PARTIAL", "\n".join(self.tree.lines))
+
+        self.tree.agent("d1", "deliver:card-slug", [("msg_2", 5, 1)])
+        self.tree.row(card=300, cluster="card-slug")
+        complete = self.tree.measure("300", "#9")
+        self.assertEqual(complete["tokens_source"], "measured")
+        self.assertEqual(complete["tokens"], 98 + 5)
+        # The train's shared agents have no delivery, and are not a card's partial figure.
+        self.assertEqual(self.tree.measure("-", "=fresh-review:#9")["tokens_source"], "measured")
+
+    def test_the_skills_say_when_the_field_is_replaced_not_added_to(self) -> None:
+        skills = ROOT / ".claude" / "skills"
+        for path in (skills / "usl-lead-review" / "SKILL.md",
+                     skills / "usl-merge-train" / "SKILL.md"):
+            text = " ".join(path.read_text(encoding="utf-8").split())
+            self.assertIn("first measured write", text, path.name)
+            self.assertIn("`partial`", text, path.name)
 
     def test_no_match_prints_null_and_unmeasured(self) -> None:
         self.tree.agent("a1", "deliver:card-slug", [("msg_1", 100, 1)])

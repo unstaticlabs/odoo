@@ -74,6 +74,11 @@ for s in selectors:
         hits = [a for a in agents if re.match("[a-z-]+:" + re.escape(s) + tail, a[2])]
     chosen.update((a[1], a) for a in hits)
 
+# The script sees only the workflow transcripts (agents named <step>:<slug> or <step>:#<pr>).
+# An agent the conductor launches itself is invisible to it. A card measurement that finds
+# no delivery transcript ("deliver:" label) is therefore missing the build, and is partial.
+partial = card != "-" and not any(a[2].startswith("deliver:") for a in chosen.values())
+
 total, checkpoints = dict.fromkeys(keys, 0), {}
 for mtime, agent, label, phase, transcript in sorted(chosen.values()):
     usage = {}  # a message is written on several lines: one usage per message id
@@ -89,7 +94,12 @@ for mtime, agent, label, phase, transcript in sorted(chosen.values()):
     checkpoints[agent] = now
     total = {k: total[k] + n for k, n in zip(keys, new)}
 print("columns: output now, output counted before, output added")
+if partial and chosen:
+    print("PARTIAL: no deliver: transcript for this card, so its build is not counted. Do not "
+          "write the figure to the card; see tokens.md.")
+    checkpoints = {}  # nothing is taken as counted: a later, complete measurement adds it
 print(json.dumps({"tokens": total["output_tokens"] if chosen else None,
-                  "tokens_source": "measured" if chosen else "unmeasured",
+                  "tokens_source": ("partial" if partial else "measured") if chosen
+                                   else "unmeasured",
                   "tokens_unit": "output", "tokens_detail": total,
                   "tokens_agents": checkpoints}))

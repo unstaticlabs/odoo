@@ -92,6 +92,16 @@ reused the slug.
   value already there is an estimate or a harness total in another unit. Card 3860 held
   90,000 from 2026-12-09 (a 60,000 self-report plus about 30,000 guessed); the same pass
   measures 20,453.
+- **A `partial` figure is not written to the card.** The script reads the workflow
+  transcripts only (agents labelled `<step>:<slug>` or `<step>:#<pr>`). An agent the
+  conductor launches itself, outside a workflow, is invisible to it, with a free-text
+  label: the build and the reviews of a conductor-built pull request. When a card
+  measurement finds no `deliver:` transcript, the build is missing, so it prints
+  `"tokens_source": "partial"` and empty `tokens_agents`. Leave `usl_feedback_tokens`
+  unchanged: no replace, no add. Say in the chatter note that the figure is partial and
+  that the conductor-launched agents are not counted, and append the ledger row as
+  printed. A `partial` row does not end the replace rule above (only `"measured"` does)
+  and takes no checkpoints, so a later complete measurement still counts those agents.
 - **Several cards on one cluster or pull request:** measure once, with all of them
   (`3898,3983`), add an even share to each, and name them all in the ledger row's
   `cards`. Measuring once per card would count the same transcripts on every card.
@@ -102,6 +112,9 @@ reused the slug.
   `tokens_source`, `tokens_unit`, `tokens_detail` and `tokens_agents` as printed; and
   `tokens_replaced` with the old value when there was one. The next measurement of the
   card finds its slugs in these rows.
+
+**What the script cannot see:** every agent outside a workflow transcript. The `partial`
+source above is the only signal of it; the script does not guess the missing work.
 
 **When nothing is found** (another tool, a session outside the burn, a changed layout),
 the script prints `"tokens": null` and `"tokens_source": "unmeasured"`. Leave
