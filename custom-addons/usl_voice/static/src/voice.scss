@@ -1,6 +1,9 @@
-// Above every surface that can host an editable: dialogs, the feedback chat window (modal + 1,
-// painted later in the page) and popovers. Tooltips and notifications stay above it.
-$o-usl-dictation-zindex: $zindex-popover + 1;
+// One step above the highest surface that holds a field: the active feedback window, which
+// usl_feedback lifts to $zindex-modal + 1 and the chat hub paints after this layer, so that at an
+// equal level it covered the microphone. Dialogs, popovers and tooltips (Odoo overlay items) and
+// notifications sit at $zindex-modal, below it as well. Odoo's page-wide wait overlay (.o_blockUI,
+// $zindex-popover) stays above it: while the page is blocked, nothing here can be clicked either.
+$o-usl-dictation-zindex: $zindex-modal + 2;
 .o-usl-dictation {
     position: fixed;
     z-index: $o-usl-dictation-zindex;
