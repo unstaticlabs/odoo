@@ -29,6 +29,8 @@ FRENCH_BALANCE_SUSPENSE_ASSET_PREFIXES = ("471", "472", "474", "475")
 
 MONETARY_REPORT_FIELDS = {
     "opening_balance",
+    "ledger_opening_balance",
+    "opening_reclassification",
     "debit",
     "credit",
     "balance",

@@ -285,6 +285,7 @@ class RebuildAccountReportExportWizard(models.TransientModel):
     ):
         numeric_fields = {
             "opening_balance", "debit", "credit", "balance", "closing_balance", "movement",
+            "ledger_opening_balance", "opening_reclassification",
             "amount", "gross_amount", "depreciation_amount", "net_amount", "residual",
             "presented_residual", "amount_residual", "imported_period_net_value", "original_value",
             "amount_currency", "rounded_amount", "statement_balance", "record_count",
@@ -632,6 +633,9 @@ class RebuildAccountReportExportWizard(models.TransientModel):
             f"&RGénéré le "
             f"{self._display_export_datetime(metadata['generated_at'])}",
         )
+
+        if self.report_type == "trial_balance":
+            self._xlsx_opening_reconciliation_sheet(workbook, formats, rows, metadata)
 
         raw_sheet = workbook.add_worksheet("Audit Data")
         raw_sheet.hide_gridlines(2)

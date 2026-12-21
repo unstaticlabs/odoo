@@ -1121,6 +1121,8 @@ class RebuildAccountReportExportWizard(models.TransientModel):
     def _summable_report_fields():
         return {
             "opening_balance",
+            "ledger_opening_balance",
+            "opening_reclassification",
             "debit",
             "credit",
             "balance",
