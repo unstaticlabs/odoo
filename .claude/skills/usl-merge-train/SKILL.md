@@ -301,7 +301,12 @@ measured write, as that file says; a `partial` figure is not written):
 - **its share of the train's:** measure the train's shared agents of this run once
   for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split
   the figure evenly across the batch's pull requests, then across each one's cards;
-  never add the full count to each card.
+  never add the full count to each card. `-` never returns `partial`, so the shared
+  share does not carry the card's own verdict: **write it only to a card whose own
+  figure you wrote.** A card whose own measurement is `partial` gets none of it
+  (its share is dropped, not given to the others), the field stays unchanged, and the
+  shared ledger row names only the cards that received a share, so it never counts as
+  a measured row for a card that was not written.
 
 When it reaches Done, measure the card's own again and add what is new, and check
 the score is still non-zero. Measure the train's shared agents again too, once for
@@ -309,7 +314,7 @@ the batch, at the last move this run makes on it: Done when the run promotes,
 Release / Approved when it stops at staging, as the feedback burn does. The landing
 and the promotion happen after the queuing measurement, so only this one records
 them. Only usage since the queuing write is added, because that write's ledger rows
-hold each agent's count in `tokens_agents`; split it as above. A later run that
+hold each agent's count in `tokens_agents`; split it and write it as above, to the cards whose own figure was written. A later run that
 moves the card to Done skips the shared part: `=` finds only that run's agents, and
 they worked for another batch. Put these in the same call as `stage_id` and `state`.
 When nothing can be measured, leave the field as it is and write "unmeasured" in

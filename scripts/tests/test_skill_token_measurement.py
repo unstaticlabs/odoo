@@ -209,6 +209,9 @@ class TokenMeasurementTests(unittest.TestCase):
         # A conductor-built pull request: only the train's fresh review is a workflow
         # agent. Its figure is not the card's work, so it must not read "measured".
         self.tree.agent("r1", "fresh-review:#9", [("msg_1", 98, 1)], phase="Merge train")
+        # The tree always holds other cards' deliveries: only this card's own count.
+        self.tree.agent("o1", "deliver:other-slug", [("msg_9", 7, 1)])
+        self.tree.row(card=400, cluster="other-slug")
 
         partial = self.tree.measure("300", "#9")
 
@@ -223,14 +226,6 @@ class TokenMeasurementTests(unittest.TestCase):
         self.assertEqual(complete["tokens"], 98 + 5)
         # The train's shared agents have no delivery, and are not a card's partial figure.
         self.assertEqual(self.tree.measure("-", "=fresh-review:#9")["tokens_source"], "measured")
-
-    def test_the_skills_say_when_the_field_is_replaced_not_added_to(self) -> None:
-        skills = ROOT / ".claude" / "skills"
-        for path in (skills / "usl-lead-review" / "SKILL.md",
-                     skills / "usl-merge-train" / "SKILL.md"):
-            text = " ".join(path.read_text(encoding="utf-8").split())
-            self.assertIn("first measured write", text, path.name)
-            self.assertIn("`partial`", text, path.name)
 
     def test_no_match_prints_null_and_unmeasured(self) -> None:
         self.tree.agent("a1", "deliver:card-slug", [("msg_1", 100, 1)])

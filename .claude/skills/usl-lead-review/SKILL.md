@@ -133,9 +133,9 @@ loses an approval.
 |---|---|---|---|
 | allocated | Build | In Progress | `usl_feedback_branch`, assignee Elio |
 | draft PR open | Build | In Progress | `github_url` (the pull request, or any external URL where the work is visible), chatter note |
-| you send it back | Build | **Changes Requested** | tokens added, score at ×2, review notes on the PR, agent resumed or re-allocated, chatter note |
+| you send it back | Build | **Changes Requested** | tokens added or replaced (`partial`: none), score at ×2, review notes on the PR, agent resumed or re-allocated, chatter note |
 | the agent returns a revision | Build | In Progress | re-review from the top |
-| you accept | Review | In Progress | tokens added, score rewritten (×3), PR ready, reviewers assigned, chatter note mentioning the reporter, **Approval activity** for the reporter |
+| you accept | Review | In Progress | tokens added or replaced (`partial`: none), score rewritten (×3), PR ready, reviewers assigned, chatter note mentioning the reporter, **Approval activity** for the reporter |
 | Valentin approves | Review | **Approved** | *his step — the merge train's input* |
 | queued, deployed, released | Release | *see `usl-merge-train`* | the train owns the card from here |
 
@@ -158,9 +158,11 @@ as `stage_id` and `state`.
 - **Each time a delivery agent hands back, whether you accept the pass or send it
   back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
   cluster's cards, its slug and its pull request; the script adds the slugs that
-  earlier ledger rows record for those cards. That counts the delivery or fix
-  agent, any reviewer before you and your own transcript, and adds only what
-  each spent since an earlier write measured it. **Add** the figure to
+  earlier ledger rows record for those cards. It counts the workflow agents only
+  (labelled `<step>:<slug>` or `<step>:#<pr>`); an agent the conductor launched
+  itself is not seen, even when a `deliver:` line makes the figure `measured`, so
+  name those passes in the chatter note as not counted. It adds only what each
+  agent spent since an earlier write measured it. **Add** the figure to
   `usl_feedback_tokens`, or replace the field on the card's first measured write (see
   [`tokens.md`](tokens.md)); a `partial` figure is not written to the card. The agent's own figure in its handoff is a cross-check,
   never added; delivery agents do not write the field, so nothing is counted

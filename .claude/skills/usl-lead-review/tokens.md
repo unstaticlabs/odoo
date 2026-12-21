@@ -113,8 +113,22 @@ reused the slug.
   `tokens_replaced` with the old value when there was one. The next measurement of the
   card finds its slugs in these rows.
 
+- **The train's shared agents** (`-` as the card) are measured once for a batch and never
+  return `partial`. Their share goes only to a card whose own figure was written; the
+  ledger row for the share names only those cards. A row that names a card as `measured`
+  ends that card's replace rule above, so a share that was not written to a card must
+  not name it.
+
 **What the script cannot see:** every agent outside a workflow transcript. The `partial`
-source above is the only signal of it; the script does not guess the missing work.
+source above is the signal only while no `deliver:` transcript is found. When one is, a
+`measured` figure can still leave out passes the conductor launched itself (a rework, a
+fresh review), and nothing in the output flags them: the chatter note then names those
+passes as not counted. The script does not guess the missing work.
+
+**Retention.** Transcripts older than Claude Code's retention period are deleted. A card
+that waits longer than that before the train measures it prints `partial` for a build an
+earlier row measured, because the `deliver:` transcript is gone; that undercount is
+labelled, not hidden.
 
 **When nothing is found** (another tool, a session outside the burn, a changed layout),
 the script prints `"tokens": null` and `"tokens_source": "unmeasured"`. Leave
