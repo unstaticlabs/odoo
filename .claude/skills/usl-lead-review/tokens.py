@@ -1,6 +1,7 @@
 """Measure the output tokens the agents spent on a Product Feedback card.
 
-    python3 -I tokens.py <card id> '#<pr>' [<slug> ...] ['=<label or phase>' ...]
+    python3 -I tokens.py <card id>[,<card id> ...] '#<pr>' [<slug> ...]
+    python3 -I tokens.py - ['=<label or phase>' ...]
 
 tokens.md, beside this file, says what the arguments select and what to write from the
 output. The script reads the workflow transcripts and the feedback burn's ledger and
@@ -10,6 +11,7 @@ scripts/tests/test_skill_token_measurement.py runs this file on synthetic data.
 import glob, json, os, re, sys, time
 
 card, selectors = sys.argv[1], sys.argv[2:]
+wanted = set(card.split(","))  # one card, the cards of one pull request, or "-"
 root = os.path.expanduser(os.environ.get(
     "USL_TRANSCRIPTS", "~/.claude/projects/-Users-valentin-Code-odoo"))
 ledger = os.path.expanduser(os.environ.get(
@@ -27,15 +29,21 @@ def rows(path):  # the JSON objects of a .jsonl file; a partial last line is ski
         if isinstance(row, dict):
             yield row
 
-counted = {}  # agent -> the four counts a ledger row already took, for this card or "-": all
+counted = {}  # agent -> the four counts a row naming these cards already took ("-": any row)
+slugs = []  # the "cluster" of every row naming one of these cards
 if os.path.exists(ledger):
     for row in rows(ledger):
         cards = row.get("cards") if isinstance(row.get("cards"), list) else []
+        named = bool(wanted & {str(c) for c in [row.get("card"), row.get("task"), *cards]})
         took = row.get("tokens_agents")
-        if isinstance(took, dict) and (card == "-" or card in {
-                str(c) for c in [row.get("card"), row.get("task"), *cards]}):
+        if isinstance(took, dict) and (card == "-" or named):
             for agent, seen in took.items():
                 counted[agent] = [max(a, b) for a, b in zip(counted.get(agent, [0] * 4), seen)]
+        cluster = row.get("cluster")
+        if named and isinstance(cluster, str) and cluster and cluster not in selectors + slugs:
+            slugs.append(cluster)
+print("selectors:", *selectors, "| from the ledger:", *(slugs or ["none"]))
+selectors += slugs
 
 agents = []  # (mtime, agent id, label, phase, transcript)
 for meta in glob.glob(f"{root}/*/subagents/workflows/*/agent-*.meta.json"):
@@ -50,7 +58,8 @@ for meta in glob.glob(f"{root}/*/subagents/workflows/*/agent-*.meta.json"):
                        transcript))
 
 # "=" selects the train's shared agents of one run: the run of the newest match in this
-# conductor session. An agent absent from that run is not taken from another one.
+# conductor session, which is the caller's own run when it names itself among them. An
+# agent absent from that run is not taken from another one.
 shared = [s[1:] for s in selectors if s.startswith("=")]
 mine = [a for a in agents if session and a[4].startswith(f"{root}/{session}/")
         and (a[2] in shared or a[3] in shared)]

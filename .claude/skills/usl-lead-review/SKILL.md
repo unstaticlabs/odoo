@@ -157,7 +157,8 @@ as `stage_id` and `state`.
 
 - **Each time a delivery agent hands back, whether you accept the pass or send it
   back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
-  card, the cluster's slug and its pull request. That counts the delivery or fix
+  cluster's cards, its slug and its pull request; the script adds the slugs that
+  earlier ledger rows record for those cards. That counts the delivery or fix
   agent, any reviewer before you and your own transcript, and adds only what
   each spent since an earlier write measured it. **Add** the figure to
   `usl_feedback_tokens`. The agent's own figure in its handoff is a cross-check,
@@ -170,8 +171,10 @@ as `stage_id` and `state`.
 - **Cards you pick up with neither field set** (moved by another session or tool):
   score them per `usl-feedback-triage`, and measure their tokens like any other.
 
-Append a row to `ledger.jsonl` carrying the token fields `tokens.md` prints. When
-no transcript can be measured, `usl_feedback_tokens` stays as it is, and the
+Append a row to `ledger.jsonl` that names the cluster's cards in `cards`, keeps its
+slug in `cluster`, and carries the token fields `tokens.py` prints. The merge train
+knows only a card and its pull request: it finds the card's slugs in these rows.
+When no transcript can be measured, `usl_feedback_tokens` stays as it is, and the
 chatter note and the ledger row say "unmeasured". Never write an estimate into the
 field.
 

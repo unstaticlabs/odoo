@@ -290,8 +290,10 @@ a card from review still carries the ×3 Review score, which would otherwise sta
 on a delivered card. Add to `usl_feedback_tokens` the tokens measured as
 `.claude/skills/usl-lead-review/tokens.md` says:
 
-- **the card's own:** measure with the card, its slug and its pull request, once
-  per pull request when it carries several cards. That picks up `fix:#<pr>`, the
+- **the card's own:** measure once per pull request, with its card id, or all its
+  card ids joined by commas, and `'#<pr>'`. You need no slug: the script adds every
+  slug that the cards' ledger rows record as `cluster`, and prints them. That picks
+  up each pass's delivery, lead review and fresh review, `fix:#<pr>`, the train's
   fresh reviewers and any other pass on the card that no earlier write counted;
 - **its share of the train's:** measure the train's shared agents of this run once
   for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split

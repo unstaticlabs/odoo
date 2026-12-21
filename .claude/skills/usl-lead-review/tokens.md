@@ -30,7 +30,9 @@ too, and their `fix:#12` is not ours. A workflow agent finds its conductor sessi
 The burn names an agent after the card's work: `deliver:<slug>`, `review:<slug>` (the
 lead) and `fresh-review:<slug>` for a delivery; `fix:#<pr>`, `fresh-review:#<pr>` and
 `fresh-review:#<pr> after fix` in the merge train. `queue` and `land queue` work for the
-whole merge-train batch, and so does the Land phase's agent, which has no label.
+whole merge-train batch, and so does the Land phase's agent. That one has no label of its
+own: like the catch-up and triage agents, it carries the first characters of its prompt
+("Follow /Users/…"), so it is selected by its phase, `Land`.
 
 ## Measure
 
@@ -46,28 +48,41 @@ The script is [`tokens.py`](tokens.py), beside this file. Run it with the absolu
 path of this folder, from any directory:
 
 ```bash
-python3 -I <this folder>/tokens.py <card id> <slug> '#<pr>'
+python3 -I <this folder>/tokens.py <card id> '#<pr>'
 ```
 
 `scripts/tests/test_skill_token_measurement.py` runs that same file against a synthetic
 transcript tree and ledger.
 
-- `<slug>`: every transcript, in any run, labelled `<step>:<slug>`.
+- `<card id>`: the script reads the ledger rows that name the card in `task`, `card` or
+  `cards`. It takes every slug they record as `cluster`, and what their `tokens_agents`
+  already took. Several cards of one pull request go together, as `3898,3983`: one of
+  them alone misses the slugs only another one's rows record. With `-`, it takes no slug
+  and applies every row's `tokens_agents`, which is how the train's shared agents are
+  measured once for a batch.
 - `#<pr>`: every transcript labelled `<step>:#<pr>`, with or without a suffix. It means
   a pull request on `unstaticlabs/odoo`; for a card whose pull request is on another
-  repository, pass the slug alone.
+  repository, leave it out.
+- `<slug>`: every transcript, in any run, labelled `<step>:<slug>`. The card's ledger
+  rows already supply its slugs, so a card delivered under two slugs (3898) or on a
+  branch named otherwise (3860: branch `chore/feedback-burn-skills-2026-12-09`, slug
+  `feedback-burn-score-and-tokens`) is counted whole from its id. Pass a slug only when
+  no row records it yet; passing one the ledger has changes nothing.
 - `=<label or phase>`: the newest agent with that label or of that phase, from one run
-  only: the run of the newest match in your conductor session, which is your own run
-  while you work in it. An agent absent from that run counts nothing, and outside a
-  workflow nothing matches. The merge train passes its shared agents, `=queue`,
-  `=land queue` and `=Land`; a delivery agent measures itself with `=deliver:<slug>`.
-- `<card id>`: what the ledger already took is read from that card's rows. With `-`,
-  from every row, which is how the train's shared agents are measured once for a batch.
+  only: the run of the newest match in your conductor session. An agent absent from that
+  run counts nothing, and outside a workflow nothing matches. Name yourself among them,
+  so that the newest match is you and the run is yours: the merge train passes `=queue`,
+  `=land queue` and `=Land`, one of which is the agent measuring, and a delivery agent
+  measures itself with `=deliver:<slug>`. A selector that does not name the caller can
+  resolve elsewhere. On 2026-12-21, `=Land` alone took the Land agent of the run before,
+  and `=Triage` alone took a triage agent of the project 18 burn, which runs in the same
+  conductor session.
 
-It prints one line per transcript, oldest first: time, agent, label, its output tokens
-now, what the ledger already took, and what this measurement adds. Then it prints the
-token fields of the ledger row. Read the lines before you write: drop a transcript of
-another card that reused the slug.
+It prints the selectors first, with the slugs it read from the ledger, then one line per
+transcript, oldest first: time, agent, label, its output tokens now, what the ledger
+already took, and what this measurement adds. Then it prints the token fields of the
+ledger row. Read the lines before you write: drop a transcript of another card that
+reused the slug.
 
 ## Write it down
 
@@ -77,14 +92,16 @@ another card that reused the slug.
   value already there is an estimate or a harness total in another unit. Card 3860 held
   90,000 from 2026-12-09 (a 60,000 self-report plus about 30,000 guessed); the same pass
   measures 20,453.
-- **Several cards on one cluster or pull request:** measure once, with any of them,
-  add an even share to each, and name them all in the ledger row's `cards`.
-  Measuring once per card would count the same transcripts on every card.
+- **Several cards on one cluster or pull request:** measure once, with all of them
+  (`3898,3983`), add an even share to each, and name them all in the ledger row's
+  `cards`. Measuring once per card would count the same transcripts on every card.
 - **The chatter note:** the figure, "output tokens", the agents it covers, and the old
   value when the write replaced one.
-- **The ledger row:** `tokens`, `tokens_source`, `tokens_unit`, `tokens_detail` and
-  `tokens_agents` as printed, plus `tokens_replaced` with the old value when there was
-  one.
+- **The ledger row:** the cards in `card` or `cards`; `cluster`, the slug the pass
+  worked under, when it has one (a lead review always does); `tokens`,
+  `tokens_source`, `tokens_unit`, `tokens_detail` and `tokens_agents` as printed; and
+  `tokens_replaced` with the old value when there was one. The next measurement of the
+  card finds its slugs in these rows.
 
 **When nothing is found** (another tool, a session outside the burn, a changed layout),
 the script prints `"tokens": null` and `"tokens_source": "unmeasured"`. Leave

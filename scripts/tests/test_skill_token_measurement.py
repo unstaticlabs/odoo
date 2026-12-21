@@ -77,7 +77,8 @@ class TranscriptTree:
         )
         if result.returncode:
             raise AssertionError(f"tokens.py exited {result.returncode}: {result.stderr}")
-        return json.loads(result.stdout.splitlines()[-1])
+        self.lines = result.stdout.splitlines()
+        return json.loads(self.lines[-1])
 
 
 class TokenMeasurementTests(unittest.TestCase):
@@ -154,6 +155,52 @@ class TokenMeasurementTests(unittest.TestCase):
         outside_a_workflow = self.tree.measure("-", "=queue", "=land queue", "=Land",
                                                session=None)
         self.assertEqual(outside_a_workflow["tokens_source"], "unmeasured")
+
+    def test_the_cards_slugs_come_from_its_ledger_rows(self) -> None:
+        # Card 100 was delivered under two slugs and shares a third with card 101, as
+        # card 3898 was. The merge train knows only the card and its pull request.
+        self.tree.agent("d1", "deliver:first-slug", [("msg_1", 1, 1)])
+        self.tree.agent("r1", "review:first-slug", [("msg_2", 2, 1)], phase="Review")
+        self.tree.agent("d2", "deliver:second-slug", [("msg_3", 4, 1)])
+        self.tree.agent("f2", "fresh-review:second-slug", [("msg_4", 8, 1)], phase="Review")
+        self.tree.agent("d3", "deliver:shared-slug", [("msg_5", 16, 1)])
+        self.tree.agent("x1", "fix:#7", [("msg_6", 32, 1)], phase="Merge train")
+        self.tree.agent("x2", "fresh-review:#7 after fix", [("msg_7", 64, 1)],
+                        phase="Merge train")
+        # Not card 100's: another card's slug, and labels that only begin like its own.
+        self.tree.agent("o1", "deliver:other-slug", [("msg_8", 128, 1)])
+        self.tree.agent("o2", "deliver:first-slug-2", [("msg_9", 256, 1)])
+        self.tree.agent("o3", "fix:#70", [("msg_10", 512, 1)], phase="Merge train")
+        self.tree.row(card=100, cluster="first-slug")
+        self.tree.row(task=100, cluster="second-slug")
+        self.tree.row(cards=[100, 101], cluster="shared-slug")
+        self.tree.row(card=200, cluster="other-slug")
+
+        measured = self.tree.measure("100", "#7")
+
+        self.assertEqual(set(measured["tokens_agents"]),
+                         {"d1", "r1", "d2", "f2", "d3", "x1", "x2"})
+        self.assertEqual(measured["tokens"], 1 + 2 + 4 + 8 + 16 + 32 + 64)
+        self.assertEqual(self.tree.lines[0],
+                         "selectors: #7 | from the ledger: first-slug second-slug shared-slug")
+
+        # A slug passed as an argument still counts, and "-" takes no slug from the ledger.
+        self.assertIn("o1", self.tree.measure("100", "#7", "other-slug")["tokens_agents"])
+        self.assertEqual(set(self.tree.measure("-", "#7")["tokens_agents"]), {"x1", "x2"})
+
+    def test_the_cards_of_one_pull_request_are_measured_together(self) -> None:
+        # Card 200 was delivered alone first; card 201 then joined it on the same pull
+        # request, as 3983 joined 3898 on #669. Card 201 alone misses the first slug.
+        self.tree.agent("d1", "deliver:first-slug", [("msg_1", 10, 1)])
+        self.tree.agent("d2", "deliver:joint-slug", [("msg_2", 20, 1)])
+        self.tree.agent("r2", "review:joint-slug", [("msg_3", 40, 1)], phase="Review")
+        self.tree.row(cards=[200], cluster="first-slug", tokens_agents={"d1": [4, 1, 10, 100]})
+        self.tree.row(card=200, cards=[200, 201], cluster="joint-slug",
+                      tokens_agents={"d2": [5, 1, 10, 100]})
+
+        self.assertEqual(self.tree.measure("201", "#9")["tokens"], (20 - 5) + 40)
+        self.assertEqual(self.tree.measure("200,201", "#9")["tokens"],
+                         (10 - 4) + (20 - 5) + 40)
 
     def test_no_match_prints_null_and_unmeasured(self) -> None:
         self.tree.agent("a1", "deliver:card-slug", [("msg_1", 100, 1)])
