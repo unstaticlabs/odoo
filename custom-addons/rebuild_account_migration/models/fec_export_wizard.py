@@ -145,11 +145,7 @@ class L10nFrFecExportWizard(models.TransientModel):
                     ),
                 )
         self.ensure_one()
-        wizard = self
-        if self.rebuild_closing_company_id:
-            # Download starts a new HTTP request. Native env.company rechecks
-            # current company access before generating the file or updating a lock.
-            wizard = self.with_context(allowed_company_ids=self.rebuild_closing_company_id.ids)
+        wizard = self._rebuild_closing_company_wizard()
         # Refuse before Odoo writes a lock date and before the download starts:
         # a failure while the file streams would reach the browser as a
         # truncated file that looks complete.
@@ -158,11 +154,22 @@ class L10nFrFecExportWizard(models.TransientModel):
         result["file_name"] = result["file_name"].removesuffix(".txt")
         return result
 
+    def _rebuild_closing_company_wizard(self):
+        if self.rebuild_closing_company_id:
+            # Download starts a new HTTP request. Native env.company rechecks
+            # current company access before generating the file or updating a lock.
+            return self.with_context(
+                allowed_company_ids=self.rebuild_closing_company_id.ids,
+            )
+        return self
+
     def _rebuild_check_unaffected_earnings_account_code(self):
         """Refuse an unaffected-earnings account that has no code for the company.
 
         Odoo picks this account exactly as below and writes its code as the
         opening row's account number, which is ``False`` when the code is empty.
+        The check does not wait for a non-zero prior-year result: the account
+        is misconfigured either way.
         """
         company = self.env.company
         Account = self.env["account.account"]
@@ -173,9 +180,9 @@ class L10nFrFecExportWizard(models.TransientModel):
         if account and not account.code:
             raise UserError(
                 self.env._(
-                    "The unaffected-earnings account \"%(account)s\" has no "
-                    "code for company %(company)s. Give this account a code "
-                    "for the company before exporting the FEC.",
+                    "The account \"%(account)s\" (Current Year Earnings) has "
+                    "no code for company %(company)s. Enter its code for this "
+                    "company before exporting the FEC.",
                     account=account.name,
                     company=company.display_name,
                 ),
@@ -189,9 +196,9 @@ class L10nFrFecExportWizard(models.TransientModel):
                 "The FEC generator emitted a malformed row at line %(line)s.",
             ),
             "invalid": self.env._(
-                "The FEC account number of entry %(entry)s (%(label)s, line "
-                "%(line)s) is invalid. Correct the account configuration "
-                "before exporting.",
+                "The FEC account number of entry %(entry)s is invalid "
+                "(account label: %(label)s, line %(line)s). Correct the "
+                "account configuration before exporting.",
             ),
         }
         # ``super()`` opens independent cursors while the file is streamed.
@@ -223,6 +230,11 @@ class L10nFrFecExportWizard(models.TransientModel):
 
     def create_fec_report_action(self):
         self.ensure_one()
+        # Refuse here too, so the accountant gets Odoo's normal error dialog
+        # with the wizard still open instead of a bare error page after the
+        # browser has left the app. ``generate_fec`` repeats the check for the
+        # download URL and the report workbench.
+        self._rebuild_closing_company_wizard()._rebuild_check_unaffected_earnings_account_code()
         return {
             "type": "ir.actions.act_url",
             "url": f"/usl/accounting/fec/{self.id}",

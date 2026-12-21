@@ -14256,24 +14256,24 @@ msgstr "Déclarations à traiter"
 #. odoo-python
 #: code:addons/rebuild_account_migration/models/fec_export_wizard.py:0
 msgid ""
-"The unaffected-earnings account \"%(account)s\" has no code for company "
-"%(company)s. Give this account a code for the company before exporting the "
-"FEC."
+"The account \"%(account)s\" (Current Year Earnings) has no code for company "
+"%(company)s. Enter its code for this company before exporting the FEC."
 msgstr ""
-"Le compte de résultat non affecté « %(account)s » n’a pas de numéro pour la "
-"société %(company)s. Donnez un numéro à ce compte pour la société avant "
+"Le compte « %(account)s » (Bénéfices de l’exercice en cours) n’a pas de code "
+"pour la société %(company)s. Renseignez son code pour cette société avant "
 "d’exporter le FEC."
 
 #. module: rebuild_account_migration
 #. odoo-python
 #: code:addons/rebuild_account_migration/models/fec_export_wizard.py:0
 msgid ""
-"The FEC account number of entry %(entry)s (%(label)s, line %(line)s) is "
-"invalid. Correct the account configuration before exporting."
+"The FEC account number of entry %(entry)s is invalid (account label: "
+"%(label)s, line %(line)s). Correct the account configuration before "
+"exporting."
 msgstr ""
-"Le numéro de compte du FEC de l’écriture %(entry)s (%(label)s, ligne "
-"%(line)s) est invalide. Corrigez la configuration du compte avant "
-"d’exporter."
+"Le numéro de compte du FEC de l’écriture %(entry)s est invalide (libellé du "
+"compte : %(label)s, ligne %(line)s). Corrigez la configuration du compte "
+"avant d’exporter."
 
 #. module: rebuild_account_migration
 #. odoo-python
