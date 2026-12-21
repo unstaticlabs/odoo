@@ -620732,9 +620732,10 @@
       "abstract": false,
       "archiveable": false,
       "delegates": [
-        "rpc:l10n_fr.fec.export.wizard.ensure_one"
+        "rpc:l10n_fr.fec.export.wizard.ensure_one",
+        "rpc:l10n_fr.fec.export.wizard.with_context"
       ],
-      "digest": "53b01023b5e0ec696c93c54d8c8cfbcf066ad94e6503f78447566b53e538b4d6",
+      "digest": "71c52691bb1e4b2b1e66b8735c67305166d6401f130ed6a791cdc95c8e4bfee6",
       "guards": [],
       "key": "rpc:l10n_fr.fec.export.wizard.create_fec_report_action",
       "kind": "rpc",
@@ -620746,11 +620747,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "fcac55d996c7852ffd26bb1e7eb3c3a6e4e7dd5023c20a4d163b08b3f25eb0da",
+      "runtime_digest": "5715efbf062280f0b806a0f88048864e8c6c06f00869212725e69a0f93fe1e17",
       "sinks": [],
       "sources": [
         {
-          "line": 263,
+          "line": 231,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -620766,7 +620767,8 @@
       ],
       "transient": true,
       "unresolved_delegates": [
-        "rpc:l10n_fr.fec.export.wizard.ensure_one"
+        "rpc:l10n_fr.fec.export.wizard.ensure_one",
+        "rpc:l10n_fr.fec.export.wizard.with_context"
       ]
     },
     {
@@ -620959,7 +620961,7 @@
         "rpc:l10n_fr.fec.export.wizard.with_context",
         "rpc:l10n_fr.fec.export.wizard.with_env"
       ],
-      "digest": "2634f3c4611ee3e984d4a10388e6344408941d2acb067645b2e4ac703ca70c2e",
+      "digest": "80eb13a8c6dbc00b6bba7df7971ca40ab4a9ceea82cc1207ac39806b4cb7a83d",
       "guards": [],
       "key": "rpc:l10n_fr.fec.export.wizard.generate_fec",
       "kind": "rpc",
@@ -620971,7 +620973,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "4538ced547b5f502ba5e1f408e61c531cabe7d9b686316dc6611032c1c64fe57",
+      "runtime_digest": "9e8522d330a15b7ce865d9cad1542c3b75c73fb042e2f571ad10d8f202522444",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1779135,7 +1779137,7 @@
       "manifest_sha256": "ea95c46343f35e1f7defc3c191c69d35d885c1723ff28ab65e9210a7583d51b4",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "6a63f759f2a0f2371535e44d54dff26695d3e7f181715e9ce5bd95174507492f",
+      "source_sha256": "9553165a5948f24ae86e1a50faa391c7428424b62078efac4cf8b6d6922a79ad",
       "version": "saas~19.3.1.13.58"
     },
     {
