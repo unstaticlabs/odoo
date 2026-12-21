@@ -103,7 +103,19 @@ its own admission. The GitOps daily controller compares the `19-usl` and
 
 Qualification has one consolidated host-side compatibility job and one
 event-gated database job. Staging pull requests and merge-queue commits run no
-database qualification. A push merged into `19-usl-staging` installs every
+database qualification, with one exception: a staging pull request that
+changes `addons/web/**` also runs the core web HOOT suites, desktop and mobile
+(`/web:WebSuite.test_unit_desktop` and `/web:MobileWebSuite.test_unit_mobile`).
+`qualification-test-plan --web-suites` compares the tested merge commit with
+its first parent, the staging tip it was merged into, so a staging that moved
+after the pull request opened does not change the answer. The
+`Core web HOOT suites` job installs the canonical product database through
+`ci-product-database` with `USL_WEB_SUITES_ONLY=1`, and `USL qualification`
+fails unless the suites passed. Pull requests that touch nothing under
+`addons/web` skip the job. The merge queue and the push to `19-usl-staging` do
+not repeat it: the pull request is where a fork regression in `addons/web`
+should be caught, and a queue batch only combines pull requests that each
+passed it. A push merged into `19-usl-staging` installs every
 module, upgrades every module twice, and derives focused module tests plus
 reverse dependencies from the exact before/head comparison. A production pull
 request installs and repeatedly upgrades the complete product and runs every

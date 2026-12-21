@@ -297,6 +297,99 @@ class DistributionReleaseWorkflowTests(unittest.TestCase):
                     self.assertEqual(len(commands), 1)
                     self.assertIn("--update=web,alpha,beta", commands[0])
 
+    def test_web_suites_run_only_on_staging_pull_requests_touching_addons_web(self) -> None:
+        workflow = (ROOT / ".github/workflows/qualification.yml").read_text(encoding="utf-8")
+        selection = workflow.split("  web-suite-selection:\n", 1)[1].split("\n  web-suites:\n", 1)[0]
+        self.assertIn("github.event_name == 'pull_request'", selection)
+        self.assertIn("github.event.pull_request.base.ref == '19-usl-staging'", selection)
+        self.assertIn("scripts/qualification-test-plan --web-suites", selection)
+        suites = workflow.split("  web-suites:\n", 1)[1].split("\n  database:\n", 1)[0]
+        self.assertIn("needs.web-suite-selection.outputs.web == 'true'", suites)
+        self.assertIn("USL_WEB_SUITES_ONLY=1", suites)
+        self.assertIn("USL_USE_PREBUILT_TEST_IMAGE=1", suites)
+        self.assertIn("scripts/ci-product-database", suites)
+        self.assertNotIn("merge_group", suites)
+        result = workflow.split("\n  result:\n", 1)[1].split("\n  production-promotion:\n", 1)[0]
+        self.assertIn("needs: [source-policy, compatibility, web-suite-selection, web-suites, database]", result)
+        self.assertIn('test "$WEB_SUITES" = success', result)
+
+    def test_failing_web_suite_planner_fails_the_selection(self) -> None:
+        workflow = (ROOT / ".github/workflows/qualification.yml").read_text(encoding="utf-8")
+        selection = workflow.split("  web-suite-selection:\n", 1)[1].split("\n  web-suites:\n", 1)[0]
+        run = selection.split("        run: |\n", 1)[1]
+        script = "\n".join(line[10:] for line in run.splitlines())
+        self.assertNotIn('printf \'web=%s\\n" "$(', script)
+        self.assertNotIn("pull_request.base.sha", selection)
+        self.assertNotIn("BASE_SHA", selection)
+        self.assertIn("fetch-depth: 2", selection)
+        self.assertIn('--base "$(git rev-parse HEAD^1)" --head HEAD', script)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "bin").mkdir()
+            (root / "bin/git").write_text("#!/bin/sh\necho abc123\n")
+            (root / "scripts").mkdir()
+            planner = root / "scripts/qualification-test-plan"
+            (root / "bin/git").chmod(0o755)
+            for planner_body, expected_ok, expected_output in (
+                ("echo true", True, "web=true\n"),
+                ("echo false", True, "web=false\n"),
+                ("exit 3", False, ""),
+                ("echo true; exit 3", False, ""),
+                ("echo maybe", False, ""),
+                (":", False, ""),
+            ):
+                with self.subTest(planner=planner_body):
+                    planner.write_text(f"#!/bin/sh\n{planner_body}\n")
+                    planner.chmod(0o755)
+                    output = root / "output"
+                    output.write_text("")
+                    result = subprocess.run(
+                        ["bash", "-e", "-o", "pipefail", "-c", script],
+                        cwd=root,
+                        env={**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
+                             "GITHUB_OUTPUT": str(output)},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode == 0, expected_ok, result.stderr)
+                    self.assertEqual(output.read_text(), expected_output)
+
+    def test_result_rejects_an_unexpected_web_selection(self) -> None:
+        workflow = (ROOT / ".github/workflows/qualification.yml").read_text(encoding="utf-8")
+        result = workflow.split("\n  result:\n", 1)[1].split("\n  production-promotion:\n", 1)[0]
+        self.assertIn('true) test "$WEB_SUITES" = success', result)
+        self.assertIn('false) test "$WEB_SUITES" = skipped', result)
+        self.assertIn("*) echo \"Web suite selection published", result)
+
+    def test_web_suite_gate_requires_both_viewports(self) -> None:
+        script = (ROOT / "scripts/ci-product-database").read_text()
+        block = script.split('if [[ "${USL_WEB_SUITES_ONLY:-0}" == "1" ]]; then\n', 1)[1]
+        block = block.split("\n  exit 0\nfi\n", 1)[0]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stub = root / "compose.sh"
+            stub.write_text(
+                'printf "%s\\n" "$*" >> "$CALLS"\n'
+                'for ((i=0; i<SUCCESSES; i++)); do '
+                'echo "[HOOT] Test suite succeeded"; done\n'
+            )
+            for count in (0, 1, 2):
+                with self.subTest(successful_viewports=count):
+                    calls = root / f"calls-{count}"
+                    result = subprocess.run(
+                        ["bash", "-c", 'set -euo pipefail\ncompose=(bash "$STUB")\ndatabase=test\n' + block],
+                        env={**os.environ, "STUB": str(stub), "CALLS": str(calls),
+                             "SUCCESSES": str(count), "TMPDIR": str(root)},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode == 0, count == 2, result.stdout + result.stderr)
+                    commands = calls.read_text().splitlines()
+                    self.assertEqual(len(commands), 1)
+                    self.assertIn("--update=web", commands[0])
+                    self.assertIn("/web:WebSuite.test_unit_desktop[-@", commands[0])
+                    self.assertIn(",/web:MobileWebSuite.test_unit_mobile[-@", commands[0])
+                    # 18 desktop and 6 mobile exclusions: the 24 font-width tests, nothing else.
+                    self.assertEqual(commands[0].count("-@"), 24)
+
     def test_mcp_checkout_uses_the_exact_release_commit(self) -> None:
         self.assertIn(
             "ref: ${{ needs.resolve.outputs.mcp_commit }}",

@@ -70,12 +70,14 @@ event and ref, never the name alone:
 
 | Event | What `USL qualification` covers |
 |---|---|
-| pull request | `USL compatibility` only |
+| pull request | `USL compatibility`, plus `Core web HOOT suites` (about 24 minutes) when the PR into `19-usl-staging` changes `addons/web/**` |
 | merge queue | `USL compatibility` only |
 | **push to `19-usl-staging`** | compatibility **plus** `Clean install and repeated upgrade` |
 
-Only the third is a real gate. The full database job runs *after* the merge lands,
-so a bad batch is already on the integration branch when you find out.
+Only the third is a full database gate. The full database job runs *after* the merge
+lands, so a bad batch is already on the integration branch when you find out. The web
+suites run on the pull request only, not in the merge queue, so two `addons/web` PRs
+batched together are never tested together before they land.
 
 **A cancelled run on your own merge commit is not a failure.** `qualification.yml`
 sets `cancel-in-progress: true` keyed on the branch, so when merges land in a burst

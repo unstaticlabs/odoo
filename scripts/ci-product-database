@@ -72,6 +72,72 @@ odoo_shell() {
 printf 'Installing %s product modules into %s\n' "$(tr ',' '\n' <<<"$modules" | wc -l | tr -d ' ')" "$database"
 odoo_run --init="$modules"
 odoo_shell < scripts/odoo/enforce_product_module_scope.py
+
+# A pull request that changes addons/web runs the core web suites, desktop and
+# mobile, on this canonical product database and stops there. The repeated
+# upgrade, module suites, journeys and boundary checks belong to the push and
+# production runs.
+if [[ "${USL_WEB_SUITES_ONLY:-0}" == "1" ]]; then
+  # Exactly 24 tests are excluded, and nothing else. They assert pixel widths
+  # of list columns and date fields, which depend on the fonts and Chromium of
+  # the test image: they miss by 1 to 22 pixels on aarch64 and on GitHub's x86
+  # runner alike (run 50810132357, 2026-12-21; for example [40,187,310,263]
+  # expected, [40,197,322,241] received). The exclusion is a HOOT negative
+  # filter in the test-tags parameter.
+  # Desktop (18): the four daterange and two datetime column-width tests...
+  web_desktop_excluded=(
+    "-@web/views/fields/daterange_field/list daterange: column widths"
+    "-@web/views/fields/daterange_field/list daterange: column widths (numeric format)"
+    "-@web/views/fields/daterange_field/list daterange: column widths (show_time=false)"
+    "-@web/views/fields/daterange_field/list daterange: column widths (no record)"
+    "-@web/views/fields/datetime_field/list datetime: column widths (show_time=false)"
+    "-@web/views/fields/datetime_field/list datetime: column widths (numeric format)"
+    # ...and twelve tests of @web/views/list/column_widths.
+    "-@web/views/list/column_widths/width computation: no record, lot of fields"
+    "-@web/views/list/column_widths/width computation: with records, lot of fields"
+    "-@web/views/list/column_widths/width computation: with records, lot of fields, grouped"
+    "-@web/views/list/column_widths/width computation: with records, no relative fields"
+    "-@web/views/list/column_widths/width computation: with records, lot of fields, long texts"
+    "-@web/views/list/column_widths/width computation: with records, lot of fields, long texts (mobile)"
+    "-@web/views/list/column_widths/width computation: list with width attribute in arch (min/max widths)"
+    "-@web/views/list/column_widths/width computation: datetime in numeric, am/pm format"
+    "-@web/views/list/column_widths/width computation: width attribute in arch and overflowing table"
+    "-@web/views/list/column_widths/width computation: button columns don't have a max width"
+    "-@web/views/list/column_widths/freeze widths: toggle optional fields"
+    "-@web/views/list/column_widths/freeze widths: x2many, toggle optional field"
+  )
+  # Mobile (6): the same daterange and datetime tests. column_widths is
+  # desktop-only and never runs on the mobile preset.
+  web_mobile_excluded=("${web_desktop_excluded[@]:0:6}")
+  web_desktop_tag="/web:WebSuite.test_unit_desktop[$(IFS=,; printf '%s' "${web_desktop_excluded[*]}")]"
+  web_mobile_tag="/web:MobileWebSuite.test_unit_mobile[$(IFS=,; printf '%s' "${web_mobile_excluded[*]}")]"
+  web_log="$(mktemp)"
+  printf 'Running core web desktop and mobile suites\n'
+  "${compose[@]}" --profile test run --rm -T \
+    -e ODOO_INIT_DB="$database" \
+    -e ODOO_DB_FILTER="^${database}$" \
+    -e USL_EINVOICE_LIVE_ENABLED=0 \
+    -e USL_EREPORTING_LIVE_ENABLED=0 \
+    -e ACTION_RISK_MODE=check \
+    test odoo \
+    --config=/etc/odoo/odoo.conf \
+    --database="$database" \
+    --workers=0 \
+    --max-cron-threads=0 \
+    --stop-after-init \
+    --test-enable \
+    --test-tags="$web_desktop_tag,$web_mobile_tag" \
+    --update=web \
+    --log-level=test 2>&1 | tee "$web_log"
+  if [[ "$(grep -Fc '[HOOT] Test suite succeeded' "$web_log" || true)" -lt 2 ]]; then
+    printf 'Both desktop and mobile HOOT suites must execute successfully. Log: %s\n' "$web_log" >&2
+    exit 1
+  fi
+  rm -f "$web_log"
+  printf 'Core web desktop and mobile HOOT suites passed.\n'
+  exit 0
+fi
+
 odoo_run --update="$modules"
 odoo_run --update="$modules"
 
