@@ -7,6 +7,7 @@ import {
     defineActions,
     defineMenus,
     defineModels,
+    fields,
     getService,
     mockService,
     models,
@@ -17,6 +18,7 @@ import {
     webModels,
 } from "@web/../tests/web_test_helpers";
 
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { ClientErrorDialog } from "@web/core/errors/error_dialogs";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -158,6 +160,69 @@ describe("new", () => {
         expect(".modal-footer button:visible").toHaveCount(1, {
             message: "the modal footer should only contain one visible button",
         });
+    });
+
+    test("a dialog keeps what the user typed when another dialog opens over it", async () => {
+        Partner._fields.foo = fields.Char();
+        Partner._views["form"] = `<form><field name="foo"/></form>`;
+        stepAllNetworkCalls();
+
+        await mountWithCleanup(WebClient);
+        await getService("action").doAction(5);
+        expect.verifySteps([
+            "/web/webclient/translations",
+            "/web/webclient/load_menus",
+            "/web/action/load",
+            "get_views",
+            "onchange",
+        ]);
+
+        await contains(".o_technical_modal .o_field_widget[name=foo] input").edit("Typed by the user");
+        // Opening a dialog over the action dialog, then closing it, renders the action dialog again.
+        const closeDialog = getService("dialog").add(ConfirmationDialog, {
+            body: "Another dialog",
+            confirm: () => {},
+        });
+        await animationFrame();
+        expect(".o_dialog").toHaveCount(2);
+        closeDialog();
+        await animationFrame();
+
+        expect(".o_dialog").toHaveCount(1);
+        expect(".o_technical_modal .o_field_widget[name=foo] input").toHaveValue("Typed by the user");
+        expect.verifySteps([]);
+    });
+
+    test("a list in a dialog keeps its page when another dialog opens over it", async () => {
+        Partner._views["list"] = `<list limit="1"><field name="display_name"/></list>`;
+        onRpc("web_search_read", () => expect.step("web_search_read"));
+
+        await mountWithCleanup(WebClient);
+        await getService("action").doAction({
+            name: "Partners",
+            res_model: "partner",
+            type: "ir.actions.act_window",
+            target: "new",
+            views: [[false, "list"]],
+        });
+        expect(".o_technical_modal .o_data_row").toHaveText("First record");
+        expect.verifySteps(["web_search_read"]);
+
+        await contains(".o_technical_modal .o_pager_next").click();
+        expect(".o_technical_modal .o_data_row").toHaveText("Second record");
+        expect.verifySteps(["web_search_read"]);
+
+        // Opening a dialog over the action dialog, then closing it, renders the action dialog again.
+        const closeDialog = getService("dialog").add(ConfirmationDialog, {
+            body: "Another dialog",
+            confirm: () => {},
+        });
+        await animationFrame();
+        closeDialog();
+        await animationFrame();
+
+        expect(".o_technical_modal .o_data_row").toHaveText("Second record");
+        expect.verifySteps([]);
     });
 
     test.tags("desktop");
