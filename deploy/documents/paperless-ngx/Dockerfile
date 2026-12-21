@@ -2,15 +2,15 @@
 # Its pull request changes only these two values. The base image digest, the
 # archive SHA-256 and the overlay hashes stay manual (README.md).
 # renovate: datasource=github-tags depName=paperless-ngx/paperless-ngx
-ARG PAPERLESS_VERSION=v3.5.1
-ARG PAPERLESS_BASE_IMAGE=ghcr.io/paperless-ngx/paperless-ngx@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+ARG PAPERLESS_VERSION=v3.6.2
+ARG PAPERLESS_BASE_IMAGE=ghcr.io/paperless-ngx/paperless-ngx@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
 ARG PAPERLESS_FRONTEND_BUILD_IMAGE=node@sha256:996f094d0487f4f9cbc9227a4ebba56e011d3653679909b04a9fa6dc7ab54aa4
-ARG PAPERLESS_SOURCE_URL=https://github.com/paperless-ngx/paperless-ngx/archive/35b0439195bbdb87a6d519152e6782abe0720c3b.tar.gz
+ARG PAPERLESS_SOURCE_URL=https://github.com/paperless-ngx/paperless-ngx/archive/5741aca1e04327868606113588a61a10f35b3caa.tar.gz
 
 FROM ${PAPERLESS_BASE_IMAGE} AS frontend-source
 
 ARG PAPERLESS_SOURCE_URL
-ADD --checksum=sha256:8416949e59c86befe73b8ac761ca5056a50972ebe9ef7db1d66990745ac7a49a \
+ADD --checksum=sha256:85974e4d932f0e4af2e13e1e68f12154f6e4c043cad7383aef1fa8d42544ef6a \
     ${PAPERLESS_SOURCE_URL} /tmp/paperless-source.tar.gz
 COPY --chmod=0755 \
     deploy/documents/paperless-ngx/apply_frontend_overlay.py \
@@ -106,8 +106,15 @@ RUN python /tmp/usl-apply-paperless-overlay.py \
         /tmp/usl-verify-paperless-preview-contract.py \
         /tmp/usl-test-paperless-gotenberg-contract.py
 
+# The base image collected and compressed its own frontend. WhiteNoise serves
+# those .gz and .br copies to every browser, so collect and compress again, as
+# the base image does, or browsers keep receiving the upstream frontend.
+RUN PAPERLESS_SECRET_KEY=build-time-dummy s6-setuidgid paperless \
+        python3 manage.py collectstatic --clear --no-input --link \
+    && /usr/local/bin/deduplicate.py /usr/src/paperless/static/
+
 LABEL org.opencontainers.image.title="USL Paperless-ngx Distribution" \
-      org.opencontainers.image.version="3.5.1-usl.3" \
-      org.opencontainers.image.revision="35b0439195bbdb87a6d519152e6782abe0720c3b" \
-      com.unstaticlabs.paperless.base-digest="sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9" \
-      com.unstaticlabs.paperless.patch="scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1"
+      org.opencontainers.image.version="3.6.2-usl.1" \
+      org.opencontainers.image.revision="5741aca1e04327868606113588a61a10f35b3caa" \
+      com.unstaticlabs.paperless.base-digest="sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628" \
+      com.unstaticlabs.paperless.patch="scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1"
