@@ -1895,19 +1895,19 @@ msgstr "Sélectionnez d’abord un modèle Gemini."
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
 msgid "Sent to Gemini · visible to internal users."
-msgstr "Envoyé à Gemini · visible par l’équipe interne."
+msgstr "Envoyé à Gemini · visible par les utilisateurs internes."
 
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
 msgid "Local replies · visible to internal users."
-msgstr "Réponses locales · visible par l’équipe interne."
+msgstr "Réponses locales · visible par les utilisateurs internes."
 
 #. module: usl_feedback
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
 msgid "Assistant off · visible to internal users."
-msgstr "Assistant désactivé · visible par l’équipe interne."
+msgstr "Assistant désactivé · visible par les utilisateurs internes."
 
 #. module: usl_feedback
 msgid "Gemini API key (optional)"

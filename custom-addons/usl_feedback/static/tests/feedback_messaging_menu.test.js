@@ -833,9 +833,10 @@ test("local feedback explains its recipient without showing Gemini sharing detai
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
 });
 
-test("page details note does not claim a page count", async () => {
+test("page details note follows the Page details switch", async () => {
     onRpc("usl.feedback.submission", "feedback_start", () => ({
         draft_id: 42, recent: [], assistant_mode: "local", context_available: true,
+        include_page_context: true,
     }));
     await mountFeedbackPanel({
         pageContext: {
@@ -845,6 +846,10 @@ test("page details note does not claim a page count", async () => {
     });
     await waitFor("div.small.text-muted:contains('Recent pages included.')");
     expect(".o-usl-FeedbackPanel").not.toHaveText(/Last 5 pages/);
+    await contains("#usl_feedback_context").click();
+    expect("div.small.text-muted:contains('Recent pages included.')").toHaveCount(0);
+    await contains("#usl_feedback_context").click();
+    expect("div.small.text-muted:contains('Recent pages included.')").toHaveCount(1);
 });
 
 test("feedback accepts typing before the draft and page preview are ready", async () => {
