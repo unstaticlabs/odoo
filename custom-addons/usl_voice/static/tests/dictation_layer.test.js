@@ -35,3 +35,24 @@ for (const [name, zIndex] of [
         }
     });
 }
+
+test("the microphone follows a field that a sliding window moved without scroll or resize", async () => {
+    await mountWithCleanup(FieldDictation, { noMainContainer: true });
+    const input = document.createElement("textarea");
+    input.style.cssText = "position:fixed;left:50px;top:300px;width:300px;height:80px";
+    getFixture().append(input);
+    try {
+        input.focus();
+        await animationFrame();
+        await animationFrame();
+        const before = document.querySelector(".o-usl-dictation-mic").getBoundingClientRect().top;
+        input.style.top = "500px";
+        input.dispatchEvent(new Event("transitionend", { bubbles: true }));
+        await animationFrame();
+        await animationFrame();
+        const after = document.querySelector(".o-usl-dictation-mic").getBoundingClientRect().top;
+        expect(Math.round(after - before)).toBe(200);
+    } finally {
+        input.remove();
+    }
+});

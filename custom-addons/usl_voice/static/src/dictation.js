@@ -115,6 +115,10 @@ export class FieldDictation extends Component {
         }, true);
         useExternalListener(window, "resize", () => this.position());
         useExternalListener(document, "scroll", () => this.position(), true);
+        // A window sliding or growing into place moves the field without a scroll or resize:
+        // follow it once the movement ends, or the microphone stays where the field was.
+        useExternalListener(document, "transitionend", () => this.position(), true);
+        useExternalListener(document, "animationend", () => this.position(), true);
         // Closing the page keeps what was said: a finished recording is already in this browser,
         // one still being recorded is stopped and kept now.
         useExternalListener(window, "pagehide", () => this.suspend());
