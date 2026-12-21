@@ -1050,7 +1050,7 @@ class IrAttachment(models.Model):
             mimetype=self.mimetype,
             download_name=self.name,
             etag=self.checksum,
-            public=self.public,
+            public=self.public or self.env.user._is_public(),
         )
 
         if self.store_fname and (path := self._full_path(self.store_fname)):
@@ -1067,7 +1067,7 @@ class IrAttachment(models.Model):
             except OSError:
                 pass
 
-        elif self.url:
+        elif self.url and not self.db_datas:
             return Stream(type='url', url=self.url, **kw)
 
         data = self.raw.content

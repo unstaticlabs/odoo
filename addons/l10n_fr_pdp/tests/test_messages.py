@@ -96,7 +96,7 @@ class TestPdpMessage(TestL10nFrPdpCommon, TestAccountMoveSendCommon):
 
         if r.path_url.startswith('/api/pdp/1/annuaire_lookup?pdp_identifier='):
             identifier = parse_qs(r.path_url.rsplit('?')[1])['pdp_identifier'][0]
-            return cls._get_annuaire_lookup_response(identifier, "968515759_96851575905823")
+            return cls._get_annuaire_lookup_response(identifier, "334175221_33417522105821")
         elif r.path_url.startswith('/api/pdp/1/lookup?peppol_identifier='):
             identifier = parse_qs(r.path_url.rsplit('?')[1])['peppol_identifier'][0]
             return cls._get_peppol_lookup_response(identifier, "0208:0239843188")
@@ -1264,6 +1264,19 @@ class TestPdpMessage(TestL10nFrPdpCommon, TestAccountMoveSendCommon):
         )
         self.assertTrue(bool(move.ubl_cii_xml_id))
         self.assertTrue(move.pdp_can_send_response)
+
+    def test_receive_success_pdp_standalone_cii_self_billed(self):
+        filename = 'l10n_fr_pdp/tests/test_files/export/facturx/invoice/fr/test_invoice_profile_id_services.xml'
+        with file_open(filename, 'rb') as invoice:
+            content = invoice.read().replace(b'<ram:TypeCode>380</ram:TypeCode>', b'<ram:TypeCode>389</ram:TypeCode>', 1)
+
+        move = self._import_invoice_from_pdp('self_billed_invoice', FAKE_UUID[1], file_content=content)
+
+        self.assertRecordValues(move, [{
+            'move_type': 'out_invoice',
+            'journal_id': self.company_data['default_journal_sale'].id,
+            'partner_id': self.partner_a.id,
+        }])
 
 
 @tagged('post_install_l10n', 'post_install', '-at_install')

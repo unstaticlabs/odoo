@@ -144,6 +144,38 @@ class TestFrenchTaxReport(TransactionCase):
                 Decimal("1"), "if_below(__import__('os'))", lambda _key: Decimal("0"),
             )
 
+    def test_other_expression_condition_follows_its_direction(self):
+        # saas~19.3 l10n_fr_account moves negative A/B boxes into box B5
+        # through `if_other_expr_below`; `above` keeps its existing meaning.
+        for other, above, below in (
+            ("-12", "0", "-12"), ("0", "0", "0"), ("7", "-12", "0"),
+        ):
+            for direction, expected in (("above", above), ("below", below)):
+                with self.subTest(other=other, direction=direction):
+                    self.assertEqual(
+                        self.wizard._french_tax_apply_subformula(
+                            Decimal("-12"),
+                            f"if_other_expr_{direction}(box_A1.balance_rounded, EUR(0))",
+                            lambda _key, other=other: Decimal(other),
+                        ),
+                        Decimal(expected),
+                    )
+        with self.assertRaises(UserError):
+            self.wizard._french_tax_apply_subformula(
+                Decimal("1"), "if_other_expr_between(box_A1.balance_rounded, EUR(0))",
+                lambda _key: Decimal("0"),
+            )
+
+    def test_negative_box_is_deducted_through_box_b5(self):
+        values = self.wizard._french_tax_expression_values(
+            self.report,
+            tag_balances={"A1": Decimal("250.40")},
+            external_values={},
+        )
+        self.assertEqual(values[("box_A1", "balance_negative")], Decimal("-250"))
+        self.assertEqual(values[("box_A1", "balance")], Decimal("0"))
+        self.assertEqual(values[("box_B5", "balance_rounded")], Decimal("250"))
+
     def test_editable_adjustment_is_stored_as_native_external_value(self):
         payload = self.env[
             "rebuild.account.report.export.wizard"

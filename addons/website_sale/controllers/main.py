@@ -18,6 +18,7 @@ from odoo.http.stream import content_disposition
 from odoo.tools import SQL, BinaryBytes, clean_context, float_round, lazy, str2bool
 from odoo.tools.json import scriptsafe as json_scriptsafe
 from odoo.tools.translate import LazyTranslate, _
+from odoo.tools.urls import urljoin as url_join
 
 from odoo.addons.html_editor.tools import get_video_thumbnail
 from odoo.addons.payment.controllers import portal as payment_portal
@@ -55,10 +56,12 @@ def handle_product_params_error(_exc, product, category=None, **_kwargs):
         category = category.exists()
 
     if category and not (product and product.has_access("read")):
-        return request.redirect(WebsiteSale._get_shop_path(category))
+        return request.redirect(
+            request.env["ir.http"]._url_localized(WebsiteSale._get_shop_path(category))
+        )
 
     if not category and product and product.has_access("read"):
-        return request.redirect(product._get_product_url())
+        return request.redirect(request.env["ir.http"]._url_localized(product._get_product_url()))
 
     return NotFound.code  # 404
 
@@ -150,7 +153,11 @@ class WebsiteSale(payment_portal.PaymentPortal):
         # OrderBy will be parsed in orm and so no direct sql injection
         # id is added to be sure that order is a unique sort key
         order = post.get("order") or request.env["website"].get_current_website().shop_default_sort
-        return "is_published desc, %s, id desc" % order
+        if request.env.user._is_internal():
+            # Only internal users see unpublished products: show the published ones first
+            return "is_published desc, %s, id desc" % order
+        # Leading with `is_published` would prevent the use of an index for the sort
+        return "%s, id desc" % order
 
     def _add_search_subdomains_hook(self, _search):
         return []
@@ -988,7 +995,9 @@ class WebsiteSale(payment_portal.PaymentPortal):
                     "@type": "ListItem",
                     "position": i,
                     "name": cat.name,
-                    "item": f"{base_url}{self._get_shop_path(cat)}",
+                    "item": url_join(
+                        base_url, request.env["ir.http"]._url_for(self._get_shop_path(cat))
+                    ),
                 }
                 for i, cat in enumerate(category.parents_and_self, start=1)
             ],
@@ -1851,7 +1860,8 @@ class WebsiteSale(payment_portal.PaymentPortal):
         sale_order_id = request.session.get("sale_last_order_id")
         if sale_order_id:
             sale_order = request.env["sale.order"].sudo().browse(sale_order_id)
-            filename = "%s.pdf" % (f"Order - {sale_order.name}" or "Order")
+            order_name = sale_order.name
+            filename = "%s.pdf" % (f"Order - {order_name}" if order_name else "Order")
             pdf, _ = (
                 request
                 .env["ir.actions.report"]
@@ -2077,17 +2087,14 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
     def order_lines_2_google_api(self, order_lines):
         """Transform a list of order lines into a dict for google analytics."""
-        ret = []
-        for line in order_lines.filtered(lambda line: not line.is_delivery):
-            product = line.product_id
-            ret.append({
-                "item_id": product.default_code or product.id,
-                "item_name": product.name or "-",
-                "item_category": product.categ_id.name or "-",
+        return [
+            {
+                **line.product_id._get_google_analytics_item(),
                 "price": line.price_unit,
                 "quantity": line.product_uom_qty,
-            })
-        return ret
+            }
+            for line in order_lines.filtered(lambda line: line.product_id and not line.is_delivery)
+        ]
 
     def order_2_return_dict(self, order):
         """Return the tracking_cart dict of the order for Google analytics basically defined to
@@ -2177,7 +2184,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
             path += f"/category/{slug(category)}"
         if page:
             path += f"/page/{page}"
-        return path
+        return request.env["ir.http"]._url_for(path)
 
     @staticmethod
     def _get_filtered_query_string(query_string, keys_to_remove):
@@ -2218,9 +2225,5 @@ class WebsiteSale(payment_portal.PaymentPortal):
     @staticmethod
     def _wrap_jsonld_graph(markup_data):
         return json_scriptsafe.dumps(
-            {
-                "@context": "https://schema.org",
-                "@graph": markup_data,
-            },
-            indent=2,
+            {"@context": "https://schema.org", "@graph": markup_data}, indent=2
         )

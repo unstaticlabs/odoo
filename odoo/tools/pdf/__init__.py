@@ -165,6 +165,10 @@ def fill_form_fields_pdf(writer, form_fields):
             acroform[NameObject("/DR")] = DictionaryObject()
 
     for page in writer.pages:
+        # Avoid a useless warning on pages without fields
+        if not page.get('/Annots'):
+            _logger.info("No fields to update in this page")
+            continue
         writer.update_page_form_field_values(page, form_fields)
 
 
@@ -339,7 +343,11 @@ class OdooPdfFileReader(PdfFileReader):
             for p in file_path[1::2]:
                 attachment = p.get_object()
                 try:
-                    yield (attachment["/F"], attachment["/EF"]["/F"].get_object().get_data())
+                    name = attachment["/F"]
+                    # A name that is not valid PDF text, e.g. UTF-8 or UTF-16BE without BOM, is read as bytes
+                    if isinstance(name, bytes):
+                        name = name.decode(errors='replace')
+                    yield (name, attachment["/EF"]["/F"].get_object().get_data())
                 except (KeyError, AttributeError):
                     continue
             for kid in obj.get("/Kids", []):
@@ -359,7 +367,7 @@ class OdooPdfFileReader(PdfFileReader):
 
     def getAttachments(self):
         warnings.warn("getAttachments() is deprecated, use get_attachments()", category=DeprecationWarning, stacklevel=2)
-        self.get_attachments()
+        return self.get_attachments()
 
 
 class OdooPdfFileWriter(PdfFileWriter):

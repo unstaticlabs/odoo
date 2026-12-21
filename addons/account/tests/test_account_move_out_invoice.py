@@ -3741,6 +3741,52 @@ class TestAccountMoveOutInvoiceOnchanges(AccountTestInvoicingCommon):
         self.assertNotEqual(invoice_tax_matching, refund_tax_matching)
         self.assertTrue(all([invoice_tax_matching, refund_tax_matching, invoice_receivable_matching, refund_receivable_matching]))
 
+    def test_out_invoice_caba_on_partial_payment_then_refund_remaining(self):
+        self.env.company.tax_exigibility = True
+        tax_waiting_account = self.env['account.account'].create({
+            'name': 'TAX_WAIT',
+            'code': 'TWAIT',
+            'account_type': 'liability_current',
+            'reconcile': True,
+        })
+        caba_tax = self.env['account.tax'].create({
+            'name': 'cash basis 10%',
+            'type_tax_use': 'sale',
+            'amount': 10,
+            'tax_exigibility': 'on_payment',
+            'cash_basis_transition_account_id': tax_waiting_account.id,
+        })
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_line_ids': [
+                Command.create({
+                    'price_unit': 1000.0,
+                    'tax_ids': [Command.set(caba_tax.ids)],
+                })
+            ],
+        })
+        invoice.invoice_line_ids.tax_ids = caba_tax
+        invoice.action_post()
+        # Pay half of the invoice.
+        self.env['account.payment.register']\
+            .with_context(active_model='account.move', active_ids=invoice.ids)\
+            .create({'amount': 550.0})\
+            ._create_payments()
+        self.assertRecordValues(invoice, [{'payment_state': 'partial', 'amount_residual': 550.0}])
+        credit_note = invoice._reverse_moves()
+        credit_note.invoice_line_ids.price_unit = 500.0
+        credit_note.action_post()
+        self.assertTrue(invoice.payment_state in ('in_payment', 'paid'))
+        # One CABA entry per partial on the invoice (payment + credit note), one on the credit note.
+        self.assertEqual(len(invoice.tax_cash_basis_created_move_ids), 2)
+        self.assertEqual(len(credit_note.tax_cash_basis_created_move_ids), 1)
+        caba_moves = invoice.tax_cash_basis_created_move_ids + credit_note.tax_cash_basis_created_move_ids
+        self.assertRecordValues(caba_moves.line_ids.filtered('tax_line_id'), [
+            {'move_id': caba_moves[0].id, 'balance': -50.0},
+            {'move_id': caba_moves[1].id, 'balance': -50.0},
+            {'move_id': caba_moves[2].id, 'balance': 50.0},
+        ])
 
     def test_tax_grid_remove_tax(self):
         # Add a tag to tax_sale_a
@@ -4080,6 +4126,22 @@ class TestAccountMoveOutInvoiceOnchanges(AccountTestInvoicingCommon):
                 # Date of the reversal of the exchange move should be the last day of the month/year of the payment depending on the sequence format
                 self.assertEqual(exchange_move_reversal.date, fields.Date.to_date(expected_date))
 
+    @freeze_time('2019-01-01')
+    def test_exchange_move_date_credit_note_from_invoice(self):
+        """ The exchange move of a credit note created with the invoice's "Credit Note" button must not be dated
+        as a sale document because of the `default_move_type` context of the button's action.
+        """
+        invoice = self.init_invoice('out_invoice', amounts=[750.0], invoice_date='2016-01-20', currency=self.other_currency, post=True)
+        action = self.env['account.move.reversal'].with_context(active_model='account.move', active_ids=invoice.ids).create({
+            'journal_id': invoice.journal_id.id,
+        }).refund_moves()
+        credit_note = self.env['account.move'].with_context(action['context']).browse(action['res_id'])
+        credit_note.invoice_date = '2017-01-20'
+        credit_note.action_post()
+
+        exchange_move = credit_note.line_ids.matched_debit_ids.exchange_move_id
+        self.assertEqual(exchange_move.date, fields.Date.to_date('2017-01-31'))
+
     @freeze_time('2023-01-01')
     def test_change_first_journal_move_sequence(self):
         """Invoice name should not be reset when posting the invoice"""
@@ -4169,6 +4231,20 @@ class TestAccountMoveOutInvoiceOnchanges(AccountTestInvoicingCommon):
                 "<p>The move could not be posted for the following reason: Even magicians can't post nothing!</p>"
             )
             for message in invalid_invoice_2.message_ids))
+
+    def test_post_invoice_without_product_line(self):
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2023-01-01',
+            'invoice_line_ids': [Command.create({
+                'display_type': 'line_note',
+                'name': 'Phase 1',
+            })],
+        })
+        with self.assertRaisesRegex(UserError, "Even magicians can't post nothing!"):
+            invoice.action_post()
+        self.assertEqual(invoice.state, 'draft')
 
     def test_no_taxes_on_payment_term_line(self):
         ''' No tax should be set on payment_term lines'''
@@ -4602,6 +4678,49 @@ class TestAccountMoveOutInvoiceOnchanges(AccountTestInvoicingCommon):
             },
         ])
 
+    def test_discount_allocation_account_on_line_quantity_price_change(self):
+        """ The discount lines must follow changes of quantity, unit price and taxes of the product lines. """
+        discount_account = self.company_data['default_account_expense'].copy()
+        self.company_data['company'].account_discount_expense_allocation_id = discount_account
+        tax_included = self.env['account.tax'].create({
+            'name': '10% incl',
+            'amount': 10,
+            'price_include_override': 'tax_included',
+        })
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'quantity': 3,
+                    'price_unit': 20.0,
+                    'discount': 10,
+                    'tax_ids': [],
+                }),
+            ],
+        })
+        product_account = invoice.invoice_line_ids.account_id
+
+        def assert_discount_lines(amount):
+            self.assertRecordValues(invoice.line_ids.filtered(lambda l: l.display_type == 'discount'), [
+                {'account_id': product_account.id, 'amount_currency': -amount},
+                {'account_id': discount_account.id, 'amount_currency': amount},
+            ])
+
+        assert_discount_lines(6.0)  # 3 * 20 * 10%
+
+        invoice.invoice_line_ids.quantity = 10
+        assert_discount_lines(20.0)  # 10 * 20 * 10%
+
+        invoice.invoice_line_ids.price_unit = 22.0
+        assert_discount_lines(22.0)  # 10 * 22 * 10%
+
+        # A price-included tax changes the untaxed base of the discount.
+        invoice.invoice_line_ids.tax_ids = tax_included
+        assert_discount_lines(20.0)  # 10 * 22 / 1.1 * 10%
+
     def test_discount_allocation_account_with_price_included_tax(self):
         """ Test that the discount allocation is computed on the untaxed amount, rounded per account rather than per line """
         discount_account = self.company_data['default_account_expense'].copy()
@@ -4804,6 +4923,26 @@ class TestAccountMoveOutInvoiceOnchanges(AccountTestInvoicingCommon):
                 {'amount_currency':   -100.0, 'balance':   -200.0},  # Product line
                 {'amount_currency':    -15.0, 'balance':    -30.0},  # Tax line
                 {'amount_currency':    115.0, 'balance':    230.0},  # Receivable line
+            ])
+
+            # add a second line
+            with move_form.invoice_line_ids.new() as line_form:
+                line_form.product_id = self.product_a
+                line_form.price_unit = 200.0
+            self.assertRecordValues(move_form.save().line_ids, [
+                {'amount_currency':   -100.0, 'balance':   -200.0},  # Product line 1
+                {'amount_currency':    -45.0, 'balance':    -90.0},  # Tax line
+                {'amount_currency':    345.0, 'balance':    690.0},  # Receivable line
+                {'amount_currency':   -200.0, 'balance':   -400.0},  # Product line 2
+            ])
+
+            # remove the second line and change the invoice date to change the currency rate
+            move_form.invoice_date = '2025-02-01'
+            move_form.invoice_line_ids.remove(1)
+            self.assertRecordValues(move_form.save().line_ids, [
+                {'amount_currency':   -100.0, 'balance':   -250.0},  # Product line
+                {'amount_currency':    -15.0, 'balance':    -37.5},  # Tax line
+                {'amount_currency':    115.0, 'balance':    287.5},  # Receivable line
             ])
 
     def test_narration_preserved_when_use_invoice_terms_disabled(self):

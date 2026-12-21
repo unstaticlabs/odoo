@@ -42,8 +42,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 17:36+0000\n"
-"PO-Revision-Date: 2026-10-14 13:33+0000\n"
+"POT-Creation-Date: 2026-12-18 17:49+0000\n"
+"PO-Revision-Date: 2026-12-10 12:32+0000\n"
 "Last-Translator: Burkay Yıldızhan <seyil@odoo.com>\n"
 "Language-Team: Turkish <https://translate.odoo.com/projects/odoo-s19-3/"
 "account/tr/>\n"
@@ -52,7 +52,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: Weblate 2026.8.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__type
@@ -105,11 +105,12 @@ msgid ""
 "\n"
 "Example: %(example)s"
 msgstr ""
+"\n"
+"Örnek: %(example)s"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move_send.py:0
-#, fuzzy
 msgid ""
 "\n"
 "Please contact your administrator."
@@ -193,15 +194,6 @@ msgstr ""
 
 #. module: account
 #. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid ""
-"%(auto_post_name)s auto-posting enabled. Next accounting date: %(move_date)s."
-msgstr ""
-"%(auto_post_name)s otomatik kayıt etkinleştirildi. Bir sonraki muhasebe "
-"tarihi: %(move_date)s."
-
-#. module: account
-#. odoo-python
 #: code:addons/account/models/account_lock_exception.py:0
 msgid "%(exception)s for %(user)s%(end_datetime_string)s%(reason)s."
 msgstr "%(user)s%(end_datetime_string)s%(reason)s için%(exception)s"
@@ -211,21 +203,19 @@ msgstr "%(user)s%(end_datetime_string)s%(reason)s için%(exception)s"
 #: code:addons/account/models/account_move.py:0
 msgid ""
 "%(failed_count)s out of %(total_count)s entries could not be reset to draft."
-msgstr ""
+msgstr "%(total_count)s kaydın %(failed_count)s tanesi taslağa döndürülemedi."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-#, fuzzy
 msgid "%(label)s at %(currency_amount)s"
-msgstr "%(label)s at %(currency_amount)s"
+msgstr "%(label)s - %(currency_amount)s"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-#, fuzzy
 msgid "%(label)s at %(currency_amount)s (Draft)"
-msgstr "%(label)s %(currency_amount)s 'da (Taslak)"
+msgstr "%(label)s - %(currency_amount)s (Taslak)"
 
 #. module: account
 #. odoo-python
@@ -248,20 +238,18 @@ msgstr "%(name)s taksit #%(number)s"
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-#, fuzzy
 msgid "%(name)s%(ref)s at %(currency_amount)s"
-msgstr "%(name)s%(ref)s at %(currency_amount)s"
+msgstr "%(name)s%(ref)s - %(currency_amount)s"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/wizard/accrued_orders.py:0
-#, fuzzy
 msgid ""
 "%(order)s - %(order_line)s; %(qty_invoiced)s invoiced, %(qty_delivered)s "
 "delivered at %(unit_price)s"
 msgstr ""
 "%(order)s - %(order_line)s; %(qty_invoiced)s faturalandı, %(qty_delivered)s "
-"teslim edildi %(unit_price)s"
+"teslim edildi, birim fiyat: %(unit_price)s"
 
 #. module: account
 #. odoo-python
@@ -286,9 +274,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/wizard/accrued_orders.py:0
-#, fuzzy
 msgid "%(order)s - %(order_line)s; price difference for %(product)s"
-msgstr "%(order)s - %(order_line)s; fiyat farkı %(product)s"
+msgstr "%(order)s - %(order_line)s; %(product)s için fiyat farkı"
 
 #. module: account
 #. odoo-python
@@ -421,9 +408,8 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_bank_statement_kanban
-#, fuzzy
 msgid "- Ending"
-msgstr "- Son"
+msgstr "- Bitiş"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.report_invoice_document
@@ -487,7 +473,6 @@ msgstr "0% İthalat"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "1-01-85004-3 or 101850043"
 msgstr "1-01-85004-3 veya 101850043"
 
@@ -504,7 +489,6 @@ msgstr "100.00 USD"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "10XXXXXXXXY or 20XXXXXXXXY or 15XXXXXXXXY or 16XXXXXXXXY or 17XXXXXXXXY"
 msgstr ""
 "10XXXXXXXXY veya 20XXXXXXXXY veya 15XXXXXXXXY veya 16XXXXXXXXY veya "
@@ -514,13 +498,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "11111111111 (NIN) or 2222222222 (VKN)"
-msgstr ""
+msgstr "11111111111 (TCKN) veya 2222222222 (VKN)"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "123-45-67890 or 1234567890"
-msgstr ""
+msgstr "123-45-67890 veya 1234567890"
 
 #. module: account
 #. odoo-python
@@ -528,12 +512,7 @@ msgstr ""
 msgid ""
 "12345678 or UA12345678 (EDRPOU), 1234567890 (RNOPP) or 123456789012 (IPN)"
 msgstr ""
-
-#. module: account
-#. odoo-python
-#: code:addons/account/tools/partner_identifiers.py:0
-msgid "12345678-1-11 or 8071592153"
-msgstr ""
+"12345678 veya UA12345678 (EDRPOU), 1234567890 (RNOPP) veya 123456789012 (IPN)"
 
 #. module: account
 #: model:account.payment.term,name:account.account_payment_term_15days
@@ -543,7 +522,6 @@ msgstr "15 Gün"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "1792060346001 or 1792060346"
 msgstr "1792060346001 veya 1792060346"
 
@@ -585,9 +563,8 @@ msgstr "30% Peşin, Bakiye 60 Gün Sonra"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "310175397400003 [Fifteen digits, first and last digits should be \"3\"]"
-msgstr "310175397400003 [On beş hane, ilk ve son haneler \"3\" olmalı]"
+msgstr "310175397400003 [On beş hane, ilk ve son hane \"3\" olmalıdır]"
 
 #. module: account
 #: model:account.payment.term,name:account.account_payment_term_45days
@@ -597,7 +574,6 @@ msgstr "45 Gün"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "49-098-576 or 49098576"
 msgstr "49-098-576 veya 49098576"
 
@@ -1182,7 +1158,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
-#, fuzzy
 msgid ""
 "<i class=\"fa fa-trash text-danger\"/>\n"
 "                            <span class=\"text-danger\" "
@@ -1192,9 +1167,9 @@ msgid ""
 msgstr ""
 "<i class=\"fa fa-trash text-danger\"/>\n"
 "                            <span class=\"text-danger\" "
-"invisible=\"duplicated_ref_ids.length == 1\">Tüm yinelenenleri sil</span>\n"
+"invisible=\"duplicated_ref_ids.length == 1\">Tüm kopyaları sil</span>\n"
 "                            <span class=\"text-danger\" "
-"invisible=\"duplicated_ref_ids.length &gt; 1\">Yinelenenleri sil</span>"
+"invisible=\"duplicated_ref_ids.length &gt; 1\">Kopyayı sil</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_terms_conditions_setting_banner
@@ -1233,15 +1208,14 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_kanban
-#, fuzzy
 msgid ""
 "<span class=\"badge rounded-pill text-bg-info\">\n"
 "                                        To Review\n"
 "                                    </span>"
 msgstr ""
 "<span class=\"badge rounded-pill text-bg-info\">\n"
-"                                        Gözden Geçirme\n"
-"                                   </span>"
+"                                        İncelenecek\n"
+"                                    </span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.portal_my_invoices
@@ -1271,19 +1245,18 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_partner_property_form
-#, fuzzy
 msgid ""
 "<span class=\"me-1\">One or more Bank Accounts set on this partner are also "
 "used by others:</span>"
 msgstr ""
-"<span class=\"me-1\">Bu iş ortağı için ayarlanan bir veya daha fazla banka "
-"hesabı başkaları tarafından da kullanılmaktadır:</span>"
+"<span class=\"me-1\">Bu iş ortağında tanımlı banka hesaplarından biri veya "
+"birkaçı başkaları tarafından da kullanılıyor:</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_partner_bank_form_inherit_account
-#, fuzzy
 msgid "<span class=\"me-1\">The Bank Account could be a duplicate of</span>"
-msgstr "<span class=\"me-1\">Banka Hesabı, şunun bir kopyası olabilir</span>"
+msgstr ""
+"<span class=\"me-1\">Bu banka hesabı şu hesabın kopyası olabilir:</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -1385,7 +1358,7 @@ msgstr "<span class=\"o_stat_text\">Yevmiye Kaydı</span>"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_form
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "<span class=\"o_stat_text\">Journal Items</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Yevmiye Kalemleri</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -1462,6 +1435,8 @@ msgid ""
 "<span invisible=\"name or name_placeholder or "
 "document_sequence_editable\">Draft</span>"
 msgstr ""
+"<span invisible=\"name or name_placeholder or "
+"document_sequence_editable\">Taslak</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.autopost_bills_wizard
@@ -1471,7 +1446,7 @@ msgstr "<span invisible=\"nb_unmodified_bills &lt; 10\">10+</span>"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.tax_repartition_line_kanban
 msgid "<span invisible=\"not account_id\">on</span>"
-msgstr ""
+msgstr "<span invisible=\"not account_id\">hesabı:</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_form
@@ -1497,7 +1472,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.tax_repartition_line_kanban
-#, fuzzy
 msgid "<span invisible=\"repartition_type == 'base'\">%</span>"
 msgstr "<span invisible=\"repartition_type == 'base'\">%</span>"
 
@@ -1559,7 +1533,6 @@ msgstr "<span>TL <span class=\"oe_currency_value\">19,250.00</span></span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.report_invoice_document
-#, fuzzy
 msgid "<span>1.00</span>"
 msgstr "<span>1.00</span>"
 
@@ -2318,6 +2291,235 @@ msgid ""
 "</div>\n"
 "            "
 msgstr ""
+"<t t-set=\"portal_url\" t-value=\"object.get_portal_url()\"/>\n"
+"<t t-set=\"unsubscribe_url\" t-value=\"ctx.get('unsubscribe_url', False)\"/"
+">\n"
+"\n"
+"<div style=\"margin:0; padding:0; color:#2c2431;\">\n"
+"    <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+"style=\"width:100%; background:#f7f4f8; padding:40px 0;\">\n"
+"        <tr>\n"
+"            <td align=\"center\">\n"
+"                <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+"width=\"640\" style=\"width:100%; max-width:640px; background:#ffffff; "
+"border-radius:16px; overflow:hidden; box-shadow:0 20px 45px rgba(56, 37, 60, "
+"0.12);\">\n"
+"                    <tr>\n"
+"                        <td colspan=\"2\" style=\"background:linear-"
+"gradient(140deg,#714B67 0%,#8a6381 55%,#bfa8c2 100%); color:#ffffff; "
+"padding:38px;\">\n"
+"                            <table cellpadding=\"0\" cellspacing=\"0\" "
+"border=\"0\" style=\"width:100%;\">\n"
+"                                <tr>\n"
+"                                    <td style=\"font-size:13px; letter-"
+"spacing:0.3px; text-transform:uppercase; opacity:0.78;\">\n"
+"                                        <t t-"
+"if=\"object.is_sale_document(include_receipts=True)\">Giden Fatura</t>\n"
+"                                        <t t-else=\"\">Gelen Fatura</t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <img alt=\"Odoo\" src=\"/web/static/"
+"img/logo_inverse_white_206px.png\" style=\"height:30px; width:92px; object-"
+"fit:contain;\"/>\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                                <tr>\n"
+"                                    <td colspan=\"2\" style=\"padding-"
+"top:22px; font-size:26px; line-height:1.45; font-weight:600; color:#ffffff;"
+"\">\n"
+"                                        <t t-"
+"out=\"object.journal_id.display_name\"/> yevmiyesinde yeni fatura\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                                <tr>\n"
+"                                    <td colspan=\"2\" style=\"padding-"
+"top:18px; font-size:14px; opacity:0.85; line-height:1.6; color:#ffffff;\">\n"
+"                                        <t t-"
+"out=\"object.journal_id.display_name\"/> yevmiyesinde, <t t-"
+"out=\"object.company_id.name\"/> bünyesinde yeni bir fatura oluşturuldu!\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                            </table>\n"
+"                        </td>\n"
+"                    </tr>\n"
+"                    <tr>\n"
+"                        <td colspan=\"2\" style=\"padding:34px 38px;\">\n"
+"                            <table cellpadding=\"0\" cellspacing=\"0\" "
+"border=\"0\" style=\"width:100%; border-collapse:separate; border-spacing:0 "
+"16px;\">\n"
+"                                <tr>\n"
+"                                    <td colspan=\"2\" style=\"padding:0;\">\n"
+"                                        <table cellpadding=\"0\" "
+"cellspacing=\"0\" border=\"0\" style=\"width:100%; background:#fbf7fc; "
+"border-radius:16px;\">\n"
+"                                            <tr>\n"
+"                                                <td style=\"padding:24px "
+"26px;\">\n"
+"                                                    <div style=\"font-"
+"size:12px; color:#8d7a92; text-transform:uppercase; letter-spacing:0.45px;"
+"\">Belge</div>\n"
+"                                                    <div style=\"margin-"
+"top:8px; font-size:20px; font-weight:600; color:#2c2431; word-break:break-"
+"word;\">\n"
+"                                                        <t t-"
+"out=\"object._get_move_display_name()\"/>\n"
+"                                                    </div>\n"
+"                                                    <t t-if=\"object.ref\">\n"
+"                                                        <div style=\"margin-"
+"top:6px; color:#7f6c84;\">Ref: <t t-out=\"object.ref\"/></div>\n"
+"                                                    </t>\n"
+"                                                </td>\n"
+"                                                <t t-if=\"not "
+"object.currency_id.is_zero(object.amount_total)\">\n"
+"                                                    <td style=\"padding:24px "
+"26px; border-left:1px solid #efe6f3;\" align=\"right\">\n"
+"                                                        <div style=\"font-"
+"size:12px; color:#8d7a92; text-transform:uppercase; letter-spacing:0.45px;"
+"\">Toplam</div>\n"
+"                                                        <div style=\"margin-"
+"top:8px; font-size:22px; font-weight:600; color:#2c2431;\">\n"
+"                                                            <t t-"
+"out=\"format_amount(object.amount_total, object.currency_id)\"/>\n"
+"                                                        </div>\n"
+"                                                    </td>\n"
+"                                                </t>\n"
+"                                            </tr>\n"
+"                                        </table>\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                                <tr>\n"
+"                                    <td colspan=\"2\" style=\"padding:0;\">\n"
+"                                        <table cellpadding=\"0\" "
+"cellspacing=\"0\" border=\"0\" style=\"width:100%; margin-top:18px;\">\n"
+"                                            <tr>\n"
+"                                                <td style=\"padding:0;\">\n"
+"                                                    <div "
+"style=\"display:flex; flex-wrap:wrap; gap:12px; justify-content:flex-start;"
+"\">\n"
+"                                                        <t t-"
+"if=\"object.partner_id\">\n"
+"                                                            <div "
+"style=\"flex:0 1 180px; min-width:160px; background:#fff; border:1px solid "
+"#efe6f3; border-radius:12px; padding:12px 16px;\">\n"
+"                                                                <div "
+"style=\"font-size:12px; color:#8d7a92; text-transform:uppercase; letter-"
+"spacing:0.45px;\">İş Ortağı</div>\n"
+"                                                                <div "
+"style=\"margin-top:6px; font-size:15px; font-weight:500; color:#2c2431; word-"
+"break:break-word;\">\n"
+"                                                                    <t t-"
+"out=\"object.partner_id.display_name\"/>\n"
+"                                                                </div>\n"
+"                                                            </div>\n"
+"                                                        </t>\n"
+"                                                        <div style=\"flex:0 "
+"1 150px; min-width:140px; background:#fff; border:1px solid #efe6f3; border-"
+"radius:12px; padding:12px 16px;\">\n"
+"                                                            <div "
+"style=\"font-size:12px; color:#8d7a92; text-transform:uppercase; letter-"
+"spacing:0.45px;\">Fatura Tarihi</div>\n"
+"                                                            <div "
+"style=\"margin-top:6px; font-size:15px; color:#2c2431;\">\n"
+"                                                                <t t-"
+"out=\"format_date(object.invoice_date or object.date)\"/>\n"
+"                                                            </div>\n"
+"                                                        </div>\n"
+"                                                        <t t-"
+"if=\"object.invoice_date_due\">\n"
+"                                                            <div "
+"style=\"flex:0 1 150px; min-width:140px; background:#fff; border:1px solid "
+"#efe6f3; border-radius:12px; padding:12px 16px;\">\n"
+"                                                                <div "
+"style=\"font-size:12px; color:#8d7a92; text-transform:uppercase; letter-"
+"spacing:0.45px;\">Vade Tarihi</div>\n"
+"                                                                <div "
+"style=\"margin-top:6px; font-size:15px; color:#2c2431;\">\n"
+"                                                                    <t t-"
+"out=\"format_date(object.invoice_date_due)\"/>\n"
+"                                                                </div>\n"
+"                                                            </div>\n"
+"                                                        </t>\n"
+"                                                        <t t-"
+"if=\"object.payment_state in ('paid', 'in_payment')\">\n"
+"                                                            <div "
+"style=\"flex:0 1 180px; min-width:160px; background:#fff; border:1px solid "
+"#efe6f3; border-radius:12px; padding:12px 16px;\">\n"
+"                                                                <div "
+"style=\"font-size:12px; color:#8d7a92; text-transform:uppercase; letter-"
+"spacing:0.45px;\">Ödeme Durumu</div>\n"
+"                                                                <div "
+"style=\"margin-top:6px; font-size:15px; color:#2c2431; text-"
+"transform:capitalize;\">\n"
+"                                                                    Bu "
+"fatura zaten ödendi\n"
+"                                                                </div>\n"
+"                                                            </div>\n"
+"                                                        </t>\n"
+"                                                        <t t-"
+"if=\"object.currency_id != object.company_currency_id\">\n"
+"                                                            <div "
+"style=\"flex:0 1 150px; min-width:140px; background:#fff; border:1px solid "
+"#efe6f3; border-radius:12px; padding:12px 16px;\">\n"
+"                                                                <div "
+"style=\"font-size:12px; color:#8d7a92; text-transform:uppercase; letter-"
+"spacing:0.45px;\">Para Birimi</div>\n"
+"                                                                <div "
+"style=\"margin-top:6px; font-size:15px; color:#2c2431;\">\n"
+"                                                                    <t t-"
+"out=\"object.currency_id.display_name\"/>\n"
+"                                                                </div>\n"
+"                                                            </div>\n"
+"                                                        </t>\n"
+"                                                    </div>\n"
+"                                                </td>\n"
+"                                            </tr>\n"
+"                                        </table>\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                            </table>\n"
+"\n"
+"                            <div style=\"margin:18px 0 0; padding:18px 22px; "
+"background:#f9f2f9; border-radius:12px; border:1px solid #eadff0; font-"
+"size:13px; color:#6f5c73; line-height:1.6;\">\n"
+"                                <strong style=\"color:#2c2431;\">Eklenen "
+"dosyalar:</strong> kolaylık sağlaması amacıyla orijinal belge(ler) "
+"eklenmiştir.\n"
+"                            </div>\n"
+"\n"
+"                            <div style=\"margin-top:32px; text-align:center;"
+"\" t-if=\"object.move_type != 'in_invoice'\">\n"
+"                                <a t-if=\"portal_url\" t-attf-"
+"href=\"{{ portal_url }}\" style=\"display:inline-block; margin:0 10px 14px; "
+"padding:13px 30px; min-width:210px; background:linear-"
+"gradient(135deg,#714B67 0%,#9b77a3 100%); color:#FFFFFF; text-"
+"decoration:none; border-radius:12px; font-weight:600; font-size:14px;\" "
+"target=\"_blank\">\n"
+"                                    Portalda Görüntüle\n"
+"                                </a>\n"
+"                            </div>\n"
+"\n"
+"                            <p style=\"margin:28px 0 0; font-size:12px; "
+"color:#8f8596; text-align:center;\">\n"
+"                                <strong t-"
+"out=\"object.journal_id.display_name or 'this journal'\"/> üzerinde izleyici "
+"olarak listelendiğiniz için bu mesajı alıyorsunuz.\n"
+"                                <span style=\"display:block; margin:18px "
+"auto; height:1px; max-width:420px; background:#ece3ed;\"/>\n"
+"                                <t t-if=\"unsubscribe_url\">\n"
+"                                    Bu bildirimleri artık almak istemiyor "
+"musunuz? <a t-attf-href=\"{{ unsubscribe_url }}\" style=\"color:#8f8596; "
+"text-decoration:underline;\" target=\"_blank\">Buradan abonelikten çıkın</"
+"a>.\n"
+"                                </t>\n"
+"                            </p>\n"
+"                        </td>\n"
+"                    </tr>\n"
+"                </table>\n"
+"            </td>\n"
+"        </tr>\n"
+"    </table>\n"
+"</div>\n"
+"            "
 
 #. module: account
 #. odoo-python
@@ -2340,9 +2542,8 @@ msgstr ""
 
 #. module: account
 #: model:ir.model.constraint,message:account.constraint_account_journal_group_uniq_name
-#, fuzzy
 msgid "A Ledger group name must be unique."
-msgstr "Bir Ledger grup adı benzersiz olmalıdır."
+msgstr "Defter grubu adı benzersiz olmalıdır."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__alias_defaults
@@ -2409,11 +2610,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/models/partner.py:0
-#, fuzzy
 msgid "A fiscal position with a foreign Tax ID already exists in this country."
-msgstr ""
-"Bu ülkede yabancı vergi kimlik numarasına sahip bir mali pozisyon zaten "
-"mevcuttur."
+msgstr "Bu ülkede yabancı vergi kimlik numaralı bir mali koşul zaten var."
 
 #. module: account
 #: model_terms:ir.actions.act_window,help:account.action_move_journal_line
@@ -2515,7 +2713,7 @@ msgstr "Gerçek bir eşleştirmede geçici bir numara kullanılamaz"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "ACN"
-msgstr ""
+msgstr "ACN"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_validate_account_move__abnormal_amount_partner_ids
@@ -2611,12 +2809,12 @@ msgstr ""
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_line_filter
 msgid "Account (with children)"
-msgstr ""
+msgstr "Hesap (alt hesaplarla birlikte)"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax_repartition_line__account_active
 msgid "Account Active"
-msgstr ""
+msgstr "Hesap Etkin"
 
 #. module: account
 #: model:ir.model,name:account.model_account_cash_rounding
@@ -2717,7 +2915,7 @@ msgstr "Yevmiye Kaydı Sayısı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__account_move_line_ids
 msgid "Account Move Line"
-msgstr ""
+msgstr "Yevmiye Kalemi"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__name
@@ -2738,7 +2936,7 @@ msgstr "Hesap Numarası"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__filter_hierarchy
 msgid "Account Parents"
-msgstr ""
+msgstr "Üst Hesaplar"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_partner__property_account_payable_id
@@ -2750,7 +2948,7 @@ msgstr "Borç Hesabı"
 #: model:ir.model.fields,field_description:account.field_res_partner__property_account_payable_active
 #: model:ir.model.fields,field_description:account.field_res_users__property_account_payable_active
 msgid "Account Payable Active"
-msgstr ""
+msgstr "Borç Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_analytic_applicability__account_prefix_placeholder
@@ -2772,12 +2970,12 @@ msgstr "Alacak Hesabı"
 #: model:ir.model.fields,field_description:account.field_res_partner__property_account_receivable_active
 #: model:ir.model.fields,field_description:account.field_res_users__property_account_receivable_active
 msgid "Account Receivable Active"
-msgstr ""
+msgstr "Alacak Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__account_reconcile_model_line_ids
 msgid "Account Reconcile Model Line"
-msgstr ""
+msgstr "Mutabakat Modeli Satırı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__account_root_id
@@ -2817,9 +3015,8 @@ msgstr "Vergi Grubu Hesabı"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.tax_repartition_line_form
-#, fuzzy
 msgid "Account Tax Repartition Line"
-msgstr "Hesap Vergi Dağıtım Hattı"
+msgstr "Hesap Vergi Dağıtım Satırı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_ir_module_module__account_templates
@@ -2881,10 +3078,9 @@ msgstr "Gelir indirimi yapıldıktan sonra fark tutarının muhasebeleştirilmes
 #. module: account
 #: model:ir.model.fields,help:account.field_account_setup_bank_manual_config__holder_name
 #: model:ir.model.fields,help:account.field_res_partner_bank__holder_name
-#, fuzzy
 msgid ""
 "Account holder name in case it is different than the name of the partner."
-msgstr "Ortak adından farklı olması durumunda hesap sahibi adı."
+msgstr "İş ortağının adından farklıysa hesap sahibinin adı."
 
 #. module: account
 #: model:ir.model,name:account.model_account_merge_wizard
@@ -3137,49 +3333,48 @@ msgstr "Tahakkuk eden toplam"
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_buildings
 msgid "Accumulated Depreciation - Buildings"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Binalar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_furniture
 msgid "Accumulated Depreciation - Furniture & Fixtures"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Mobilya ve Demirbaşlar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_improvements
 msgid "Accumulated Depreciation - Improvements"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Özel Maliyetler"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_machines
 msgid "Accumulated Depreciation - Machines & Tools"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Makine ve Aletler"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_other_property
 msgid "Accumulated Depreciation - Other Property"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Diğer Maddi Duran Varlıklar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_technology
 msgid "Accumulated Depreciation - Technology"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Teknoloji"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_vehicles
 msgid "Accumulated Depreciation - Vehicles"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Taşıtlar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_acc_depreciation
 msgid "Accumulated Depreciation Misc"
-msgstr ""
+msgstr "Birikmiş Amortismanlar - Çeşitli"
 
 #. module: account
 #: model:account.account,name:account.21_retained_earnings
 #: model:account.account,name:account.22_account_account_us_retained_earnings
-#, fuzzy
 msgid "Accumulated Retained Earnings"
-msgstr "Birikmiş Dağıtılmamış Kar"
+msgstr "Birikmiş Dağıtılmamış Kârlar"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_automatic_entry_wizard__action
@@ -3270,7 +3465,6 @@ msgstr "Etkinlik İstisna Dekorasyonu"
 #: model:ir.model.fields,field_description:account.field_account_payment__activity_plans_ids
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__activity_plans_ids
 #: model:ir.model.fields,field_description:account.field_res_partner_bank__activity_plans_ids
-#, fuzzy
 msgid "Activity Plans"
 msgstr "Aktivite Planları"
 
@@ -3311,9 +3505,8 @@ msgstr "Ekle"
 #. module: account
 #. odoo-javascript
 #: code:addons/account/static/src/components/mail_attachments/account_move_send_attachments_selector.xml:0
-#, fuzzy
 msgid "Add Attachment"
-msgstr "Eklenti Ekle"
+msgstr "Ek Ekle"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -3416,13 +3609,13 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/account/static/src/components/mail_attachments/account_move_send_attachments_selector.xml:0
 msgid "Add..."
-msgstr ""
+msgstr "Ekle..."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_partner__additional_identifiers
 #: model:ir.model.fields,field_description:account.field_res_users__additional_identifiers
 msgid "Additional Identifiers"
-msgstr ""
+msgstr "Ek Tanımlayıcılar"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_company_form_view_onboarding
@@ -3660,7 +3853,6 @@ msgstr ""
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__allow_foreign_vat
-#, fuzzy
 msgid "Allow Foreign Tax ID"
 msgstr "Yabancı Vergi Kimlik Numarasına İzin Ver"
 
@@ -3714,9 +3906,8 @@ msgstr "Zaten Ödenmiş:"
 #. module: account
 #. odoo-python
 #: code:addons/account/controllers/portal.py:0
-#, fuzzy
 msgid "Already unsubscribed"
-msgstr "Zaten abonelikten çıkmış"
+msgstr "Abonelikten zaten çıkılmış"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report__availability_condition__always
@@ -3738,7 +3929,7 @@ msgstr "Her Zaman Vergi Verilebilir"
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report_line__foldability__always_unfolded
 msgid "Always Unfolded"
-msgstr ""
+msgstr "Her Zaman Açık"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_partial_reconcile__amount
@@ -3832,13 +4023,12 @@ msgstr "Dövizli Tutarı"
 #. module: account
 #. odoo-python
 #: code:addons/account/wizard/account_payment_register.py:0
-#, fuzzy
 msgid ""
 "Amount of %(amount).2f %(currency)s is already paid. Make sure you don't pay "
 "twice."
 msgstr ""
-"%(amount).2f %(currency)s Tutar zaten ödenmiştir. İki kez ödeme "
-"yapmadığınızdan emin olun."
+"%(amount).2f %(currency)s tutarı zaten ödendi. İki kez ödeme yapmadığınızdan "
+"emin olun."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_register__source_amount
@@ -4020,7 +4210,6 @@ msgstr "Analitikler"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_move__review_state__anomaly
-#, fuzzy
 msgid "Anomaly"
 msgstr "Anomali"
 
@@ -4140,25 +4329,22 @@ msgstr "Yalnızca teslimat ülkesi eşleşiyorsa uygulayın."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_fiscal_position__vat_required
-#, fuzzy
 msgid "Apply only if partner has a Tax ID."
-msgstr "Yalnızca ortağın vergi kimlik numarası varsa uygulayın."
+msgstr "Yalnızca iş ortağının vergi kimlik numarası varsa uygula."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_fiscal_position__auto_apply
-#, fuzzy
 msgid ""
 "Apply tax & account mappings on invoices automatically if the matching "
 "criterias (Tax ID/Country) are met."
 msgstr ""
-"Eşleşme kriterlerinin (KDV/Ülke) karşılanması durumunda faturalara vergi ve "
-"hesap eşlemelerini otomatik olarak uygulayın."
+"Eşleşme ölçütleri (Vergi Kimlik No/Ülke) karşılanırsa vergi ve hesap "
+"eşlemelerini faturalara otomatik olarak uygula."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_profit_or_loss_appropriation
-#, fuzzy
 msgid "Appropriation of the profit or loss"
-msgstr "Kâr veya zararın tahsisi"
+msgstr "Kâr veya zararın dağıtımı"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__res_company__fiscalyear_last_month__4
@@ -4168,7 +4354,6 @@ msgstr "Nisan"
 #. module: account
 #. odoo-javascript
 #: code:addons/account/static/src/components/many2many_tags_banks/many2many_tags_banks.js:0
-#, fuzzy
 msgid "Archive"
 msgstr "Arşivle"
 
@@ -4181,6 +4366,7 @@ msgstr "Arşivle"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
+#: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_search
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_form
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_search
@@ -4278,7 +4464,6 @@ msgstr "Ekler"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_send_wizard__attachments_not_supported
-#, fuzzy
 msgid "Attachments Not Supported"
 msgstr "Ekler Desteklenmiyor"
 
@@ -4310,13 +4495,13 @@ msgstr "Ağustos"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Australian Company Number."
-msgstr ""
+msgstr "Avustralya Şirket Numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-msgid "Austrian company registry number (UID)."
-msgstr ""
+msgid "Austrian Commercial Register Number (Firmenbuchnummer)."
+msgstr "Avusturya Ticaret Sicil Numarası (Firmenbuchnummer)."
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_auto_insurance
@@ -4366,6 +4551,16 @@ msgid ""
 msgstr ""
 "Bu faturada otomatik gönderim, olası bir mükerrer öğe tespit edildiği için "
 "devre dışı bırakılmıştır."
+
+#. module: account
+#. odoo-python
+#: code:addons/account/models/account_move.py:0
+msgid ""
+"Auto-posting enabled: %(auto_post_name)s. Next accounting date: %"
+"(move_date)s."
+msgstr ""
+"Otomatik onaylama etkin: %(auto_post_name)s. Sonraki muhasebe tarihi: %"
+"(move_date)s."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__autopost_bills
@@ -4444,7 +4639,7 @@ msgstr "Müsaitlik"
 #: model:ir.model.fields,field_description:account.field_res_partner__available_additional_identifiers_metadata
 #: model:ir.model.fields,field_description:account.field_res_users__available_additional_identifiers_metadata
 msgid "Available Additional Identifiers Metadata"
-msgstr ""
+msgstr "Kullanılabilir Ek Tanımlayıcı Meta Verileri"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__available_invoice_template_pdf_report_ids
@@ -4492,7 +4687,7 @@ msgstr "Ortalama Fiyat"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "BCE/KBO"
-msgstr ""
+msgstr "BCE/KBO"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_base_document_layout
@@ -4503,7 +4698,6 @@ msgstr "BE71096123456769"
 #: model:ir.model.fields,field_description:account.field_account_journal__bank_bic
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__bank_bic
 #: model:ir.model.fields,field_description:account.field_res_partner_bank__bank_bic
-#, fuzzy
 msgid "BIC/SWIFT"
 msgstr "BIC/SWIFT"
 
@@ -4528,7 +4722,7 @@ msgstr "Tedarik Faturasına Geri Dön"
 #. odoo-javascript
 #: code:addons/account/static/src/components/product_catalog/kanban_controller.js:0
 msgid "Back to Credit Note"
-msgstr ""
+msgstr "İade Faturasına Geri Dön"
 
 #. module: account
 #. odoo-javascript
@@ -4540,7 +4734,7 @@ msgstr "Müşteri Faturasına Geri Dön"
 #. odoo-javascript
 #: code:addons/account/static/src/components/product_catalog/kanban_controller.js:0
 msgid "Back to Refund"
-msgstr ""
+msgstr "İadeye Geri Dön"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.report_invoice_document
@@ -4698,7 +4892,6 @@ msgstr "Banka Yevmiyeleri"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__bank_name
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__bank_name
-#, fuzzy
 msgid "Bank Name"
 msgstr "Banka Adı"
 
@@ -4765,7 +4958,7 @@ msgstr "Banka Geçici Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_journal_suspense_account_active
 msgid "Bank Suspense Account Active"
-msgstr ""
+msgstr "Banka Geçici Hesabı Etkin"
 
 #. module: account
 #. odoo-python
@@ -4791,11 +4984,13 @@ msgid ""
 "Bank account type: Normal, IBAN, CLABE, or other from localization. Inferred "
 "from the bank account number."
 msgstr ""
+"Banka hesabı türü: Normal, IBAN, CLABE veya yerelleştirmeden gelen diğer "
+"türler. Banka hesap numarasından otomatik olarak belirlenir."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_partner_property_form
 msgid "Bank accounts"
-msgstr ""
+msgstr "Banka hesapları"
 
 #. module: account
 #: model:ir.actions.act_window,name:account.action_account_moves_journal_bank_cash
@@ -4812,7 +5007,7 @@ msgstr "Odoo Bankası"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Bank settings"
-msgstr ""
+msgstr "Banka ayarları"
 
 #. module: account
 #: model:ir.model,name:account.model_account_setup_bank_manual_config
@@ -4871,7 +5066,7 @@ msgstr "Temel Vergi Alınan Hesap"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_cash_basis_base_account_active
 msgid "Base Tax Received Account Active"
-msgstr ""
+msgstr "Alınan Vergi Matrahı Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_tax_repartition_line__repartition_type
@@ -4961,12 +5156,13 @@ msgstr "Bir Sonraki Ödeme Tarihinden Önce"
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Belgian Crossroads Bank for Enterprises number."
 msgstr ""
+"Belçika İşletmeler Kavşak Bankası (Crossroads Bank for Enterprises) numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Belgian national identification number."
-msgstr ""
+msgstr "Belçika ulusal kimlik numarası."
 
 #. module: account
 #. odoo-python
@@ -5099,13 +5295,13 @@ msgstr "Şube:"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Brazilian company identification number. 14 digits."
-msgstr ""
+msgstr "Brezilya şirket kimlik numarası. 14 hane."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Brazilian individual identification number."
-msgstr ""
+msgstr "Brezilya bireysel kimlik numarası."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__include_initial_balance
@@ -5121,7 +5317,7 @@ msgstr "Mevcut ülkeleri tara."
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Brønnøysund nr"
-msgstr ""
+msgstr "Brønnøysund nr"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__module_account_budget
@@ -5142,13 +5338,13 @@ msgstr "BİNALAR"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Business ID"
-msgstr ""
+msgstr "İşletme Kimliği"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Business ID (Y-tunnus)."
-msgstr ""
+msgstr "İşletme Kimliği (Y-tunnus)."
 
 #. module: account
 #: model:ir.model,name:account.model_account_document_import_mixin
@@ -5201,9 +5397,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/wizard/account_automatic_entry_wizard.py:0
-#, fuzzy
 msgid "C"
-msgstr "C"
+msgstr "A"
 
 #. module: account
 #. odoo-python
@@ -5224,22 +5419,21 @@ msgstr "Taşıma Ödenmiş Olarak (CPT)"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "CHE-123.456.788 TVA or CHE-123.456.788 MWST or CHE-123.456.788 IVA"
-msgstr "CHE-123.456.788 TVA veya CHE-123.456.788 MWST or CHE-123.456.788 IVA"
+msgstr "CHE-123.456.788 TVA veya CHE-123.456.788 MWST veya CHE-123.456.788 IVA"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/res_partner_bank.py:0
 #: model:ir.model.fields.selection,name:account.selection__res_partner_bank__account_type__clabe
 msgid "CLABE"
-msgstr ""
+msgstr "CLABE"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/bank_account_number.py:0
 msgid "CLABE should be a string of 18 digits."
-msgstr ""
+msgstr "CLABE 18 haneli bir sayı dizisi olmalıdır."
 
 #. module: account
 #: model:account.incoterms,name:account.incoterm_CFR
@@ -5255,7 +5449,7 @@ msgstr "Masraflar, Sigorta ve Navlun (CIF)"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "CPF"
-msgstr ""
+msgstr "CPF"
 
 #. module: account
 #. odoo-python
@@ -5267,7 +5461,7 @@ msgstr "MSTR"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "CVR"
-msgstr ""
+msgstr "CVR"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_reconcile_model__can_be_proposed
@@ -5706,7 +5900,7 @@ msgstr "İş Ortaklarının Epostalarını Kontrol Et"
 #. odoo-python
 #: code:addons/account/wizard/account_payment_register.py:0
 msgid "Check payments"
-msgstr ""
+msgstr "Çek ödemeleri"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__refund_sequence
@@ -5752,7 +5946,7 @@ msgstr "Ürünleriniz için varsayılan bir satış vergisi seçin."
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Citizen Identification"
-msgstr ""
+msgstr "Vatandaşlık Kimliği"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__city
@@ -5763,7 +5957,7 @@ msgstr "Semt/İlçe"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__clearing_label_id
 msgid "Clearing Label"
-msgstr ""
+msgstr "Takas Numarası Etiketi"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__clearing_number
@@ -5823,7 +6017,7 @@ msgstr "Kod Eşleştirme"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__code_path
 msgid "Code Path"
-msgstr ""
+msgstr "Kod Yolu"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__code_store
@@ -5868,6 +6062,9 @@ msgid ""
 "Item).             When set, the report lines will generate sublines grouped "
 "by those keys except when specified on the report line."
 msgstr ""
+"account.move.line (Yevmiye Kalemi) alanlarının virgülle ayrılmış "
+"listesi.             Ayarlandığında rapor satırları, rapor satırında aksi "
+"belirtilmedikçe bu anahtarlara göre gruplanan alt satırlar oluşturur."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_report__groupby
@@ -6021,7 +6218,7 @@ msgstr "Şirket Mali Ülke Kodu"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Company Registry"
-msgstr ""
+msgstr "Ticaret Sicili"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__is_storno
@@ -6042,13 +6239,13 @@ msgstr "Şirket bir hesap tablosuna sahip"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__journal_company_id
 #: model:ir.model.fields,field_description:account.field_account_move__journal_company_id
 msgid "Company of the Journal"
-msgstr ""
+msgstr "Yevmiyenin Firması"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Company registry"
-msgstr ""
+msgstr "Ticaret sicili"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_bank_statement__company_id
@@ -6188,9 +6385,8 @@ msgstr ""
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report__availability_condition__consolidation
 #: model_terms:ir.ui.view,arch_db:account.view_account_form
-#, fuzzy
 msgid "Consolidation"
-msgstr "Mutabakat"
+msgstr "Konsolidasyon"
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_buildings
@@ -6272,9 +6468,8 @@ msgstr "Ofis mobilyaları, demirbaşlar ve iş ekipmanlarının maliyeti"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
-#, fuzzy
 msgid "Cost of revenue"
-msgstr "Gelir maliyeti"
+msgstr "Satışların maliyeti"
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_postage
@@ -6324,12 +6519,12 @@ msgstr "Dosya yüklenemedi"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__count_reconciled_lines
 msgid "Count Reconciled Lines"
-msgstr ""
+msgstr "Mutabakatı Yapılan Satır Sayısı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__count_reconciled_lines_excluding_exchange_diff
 msgid "Count Reconciled Lines Excluding Exchange Diff"
-msgstr ""
+msgstr "Kur Farkı Hariç Mutabakatı Yapılan Satır Sayısı"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
@@ -6339,7 +6534,7 @@ msgstr "Emsal Öğeler"
 #. module: account
 #: model:ir.model.fields,help:account.field_res_company__multi_vat_foreign_country_ids
 msgid "Countries for which the company has a Tax ID"
-msgstr ""
+msgstr "Şirketin vergi kimlik numarasının bulunduğu ülkeler"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account_tag__country_id
@@ -6818,7 +7013,7 @@ msgstr "Bu İş ortağına özgü kredi limiti."
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Croatian company registry number."
-msgstr ""
+msgstr "Hırvatistan ticaret sicil numarası."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__cumulated_balance
@@ -6828,48 +7023,53 @@ msgstr "Kümülatif Bakiye"
 #. module: account
 #: model:ir.model.fields,help:account.field_account_move_line__cumulated_balance
 msgid "Cumulated balance for the account."
-msgstr ""
+msgstr "Hesabın kümülatif bakiyesi."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_buildings
 msgid "Cumulative depreciation recorded for building assets."
-msgstr ""
+msgstr "Bina varlıkları için kaydedilen birikmiş amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_technology
 msgid "Cumulative depreciation recorded for capitalized technology assets."
 msgstr ""
+"Aktifleştirilmiş teknoloji varlıkları için kaydedilen birikmiş amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_furniture
 msgid "Cumulative depreciation recorded for furniture and fixture assets."
-msgstr ""
+msgstr "Mobilya ve demirbaş varlıkları için kaydedilen birikmiş amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_improvements
 msgid ""
 "Cumulative depreciation recorded for leasehold or property improvements."
 msgstr ""
+"Kiralanan veya sahip olunan mülklerdeki iyileştirmeler (özel maliyetler) "
+"için kaydedilen birikmiş amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_machines
 msgid "Cumulative depreciation recorded for machinery and tool assets."
-msgstr ""
+msgstr "Makine ve alet varlıkları için kaydedilen birikmiş amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_other_property
 msgid "Cumulative depreciation recorded for other depreciable property assets."
 msgstr ""
+"Amortismana tabi diğer maddi duran varlıklar için kaydedilen birikmiş "
+"amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_vehicles
 msgid "Cumulative depreciation recorded for vehicle assets."
-msgstr ""
+msgstr "Taşıt varlıkları için kaydedilen birikmiş amortisman."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_retained_earnings
 msgid "Cumulative undistributed profits and losses"
-msgstr ""
+msgstr "Birikmiş dağıtılmamış kâr ve zararlar"
 
 #. module: account
 #: model:ir.ui.menu,name:account.menu_action_currency_form
@@ -7054,7 +7254,7 @@ msgstr "Müşteri Faturaları İndirim Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_discount_expense_allocation_active
 msgid "Customer Invoices Discounts Account Active"
-msgstr ""
+msgstr "Müşteri Faturası İndirim Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__res_company__quick_edit_mode__out_and_in_invoices
@@ -7151,12 +7351,11 @@ msgstr "Cut-off {label} {percent}%"
 #. odoo-python
 #: code:addons/account/wizard/account_automatic_entry_wizard.py:0
 msgid "D"
-msgstr ""
+msgstr "B"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "DE123456788 or 12/345/67890"
 msgstr "DE123456788 veya 12/345/67890"
 
@@ -7179,25 +7378,25 @@ msgstr "GÜMRÜK VERGİLERİ ÖDENMİŞ OLARAK (DDP)"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "DIČ"
-msgstr ""
+msgstr "DIČ"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "DUNS"
-msgstr ""
+msgstr "DUNS"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Danish Central Business Register number."
-msgstr ""
+msgstr "Danimarka Merkezi İşletme Sicili numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Danish tax entity number (SE-nummer)."
-msgstr ""
+msgstr "Danimarka vergi birimi numarası (SE-nummer)."
 
 #. module: account
 #: model:ir.actions.act_window,name:account.open_account_journal_dashboard_kanban
@@ -7379,7 +7578,7 @@ msgstr "Tahsis Edilmiş Ödeme Sırası"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__deductible_percentage
 msgid "Deductibility Percentage"
-msgstr ""
+msgstr "İndirilebilirlik Yüzdesi"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_tax_form
@@ -7396,7 +7595,7 @@ msgstr "Varsayılan Hesap"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__default_account_active
 msgid "Default Account Active"
-msgstr ""
+msgstr "Varsayılan Hesap Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__default_account_type
@@ -7646,7 +7845,7 @@ msgstr "Süresi Dolmuş"
 #. odoo-python
 #: code:addons/account/controllers/portal.py:0
 msgid "Deprecated link"
-msgstr ""
+msgstr "Kullanımdan kaldırılmış bağlantı"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_account__account_type__expense_depreciation
@@ -7656,42 +7855,42 @@ msgstr "Amortisman"
 #. module: account
 #: model:account.account,name:account.22_account_account_us_deprec_amort_expense
 msgid "Depreciation & Amortization Expense"
-msgstr ""
+msgstr "Amortisman ve İtfa Giderleri"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_buildings
 msgid "Depreciation Expense - Buildings"
-msgstr ""
+msgstr "Amortisman Gideri - Binalar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_furniture
 msgid "Depreciation Expense - Furniture & Fixtures"
-msgstr ""
+msgstr "Amortisman Gideri - Mobilya ve Demirbaşlar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_improvements
 msgid "Depreciation Expense - Improvements"
-msgstr ""
+msgstr "Amortisman Gideri - Özel Maliyetler"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_machines
 msgid "Depreciation Expense - Machines & Tools"
-msgstr ""
+msgstr "Amortisman Gideri - Makine ve Aletler"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_other_property
 msgid "Depreciation Expense - Other Property"
-msgstr ""
+msgstr "Amortisman Gideri - Diğer Maddi Duran Varlıklar"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_technology
 msgid "Depreciation Expense - Technology"
-msgstr ""
+msgstr "Amortisman Gideri - Teknoloji"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_vehicles
 msgid "Depreciation Expense - Vehicles"
-msgstr ""
+msgstr "Amortisman Gideri - Taşıtlar"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__description
@@ -7898,7 +8097,7 @@ msgstr "Gösterilen Tutar"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_send_wizard__display_attachments_widget
 msgid "Display Attachments Widget"
-msgstr ""
+msgstr "Ekler Bileşenini Göster"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_term_line__display_days_next_month
@@ -8151,7 +8350,7 @@ msgstr "Belge Dijitalleştirme"
 #: model:ir.model.fields,field_description:account.field_res_company__document_sequence_editable
 #: model:ir.model.fields,field_description:account.field_res_config_settings__document_sequence_editable
 msgid "Document's sequence editable"
-msgstr ""
+msgstr "Belge Sıralaması Düzenlenebilir"
 
 #. module: account
 #: model:onboarding.onboarding.step,title:account.onboarding_onboarding_step_base_document_layout
@@ -8373,6 +8572,7 @@ msgstr "Aidatlar & Abonelikler"
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Dun & Bradstreet unique 9-digit business identifier."
 msgstr ""
+"Dun & Bradstreet tarafından verilen benzersiz 9 haneli işletme tanımlayıcısı."
 
 #. module: account
 #. odoo-javascript
@@ -8424,13 +8624,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Dutch Chamber of Commerce registration number."
-msgstr ""
+msgstr "Hollanda Ticaret Odası kayıt numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Dutch government Organisation Identification Number."
-msgstr ""
+msgstr "Hollanda devlet Kuruluş Kimlik Numarası."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_tax_repartition_line__tag_ids_domain
@@ -8452,6 +8652,12 @@ msgstr "EDI Formatı"
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
 msgid "EU Intra-community Distance Selling"
 msgstr "AB Toplum İçi Uzaktan Satış"
+
+#. module: account
+#. odoo-python
+#: code:addons/account/models/res_config_settings.py:0
+msgid "EU OSS tax mapping has been successfully activated and updated."
+msgstr "AB OSS vergi eşlemesi başarıyla etkinleştirildi ve güncellendi."
 
 #. module: account
 #: model:account.incoterms,name:account.incoterm_EXW
@@ -8478,7 +8684,7 @@ msgstr "Erken İndirim Kazancı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_journal_early_pay_discount_gain_account_active
 msgid "Early Discount Gain Account Active"
-msgstr ""
+msgstr "Erken Ödeme İndirimi Kazanç Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_journal_early_pay_discount_loss_account_id
@@ -8488,7 +8694,7 @@ msgstr "Erken İndirim Kaybı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_journal_early_pay_discount_loss_account_active
 msgid "Early Discount Loss Account Active"
-msgstr ""
+msgstr "Erken Ödeme İndirimi Kayıp Hesabı Etkin"
 
 #. module: account
 #. odoo-python
@@ -8558,13 +8764,13 @@ msgstr "Elektronik Veri Değişimi"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
 msgid "Electronic Invoicing"
-msgstr ""
+msgstr "Elektronik Faturalama"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Electronic address for French e-invoicing platforms (PDP/PPF)."
-msgstr ""
+msgstr "Fransız e-fatura platformları (PDP/PPF) için elektronik adres."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.portal_my_details
@@ -8584,7 +8790,6 @@ msgstr "E-Posta Bildirimleri"
 
 #. module: account
 #: model:ir.model,name:account.model_mail_template
-#, fuzzy
 msgid "Email Template"
 msgstr "E-posta Şablonu"
 
@@ -8594,6 +8799,8 @@ msgid ""
 "Email addresses that should receive invoices copy/return reminders. Separate "
 "entries with ';'."
 msgstr ""
+"Fatura kopyalarını/beyanname hatırlatmalarını alacak e-posta adresleri. "
+"Birden fazla adresi ';' ile ayırın."
 
 #. module: account
 #. odoo-javascript
@@ -8667,7 +8874,7 @@ msgstr "Enable PEPPOL"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__enable_snapshots
 msgid "Enable Snapshots"
-msgstr ""
+msgstr "Anlık Görüntüleri Etkinleştir"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_res_company__account_use_credit_limit
@@ -8716,7 +8923,7 @@ msgstr "Açıklama girin"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_form
 msgid "Enter description here..."
-msgstr ""
+msgstr "Açıklamayı buraya girin..."
 
 #. module: account
 #: model:ir.actions.act_window,name:account.action_move_line_form
@@ -8757,7 +8964,7 @@ msgstr "Girişler aynı şirkete ait değildir: %s"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Entries in error"
-msgstr ""
+msgstr "Hatalı kayıtlar"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_validate_account_move__force_post
@@ -8846,7 +9053,7 @@ msgstr "Hata!"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Estonian business registry code."
-msgstr ""
+msgstr "Estonya ticaret sicil kodu."
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_journal__invoice_reference_model__euro
@@ -8913,7 +9120,7 @@ msgstr "Kur Kazanç veya Zararı"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Exchange Loss"
-msgstr ""
+msgstr "Kur Farkı Zararı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__exchange_move_ids
@@ -8925,17 +9132,17 @@ msgstr "Kur Farkı Yevmiye Kaydı"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Exchange Profit"
-msgstr ""
+msgstr "Kur Farkı Kârı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_register__exchange_rate
 msgid "Exchange Rate"
-msgstr ""
+msgstr "Döviz Kuru"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_register__exchange_rate_currency_code
 msgid "Exchange Rate Currency Code"
-msgstr ""
+msgstr "Döviz Kuru Para Birimi Kodu"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -8988,7 +9195,7 @@ msgstr "Gider Hesabı"
 #: model:ir.model.fields,field_description:account.field_product_template__property_account_expense_active
 #: model:ir.model.fields,field_description:account.field_res_config_settings__expense_account_active
 msgid "Expense Account Active"
-msgstr ""
+msgstr "Gider Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_automatic_entry_wizard__expense_accrual_account
@@ -9111,6 +9318,7 @@ msgstr "Faktör Oranı"
 msgid ""
 "Factor to apply on the journal items generated from this distribution line"
 msgstr ""
+"Bu dağıtım satırından oluşturulan yevmiye kalemlerine uygulanacak katsayı"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_tax_repartition_line__factor_percent
@@ -9118,6 +9326,8 @@ msgid ""
 "Factor to apply on the journal items generated from this distribution line, "
 "in percents"
 msgstr ""
+"Bu dağıtım satırından oluşturulan yevmiye kalemlerine uygulanacak katsayı "
+"(yüzde olarak)"
 
 #. module: account
 #. odoo-python
@@ -9142,7 +9352,6 @@ msgstr "Şubat"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__state_id
-#, fuzzy
 msgid "Fed. State"
 msgstr "İl/Eyalet"
 
@@ -9235,12 +9444,12 @@ msgstr "İlk Yeni Sıralama"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__first_reconciled_lines_id
 msgid "First Reconciled Lines"
-msgstr ""
+msgstr "Mutabakatı Yapılan İlk Satırlar"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__first_reconciled_lines_excluding_exchange_diff_id
 msgid "First Reconciled Lines Excluding Exchange Diff"
-msgstr ""
+msgstr "Kur Farkı Hariç Mutabakatı Yapılan İlk Satırlar"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__auto_post_origin_id
@@ -9262,7 +9471,7 @@ msgstr "Mali Ülke Kodu"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__company_country_code
 msgid "Fiscal Country Code of the Company"
-msgstr ""
+msgstr "Firmanın Mali Ülke Kodu"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_term__fiscal_country_codes
@@ -9478,9 +9687,8 @@ msgstr "Yüzde için 0-1 arasında bir oran girin."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_analytic_line_filter_inherit_account
-#, fuzzy
 msgid "For the Last 365 Days"
-msgstr "Son 365 Gün İçin"
+msgstr "Son 365 Gün"
 
 #. module: account
 #. odoo-python
@@ -9549,7 +9757,7 @@ msgstr "Yabancı Vergi Kimliği"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__multi_vat_foreign_country_ids
 msgid "Foreign Tax ID countries"
-msgstr ""
+msgstr "Yabancı vergi kimlik numarası bulunan ülkeler"
 
 #. module: account
 #: model:account.fiscal.position,name:account.21_template_generic_export_fiscal_position
@@ -9605,14 +9813,12 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "France FRCTC Electronic Address"
 msgstr "Fransa FRCTC Elektronik Adresi"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "France Register of legal persons"
 msgstr "Fransa Tüzel Kişiler Sicili"
 
@@ -9620,19 +9826,19 @@ msgstr "Fransa Tüzel Kişiler Sicili"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "French 14-digit establishment identification number (SIREN + NIC)."
-msgstr ""
+msgstr "Fransız 14 haneli işyeri kimlik numarası (SIREN + NIC)."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "French 9-digit business identification number."
-msgstr ""
+msgstr "Fransız 9 haneli işletme kimlik numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "French national identification number (NIR)."
-msgstr ""
+msgstr "Fransız ulusal kimlik numarası (NIR)."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
@@ -9766,6 +9972,7 @@ msgstr "Mobilya ve Demirbaşlar"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Future Activities"
 msgstr "Sonraki Aktiviteler"
 
@@ -9777,7 +9984,6 @@ msgstr "İleri Tarihli"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "GB123456782 or XI123456782"
 msgstr "GB123456782 veya XI123456782"
 
@@ -9796,7 +10002,6 @@ msgstr "GLN"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "GS1 identification keys"
 msgstr "GS1 tanımlama anahtarları"
 
@@ -9804,7 +10009,7 @@ msgstr "GS1 tanımlama anahtarları"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "GS1 identification keys for supply chain management."
-msgstr ""
+msgstr "Tedarik zinciri yönetimi için GS1 tanımlama anahtarları."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -9820,7 +10025,7 @@ msgstr "Döviz Kuru Farkı Kazanç Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__income_currency_exchange_account_active
 msgid "Gain Exchange Rate Account Active"
-msgstr ""
+msgstr "Kur Farkı Kazanç Hesabı Etkin"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_partner_property_form
@@ -9853,7 +10058,7 @@ msgstr "Oluşturulan Kayıtlar"
 #. odoo-python
 #: code:addons/account/models/template_generic_coa.py:0
 msgid "Generic (Minimal) Chart of Accounts"
-msgstr ""
+msgstr "Genel (Asgari) Hesap Planı"
 
 #. module: account
 #: model:account.report,name:account.generic_tax_report
@@ -9864,7 +10069,7 @@ msgstr "Genel Vergi raporu"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "German Electronic Business Address."
-msgstr ""
+msgstr "Alman Elektronik İşletme Adresi."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_journal_dashboard_kanban_view
@@ -9880,13 +10085,15 @@ msgstr "Şifrelenmiş bütünlük sonucunu PDF olarak alın."
 #: model:ir.model.fields,help:account.field_res_partner__global_location_number
 #: model:ir.model.fields,help:account.field_res_users__global_location_number
 msgid "Global Location Number"
-msgstr ""
+msgstr "Küresel Konum Numarası"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Global Location Number, used to identify parties and locations."
 msgstr ""
+"Tarafları ve konumları tanımlamak için kullanılan Küresel Konum Numarası "
+"(GLN)."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_lock_exception__fiscalyear_lock_date
@@ -9924,12 +10131,14 @@ msgstr "Mallar"
 #: code:addons/account/wizard/accrued_orders.py:0
 msgid "Goods Delivered not Invoiced (perpetual valuation)"
 msgstr ""
+"Teslim Edilmiş Ancak Faturalanmamış Mallar (sürekli envanter değerlemesi)"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/wizard/accrued_orders.py:0
 msgid "Goods Invoiced not Delivered (perpetual valuation)"
 msgstr ""
+"Faturalanmış Ancak Teslim Edilmemiş Mallar (sürekli envanter değerlemesi)"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_ground_transportation
@@ -10023,7 +10232,7 @@ msgstr "Muhasebe kayıtları var"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__has_draft_move_duplicate
 #: model:ir.model.fields,field_description:account.field_account_move__has_draft_move_duplicate
 msgid "Has Draft Move Duplicate"
-msgstr ""
+msgstr "Taslak Kayıt Kopyası Var"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__has_entries
@@ -10039,7 +10248,7 @@ msgstr "Mali Koşul Değişti mi"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__has_invalid_analytics
 msgid "Has Invalid Analytics"
-msgstr ""
+msgstr "Geçersiz Analitik Verisi Var"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement__journal_has_invalid_statements
@@ -10051,7 +10260,7 @@ msgstr "Geçersiz İfadeler Var"
 #: model:ir.model.fields,field_description:account.field_account_journal__has_ledger
 #: model:ir.model.fields,field_description:account.field_res_company__has_ledger
 msgid "Has Ledger"
-msgstr ""
+msgstr "Defteri Var"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__has_message
@@ -10076,7 +10285,7 @@ msgstr "Negatif Faktör Var"
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__has_phishing_warnings
 #: model:ir.model.fields,field_description:account.field_res_partner_bank__has_phishing_warnings
 msgid "Has Phishing Warnings"
-msgstr ""
+msgstr "Kimlik Avı Uyarıları Var"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__has_posted_entries
@@ -10199,7 +10408,7 @@ msgstr "Gönder Düğmesini Vurgula"
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__holder_name
 #: model:ir.model.fields,field_description:account.field_res_partner_bank__holder_name
 msgid "Holder Name"
-msgstr ""
+msgstr "Hesap Sahibinin Adı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report_line__horizontal_split_side
@@ -10225,7 +10434,7 @@ msgstr "Siparişlerde ve faturalarda toplam vergi tutarı nasıl hesaplanacak"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Hungarian company registry number."
-msgstr ""
+msgstr "Macaristan ticaret sicil numarası."
 
 #. module: account
 #. odoo-python
@@ -10669,7 +10878,7 @@ msgstr "Kur içinde"
 #. odoo-javascript
 #: code:addons/account/static/src/webclient/share_target/account_share_target_item.xml:0
 msgid "In Journal"
-msgstr ""
+msgstr "Yevmiyede"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_invoice_report__payment_state__in_payment
@@ -10767,7 +10976,7 @@ msgstr "Analitik Maliyetlere Ekle"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal_group__included_journal_ids
 msgid "Included Journals"
-msgstr ""
+msgstr "Dahil Edilen Yevmiyeler"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__price_include_override
@@ -10797,7 +11006,7 @@ msgstr "Gelir Hesabı"
 #: model:ir.model.fields,field_description:account.field_product_template__property_account_income_active
 #: model:ir.model.fields,field_description:account.field_res_config_settings__income_account_active
 msgid "Income Account Active"
-msgstr ""
+msgstr "Gelir Hesabı Etkin"
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_state_income_tax
@@ -10983,7 +11192,7 @@ msgstr "İç Transfer"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__transfer_account_active
 msgid "Internal Transfer Account Active"
-msgstr ""
+msgstr "İç Transfer Hesabı Etkin"
 
 #. module: account
 #. odoo-python
@@ -11044,6 +11253,7 @@ msgstr "İç bağlantı"
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "International Bank Account Number, used as an EDI identifier."
 msgstr ""
+"EDI tanımlayıcısı olarak kullanılan Uluslararası Banka Hesap Numarası (IBAN)."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_bank_statement_line__invoice_incoterm_id
@@ -11102,14 +11312,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Invalid identifier: %(identifier)s.%(example)s"
-msgstr ""
+msgstr "Geçersiz tanımlayıcı: %(identifier)s.%(example)s"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/controllers/portal.py:0
-#, fuzzy
 msgid "Invalid token"
-msgstr "Geçersiz jeton"
+msgstr "Geçersiz belirteç"
 
 #. module: account
 #: model:account.account,name:account.21_stock_valuation
@@ -11287,7 +11496,7 @@ msgstr "Fatura Toplamları"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__invoice_vendor_bill_id
 #: model:ir.model.fields,field_description:account.field_account_move__invoice_vendor_bill_id
 msgid "Invoice Vendor Bill"
-msgstr ""
+msgstr "İlişkili Tedarikçi Faturası"
 
 #. module: account
 #. odoo-python
@@ -11348,7 +11557,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/models/account_move_send.py:0
 msgid "Invoice generated but not sent."
-msgstr ""
+msgstr "Fatura oluşturuldu ancak gönderilmedi."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -11579,7 +11788,7 @@ msgstr "Kayıtlar mı"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__is_exact_move_duplicate
 #: model:ir.model.fields,field_description:account.field_account_move__is_exact_move_duplicate
 msgid "Is Exact Move Duplicate"
-msgstr ""
+msgstr "Birebir Kayıt Kopyası mı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__message_is_follower
@@ -11642,7 +11851,7 @@ msgstr "Taslakta Ödeme Kaydı Var mı"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__is_sale_installed
 #: model:ir.model.fields,field_description:account.field_account_move__is_sale_installed
 msgid "Is Sale Installed"
-msgstr ""
+msgstr "Satış Kurulu mu"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__is_same_currency
@@ -11727,7 +11936,7 @@ msgstr "Ocak"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Japanese corporate number (Specified Subject to Tax)."
-msgstr ""
+msgstr "Japon kurumlar vergisi mükellefi numarası (Specified Subject to Tax)."
 
 #. module: account
 #: model:ir.model,name:account.model_account_journal
@@ -11826,7 +12035,7 @@ msgstr "Yevmiye Kaydı Bilgisi"
 #. module: account
 #: model:ir.model,name:account.model_account_move_reversal
 msgid "Journal Entry Reversal"
-msgstr ""
+msgstr "Ters Yevmiye Kaydı"
 
 #. module: account
 #: model:ir.model,name:account.model_account_move_line
@@ -11887,7 +12096,7 @@ msgstr "Yevmiye Adı"
 #. module: account
 #: model:mail.template,name:account.mail_template_invoice_subscriber
 msgid "Journal Notification"
-msgstr ""
+msgstr "Yevmiye Bildirimi"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__account_journal_suspense_account_id
@@ -12070,7 +12279,7 @@ msgstr "POS Fişlerinde Etiket"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__sanitize_payment_reference
 #: model:ir.model.fields,field_description:account.field_account_move__sanitize_payment_reference
 msgid "Label sanitize"
-msgstr ""
+msgstr "Temizlenmiş Etiket"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_land
@@ -12231,6 +12440,7 @@ msgstr "Geciken"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Late Activities"
 msgstr "Geciken Aktiviteler"
 
@@ -12238,14 +12448,13 @@ msgstr "Geciken Aktiviteler"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Latvian unified registration number."
-msgstr ""
+msgstr "Letonya birleşik kayıt numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/res_partner_bank.py:0
-#, fuzzy
 msgid "Learn more"
-msgstr "Daha fazla bilgi edin"
+msgstr "Daha fazla bilgi"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.setup_bank_account_wizard
@@ -12291,7 +12500,6 @@ msgstr "Yasal"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "Legal Entity Identifier"
 msgstr "Tüzel Kişi Tanımlayıcısı (LEI)"
 
@@ -12373,7 +12581,7 @@ msgstr ""
 #. module: account
 #: model:ir.model.fields,help:account.field_account_move_line__open_on
 msgid "Limit the date for the Residual (at date) fields."
-msgstr ""
+msgstr "Kalan (tarih itibarıyla) alanları için tarihi sınırla."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_reconcile_model__line_ids
@@ -12431,7 +12639,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Lithuanian legal entity code (JAK)."
-msgstr ""
+msgstr "Litvanya tüzel kişi kodu (JAK)."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__load_more_limit
@@ -12446,14 +12654,14 @@ msgstr "Kredi Faiz Gideri"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__module_account_loan_extract
 msgid "Loans Digitization"
-msgstr ""
+msgstr "Kredilerin Dijitalleştirilmesi"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move_line.py:0
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_form
 msgid "Local Gaap"
-msgstr ""
+msgstr "Yerel GAAP"
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_property_tax
@@ -12530,7 +12738,7 @@ msgstr "Zarar Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__loss_account_active
 msgid "Loss Account Active"
-msgstr ""
+msgstr "Zarar Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__expense_currency_exchange_account_id
@@ -12541,13 +12749,13 @@ msgstr "Döviz Kuru Farkı Kayıp Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__expense_currency_exchange_account_active
 msgid "Loss Exchange Rate Account Active"
-msgstr ""
+msgstr "Kur Farkı Zarar Hesabı Etkin"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Luxembourg business registry number."
-msgstr ""
+msgstr "Lüksemburg ticaret sicil numarası."
 
 #. module: account
 #. odoo-python
@@ -12612,7 +12820,7 @@ msgstr "Tahakkuk Girişleri Yap"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Malaysian company registration number."
-msgstr ""
+msgstr "Malezya şirket kayıt numarası."
 
 #. module: account
 #: model:ir.ui.menu,name:account.account_reports_management_menu
@@ -12781,7 +12989,7 @@ msgstr "Marj Analizi"
 #. module: account
 #: model:ir.actions.server,name:account.action_mark_payment_as_reconciled
 msgid "Mark as Reconciled"
-msgstr ""
+msgstr "Mutabakatı Yapıldı Olarak İşaretle"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_form
@@ -13079,7 +13287,7 @@ msgstr "Ürün Fiyatları Hakkında Daha Fazla Hassasiyet"
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid ""
 "Moroccan joint business identifier (Identifiant Commun de l'Entreprise)."
-msgstr ""
+msgstr "Fas ortak işletme tanımlayıcısı (Identifiant Commun de l'Entreprise)."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_invoice_report__move_id
@@ -13157,6 +13365,7 @@ msgstr "Belge türüne bağlı olarak, bir fiyatı bakiyeye dönüştürmek içi
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "My Activities"
 msgstr "Aktivitelerim"
 
@@ -13207,7 +13416,7 @@ msgstr "Adı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__name_path
 msgid "Name Path"
-msgstr ""
+msgstr "Ad Yolu"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__name_placeholder
@@ -13238,7 +13447,7 @@ msgstr "İptal Talebi Gerekiyor"
 #. odoo-python
 #: code:addons/account/models/chart_template.py:0
 msgid "Need to update"
-msgstr ""
+msgstr "Güncellenmesi gerekiyor"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__needed_terms
@@ -13281,7 +13490,7 @@ msgstr "Asla"
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report_line__foldability__never_unfolded
 msgid "Never Unfolded"
-msgstr ""
+msgstr "Her Zaman Kapalı"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.autopost_bills_wizard
@@ -13319,7 +13528,7 @@ msgstr "Yeni Değerler"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "New Zealand Business Number."
-msgstr ""
+msgstr "Yeni Zelanda İşletme Numarası."
 
 #. module: account
 #: model:mail.template,name:account.mail_template_einvoice_notification
@@ -13420,7 +13629,7 @@ msgstr "Ödeme Yöntemi Yok"
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_move__review_state__no_review
 msgid "No Review"
-msgstr ""
+msgstr "İnceleme Yok"
 
 #. module: account
 #. odoo-python
@@ -13488,11 +13697,14 @@ msgid ""
 "No valid sending method could be applied, so this invoice was not sent "
 "automatically. Please configure a sending method and send it manually."
 msgstr ""
+"Geçerli bir gönderim yöntemi uygulanamadığı için bu fatura otomatik olarak "
+"gönderilmedi. Lütfen bir gönderim yöntemi yapılandırın ve faturayı el ile "
+"gönderin."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__non_deductible_amount
 msgid "Non Deductible Amount"
-msgstr ""
+msgstr "İndirilemeyen Tutar"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_move_line__display_type__non_deductible_product
@@ -13564,7 +13776,7 @@ msgstr "Normal Borçlu"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Norwegian Register of Legal Entities (Brønnøysund Register Center)"
-msgstr ""
+msgstr "Norveç Tüzel Kişiler Sicili (Brønnøysund Sicil Merkezi)"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_reconcile_model__match_label__not_contains
@@ -13636,7 +13848,7 @@ msgstr ""
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
 msgid "Note to add on invoices using this Fiscal Position."
-msgstr ""
+msgstr "Bu mali koşulu kullanan faturalara eklenecek not."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_fiscal_position__note
@@ -13930,7 +14142,7 @@ msgstr "Online Ödemeler"
 #. odoo-python
 #: code:addons/account/models/partner.py:0
 msgid "Only Accounting managers can create foreign taxes."
-msgstr ""
+msgstr "Yalnızca muhasebe yöneticileri yabancı vergi oluşturabilir."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__only_tax_exigible
@@ -14024,7 +14236,7 @@ msgstr "Açık"
 #: model:ir.model.fields,field_description:account.field_account_move_line__open_on
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_line_filter
 msgid "Open On"
-msgstr ""
+msgstr "Açık Olduğu Tarih"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__opening_balance
@@ -14291,7 +14503,7 @@ msgstr "Denkleştirilmemiş Ödeme"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_journal_dashboard_kanban_view
 msgid "Outstanding payments"
-msgstr ""
+msgstr "Bekleyen ödemeler"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.portal_invoice_page
@@ -14308,7 +14520,7 @@ msgstr "Gecikmiş Tutar"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_partner_view_search
 msgid "Overdue Invoices"
-msgstr ""
+msgstr "Vadesi Geçmiş Faturalar"
 
 #. module: account
 #. odoo-python
@@ -14435,7 +14647,7 @@ msgstr "Üst"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__parent_id
 msgid "Parent Account"
-msgstr ""
+msgstr "Üst Hesap"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report_line__parent_id
@@ -14444,7 +14656,6 @@ msgstr "Üst Satır"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__parent_path
-#, fuzzy
 msgid "Parent Path"
 msgstr "Üst Yol"
 
@@ -14554,7 +14765,7 @@ msgstr "İş Ortağı Vergi Yer Tutucusu"
 #. odoo-python
 #: code:addons/account/models/res_partner_bank.py:0
 msgid "Partner set to %s"
-msgstr ""
+msgstr "İş ortağı %s olarak ayarlandı"
 
 #. module: account
 #. odoo-python
@@ -14616,7 +14827,7 @@ msgstr "Borç"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__payable_account_id
 msgid "Payable Account"
-msgstr ""
+msgstr "Borç Hesabı"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report__filter_account_type__both
@@ -14747,7 +14958,7 @@ msgstr "Ödeme Makbuzu Başlığı"
 #: model:ir.model.fields,field_description:account.field_account_account__reconcile
 #: model:ir.model.fields,field_description:account.field_account_move_line__is_account_reconcile
 msgid "Payment Reconciliation"
-msgstr ""
+msgstr "Ödeme Mutabakatı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__payment_reference
@@ -14809,6 +15020,7 @@ msgstr "Ödeme Türü"
 #: code:addons/account/models/account_payment.py:0
 msgid "Payment must be in paid state to be reconciled."
 msgstr ""
+"Mutabakatının yapılabilmesi için ödemenin ödendi durumunda olması gerekir."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -14910,7 +15122,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/models/account_payment.py:0
 msgid "Payments linked to an Asset Cash account cannot be reconciled."
-msgstr ""
+msgstr "Nakit varlık hesabına bağlı ödemelerin mutabakatı yapılamaz."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
@@ -14997,54 +15209,57 @@ msgstr "Dönem Karşılaştırması"
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_buildings
 msgid "Periodic depreciation expense for building assets."
-msgstr ""
+msgstr "Bina varlıkları için dönemsel amortisman gideri."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_technology
 msgid "Periodic depreciation expense for capitalized technology assets."
-msgstr ""
+msgstr "Aktifleştirilmiş teknoloji varlıkları için dönemsel amortisman gideri."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_furniture
 msgid "Periodic depreciation expense for furniture and fixture assets."
-msgstr ""
+msgstr "Mobilya ve demirbaş varlıkları için dönemsel amortisman gideri."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_improvements
 msgid "Periodic depreciation expense for leasehold or property improvements."
 msgstr ""
+"Kiralanan veya sahip olunan mülklerdeki iyileştirmeler (özel maliyetler) "
+"için dönemsel amortisman gideri."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_machines
 msgid "Periodic depreciation expense for machinery and tool assets."
-msgstr ""
+msgstr "Makine ve alet varlıkları için dönemsel amortisman gideri."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_other_property
 msgid "Periodic depreciation expense for other depreciable property assets."
 msgstr ""
+"Amortismana tabi diğer maddi duran varlıklar için dönemsel amortisman gideri."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_expense_vehicles
 msgid "Periodic depreciation expense for vehicle assets."
-msgstr ""
+msgstr "Taşıt varlıkları için dönemsel amortisman gideri."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Peruvian unique taxpayer registry number (RUC)."
-msgstr ""
+msgstr "Peru benzersiz vergi mükellefi sicil numarası (RUC)."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__phishing_warnings
 #: model:ir.model.fields,field_description:account.field_res_partner_bank__phishing_warnings
 msgid "Phishing Warnings"
-msgstr ""
+msgstr "Kimlik Avı Uyarıları"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Phishing risk"
-msgstr ""
+msgstr "Kimlik avı riski"
 
 #. module: account
 #. odoo-python
@@ -15053,6 +15268,8 @@ msgid ""
 "Phishing risk: %(label1)s is in %(country1)s but %(label2)s is in %"
 "(country2)s"
 msgstr ""
+"Kimlik avı riski: %(label1)s, %(country1)s ülkesinde ancak %(label2)s, %"
+"(country2)s ülkesinde"
 
 #. module: account
 #. odoo-python
@@ -15061,6 +15278,9 @@ msgid ""
 "Phishing risk: %(money_transfer_service)s is a money transfer service and "
 "not a bank. Double check if the account can be trusted by calling the vendor."
 msgstr ""
+"Kimlik avı riski: %(money_transfer_service)s bir banka değil, para transferi "
+"hizmetidir. Tedarikçiyi arayarak hesabın güvenilir olup olmadığını teyit "
+"edin."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_internet
@@ -15078,7 +15298,6 @@ msgstr "Belirli bir tarihteki kuru seçin"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report_expression__engine__text
-#, fuzzy
 msgid "Plain Text"
 msgstr "Düz Metin"
 
@@ -15153,7 +15372,7 @@ msgstr "Farkı Onayla"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.init_accounts_tree
 msgid "Post Entry?"
-msgstr ""
+msgstr "Kayıt Onaylansın mı?"
 
 #. module: account
 #: model:ir.actions.server,name:account.action_account_confirm_payments
@@ -15341,7 +15560,7 @@ msgstr "Yeni Sayfaya Yazdır"
 #. module: account
 #: model:ir.actions.server,name:account.action_server_payment_receipt
 msgid "Print Payment Receipt"
-msgstr ""
+msgstr "Ödeme Makbuzunu Yazdır"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -15361,7 +15580,7 @@ msgstr "Özel Hisse Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__non_deductible_account_active
 msgid "Private Share Account Active"
-msgstr ""
+msgstr "Özel Kullanım Payı Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement__problem_description
@@ -15486,7 +15705,7 @@ msgstr "Kar Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__profit_account_active
 msgid "Profit Account Active"
-msgstr ""
+msgstr "Kâr Hesabı Etkin"
 
 #. module: account
 #. odoo-python
@@ -15494,12 +15713,12 @@ msgstr ""
 #: model:account.account,name:account.21_profit_or_loss
 #: model:account.account,name:account.22_account_account_us_profit_or_loss_appropriation
 msgid "Profit or Loss Appropriation"
-msgstr ""
+msgstr "Kâr veya Zarar Dağıtımı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_analytic_line__analytic_profitability
 msgid "Profitability"
-msgstr ""
+msgstr "Kârlılık"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.report_invoice_document
@@ -15707,7 +15926,7 @@ msgstr "RD Giderleri"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "RO1234567897 or 8001011234567 or 9000123456789"
-msgstr ""
+msgstr "RO1234567897 veya 8001011234567 veya 9000123456789"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__rating_ids
@@ -15766,7 +15985,7 @@ msgstr "Alacak"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__receivable_account_id
 msgid "Receivable Account"
-msgstr ""
+msgstr "Alacak Hesabı"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_payment__payment_type__inbound
@@ -15872,7 +16091,7 @@ msgstr "Denkleştirme Parçaları"
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report_expression__engine__reference
 msgid "Record Reference"
-msgstr ""
+msgstr "Kayıt Referansı"
 
 #. module: account
 #: model_terms:ir.actions.act_window,help:account.res_partner_action_supplier_bills
@@ -16171,7 +16390,7 @@ msgstr "Kalan"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__residual_at_date
 msgid "Residual (at date)"
-msgstr ""
+msgstr "Kalan (tarih itibarıyla)"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__amount_residual
@@ -16199,7 +16418,7 @@ msgstr "Dövizli Kalan"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__residual_currency_at_date
 msgid "Residual in currency (at date)"
-msgstr ""
+msgstr "Döviz Cinsinden Kalan (tarih itibarıyla)"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__activity_user_id
@@ -16374,6 +16593,8 @@ msgstr "İnceleme Açıklamaları"
 msgid ""
 "Review all the modification done by the user with right under bookkeeper."
 msgstr ""
+"Defter tutucunun hemen altındaki yetkiye sahip kullanıcıların yaptığı tüm "
+"değişiklikleri inceleyin."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__set_to_review_documents
@@ -16381,7 +16602,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:account.field_res_company__set_to_review_documents
 #: model:ir.model.fields,field_description:account.field_res_config_settings__set_to_review_documents
 msgid "Review data"
-msgstr ""
+msgstr "Verileri incele"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_move__review_state__reviewed
@@ -16417,7 +16638,7 @@ msgstr "Kök Rapor"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_form
 msgid "Root account"
-msgstr ""
+msgstr "Kök hesap"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__res_company__tax_calculation_rounding_method__round_per_line
@@ -16467,7 +16688,7 @@ msgstr "Yuvarlama Stratejisi"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Routing ID for invoicing German public authorities."
-msgstr ""
+msgstr "Alman kamu kurumlarına fatura kesmek için yönlendirme kimliği."
 
 #. module: account
 #: model:ir.model,name:account.model_account_reconcile_model_line
@@ -16668,7 +16889,7 @@ msgstr "Arındırılmış Hesap Numarası"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__sanitized_account_number
 msgid "Sanitized Bank Account Number"
-msgstr ""
+msgstr "Temizlenmiş Banka Hesap Numarası"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_company_form_view_onboarding
@@ -16835,7 +17056,7 @@ msgstr "Güvenlik Token"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "See exchange information"
-msgstr ""
+msgstr "Kur bilgilerine bakın"
 
 #. module: account
 #. odoo-python
@@ -16949,17 +17170,17 @@ msgstr "Gönder"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__incoming_einvoice_notification_email
 msgid "Send Copy To"
-msgstr ""
+msgstr "Kopya Gönderilecek Adresler"
 
 #. module: account
 #: model:ir.model,name:account.model_account_move_send_batch_wizard
 msgid "Send Invoice Batch Wizard"
-msgstr ""
+msgstr "Toplu Fatura Gönderme Sihirbazı"
 
 #. module: account
 #: model:ir.model,name:account.model_account_move_send_wizard
 msgid "Send Invoice Wizard"
-msgstr ""
+msgstr "Fatura Gönderme Sihirbazı"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__allow_out_payment
@@ -17300,7 +17521,7 @@ msgstr "Paylaş"
 #. module: account
 #: model:ir.model,name:account.model_account_move_send
 msgid "Shared Send Invoice Wizard Functions"
-msgstr ""
+msgstr "Ortak Fatura Gönderme Sihirbazı İşlevleri"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__code
@@ -17319,13 +17540,13 @@ msgstr "Muhasebe Özelliklerini Göster - Salt Okunur"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_setup_bank_manual_config__show_clearing_number
 msgid "Show Clearing Number"
-msgstr ""
+msgstr "Takas Numarasını Göster"
 
 #. module: account
 #. odoo-javascript
 #: code:addons/account/static/src/components/section_and_note_fields_backend/section_and_note_fields_backend.xml:0
 msgid "Show Composition"
-msgstr ""
+msgstr "Bileşimi Göster"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_partner__show_credit_limit
@@ -17369,7 +17590,7 @@ msgstr "Değiştirilemezlik Özelliklerini Göster"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__show_invoice_vendor_bill
 #: model:ir.model.fields,field_description:account.field_account_move__show_invoice_vendor_bill
 msgid "Show Invoice Vendor Bill"
-msgstr ""
+msgstr "İlişkili Tedarikçi Faturasını Göster"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__show_journal
@@ -17410,7 +17631,7 @@ msgstr "Ödeme Koşulu Ayrıntılarını Göster"
 #. odoo-javascript
 #: code:addons/account/static/src/components/section_and_note_fields_backend/section_and_note_fields_backend.xml:0
 msgid "Show Prices"
-msgstr ""
+msgstr "Fiyatları Göster"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__show_reset_to_draft_button
@@ -17472,19 +17693,19 @@ msgstr "Panelde yevmiyeyi göster"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Singapore Unique Entity Number."
-msgstr ""
+msgstr "Singapur Benzersiz Kuruluş Numarası."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Slovak company identification number (IČO)."
-msgstr ""
+msgstr "Slovakya şirket kimlik numarası (IČO)."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Slovak tax identification number (DIČ)."
-msgstr ""
+msgstr "Slovakya vergi kimlik numarası (DIČ)."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__module_snailmail_account
@@ -17516,7 +17737,7 @@ msgstr "Bazı belgeler başka bir işlem tarafından zaten gönderiliyor."
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Some entries could not be reset to draft"
-msgstr ""
+msgstr "Bazı kayıtlar taslağa döndürülemedi"
 
 #. module: account
 #. odoo-javascript
@@ -17744,9 +17965,8 @@ msgstr "Adım tamamlandı!"
 
 #. module: account
 #: model:account.account,name:account.21_stock_variation
-#, fuzzy
 msgid "Stock Variation"
-msgstr "Stok Varyasyonu"
+msgstr "Stok Değişimi"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -17820,7 +18040,7 @@ msgstr "Ara Toplam"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.portal_my_journal_mail_notifications
 msgid "Successfully unsubscribed"
-msgstr ""
+msgstr "Abonelikten başarıyla çıkarıldı:"
 
 #. module: account
 #. odoo-python
@@ -17860,19 +18080,19 @@ msgstr "Geçici Hesap"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_journal__suspense_account_active
 msgid "Suspense Account Active"
-msgstr ""
+msgstr "Geçici Hesap Etkin"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Swedish organization number (Organisationsnummer)."
-msgstr ""
+msgstr "İsveç kuruluş numarası (Organisationsnummer)."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Swiss company identification number (UIDB)."
-msgstr ""
+msgstr "İsviçre şirket kimlik numarası (UIDB)."
 
 #. module: account
 #: model:ir.actions.server,name:account.action_move_switch_move_type
@@ -18161,7 +18381,7 @@ msgstr "Vergi Ülke Kodu"
 #. odoo-javascript
 #: code:addons/account/static/src/components/many2x_tax_tags/tax_tag_popover.xml:0
 msgid "Tax Distribution"
-msgstr ""
+msgstr "Vergi Dağılımı"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_tax__price_include_override__tax_excluded
@@ -18212,7 +18432,7 @@ msgstr "VKN/TCKN"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_fiscal_position__vat_required
 msgid "Tax ID required"
-msgstr ""
+msgstr "Vergi kimlik numarası gerekli"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_tax__price_include_override__tax_included
@@ -18485,6 +18705,7 @@ msgstr "Banka üzerinde alan adını almak için teknik alan"
 msgid ""
 "Technical field used to display warnings if there's a potential phishing risk"
 msgstr ""
+"Olası bir kimlik avı riski varsa uyarı göstermek için kullanılan teknik alan"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__sequence_override_regex
@@ -18539,43 +18760,43 @@ msgstr "Düzenleyiciden şablon oluşturma, geçerli bir model gerektirir."
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Template for Bills"
-msgstr ""
+msgstr "Tedarikçi Faturası Şablonu"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_account.py:0
 msgid "Template for Chart of Accounts"
-msgstr ""
+msgstr "Hesap Planı Şablonu"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Template for Credit Notes"
-msgstr ""
+msgstr "İade Faturası Şablonu"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Template for Invoices"
-msgstr ""
+msgstr "Fatura Şablonu"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move_line.py:0
 msgid "Template for Journal Items"
-msgstr ""
+msgstr "Yevmiye Kalemleri Şablonu"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Template for Misc. Operations"
-msgstr ""
+msgstr "Çeşitli İşlemler Şablonu"
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "Template for Refunds"
-msgstr ""
+msgstr "İade Şablonu"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_fiscal_position__foreign_vat_header_mode__templates_found
@@ -18721,7 +18942,7 @@ msgstr "Erken ödeme indirimi mutlaka pozitif bir değer olmalıdır."
 #. module: account
 #: model:ir.model.constraint,message:account.constraint_account_report_column_expression_label_uniq
 msgid "The Expression label must be unique per account report."
-msgstr ""
+msgstr "İfade etiketi her hesap raporunda benzersiz olmalıdır."
 
 #. module: account
 #. odoo-python
@@ -18744,9 +18965,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/bank_account_number.py:0
-#, fuzzy
 msgid "The IBAN is invalid, it should begin with the country code"
-msgstr "IBAN geçersizdir, ülke kodu ile başlamalıdır"
+msgstr "IBAN geçersiz, ülke koduyla başlamalıdır"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_bank_statement_line__country_code
@@ -18803,6 +19023,7 @@ msgid ""
 "The account code can only contain alphanumeric characters, dots, and dashes. "
 "(account code: %s)"
 msgstr ""
+"Hesap kodu yalnızca harf, rakam, nokta ve tire içerebilir. (hesap kodu: %s)"
 
 #. module: account
 #. odoo-python
@@ -18902,6 +19123,8 @@ msgid ""
 "The bank account of your company is not trusted. Please ask an admin or "
 "someone with approval rights to check it."
 msgstr ""
+"Şirketinizin banka hesabı güvenilir olarak işaretlenmemiş. Lütfen bir "
+"yöneticiden veya onay yetkisi olan birinden kontrol etmesini isteyin."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_move_line__statement_id
@@ -19106,7 +19329,7 @@ msgstr "Eklenen günler 0 ile 31 arasında olmalıdır."
 #. odoo-python
 #: code:addons/account/models/account_move_line.py:0
 msgid "The deductibility percentage must be between 0% and 100%"
-msgstr ""
+msgstr "İndirilebilirlik yüzdesi yüzde 0 ile yüzde 100 arasında olmalıdır"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_bank_statement_line__partner_shipping_id
@@ -19118,7 +19341,7 @@ msgstr "Teslimat adresi mali pozisyonun hesaplanmasında kullanılacaktır."
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
 msgid "The document's sequence becomes editable on all documents."
-msgstr ""
+msgstr "Belge sıralaması tüm belgelerde düzenlenebilir hale gelir."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_bank_statement_line__invoice_origin
@@ -19151,12 +19374,13 @@ msgid ""
 "The entry is using accounts (%(accounts_codes_names)s) from a different "
 "company."
 msgstr ""
+"Kayıt, başka bir şirkete ait hesapları (%(accounts_codes_names)s) kullanıyor."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "The entry is using taxes (%(tax_names)s) from a different company."
-msgstr ""
+msgstr "Kayıt, başka bir şirkete ait vergileri (%(tax_names)s) kullanıyor."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_product_category__property_account_expense_categ_id
@@ -19448,8 +19672,8 @@ msgstr "Denkleştirme modeli yalnızca seçilen yevmiyelerden kullanılabilir."
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-msgid "The recurrence will end on %s (included)."
-msgstr "Tekrarlama %s (dahil) adresinde sona erecektir."
+msgid "The recurrence will end on %(date)s (included)."
+msgstr "Yineleme %(date)s tarihinde (bu tarih dahil) sona erecek."
 
 #. module: account
 #. odoo-python
@@ -19483,6 +19707,8 @@ msgstr "İstenen sayfa geçersiz veya artık yok."
 msgid ""
 "The residual amount (at date) on a journal item expressed in its currency."
 msgstr ""
+"Bir yevmiye kalemindeki kalan tutarın (tarih itibarıyla) kendi para "
+"birimindeki karşılığı."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_move_line__residual_at_date
@@ -19490,6 +19716,8 @@ msgid ""
 "The residual amount (at date) on a journal item expressed in the company "
 "currency."
 msgstr ""
+"Bir yevmiye kalemindeki kalan tutarın (tarih itibarıyla) şirket para "
+"birimindeki karşılığı."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_move_line__amount_residual_currency
@@ -19520,17 +19748,14 @@ msgid ""
 "The scheduled action 'Send Invoices automatically' is archived. You won't be "
 "able to send invoices in batch."
 msgstr ""
+"'Faturaları otomatik gönder' zamanlanmış eylemi arşivlenmiş. Faturaları "
+"toplu olarak gönderemezsiniz."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_report.py:0
 msgid "The sections defined on a report cannot have sections themselves."
 msgstr "Bir raporda tanımlanan bölümler, kendi içinde başka bölümler içeremez."
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "The selected"
-msgstr "Seçilen"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_secure_entries_wizard__hash_date
@@ -19803,7 +20028,6 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/bank_account_number.py:0
-#, fuzzy
 msgid "There is no IBAN code."
 msgstr "IBAN kodu yok."
 
@@ -19860,6 +20084,8 @@ msgid ""
 "There was an error while importing the bill, you can find attached the "
 "incoming XML"
 msgstr ""
+"Tedarikçi faturası içe aktarılırken bir hata oluştu, gelen XML dosyasını "
+"ekte bulabilirsiniz"
 
 #. module: account
 #. odoo-python
@@ -19881,14 +20107,13 @@ msgstr "Otuz bir dolar ve beş sent"
 #. odoo-python
 #: code:addons/account/tools/bank_account_number.py:0
 msgid "This CLABE does not pass the checksum check, please verify it."
-msgstr ""
+msgstr "Bu CLABE sağlama toplamı kontrolünden geçmedi, lütfen kontrol edin."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/bank_account_number.py:0
-#, fuzzy
 msgid "This IBAN does not pass the validation check, please verify it."
-msgstr "Bu IBAN onay kontrolünü geçemez, lütfen doğrulayın."
+msgstr "Bu IBAN doğrulama kontrolünden geçmedi, lütfen kontrol edin."
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_report__default_opening_date_filter__this_month
@@ -19923,6 +20148,8 @@ msgid ""
 "This account is used in bank reconciliation. Currency rate difference "
 "entries will be automatically created if needed."
 msgstr ""
+"Bu hesap banka mutabakatında kullanılır. Gerektiğinde kur farkı kayıtları "
+"otomatik olarak oluşturulur."
 
 #. module: account
 #. odoo-python
@@ -19945,6 +20172,8 @@ msgid ""
 "This action is irreversible: the credit/debit cannot be modified again from "
 "this screen.  -  This action will affect your current company only."
 msgstr ""
+"Bu işlem geri alınamaz: alacak/borç bu ekrandan tekrar değiştirilemez.  -  "
+"Bu işlem yalnızca mevcut şirketinizi etkiler."
 
 #. module: account
 #. odoo-python
@@ -20040,6 +20269,8 @@ msgid ""
 "This entry has already been supervised. You need the accounting manager role "
 "to change it."
 msgstr ""
+"Bu kayıt zaten denetlendi. Değiştirmek için muhasebe yöneticisi rolüne sahip "
+"olmanız gerekir."
 
 #. module: account
 #. odoo-python
@@ -20064,6 +20295,8 @@ msgstr "Bu kayıt %s kaydından ters çevrilmiştir"
 #: code:addons/account/models/account_move.py:0
 msgid "This entry has been reviewed by accountants, only them can edit it now."
 msgstr ""
+"Bu kayıt muhasebeciler tarafından incelendi, artık yalnızca onlar "
+"düzenleyebilir."
 
 #. module: account
 #. odoo-python
@@ -20166,11 +20399,11 @@ msgstr "Bu kayıt otomatik olarak onaylanacak şekilde yapılandırıldı %(date
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid ""
-"This move is configured to be posted automatically at the accounting date: "
-"%s."
+"This move is configured to be posted automatically at the accounting date: %"
+"(date)s."
 msgstr ""
-"Bu hareket, hesap tarihinde otomatik olarak gönderilecek şekilde "
-"yapılandırılmıştır: %s."
+"Bu kayıt, %(date)s muhasebe tarihinde otomatik olarak onaylanacak şekilde "
+"yapılandırılmış."
 
 #. module: account
 #. odoo-python
@@ -20181,7 +20414,7 @@ msgstr "Bu kayıt, muhasebe tarihinde onaylanacak: %(date)s"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_tax_form
 msgid "This note will be mentioned on invoices using this tax."
-msgstr ""
+msgstr "Bu not, bu vergiyi kullanan faturalarda yer alacak."
 
 #. module: account
 #. odoo-javascript
@@ -20224,7 +20457,7 @@ msgstr ""
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
 msgid "This setting locks once a journal entry is created."
-msgstr ""
+msgstr "Bu ayar, bir yevmiye kaydı oluşturulduktan sonra kilitlenir."
 
 #. module: account
 #. odoo-python
@@ -20373,6 +20606,7 @@ msgstr "Bugün"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Today Activities"
 msgstr "Bugünkü Aktiviteler"
 
@@ -20455,7 +20689,7 @@ msgstr "Toplam Kalan"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_line_payment_tree
 msgid "Total Residual at date"
-msgstr ""
+msgstr "Tarih İtibarıyla Toplam Kalan"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_line_tree
@@ -20568,7 +20802,7 @@ msgstr "İşlem Bilgileri"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment__transaction_uuid
 msgid "Transaction ID"
-msgstr ""
+msgstr "İşlem Kimliği"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__transaction_type
@@ -20623,7 +20857,6 @@ msgstr "Transfer %s"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__translated_product_name
-#, fuzzy
 msgid "Translated Product Name"
 msgstr "Çevrilmiş Ürün Adı"
 
@@ -20747,7 +20980,7 @@ msgstr ""
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_analytic_line__analytic_profitability__uncategorized
 msgid "Uncategorized"
-msgstr ""
+msgstr "Kategorisiz"
 
 #. module: account
 #. odoo-python
@@ -20788,7 +21021,7 @@ msgstr "Bu satır için benzersiz tanımlayıcı."
 #. module: account
 #: model:ir.model.fields,help:account.field_account_payment__transaction_uuid
 msgid "Unique transaction identifier assigned by the initiating party"
-msgstr ""
+msgstr "İşlemi başlatan tarafın atadığı benzersiz işlem kimliği"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_invoice_report__product_uom_id
@@ -20879,7 +21112,7 @@ msgstr "Denkleştirilmemiş Girişler"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_register__unreconciled_paid_amount
 msgid "Unreconciled Paid Amount"
-msgstr ""
+msgstr "Mutabakatı Yapılmamış Ödenen Tutar"
 
 #. module: account
 #. odoo-python
@@ -20972,7 +21205,7 @@ msgstr "Hüküm ve Koşulları Güncelleştir"
 #. odoo-python
 #: code:addons/account/models/chart_template.py:0
 msgid "Update app"
-msgstr ""
+msgstr "Uygulamayı güncelle"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -21192,12 +21425,12 @@ msgstr "Geçerlilik"
 #. module: account
 #: model:ir.model,name:account.model_validate_account_move
 msgid "Validate Journal Entry"
-msgstr ""
+msgstr "Yevmiye Kaydını Doğrula"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.init_accounts_tree
 msgid "Validate and Post"
-msgstr ""
+msgstr "Doğrula ve Onayla"
 
 #. module: account
 #: model:res.groups,name:account.group_validate_bank_account
@@ -21356,7 +21589,7 @@ msgstr "Tedarikçi Faturaları İskonto Hesabı"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__account_discount_income_allocation_active
 msgid "Vendor Bills Discounts Account Active"
-msgstr ""
+msgstr "Tedarikçi Faturası İndirim Hesabı Etkin"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_invoice_report__move_type__in_refund
@@ -21629,10 +21862,9 @@ msgstr "XML formatı"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-#, fuzzy
 msgid "XXXXXXXXX [9 digits] and it should respect the Luhn algorithm checksum"
 msgstr ""
-"XXXXXXXXX [9 haneli] olmalı ve Luhn algoritması kontrol basamağına uymalıdır"
+"XXXXXXXXX [9 hane] olmalı ve Luhn algoritması sağlama toplamına uymalıdır"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_move__auto_post__yearly
@@ -21653,7 +21885,7 @@ msgstr "Şunu yollamak üzeresiniz:"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.portal_my_journal_mail_notifications
 msgid "You are about to unsubscribe"
-msgstr ""
+msgstr "Abonelikten çıkarmak üzeresiniz:"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_currency_form_inherit
@@ -21694,6 +21926,12 @@ msgid ""
 "2/ filter on this journal and on 'Unposted' entries\n"
 "3/ select them all and post or delete them through the action menu"
 msgstr ""
+"Taslak yevmiye kayıtları içeren bir yevmiyeyi arşivleyemezsiniz.\n"
+"\n"
+"Devam etmek için:\n"
+"1/ Muhasebe > Muhasebe > Yevmiye Kayıtları menüsüne gidin\n"
+"2/ bu yevmiyeye ve 'Onaylanmamış' kayıtlara göre filtreleyin\n"
+"3/ hepsini seçin ve eylem menüsünden onaylayın veya silin"
 
 #. module: account
 #. odoo-python
@@ -21762,6 +22000,8 @@ msgid ""
 "You can unsubscribe from emails received upon invoice sending and reception "
 "here."
 msgstr ""
+"Fatura gönderimi ve alımı sırasında gelen e-postaların aboneliğinden buradan "
+"çıkabilirsiniz."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_base_document_layout__vat
@@ -21769,6 +22009,8 @@ msgstr ""
 #: model:ir.model.fields,help:account.field_res_users__vat
 msgid "You can use '/' to indicate that the customer has no Tax ID."
 msgstr ""
+"Müşterinin vergi kimlik numarası olmadığını belirtmek için '/' "
+"kullanabilirsiniz."
 
 #. module: account
 #. odoo-python
@@ -21910,6 +22152,8 @@ msgid ""
 "You can't reset to draft those journal entries. You need to request a "
 "cancellation instead."
 msgstr ""
+"Bu yevmiye kayıtlarını taslağa döndüremezsiniz. Bunun yerine iptal talebinde "
+"bulunmanız gerekir."
 
 #. module: account
 #. odoo-python
@@ -21936,6 +22180,7 @@ msgstr ""
 msgid ""
 "You cannot change the amount of a payment with multiple liquidity lines."
 msgstr ""
+"Birden fazla likidite satırı olan bir ödemenin tutarını değiştiremezsiniz."
 
 #. module: account
 #. odoo-python
@@ -21973,6 +22218,8 @@ msgid ""
 "You cannot create a fiscal position with a foreign Tax ID within your fiscal "
 "country without assigning it a state."
 msgstr ""
+"Mali ülkenizde, il/eyalet atamadan yabancı vergi kimlik numaralı bir mali "
+"koşul oluşturamazsınız."
 
 #. module: account
 #. odoo-python
@@ -22013,6 +22260,8 @@ msgid ""
 "You cannot delete taxes that are currently in use. Consider archiving them "
 "instead."
 msgstr ""
+"Kullanımda olan vergileri silemezsiniz. Bunun yerine arşivlemeyi "
+"düşünebilirsiniz."
 
 #. module: account
 #. odoo-python
@@ -22178,6 +22427,8 @@ msgid ""
 "You cannot modify the following readonly fields on the posted move %(move)s: "
 "%(fields)s"
 msgstr ""
+"Onaylanmış %(move)s kaydındaki şu salt okunur alanları değiştiremezsiniz: %"
+"(fields)s"
 
 #. module: account
 #. odoo-python
@@ -22206,7 +22457,7 @@ msgstr "Arşivlenmiş bir yevmiye (%(journal)s) girdi nakledemezsiniz"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid "You cannot post an entry with an archived analytic account: %s"
-msgstr ""
+msgstr "Arşivlenmiş bir analitik hesapla kayıt onaylayamazsınız: %s"
 
 #. module: account
 #. odoo-python
@@ -22223,7 +22474,7 @@ msgstr ""
 #: code:addons/account/models/account_move.py:0
 #: code:addons/account/wizard/account_payment_register.py:0
 msgid "You cannot register payments for blocked invoices."
-msgstr ""
+msgstr "Bloke edilmiş faturalar için ödeme kaydedemezsiniz."
 
 #. module: account
 #. odoo-python
@@ -22320,7 +22571,7 @@ msgstr ""
 #: code:addons/account/models/account_move.py:0
 msgid ""
 "You cannot switch the type of a document with an existing sequence number."
-msgstr ""
+msgstr "Mevcut bir sıra numarası olan belgenin türünü değiştiremezsiniz."
 
 #. module: account
 #. odoo-python
@@ -22437,18 +22688,20 @@ msgid ""
 "You may only use samples in demo mode, try uploading one of your invoices "
 "instead."
 msgstr ""
+"Örnekleri yalnızca demo modunda kullanabilirsiniz, bunun yerine kendi "
+"faturalarınızdan birini yüklemeyi deneyin."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_tax.py:0
 msgid "You must select a payable account for 'Tax Payable Account'."
-msgstr ""
+msgstr "'Vergi Borç Hesabı' için borç türünde bir hesap seçmelisiniz."
 
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_tax.py:0
 msgid "You must select a receivable account for 'Tax Receivable Account'."
-msgstr ""
+msgstr "'Vergi Alacak Hesabı' için alacak türünde bir hesap seçmelisiniz."
 
 #. module: account
 #. odoo-python
@@ -22466,7 +22719,7 @@ msgstr "Kâr Hesabını belirtmelisiniz (şirkete bağlı)"
 #. odoo-python
 #: code:addons/account/models/account_tax.py:0
 msgid "You must use non-trade accounts for tax groups."
-msgstr ""
+msgstr "Vergi grupları için ticari olmayan hesaplar kullanmalısınız."
 
 #. module: account
 #. odoo-python
@@ -22573,12 +22826,6 @@ msgid "[Partner id]"
 msgstr "[Ortak kimliği]"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid "account.move.line"
-msgstr "account.move.line"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "activate the currency of the bill"
 msgstr "faturanın para birimini etkinleştirme"
@@ -22602,11 +22849,6 @@ msgstr "tüm"
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "amounts for"
 msgstr "için tutar"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "and will not be posted automatically."
-msgstr "ve otomatik olarak gönderilmeyecektir."
 
 #. module: account
 #. odoo-javascript
@@ -22723,7 +22965,7 @@ msgstr "örn.: Banka Masrafları"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_group_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_group_tree
 msgid "e.g. CONSO, IFRS, ..."
-msgstr ""
+msgstr "örn. CONSO, IFRS, ..."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_form
@@ -22743,7 +22985,7 @@ msgstr "örn. Firmam"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_form
 msgid "e.g. finance@example.com; accountant@example.com"
-msgstr ""
+msgstr "örn. finance@example.com; accountant@example.com"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_company_form_view_onboarding
@@ -22775,7 +23017,7 @@ msgstr "herkes"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "fall outside the typical range.<br/>"
-msgstr ""
+msgstr "olağan aralığın dışında kalıyor.<br/>"
 
 #. module: account
 #. odoo-python
@@ -22786,7 +23028,7 @@ msgstr "mali koşul [%s]"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.portal_my_journal_mail_notifications
 msgid "from invoice notifications."
-msgstr ""
+msgstr "(fatura bildirimleri)."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
@@ -22797,19 +23039,6 @@ msgstr "uygulandı."
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
 msgid "here"
 msgstr "burada"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/models/account_journal.py:0
-#: code:addons/account/models/account_journal_dashboard.py:0
-#: code:addons/account/models/account_move.py:0
-#: code:addons/account/models/account_move_line.py:0
-#: code:addons/account/models/company.py:0
-#: code:addons/account/wizard/account_automatic_entry_wizard.py:0
-#: code:addons/account/wizard/account_secure_entries_wizard.py:0
-#: code:addons/account/wizard/accrued_orders.py:0
-msgid "id"
-msgstr "kimlik"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -22824,12 +23053,6 @@ msgid ""
 msgstr ""
 "ve müşterinin bulunduğu ülkenin mevzuatı ile ilgili herhangi bir maliyet "
 "içermez."
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "in_invoice"
-msgstr "in_invoice"
 
 #. module: account
 #. odoo-javascript
@@ -22865,12 +23088,6 @@ msgid "listed below for this vendor."
 msgstr "bu satıcı için aşağıda listelenmiştir."
 
 #. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "move_type"
-msgstr "move_type"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_default_terms_and_conditions
 msgid ""
 "must be notified of any claim by means of a letter sent by recorded delivery "
@@ -22901,12 +23118,6 @@ msgstr "veya"
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
 msgid "out of"
 msgstr "out of"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "out_invoice"
-msgstr "out_invoice"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -22976,6 +23187,8 @@ msgstr "tersine çevrildi"
 msgid ""
 "similar to parent path but with codes instead of ids, used to order accounts"
 msgstr ""
+"üst yola benzer ancak kimlikler yerine kodlar içerir, hesapları sıralamak "
+"için kullanılır"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_account__name_path
@@ -22983,6 +23196,8 @@ msgid ""
 "similar to parent path but with names instead of ids, used to order and "
 "search accounts"
 msgstr ""
+"üst yola benzer ancak kimlikler yerine adlar içerir, hesapları sıralamak ve "
+"aramak için kullanılır"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax_repartition_line__tag_ids_domain
@@ -23049,13 +23264,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "will be posted. Some of them may be future-dated or require hashing,"
-msgstr ""
-"yayınlanacaktır. Bazıları ileri tarihli olabilir veya karma işlem "
-"gerektirebilir,"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "will be secured with hash."
 msgstr "hash ile güvence altına alınacaktır."
 
@@ -23086,6 +23294,8 @@ msgid ""
 "{{ object.company_id.name }} - New invoice in "
 "{{ object.journal_id.display_name or 'Invoices' }} journal"
 msgstr ""
+"{{ object.company_id.name }} - {{ object.journal_id.display_name or "
+"'Invoices' }} yevmiyesinde yeni fatura"
 
 #. module: account
 #: model:mail.template,subject:account.email_template_edi_credit_note
@@ -23123,6 +23333,49 @@ msgid ""
 msgstr ""
 "{{ object.company_id.name }} Kendi kendine faturalandırma faturası (Ref "
 "{{ object.name or 'n/a' }})"
+
+#~ msgid "The selected"
+#~ msgstr "Seçilen"
+
+#~ msgid "account.move.line"
+#~ msgstr "account.move.line"
+
+#~ msgid "and will not be posted automatically."
+#~ msgstr "ve otomatik olarak gönderilmeyecektir."
+
+#~ msgid "id"
+#~ msgstr "kimlik"
+
+#~ msgid "in_invoice"
+#~ msgstr "in_invoice"
+
+#~ msgid "move_type"
+#~ msgstr "move_type"
+
+#~ msgid "out_invoice"
+#~ msgstr "out_invoice"
+
+#~ msgid "will be posted. Some of them may be future-dated or require hashing,"
+#~ msgstr ""
+#~ "yayınlanacaktır. Bazıları ileri tarihli olabilir veya karma işlem "
+#~ "gerektirebilir,"
+
+#~ msgid ""
+#~ "%(auto_post_name)s auto-posting enabled. Next accounting date: %"
+#~ "(move_date)s."
+#~ msgstr ""
+#~ "%(auto_post_name)s otomatik kayıt etkinleştirildi. Bir sonraki muhasebe "
+#~ "tarihi: %(move_date)s."
+
+#~ msgid "The recurrence will end on %s (included)."
+#~ msgstr "Tekrarlama %s (dahil) adresinde sona erecektir."
+
+#~ msgid ""
+#~ "This move is configured to be posted automatically at the accounting "
+#~ "date: %s."
+#~ msgstr ""
+#~ "Bu hareket, hesap tarihinde otomatik olarak gönderilecek şekilde "
+#~ "yapılandırılmıştır: %s."
 
 #~ msgid "<span class=\"o_stat_text\">Journal Entries</span>"
 #~ msgstr "<span class=\"o_stat_text\">Yevmiye Kaydı</span>"

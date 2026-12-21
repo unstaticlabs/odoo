@@ -1,15 +1,11 @@
 from lxml import etree
-import requests
-from base64 import b64decode, b64encode
-from cryptography.fernet import Fernet
 from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.tests import tagged
-from odoo.tools.misc import file_open
 
 from odoo.addons.l10n_fr_pdp.models.account_edi_xml_ubl_21_fr import CPRO_INVOICE_IDENTIFIER
-from .common import FAKE_UUID, FILE_PATH, TestL10nFrPdpCommon
+from .common import FAKE_UUID, TestL10nFrPdpCommon
 
 
 @tagged('post_install_l10n', 'post_install', '-at_install')
@@ -62,6 +58,30 @@ class TestL10nFrPdpXml(TestL10nFrPdpCommon):
         invoice.action_post()
         self._send_patched(invoice)
         self._assert_invoice_ubl_file(invoice, "ubl_21_fr_out_invoice_tax_unit")
+
+    def test_export_invoice_partner_fr_foreign_tax_units(self):
+        """ Tax units of other countries are not French Single Taxpayer Groups: they must be ignored. """
+        self.ensure_installed('account_reports')
+        other_company = self.env['res.company'].create({
+            'name': 'Company 2',
+            'country_id': self.env.ref('base.fr').id,
+            'currency_id': self.env.company.currency_id.id,
+        })
+        self.env['account.tax.unit'].create([  # noqa: OLS03001
+            {
+                'name': f'Unit {country_code}',
+                'country_id': self.env.ref(f'base.{country_code.lower()}').id,
+                'vat': vat,
+                'company_ids': [Command.set((self.env.company + other_company).ids)],
+                'main_company_id': self.env.company.id,
+            }
+            for country_code, vat in (('DE', 'DE123456788'), ('ES', 'ESA12345674'))
+        ])
+
+        invoice = self._create_french_invoice()
+        invoice.action_post()
+        self._send_patched(invoice)
+        self._assert_invoice_ubl_file(invoice, "ubl_21_fr_out_invoice")
 
     def test_export_invoice_partner_fr_without_pdp(self):
         """
@@ -315,44 +335,6 @@ class TestL10nFrPdpXml(TestL10nFrPdpCommon):
         )
         self.assertEqual(node[0].text, self.company.vat, "Company VAT fallback")
 
-    def _import_invoice_from_pdp(self, test_name, uuid, sender=None):
-        """ Simulate the reception of a document through the PDP proxy. """
-        self.env.company.peppol_purchase_journal_id = self.company_data['default_journal_purchase']
-        _filename, file_content = self._import_file_content(test_name, 'xml')
-        enc_key = file_open(f'{FILE_PATH}/enc_key', 'rb').read()
-        fernet_key = self.private_key._decrypt(b64decode(enc_key))
-        document = b64encode(Fernet(fernet_key).encrypt(file_content))
-
-        def _request_handler(s: requests.Session, r: requests.PreparedRequest, /, **kwargs):
-            message = {
-                'uuid': uuid,
-                'origin_message_uuid': uuid,
-                'accounting_supplier_party': None,
-                'filename': test_name,
-                'state': 'done',
-                'direction': 'incoming',
-                'document_type': 'Invoice',
-            }
-            responses = {
-                '/api/pdp/1/get_all_documents': {'messages': [{
-                    **message,
-                    'sender': sender,
-                    'receiver': self.proxy_user.edi_identification,
-                }]},
-                '/api/pdp/1/get_document': {uuid: {**message, 'enc_key': enc_key, 'document': document}},
-                '/api/pdp/1/ack': {},
-            }
-            if r.path_url not in responses:
-                return self._request_handler(s, r, **kwargs)
-            response = requests.Response()
-            response.status_code = 200
-            response.json = lambda: {'result': responses[r.path_url]}
-            return response
-
-        with patch.object(requests.sessions.Session, 'send', _request_handler):
-            self.proxy_user._peppol_get_new_documents()
-        return self.env['account.move'].search([('peppol_message_uuid', '=', uuid)])
-
     def test_import_retrieve_partner(self):
         """ Without the sender identifier of the envelope, the endpoint of the document is not used to check the
         retrieved partner: the matching partner is kept and left untouched.
@@ -369,7 +351,7 @@ class TestL10nFrPdpXml(TestL10nFrPdpCommon):
         self.assertRecordValues(self.partner_a, [{'peppol_eas': False, 'peppol_endpoint': False}])
 
         self.partner_a.peppol_eas = '0225'
-        self.partner_a.peppol_endpoint = '968515759_96851575905823'
+        self.partner_a.peppol_endpoint = '334175221_33417522105821'
         partner_count = self.env['res.partner'].search_count([])
         invoice = self._import_invoice_from_pdp('ubl_21_fr_in_partial_invoice_retrieve_partner', FAKE_UUID[2])
         self.assertEqual(invoice.peppol_message_uuid, FAKE_UUID[2])
@@ -399,7 +381,7 @@ class TestL10nFrPdpXml(TestL10nFrPdpCommon):
         self.assertRecordValues(self.partner_a, [{'peppol_eas': '0225', 'peppol_endpoint': '334175221_33417522105821'}])
         self.assertTrue(invoice.pdp_can_send_response)
 
-        self.partner_a.peppol_endpoint = '968515759_96851575905823'
+        self.partner_a.peppol_endpoint = '340577964_34057796400018'
         invoice = self._import_invoice_from_pdp(
             'ubl_21_fr_in_partial_invoice_retrieve_partner_siret', 'sender-uuid-mismatch', sender=sender,
         )

@@ -57,7 +57,7 @@ if typing.TYPE_CHECKING:
 
 
 MAX_DIRECT_PUSH = 5
-BAD_CONTENT_TYPES = ('binary/octet-stream', '*/*', 'bin/plain')  # replaced by application/octet-stream
+BAD_CONTENT_TYPES = ('binary/octet-stream', '*/*', 'bin/plain', 'drawing/x-dwf')  # replaced by application/octet-stream
 
 _logger = logging.getLogger(__name__)
 
@@ -178,6 +178,7 @@ class MailThread(models.AbstractModel):
     message_attachment_count = fields.Integer('Attachment Count', compute='_compute_message_attachment_count', groups="base.group_user")
 
     @api.depends('message_follower_ids')
+    @api.depends_context("uid")
     def _compute_message_partner_ids(self):
         is_internal = self.env.su or self.env.user.has_group('base.group_user')
         if is_internal:
@@ -235,6 +236,7 @@ class MailThread(models.AbstractModel):
         return [('id', 'in', followers.subselect('res_id'))]
 
     @api.depends('message_follower_ids')
+    @api.depends_context("uid")
     def _compute_message_is_follower(self):
         followers = self.env['mail.followers'].sudo().search_fetch(
             [('res_model', '=', self._name), ('res_id', 'in', self.ids), ('partner_id', '=', self.env.user.partner_id.id)],
@@ -272,6 +274,7 @@ class MailThread(models.AbstractModel):
             return NotImplemented
         return [('id', 'in', SQL("(SELECT res_id FROM mail_message WHERE model = %s)", self._name))]
 
+    @api.depends_context("uid")
     def _compute_message_needaction(self):
         res = dict.fromkeys(self.ids, 0)
         if self.ids:
@@ -292,6 +295,7 @@ class MailThread(models.AbstractModel):
     def _search_message_needaction(self, operator, operand):
         return [('message_ids.needaction', operator, operand)]
 
+    @api.depends_context("uid")
     def _compute_message_has_error(self):
         res = {}
         if self.ids:
@@ -1725,7 +1729,13 @@ class MailThread(models.AbstractModel):
                     part.set_charset('utf-8')
                 encoding = part.get_content_charset()  # None if attachment
 
-                content = part.get_content()
+                is_attachment = bool(filename) or part.get('content-disposition', '').strip().startswith('attachment')
+                content = None
+                if is_attachment:
+                    content = part.get_payload(decode=True)
+                if content is None:
+                    # Parts holding a message, such as a forwarded eml, decode to no payload
+                    content = part.get_content()
                 info = {'encoding': encoding}
                 # 0) Inline Attachments -> attachments, with a third part in the tuple to match cid / attachment
                 if filename and part.get('content-id'):
@@ -1733,7 +1743,7 @@ class MailThread(models.AbstractModel):
                     attachments.append(self._Attachment(filename, content, info))
                     continue
                 # 1) Explicit Attachments -> attachments
-                if filename or part.get('content-disposition', '').strip().startswith('attachment'):
+                if is_attachment:
                     attachments.append(self._Attachment(filename or 'attachment', content, info))
                     continue
                 # 2) text/plain -> <pre/>
@@ -3616,7 +3626,7 @@ class MailThread(models.AbstractModel):
             # If a chunk only contains canceled notifications, no MailMail is created
             # to avoid pointless work.
             email_to_deduplicated_recipient_id = {
-                email_address: recipient_id for recipient_id, email_address in reversed(recipients_to_emails.items())
+                email_address: recipient_id for recipient_id, email_address in sorted(recipients_to_emails.items(), reverse=True)
                 if recipient_id
             }
             deduplicated_recipient_ids = set(email_to_deduplicated_recipient_id.values())

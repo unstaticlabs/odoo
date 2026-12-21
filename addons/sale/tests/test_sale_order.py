@@ -460,6 +460,22 @@ class TestSaleOrder(SaleCommon):
             msg="The email should be sent synchronously when requested by the cron.",
         )
 
+    def test_async_emails_payment_email_keeps_the_pending_email(self):
+        """ Test that a payment email does not replace the email that still waits. """
+        self.env['ir.config_parameter'].set_bool('sale.async_emails', True)
+        payment_email_template = self.env.ref('sale.mail_template_sale_payment_executed')
+        self.sale_order._send_order_notification_mail(self.confirmation_email_template)
+
+        with patch.object(
+            self.registry['sale.order'], 'message_post_with_source', autospec=True,
+        ) as message_post_mock:
+            self.sale_order._send_order_notification_mail(payment_email_template)
+        message_post_mock.assert_not_called()
+        self.assertEqual(
+            self.sale_order.pending_email_template_id, self.confirmation_email_template,
+            msg="The confirmation email should keep waiting for the cron.",
+        )
+
     def test_scheduled_mark_so_as_sent(self):
         """Check that a order gets marked as sent after a scheduled message was sent."""
         order = self.sale_order
@@ -829,6 +845,97 @@ class TestSaleOrder(SaleCommon):
 
         self.assertEqual(so.order_line[0].price_unit, 1200)
         self.assertEqual(so.order_line[0].amount_to_invoice_at_date, 2400)
+
+    def test_copy_translations_reordered_lines(self):
+        """Duplicating an order keeps the translations of its lines on the matching lines,
+        even when the lines have been reordered."""
+        self.env['res.lang']._activate_lang('fr_FR')
+        note_field = self.env['ir.model.fields'].create({
+            'model_id': self.env['ir.model']._get_id('sale.order.line'),
+            'name': 'x_note',
+            'field_description': 'Note',
+            'ttype': 'char',
+            'translate': 'standard',
+        })
+        self.addCleanup(note_field.unlink)
+        order = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'order_line': [
+                Command.create({'product_id': self.product.id, 'sequence': 10, 'x_note': note})
+                for note in ('A', 'B', 'C')
+            ],
+        })
+        line_a, line_b, line_c = order.order_line.sorted('id')
+
+        # Move line C to the top, and trigger the reload
+        line_c.sequence = 5
+        order.invalidate_recordset(['order_line'])
+
+        expected_values = [
+            {"sequence": 5, "x_note": "C"},
+            {"sequence": 10, "x_note": "A"},
+            {"sequence": 10, "x_note": "B"},
+        ]
+        self.assertRecordValues(order.order_line, expected_values)
+
+        for line, note_FR in ((line_a, '1'), (line_b, '2'), (line_c, '3')):
+            line.with_context(lang='fr_FR').x_note = note_FR
+
+        copy = order.copy()
+        copy.invalidate_recordset(['order_line'])
+
+        self.assertRecordValues(copy.order_line, expected_values)
+        self.assertEqual(
+            copy.with_context(lang='fr_FR').order_line.mapped('x_note'),
+            ['3', '1', '2'],
+        )
+
+    def test_untaxed_amount_to_invoice_follows_discount(self):
+        self.product.invoice_policy = 'order'
+        order = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'order_line': [Command.create({
+                'product_id': self.product.id,
+                'product_uom_qty': 1,
+                'price_unit': 100,
+                'tax_ids': False,
+            })],
+        })
+        order.action_confirm()
+        line = order.order_line
+        self.assertEqual(line.untaxed_amount_to_invoice, 100)
+        line.discount = 50
+        self.assertEqual(line.untaxed_amount_to_invoice, 50)
+
+    def test_copy_order_with_reconfigured_combo(self):
+        """ An order whose combo was reconfigured after being saved should
+            be able to be duplicated.
+        """
+        product = self._create_product(name="Combo Item Product")
+        combo = self.env['product.combo'].create({
+            'name': "Test Combo",
+            'combo_item_ids': [Command.create({'product_id': product.id})],
+        })
+        combo_product = self._create_product(
+            name="Combo Product",
+            type='combo',
+            combo_ids=[Command.link(combo.id)],
+        )
+        order = self.env['sale.order'].create({'partner_id': self.partner.id})
+        combo_line = self.env['sale.order.line'].create({
+            'order_id': order.id,
+            'product_id': combo_product.id,
+        })
+        # Reconfiguring a saved combo links its item lines by id only.
+        self.env['sale.order.line'].create({
+            'order_id': order.id,
+            'product_id': product.id,
+            'combo_item_id': combo.combo_item_ids.id,
+            'linked_line_id': combo_line.id,
+        })
+
+        order_copy = order.copy()
+        self.assertEqual(len(order_copy.order_line), 2)
 
 
 @tagged("post_install", "-at_install")

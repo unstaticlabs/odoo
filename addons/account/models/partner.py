@@ -34,7 +34,9 @@ class AccountFiscalPosition(models.Model):
     _check_company_auto = True
     _check_company_domain = models.check_company_domain_parent_of
 
-    sequence = fields.Integer()
+    # Default to 0 rather than NULL: NULL sorts last in the list while being
+    # ranked first in _get_fiscal_position, 0 is consistent in both.
+    sequence = fields.Integer(default=0)
     name = fields.Char(string='Fiscal Position', required=True, translate=True)
     active = fields.Boolean(default=True,
         help="By unchecking the active field, you may hide a fiscal position without deleting it.")
@@ -866,6 +868,10 @@ class ResPartner(models.Model):
                     vals['customer_rank'] = 1
                 elif is_supplier and 'supplier_rank' not in vals:
                     vals['supplier_rank'] = 1
+        for vals in vals_list:
+            if 'invoice_edi_format' in vals:
+                # The constraints on stored fields run before the inverse, so store the format they must see
+                vals['invoice_edi_format_store'] = vals['invoice_edi_format'] or 'none'
         return super().create(vals_list)
 
     @api.ondelete(at_uninstall=False)
@@ -963,6 +969,10 @@ class ResPartner(models.Model):
         self.ensure_one()
         return (self.additional_identifiers or {}).get(identifier_type)
 
+    @api.model
+    def _is_valid_identifier(self, key, value):
+        return validate_identifier(key, value)['valid']
+
     def _set_additional_identifier(self, identifier_type, value):
         """ Write helper for adding identifier in the JSON.
         It validates, normalizes, deduce siblings and inserts the value.
@@ -1001,7 +1011,7 @@ class ResPartner(models.Model):
         return {**identifiers, **enriched_identifiers}
 
     def _deduce_additional_identifiers_from_vat(self):
-        """Populate identifiers derivable from the VAT (e.g. BE_VAT => BE_EN, AT_VAT => AT_EN)."""
+        """Populate identifiers derivable from the VAT (e.g. BE_VAT => BE_EN)."""
         for partner in self:
             if not partner.vat or not partner.country_code:
                 continue
@@ -1074,30 +1084,33 @@ class ResPartner(models.Model):
         if self._is_vat_void(vat):
             return
 
+        criteria = []
+        name = (customer_values.get('name') or '').strip()
+
+        def add_vat_criteria(vat_domain):
+            if name:
+                criteria.append({'domain': [*vat_domain, ('name', '=ilike', name)]})
+            criteria.append({'domain': vat_domain})
+
         # Sometimes, the vat is specified with some whitespaces or dots.
         normalized_vat = vat.replace(' ', '').replace('.', '')
         country_prefix = re.match('^[a-zA-Z]{2}|^', vat).group()
 
-        criteria = []
         if country_code := customer_values.get('country_code'):
-            criteria.append({'domain': [('vat', 'in', (normalized_vat, vat)), ('country_id.code', '=', country_code.upper())]})
-        criteria.append({'domain': [('vat', 'in', (normalized_vat, vat))]})
+            add_vat_criteria([('vat', 'in', (normalized_vat, vat)), ('country_id.code', '=', country_code.upper())])
+        add_vat_criteria([('vat', 'in', (normalized_vat, vat))])
         extra_vat_values = self._get_country_specific_vat_variants(normalized_vat, country_prefix)
         if extra_vat_values:
-            criteria.append({'domain': [('vat', 'in', extra_vat_values)]})
+            add_vat_criteria([('vat', 'in', extra_vat_values)])
         if country_prefix:
-            criteria.append({
-                'domain': [
-                    ('vat', 'in', (normalized_vat[2:], vat[2:])),
-                    ('country_id.code', '=', country_prefix.upper()),
-                ],
-            })
-            criteria.append({
-                'domain': [
-                    ('vat', 'in', (normalized_vat[2:], vat[2:])),
-                    ('country_id.code', '=', False),
-                ],
-            })
+            add_vat_criteria([
+                ('vat', 'in', (normalized_vat[2:], vat[2:])),
+                ('country_id.code', '=', country_prefix.upper()),
+            ])
+            add_vat_criteria([
+                ('vat', 'in', (normalized_vat[2:], vat[2:])),
+                ('country_id.code', '=', False),
+            ])
 
         try:
             vat_only_numeric = str(int(re.sub(r'^\D{2}', '', normalized_vat) or 0))
@@ -1109,7 +1122,10 @@ class ResPartner(models.Model):
                 static_domain = values['static_domain']
                 vat_prefix_regex = values['vat_prefix_regex']
 
-                query = self._search(static_domain + [('active', '=', True)], limit=2)
+                domain = static_domain + [('active', '=', True)]
+                if values.get('name'):
+                    domain += [('name', '=ilike', values['name'])]
+                query = self._search(domain, limit=2)
                 query.add_where(SQL(
                     "%s ~ %s",
                     self._field_to_sql(self._table, 'vat'),
@@ -1124,10 +1140,13 @@ class ResPartner(models.Model):
             else:
                 vat_prefix_regex = '([A-z]{2})?'
 
-            criteria.append({
+            regex_criterion = {
                 'vat_prefix_regex': vat_prefix_regex,
                 'search_method': search_vat_regex,
-            })
+            }
+            if name:
+                criteria.append({**regex_criterion, 'name': name})
+            criteria.append(regex_criterion)
 
         return {
             'criteria': criteria,

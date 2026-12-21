@@ -1,6 +1,6 @@
 import { expect, test } from "@odoo/hoot";
 import { resize } from "@odoo/hoot-dom";
-import { Deferred } from "@odoo/hoot-mock";
+import { animationFrame, Deferred } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { clickSave, contains, defineModels, fields, models, mountView, onRpc } from "@web/../tests/web_test_helpers";
 import "@account/services/account_move_service";
@@ -135,9 +135,16 @@ test("immediate Confirm flushes the selected main after a delayed parent onchang
         ]);
         expect.step("both choices saved");
     });
+    let confirmed = false;
     onRpc("usl.purchase.mail.grouping.review", "action_keep_together", () => {
         expect.step("confirm");
+        confirmed = true;
         return false;
+    });
+    onRpc("usl.purchase.mail.grouping.review", "web_read", () => {
+        if (confirmed) {
+            expect.step("reloaded");
+        }
     });
     await mountView({
         type: "form", resModel: "usl.purchase.mail.grouping.review", resId: 1,
@@ -152,7 +159,9 @@ test("immediate Confirm flushes the selected main after a delayed parent onchang
     await expect.waitForSteps(["old main update pending"]);
     await contains("button[name='action_keep_together']").click();
     delayed.resolve();
-    await expect.waitForSteps(["both choices saved", "confirm"]);
+    // The form reloads after the button: render it inside this test, not after it.
+    await expect.waitForSteps(["both choices saved", "confirm", "reloaded"]);
+    await animationFrame();
 });
 
 

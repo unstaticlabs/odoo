@@ -361,7 +361,7 @@ class PosSession(models.Model):
     def get_session_orders(self):
         return self.env['pos.order'].search([
             ('session_id', '=', self.id),
-            '|', ('preset_time', '=', False), ('preset_time', '<=', fields.Datetime.now())
+            '|', '|', ('state', '!=', 'draft'), ('preset_time', '=', False), ('preset_time', '<=', fields.Datetime.now())
         ])
 
     def action_pos_session_closing_control(self, balancing_account=False, amount_to_balance=0, bank_payment_method_diffs=None):
@@ -1767,7 +1767,7 @@ class PosSession(models.Model):
             raise UserError(_("There is no cash payment method for this PoS Session"))
 
         vals_list = [
-            self._prepare_account_bank_statement_line_vals(session, sign, amount, reason, partner_id, extras)
+            self._prepare_account_bank_statement_line_vals(session._get_cash_move_session(), sign, amount, reason, partner_id, extras)
             for session in sessions
         ]
 
@@ -1797,6 +1797,16 @@ class PosSession(models.Model):
             invoice_list.append(invoice)
 
         return invoice_list
+
+    def _get_cash_move_session(self):
+        self.ensure_one()
+        if self.state not in ('closing_control', 'closed'):
+            return self
+        open_session = self.search([
+            ('state', '=', 'opened'),
+            ('config_id', '=', self.config_id.id),
+        ], limit=1)
+        return open_session or self
 
     def _get_total_invoice(self):
         amount = 0

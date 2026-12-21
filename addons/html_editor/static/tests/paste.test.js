@@ -326,6 +326,19 @@ describe("Simple text", () => {
             });
         });
 
+        test("should paste text and understand \\n newlines as P if config does not support DIV", async () => {
+            await testEditor({
+                contentBefore: "<p>[]<br></p>",
+                stepFunction: async (editor) => {
+                    pasteText(editor, "a\nb\nc\nd");
+                },
+                contentAfter: "<p>a</p><p>b</p><p>c</p><p>d[]</p>",
+                config: {
+                    baseContainers: ["P"],
+                },
+            });
+        });
+
         test("should paste text and understand \\n newlines within UNSPLITTABLE node", async () => {
             await testEditor({
                 contentBefore: `<div class="oe_unbreakable">[]<br></div>`,
@@ -535,6 +548,16 @@ describe("Simple html span", () => {
                     pasteHtml(editor, simpleHtmlCharX);
                 },
                 contentAfter: "<p>abx[]cd</p>",
+            });
+        });
+
+        test("should paste a text with whitespace textNode in a p", async () => {
+            await testEditor({
+                contentBefore: "<p>ab[]cd</p>",
+                stepFunction: async (editor) => {
+                    pasteHtml(editor, `<span>x</span> <span>y</span>`);
+                },
+                contentAfter: "<p>abx y[]cd</p>",
             });
         });
 

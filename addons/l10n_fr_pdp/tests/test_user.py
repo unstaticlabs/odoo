@@ -77,6 +77,7 @@ class TestPdpUser(TestL10nFrPdpCommon):
         # When the company does not have a 0225 peppol EAS set we should still suggest
         # an identifier in the wizard.
         self.env.company.partner_id.write({
+            'vat': 'FR12000000000',
             'peppol_eas': '0002',
             'peppol_endpoint': '123456789',
             'company_registry': '000000000',
@@ -181,7 +182,7 @@ class TestPdpUser(TestL10nFrPdpCommon):
             self.env['account_edi_proxy_client.user']._cron_peppol_get_participant_status()
             self.assertEqual(self.env.company.account_peppol_proxy_state, 'receiver')
 
-    def test_peppol_pdp_unqiue_constraint(self):
+    def test_peppol_pdp_unique_constraint(self):
         """Test that we can either have a PDP or a Peppol user per company (and per edi mode)"""
         self.assertRecordValues(self.proxy_user, [{
             'active': True,
@@ -239,6 +240,22 @@ class TestPdpUser(TestL10nFrPdpCommon):
             'edi_mode': 'test',
         }])
         self.assertTrue(other2_peppol_user)
+
+    def test_pdp_out_of_sync_disconnect_keeps_config(self):
+        company = self.env.company
+        company.write({
+            'account_peppol_proxy_state': 'receiver',
+            'account_peppol_contact_email': 'pdp@test.example.com',
+        })
+        self.proxy_user.is_token_out_of_sync = True
+
+        self.proxy_user._peppol_out_of_sync_disconnect_this_database()
+
+        self.assertFalse(self.proxy_user.exists())
+        self.assertRecordValues(company, [{
+            'account_peppol_proxy_state': 'not_registered',
+            'account_peppol_contact_email': 'pdp@test.example.com',
+        }])
 
     def test_pdp_peppol_supported_document_types(self):
         expected_peppol_doctypes = {

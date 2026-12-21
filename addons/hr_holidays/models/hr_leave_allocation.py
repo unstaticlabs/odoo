@@ -37,6 +37,9 @@ class HrLeaveAllocation(models.Model):
             return defaults
         employee = defaults.get('employee_id')
         country = self.env['hr.employee'].browse(employee).company_id.country_id or self.env.company.country_id
+        work_entry_type = self.env['hr.work.entry.type'].browse(defaults.get('work_entry_type_id'))
+        if work_entry_type and not work_entry_type._is_allowed_in_country(country):
+            defaults['work_entry_type_id'] = False
         domain = [
                 ('country_id', '=', country.id),
                 ('has_valid_allocation', '=', True),
@@ -679,7 +682,7 @@ class HrLeaveAllocation(models.Model):
 
             # if plan.accrued_gain_time == 'start', process next period and set flag 'already_accrued', this will skip adding days
             # once, preventing double allocation.
-            if allocation.accrual_plan_id.accrued_gain_time == 'start':
+            if allocation.accrual_plan_id.accrued_gain_time == 'start' and not allocation.already_accrued:
                 # check that we are at the start of a period, not on a carry-over or level transition date
                 levels = allocation.accrual_plan_id.level_ids
                 level_starts = {level._get_level_transition_date(allocation.date_from): (i, level) for i, level in enumerate(levels)}
@@ -1154,8 +1157,12 @@ class HrLeaveAllocation(models.Model):
 
     def _track_log_get_default_subtype(self, track_init_values):
         if 'state' in track_init_values and self.state == 'validate':
-            allocation_notif_subtype_id = self.work_entry_type_id.allocation_notif_subtype_id
-            return allocation_notif_subtype_id or self.env.ref('hr_holidays.mt_leave_allocation')
+            allocation_notif_subtype_id = (
+                self.work_entry_type_id.allocation_notif_subtype_id
+                or self.env.ref('hr_holidays.mt_leave_allocation', raise_if_not_found=False)
+            )
+            if allocation_notif_subtype_id:
+                return allocation_notif_subtype_id
         return super()._track_log_get_default_subtype(track_init_values)
 
     def message_subscribe(self, partner_ids=None, subtype_ids=None):

@@ -13,6 +13,7 @@ from odoo.modules.db import FunctionStatus
 from odoo.tools import float_is_zero, float_round, is_html_empty, lazy
 from odoo.tools.sql import SQL, column_exists, create_column
 from odoo.tools.translate import adapt_translated_field_value, html_translate
+from odoo.tools.urls import urljoin as url_join
 
 from odoo.addons.website.models import ir_http
 from odoo.addons.website.tools import text_from_html
@@ -738,7 +739,6 @@ class ProductTemplate(models.Model):
 
         combination = combination or self.env["product.template.attribute.value"]
         website = request.website.with_context(self.env.context)
-        uom = self.env["uom.uom"].browse(uom_id) or self._get_main_uom()
 
         if not product_id and not combination and not only_template:
             combination = self._get_first_possible_combination()
@@ -765,6 +765,14 @@ class ProductTemplate(models.Model):
 
         price_context = product_or_template._get_product_price_context(combination)
         product_or_template = product_or_template.with_context(**price_context)
+
+        # When the variant changes, the packaging selector is re-rendered with the main UoM selected,
+        # the price must be computed with that UoM as well.
+        variant_changed = product_id and product.id != product_id
+        if variant_changed or uom_id not in product_or_template._get_available_uoms().ids:
+            uom = product_or_template._get_main_uom()
+        else:
+            uom = self.env["uom.uom"].browse(uom_id)
 
         combination_info = {
             "combination": combination,
@@ -1323,10 +1331,17 @@ class ProductTemplate(models.Model):
 
     def _get_google_analytics_data(self, product, combination_info):
         self.ensure_one()
+        item = (
+            product._get_google_analytics_item()
+            if product
+            else {
+                "item_id": False,
+                "item_name": combination_info["display_name"],
+                "item_category": self.categ_id.name,
+            }
+        )
         return {
-            "item_id": product.default_code or product.id,
-            "item_name": combination_info["display_name"],
-            "item_category": self.categ_id.name,
+            **item,
             "currency": combination_info["currency"].name,
             "price": combination_info["list_price"],
         }
@@ -1417,7 +1432,7 @@ class ProductTemplate(models.Model):
                 "@type": "ProductGroup",
                 "name": self.name,
                 "image": f"{base_url}{website.image_url(self, 'image_1920')}",
-                "url": f"{base_url}{self.website_url}",
+                "url": url_join(base_url, self.env["ir.http"]._url_for(self.website_url)),
                 "hasVariant": [product._to_markup_data(website) for product in product_variant_ids],
             }
             if self.description_ecommerce:
@@ -1499,7 +1514,7 @@ class ProductTemplate(models.Model):
         if query_params:
             url = f"{url}?{urls.url_encode(query_params)}"
 
-        return url
+        return self.env["ir.http"]._url_for(url) if request else url
 
     def _can_be_added_to_comparison(self):
         self.ensure_one()
@@ -1565,7 +1580,7 @@ class ProductTemplate(models.Model):
 
     @api.model
     def _get_additional_configurator_data(
-            self, product_or_template, date, currency, pricelist, *, uom=None, **kwargs
+        self, product_or_template, date, currency, pricelist, *, uom=None, **kwargs
     ):
         """Override of `sale` to append basic stock data.
 
@@ -1580,7 +1595,7 @@ class ProductTemplate(models.Model):
         :return: A dict containing additional data about the specified product.
         """
         data = super()._get_additional_configurator_data(
-            product_or_template, date, currency, pricelist, **kwargs
+            product_or_template, date, currency, pricelist, uom=uom, **kwargs
         )
 
         if (website := ir_http.get_request_website()) and product_or_template.is_product_variant:
