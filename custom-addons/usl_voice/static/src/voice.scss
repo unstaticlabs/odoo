@@ -1,6 +1,9 @@
+// Above every surface that can host an editable: dialogs, the feedback chat window (modal + 1,
+// painted later in the page) and popovers. Tooltips and notifications stay above it.
+$o-usl-dictation-zindex: $zindex-popover + 1;
 .o-usl-dictation {
     position: fixed;
-    z-index: $zindex-modal + 1;
+    z-index: $o-usl-dictation-zindex;
     button { min-width: 28px; min-height: 28px; }
 }
 // At rest the microphone is a quiet hint beside the insertion point, not a field decoration.
@@ -53,7 +56,7 @@
 // through to the field underneath.
 .o-usl-dictation-caption {
     position: fixed;
-    z-index: $zindex-modal + 1;
+    z-index: $o-usl-dictation-zindex;
     display: flex;
     justify-content: flex-end;
     width: max-content;
