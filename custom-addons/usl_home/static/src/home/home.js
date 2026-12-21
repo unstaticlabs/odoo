@@ -1,3 +1,4 @@
+import { openAllActivities } from "../activities/all_activities";
 import { HomeContentSearch } from "./content_search";
 import { _t } from "@web/core/l10n/translation";
 import { formatDate } from "@web/core/l10n/dates";
@@ -312,9 +313,7 @@ export class UslHome extends Component {
     }
 
     openAllActivities() {
-        return this.action.doAction("mail.mail_activity_action_my", {
-            clearBreadcrumbs: true,
-        });
+        return openAllActivities(this.action);
     }
 
     openMyTasks() {

@@ -324,6 +324,9 @@ test("every Home shortcut clears breadcrumbs like a native menu click", async ()
         return { type: "ir.actions.act_window", res_model: "mail.activity", res_id: 1, views: [[false, "form"]] };
     });
     mockService("action", {
+        async loadAction() {
+            return { type: "ir.actions.act_window", res_model: "mail.activity", context: {} };
+        },
         doAction(action, options) {
             calls.push({ action, options });
         },
