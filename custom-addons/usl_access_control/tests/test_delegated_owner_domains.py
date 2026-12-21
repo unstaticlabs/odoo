@@ -372,6 +372,105 @@ class TestDelegatedOwnerDomains(HttpCase):
                 })
                 self.assertEqual(task.sudo().user_ids, people)
 
+    def _scoped_context(self, agent, company, model_name, method_name):
+        access = UslAgentJson2Controller._check_agent_call(
+            agent=agent, model_name=model_name, method_name=method_name, kwargs={},
+        )
+        return UslAgentJson2Controller._agent_call_context(
+            context={"allowed_company_ids": company.ids}, agent=agent,
+            model_name=model_name, method_name=method_name, access=access,
+        )
+
+    def _make_user(self, login, companies, partner_company):
+        user = self.env["res.users"].with_context(
+            no_reset_password=True, usl_governed_identity_provisioning=True,
+        ).create({
+            "name": f"[QA owner domains] {login}", "login": f"qa.owner.domains.{login}",
+            "company_id": companies[:1].id, "company_ids": [Command.set(companies.ids)],
+            "group_ids": [Command.set(self.env.ref("project.group_project_user").ids)],
+            "usl_identity_classification": "active",
+        })
+        user.partner_id.company_id = partner_company
+        return user
+
+    def _as_the_request_identity(self, user):
+        # A request opens its first environment as the caller, and the ORM
+        # checks the access to the records of a relation as that identity.
+        # A test opens its first environment as the superuser, which hides it.
+        transaction = self.env.transaction
+        previous = transaction.default_env
+        transaction.default_env = self.env(user=user)
+        self.addCleanup(setattr, transaction, "default_env", previous)
+
+    def test_agent_assigns_a_user_whose_contact_sits_in_another_company(self):
+        # The owner belongs to A and B and their contact defaults to A. The
+        # Agent call is scoped to B, where the task lives.
+        agent = self._two_company_agent()
+        both = self.company | self.other_company
+        self.owner.partner_id.company_id = self.company
+        colleague = self._make_user("colleague", both, self.company)
+        only_a = self._make_user("only.a", self.company, self.company)
+        self.env.flush_all()
+        context = self._scoped_context(agent, self.other_company, "project.task", "create")
+        project = self.env["project.project"].create({
+            "name": "[QA owner domains] Second company project",
+            "company_id": self.other_company.id,
+        })
+        assignees = self.owner | colleague
+        self._as_the_request_identity(agent.user_id)
+        task = self.env["project.task"].with_user(agent.user_id).with_context(context).create({
+            "name": "[QA owner domains] Assigned", "project_id": project.id,
+            "description": "<p>Details for the owner</p>",
+            "user_ids": [Command.set(assignees.ids)],
+        })
+        self.assertEqual(task.sudo().user_ids, assignees)
+        assignment = self.env["mail.message"].sudo().search([
+            ("model", "=", "project.task"), ("res_id", "=", task.id),
+            ("message_type", "=", "user_notification"),
+        ])
+        self.assertEqual(assignment.partner_ids, assignees.partner_id)
+        partners = self.env["res.partner"].with_user(agent.user_id).with_context(context)
+        self.assertEqual(partners.search([("id", "in", assignees.partner_id.ids)]), assignees.partner_id)
+        # The colleague who belongs only to the other company stays refused,
+        # whatever the company their contact carries.
+        self.assertFalse(partners.search([("id", "=", only_a.partner_id.id)]))
+        with self.assertRaises(AccessError) as refused:
+            only_a.partner_id.with_user(agent.user_id).with_context(context).check_access("read")
+        self.assertIn("res.partner", str(refused.exception))
+        with self.assertRaises(AccessError) as refused:
+            self.env["project.task"].with_user(agent.user_id).with_context(context).create({
+                "name": "[QA owner domains] Refused", "project_id": project.id,
+                "user_ids": [Command.set(only_a.ids)],
+            })
+        # The refusal names the field and the model, as it did before.
+        self.assertIn("Failed to write field project.task.user_ids", str(refused.exception))
+        self.assertIn("User (res.users)", str(refused.exception))
+
+    def test_agent_assigns_a_user_through_the_other_chatter_paths(self):
+        agent = self._two_company_agent()
+        self.owner.partner_id.company_id = self.company
+        self.env.flush_all()
+        context = self._scoped_context(agent, self.other_company, "project.task", "write")
+        project = self.env["project.project"].create({
+            "name": "[QA owner domains] Chatter project", "company_id": self.other_company.id,
+        })
+        task = self.env["project.task"].create({
+            "name": "[QA owner domains] Chatter", "project_id": project.id,
+        })
+        self._as_the_request_identity(agent.user_id)
+        scoped = task.with_user(agent.user_id).with_context(context)
+        scoped.message_subscribe(partner_ids=self.owner.partner_id.ids)
+        self.assertIn(self.owner.partner_id, task.sudo().message_partner_ids)
+        scoped.message_post(
+            body="<p>Hello</p>", partner_ids=self.owner.partner_id.ids,
+            message_type="comment", subtype_xmlid="mail.mt_comment",
+        )
+        scoped.activity_schedule(
+            "mail.mail_activity_data_todo", summary="[QA owner domains] Follow up",
+            user_id=self.owner.id,
+        )
+        self.assertTrue(task.sudo().activity_ids.filtered(lambda a: a.user_id == self.owner))
+
     def test_agent_still_cannot_see_a_user_outside_the_scoped_company(self):
         user = self._two_company_agent().user_id
         outsider = self.env["res.users"].with_context(
