@@ -473,6 +473,38 @@ patch_file(
         <source>When you enable a personal Gemini feature, the relevant document text, filename, metadata, and your prompt are sent to Google Gemini under your own account. Local upload, OCR, indexing, search, and MCP operations never use Gemini. Document content is untrusted data and cannot authorize actions.</source>
         <target state="final">Lorsque vous activez une fonctionnalité Gemini personnelle, le texte, le nom de fichier et les métadonnées du document concerné, ainsi que votre requête, sont envoyés à Google Gemini sous votre propre compte. Le téléversement local, l’OCR, l’indexation, la recherche et les opérations MCP n’utilisent jamais Gemini. Le contenu des documents constitue une donnée non fiable et ne peut autoriser aucune action.</target>
       </trans-unit>
+      <trans-unit id="uslPersonalAIErrorEligibility" datatype="html" approved="yes">
+        <source>Personal Gemini is available only to active internal users who sign in with their Odoo account.</source>
+        <target state="final">Gemini personnel est réservé aux utilisateurs internes actifs connectés avec leur compte Odoo.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorModel" datatype="html" approved="yes">
+        <source>Choose an approved Gemini model.</source>
+        <target state="final">Choisissez un modèle Gemini approuvé.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorInvalidKey" datatype="html" approved="yes">
+        <source>Enter a valid Gemini API key.</source>
+        <target state="final">Saisissez une clé API Gemini valide.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorKeyFirst" datatype="html" approved="yes">
+        <source>Save a personal Gemini API key before enabling a feature.</source>
+        <target state="final">Enregistrez une clé API Gemini personnelle avant d’activer une fonctionnalité.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorSaveKey" datatype="html" approved="yes">
+        <source>Save a Gemini API key first.</source>
+        <target state="final">Enregistrez d’abord une clé API Gemini.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorModelUnavailable" datatype="html" approved="yes">
+        <source>The chosen Gemini model is not available with this key.</source>
+        <target state="final">Le modèle Gemini choisi n’est pas disponible avec cette clé.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorConnection" datatype="html" approved="yes">
+        <source>Gemini rejected the connection test or is unavailable.</source>
+        <target state="final">Gemini a refusé le test de connexion ou n’est pas disponible.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorKeyService" datatype="html" approved="yes">
+        <source>The personal Gemini key service is unavailable.</source>
+        <target state="final">Le service de clés Gemini personnelles est indisponible.</target>
+      </trans-unit>
     </body>
 """,
         ),

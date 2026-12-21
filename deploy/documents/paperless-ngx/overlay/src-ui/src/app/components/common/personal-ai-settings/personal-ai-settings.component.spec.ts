@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideHttpClient } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
-import { of } from 'rxjs'
+import { of, throwError } from 'rxjs'
 import { ProfileService } from 'src/app/services/profile.service'
 import { ToastService } from 'src/app/services/toast.service'
 import { PersonalAISettingsComponent } from './personal-ai-settings.component'
@@ -65,5 +65,44 @@ describe('PersonalAISettingsComponent', () => {
       })
     )
     expect(fixture.componentInstance.form.value.api_key).toBe('')
+  })
+
+  it('maps known server errors to localized strings and never shows unknown English', () => {
+    const component = fixture.componentInstance
+    const known = {
+      error: { detail: 'Save a personal Gemini API key before enabling a feature.' },
+    }
+    expect(component.localizedError(known, 'fallback')).toBe(
+      'Save a personal Gemini API key before enabling a feature.'
+    )
+    const unknown = { error: { detail: 'Some new English server message.' } }
+    expect(component.localizedError(unknown, 'fallback')).toBe('fallback')
+    expect(component.localizedError({ error: { api_key: ['x'] } }, 'fallback')).toBe(
+      'fallback'
+    )
+  })
+
+  it('shows the localized ineligible message when loading is refused', () => {
+    jest.spyOn(profileService, 'getPersonalAI').mockReturnValue(
+      throwError(() => ({
+        status: 403,
+        error: {
+          detail: 'Personal AI is available only to an active mapped internal user.',
+        },
+      }))
+    )
+    fixture.componentInstance.reload()
+    expect(fixture.componentInstance.error()).toBe(
+      fixture.componentInstance.localizedError(
+        {
+          error: {
+            detail:
+              'Personal AI is available only to an active mapped internal user.',
+          },
+        },
+        ''
+      )
+    )
+    expect(fixture.componentInstance.error()).not.toContain('mapped internal')
   })
 })

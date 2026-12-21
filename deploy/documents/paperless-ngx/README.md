@@ -81,6 +81,11 @@ Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-b
    frontend, and WhiteNoise serves those gzip and Brotli copies to every
    browser. `tests/test_served_frontend.py` proves that each encoding serves
    the USL frontend.
+   The personal Gemini screens show the server's English `detail` messages only
+   through `$localize` strings (`knownErrors` in the component, French in the
+   patched `messages.fr_FR.xlf`); a message the table does not know shows the
+   component's own French text. Adding a message to `service.py` or `views.py`
+   means adding it to that table.
 6. The exact-source embedding/settings patch exposes the LlamaIndex Ollama
    client batch size as `PAPERLESS_AI_LLM_EMBEDDING_BATCH_SIZE`. The qualified
    value is 32: measured native-Metal throughput has already plateaued there,
