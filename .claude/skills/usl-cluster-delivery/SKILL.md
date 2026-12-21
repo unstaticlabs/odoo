@@ -335,7 +335,7 @@ At handoff, on **every card of the cluster**:
 
 - **Tokens:** do not write `usl_feedback_tokens`. Report your figure in the
   handoff (item 9); `usl-lead-review` adds the harness-reported count to the card
-  when it moves to Review. One writer, so the delivery is counted once.
+  each time you hand back. One writer, so the delivery is counted once.
 - **Score:** if what you learned changed a BRICE component (a failing test that
   reproduces the bug pins C at 5; a verdict of "already fixed" or "misdescribed"
   changes R or I), recompute per `usl-feedback-triage` and rewrite
@@ -343,9 +343,6 @@ At handoff, on **every card of the cluster**:
   component moved and why. When nothing changed, leave it.
 - Write these in the **same call** as `stage_id` and `state` and the link fields
   whenever the card moves, so one write carries the whole truth.
-
-A handoff without a token figure is a defect of the delivery, listed like an empty
-`github_url`.
 
 ## Never
 
