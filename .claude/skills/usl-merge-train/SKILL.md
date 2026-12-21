@@ -287,14 +287,22 @@ request on a card with an empty field is a defect of the train.
 batch, when it is queued, rewrite `usl_feedback_score` as the raw score at ×1 (the
 Release/Done rule of `usl-feedback-triage`) every time, not only when it is 0:
 a card from review still carries the ×3 Review score, which would otherwise stay
-on a delivered card. Add the card's share of the train's own tokens to
-`usl_feedback_tokens` (add, never overwrite). Split the train's usage across the
-cards of the batch, so the shares sum to the actual spend; never add the full
-count to each card. When it reaches Done make sure the field holds the final
-total across delivery, review and merge and that the score is still non-zero.
-Put these in the same call as `stage_id` and `state`. Fill a missing value rather
-than leaving it empty, and say in the chatter what is estimated. This is a
-procedure, not a gate: an empty field never blocks the train.
+on a delivered card. Add to `usl_feedback_tokens` the tokens measured as
+`.claude/skills/usl-lead-review/tokens.md` says:
+
+- **the card's own:** measure with the card, its slug and its pull request, once
+  per pull request when it carries several cards. That picks up `fix:#<pr>`, the
+  fresh reviewers and any other pass on the card that no earlier write counted;
+- **its share of the train's:** measure the train's shared agents of this run once
+  for the batch, with `-` as the card: `=queue` and `=land queue`, or `=Land` in a
+  run's Land phase. Split the figure evenly across the batch's pull requests, then
+  across each one's cards; never add the full count to each card.
+
+When it reaches Done, measure the card's own again and add what is new, and check
+the score is still non-zero. Put these in the same call as `stage_id` and `state`.
+When nothing can be measured, leave the field as it is and write "unmeasured" in
+the chatter note and the ledger row; never an estimate. This is a procedure, not a
+gate: an empty field never blocks the train.
 
 Post a chatter note at each step: the merge commit when you queue it, the
 deployment evidence when staging and production accept it, and — if it comes to

@@ -297,10 +297,12 @@ is right to.
 8. **Every place this brief was wrong**, unclear or missing a step. Be specific:
    the command, what it did, what the brief said it would do. The brief's defects
    are worth as much as the pull request.
-9. **Your token usage**, if you can see it, as one figure (split across cards if
-   the cluster has several, and say how). Report it; do not write it to
-   `usl_feedback_tokens`. The lead writes the harness count once, so the delivery
-   is never counted twice. Also report any `usl_feedback_score` you rewrote.
+9. **Your token usage**, if you can measure it: the command in
+   `.claude/skills/usl-lead-review/tokens.md`, given the arguments
+   `- '=deliver:<slug>'`, counts your own transcript up to that moment. Report
+   it; do not write it to `usl_feedback_tokens`. The lead measures your
+   transcript once you return and writes it, so the delivery is counted once.
+   Also report any `usl_feedback_score` you rewrote.
 
 **You cannot reach the Lead mid-flight.** There is no channel back until you
 return, and at 3am nobody is awake. When you hit a decision you would normally
@@ -325,7 +327,7 @@ progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
 | Field | Holds |
 |---|---|
 | `usl_feedback_score` | the BRICE score after the stage multiplier |
-| `usl_feedback_tokens` | agent tokens spent on the card, cumulative |
+| `usl_feedback_tokens` | output tokens the agents spent on the card, measured, cumulative |
 | `allocated_hours` | E, the effort estimate |
 | `github_url` (label "Link") | the pull request, or any URL where the work is visible |
 | `usl_feedback_pr_url` | deprecated twin of `github_url`; keep it equal until it is removed |
@@ -333,9 +335,9 @@ progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
 
 At handoff, on **every card of the cluster**:
 
-- **Tokens:** do not write `usl_feedback_tokens`. Report your figure in the
-  handoff (item 9); `usl-lead-review` adds the harness-reported count to the card
-  each time you hand back. One writer, so the delivery is counted once.
+- **Tokens:** do not write `usl_feedback_tokens`. The lead measures your
+  transcript after you return (`usl-lead-review/tokens.md`) and adds it to the
+  card each time you hand back. One writer, so the delivery is counted once.
 - **Score:** if what you learned changed a BRICE component (a failing test that
   reproduces the bug pins C at 5; a verdict of "already fixed" or "misdescribed"
   changes R or I), recompute per `usl-feedback-triage` and rewrite

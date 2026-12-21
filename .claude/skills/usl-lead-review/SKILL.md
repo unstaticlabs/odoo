@@ -156,25 +156,24 @@ it equal to `github_url`), and `usl_feedback_branch`. Write them in the same cal
 as `stage_id` and `state`.
 
 - **Each time a delivery agent hands back, whether you accept the pass or send it
-  back:** you are the single writer of the delivery's tokens. **Add** to
-  `usl_feedback_tokens` (never overwrite) the harness count for that pass, only
-  the spend since the last recorded count (the agent's own figure in its handoff
-  is only a cross-check and is not added), plus your own review tokens and any
-  reviewer subagent's. Delivery agents do not write the field, so nothing is
-  counted twice. Recompute the BRICE score and rewrite `usl_feedback_score` with
-  the multiplier of the stage the card lands in, from `usl-feedback-triage`:
-  **×3** in Review, **×2** in Build.
-- **Moving a card to Release or Done:** the token field must hold the final total
-  (delivery, review, merge), and `usl_feedback_score` the **Release/Done rule of
-  `usl-feedback-triage`** (raw score, ×1, non-zero). A card that closes with a zero
-  score or empty tokens is a defect; check before you move it.
+  back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
+  card, the cluster's slug and its pull request. That counts the delivery or fix
+  agent, any reviewer before you and your own transcript, each once, and skips
+  what an earlier write already counted. **Add** the figure to
+  `usl_feedback_tokens`. The agent's own figure in its handoff is a cross-check,
+  never added; delivery agents do not write the field, so nothing is counted
+  twice. Rewrite `usl_feedback_score` from the BRICE components, including any
+  the agent reports as moved, with the multiplier of the stage the card lands in,
+  from `usl-feedback-triage`: **×3** in Review, **×2** in Build.
+- **Moving a card to Release or Done:** `usl_feedback_score` follows the
+  **Release/Done rule of `usl-feedback-triage`** (raw score, ×1, non-zero).
 - **Cards you pick up with neither field set** (moved by another session or tool):
-  fill what you can evidence, say in the chatter what is estimated, and do not
-  leave the field blank.
+  score them per `usl-feedback-triage`, and measure their tokens like any other.
 
-Append a row to `ledger.jsonl`. **Take the token count from the harness**, which
-reports it authoritatively when the agent finishes; the agent's own figure is a
-cross-check, not the source.
+Append a row to `ledger.jsonl` carrying the token fields `tokens.md` prints. When
+no transcript can be measured, `usl_feedback_tokens` stays as it is, and the
+chatter note and the ledger row say "unmeasured". Never write an estimate into the
+field.
 
 This is a procedure, not a gate: an empty field does not block a move. Whether to
 enforce it in Odoo is Valentin's open question on card 3860.

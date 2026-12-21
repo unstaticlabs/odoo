@@ -90,7 +90,10 @@ agent-hour. Anything you would estimate above 8 is not a card, it is a project:
 say so and split it.
 
 **1 agent-hour ≈ 450k agent tokens.** Refit this from `ledger.jsonl` each week
-rather than trusting the number.
+rather than trusting the number. That ratio counts the harness's token totals, which
+include cached context, while `usl_feedback_tokens` counts output tokens only, seven
+to nine times fewer in the runs of 2026-11-08, 12-09 and 12-14, so the two do not
+compare until the ratio is refit.
 
 ## Stage multipliers
 
