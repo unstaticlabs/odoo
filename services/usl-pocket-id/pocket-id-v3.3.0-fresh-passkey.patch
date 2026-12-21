@@ -65,10 +65,10 @@ index f389de8f..db6702db 100644
  func IsValidTokenDurationMinutes(minutes int64) bool {
  	return minutes >= MinTokenDurationMinutes && minutes <= MaxTokenDurationMinutes
 diff --git a/backend/internal/oidc/authorization_service.go b/backend/internal/oidc/authorization_service.go
-index 85ac69fc..c7a42987 100644
+index 520aa2dc..f46e059c 100644
 --- a/backend/internal/oidc/authorization_service.go
 +++ b/backend/internal/oidc/authorization_service.go
-@@ -185,7 +185,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
+@@ -194,7 +194,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
  
  		created, err := s.createInteractionSession(ctx, input.requester, input.requestParams, "", interactionRequirements{
  			AuthenticationRequired:   true,
@@ -77,7 +77,7 @@ index 85ac69fc..c7a42987 100644
  			AccountSelectionRequired: prompt.has("select_account"),
  			ConsentRequired:          prompt.has("consent"),
  		})
-@@ -371,7 +371,7 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
+@@ -386,7 +386,7 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
  
  	requirements := interactionRequirements{
  		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, req.client.SkipConsent, req.prompt),
@@ -86,7 +86,7 @@ index 85ac69fc..c7a42987 100644
  		AccountSelectionRequired: req.prompt.has("select_account"),
  		AuthenticationRequired:   false,
  	}
-@@ -410,11 +410,24 @@ func (s *authorizationService) buildAuthorizedSession(req authorizeRequest, inte
+@@ -425,11 +425,24 @@ func (s *authorizationService) buildAuthorizedSession(req authorizeRequest, inte
  		requestedAt = req.now
  	}
  
@@ -112,7 +112,7 @@ index 85ac69fc..c7a42987 100644
  // interactionRequestQuery returns the authorize parameters stored for the interaction
  // session, so the handler can rebuild the re-entry request server-side.
  func (s *authorizationService) interactionRequestQuery(ctx context.Context, interactionID string) (query url.Values, err error) {
-@@ -730,6 +743,9 @@ func (s *authorizationService) completeReauthenticationStep(ctx context.Context,
+@@ -754,6 +767,9 @@ func (s *authorizationService) completeReauthenticationStep(ctx context.Context,
  	if reauthenticationToken == "" {
  		return apperror.MissingField("reauthenticationToken")
  	}
@@ -122,7 +122,7 @@ index 85ac69fc..c7a42987 100644
  	reauthenticatedAt, err := s.reauth.ConsumeReauthenticationToken(ctx, dbFromContext(ctx, s.db), reauthenticationToken, userID)
  	if err != nil {
  		return err
-@@ -849,7 +865,7 @@ func (s *authorizationService) interactionRequirementsForUser(ctx context.Contex
+@@ -873,7 +889,7 @@ func (s *authorizationService) interactionRequirementsForUser(ctx context.Contex
  
  	return interactionRequirements{
  		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, interactionSession.Client.SkipConsent, prompt),
@@ -392,10 +392,10 @@ index 00000000..a12d3b45
 +	require.False(t, consumedAt.IsZero())
 +}
 diff --git a/backend/internal/webauthn/service.go b/backend/internal/webauthn/service.go
-index a6326643..d7abd454 100644
+index b48f2d79..9126005d 100644
 --- a/backend/internal/webauthn/service.go
 +++ b/backend/internal/webauthn/service.go
-@@ -553,7 +553,7 @@ func (s *Service) CreateReauthenticationTokenWithSession(ctx context.Context, pr
+@@ -548,7 +548,7 @@ func (s *Service) CreateReauthenticationTokenWithSession(ctx context.Context, pr
  		tx.Rollback()
  	}()
  
@@ -404,7 +404,7 @@ index a6326643..d7abd454 100644
  	if err != nil {
  		return "", err
  	}
-@@ -624,7 +624,7 @@ func (s *Service) CreateReauthenticationTokenWithWebauthn(ctx context.Context, s
+@@ -619,7 +619,7 @@ func (s *Service) CreateReauthenticationTokenWithWebauthn(ctx context.Context, s
  	}
  
  	// Create reauthentication token
@@ -413,7 +413,7 @@ index a6326643..d7abd454 100644
  	if err != nil {
  		return "", err
  	}
-@@ -729,11 +729,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
+@@ -724,11 +724,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
  	return reauthToken.CreatedAt.UTC(), nil
  }
  
@@ -470,23 +470,22 @@ index 55ee5c58..72158eca 100644
  		const result = await oidcService.completeAuthorizeInteractionStep(
  			interactionSession.id,
 diff --git a/frontend/src/routes/settings/+layout.ts b/frontend/src/routes/settings/+layout.ts
-index 226d9d54..cbb7d8f0 100644
+index b648d3bd..cb2d7970 100644
 --- a/frontend/src/routes/settings/+layout.ts
 +++ b/frontend/src/routes/settings/+layout.ts
-@@ -26,11 +26,14 @@ export const load: LayoutLoad = async ({ url, depends, parent }) => {
- 	// If newestVersion is empty, it means the check is disabled or failed.
+@@ -27,10 +27,13 @@ export const load: LayoutLoad = async ({ url, depends, parent }) => {
  	// In this case, we assume the version is up to date.
  	// Only release builds (e.g. "2.19.1") can need an update, since next builds (e.g. "v2.19.1-next") are built ahead of the latest release and other builds carry their commit.
+ 	// The latest version is cached on the server, so right after an upgrade it can still name an older release, which must not count as an update
 +	// USL patch: the build is tagged <upstream>-usl<n>. Compare only the
 +	// upstream part, so the banner shows only for a newer upstream release.
 +	const upstreamVersion = currentVersion.replace(/-usl\d+$/, '');
  	const isUpToDate =
- 		newestVersion === null ||
- 		newestVersion === '' ||
--		newestVersion === currentVersion ||
--		!/^\d+\.\d+\.\d+$/.test(currentVersion);
-+		newestVersion === upstreamVersion ||
-+		!/^\d+\.\d+\.\d+$/.test(upstreamVersion);
+ 		!newestVersion ||
+-		!/^\d+\.\d+\.\d+$/.test(currentVersion) ||
+-		newestVersion.localeCompare(currentVersion, undefined, { numeric: true }) <= 0;
++		!/^\d+\.\d+\.\d+$/.test(upstreamVersion) ||
++		newestVersion.localeCompare(upstreamVersion, undefined, { numeric: true }) <= 0;
  
  	const versionInformation: AppVersionInformation = {
  		currentVersion,
