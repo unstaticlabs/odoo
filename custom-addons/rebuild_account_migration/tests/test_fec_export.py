@@ -265,6 +265,44 @@ class TestFecExport(HttpCase):
         self.assertNotIn(b"JournalCode|", download.content)
         self.assertIn(company_b.name.encode(), download.content)
 
+    def _closing_fec_control(self, company):
+        start, end = date(2026, 1, 1), date(2026, 1, 31)
+        period = self.env["rebuild.account.closing.period"]._upsert_period(
+            company, "month", start, end, start, date(2026, 12, 31),
+        )
+        return self.env["rebuild.account.closing.control"]._upsert(
+            period, "fec", period._control_fec(),
+        )
+
+    def test_closing_control_fails_for_the_company_the_export_refuses(self):
+        """The control runs the export's own check and shows its message."""
+        self.env["res.lang"]._activate_lang("fr_FR")
+        company = self.env["res.company"].create({"name": "Close uncoded control"})
+        shared = self._shared_account_without_code(company)
+        with self.assertRaises(UserError) as refused:
+            self.env["l10n_fr.fec.export.wizard"].with_company(company).with_context(
+                allowed_company_ids=company.ids, lang="fr_FR",
+            )._rebuild_check_unaffected_earnings_account_code()
+        control = self._closing_fec_control(company)
+        self.assertEqual(control.status, "block")
+        self.assertEqual(control.record_count, 1)
+        french = control.with_context(lang="fr_FR")
+        self.assertIn(refused.exception.args[0], french.review_finding)
+        self.assertIn(shared.name, french.review_finding)
+        self.assertIn("n’a pas de code", french.review_finding)
+        self.assertIn("has no code", control.with_context(lang="en_US").review_finding)
+
+    def test_closing_control_stays_green_for_a_configured_company(self):
+        company = self.env.company
+        account = self.env["account.account"].search([
+            *self.env["account.account"]._check_company_domain(company),
+            ("account_type", "=", "equity_unaffected"),
+        ], order="code desc", limit=1)
+        self.assertTrue(account.code, "the fixture company must be configured")
+        control = self._closing_fec_control(company)
+        self.assertEqual(control.status, "pass")
+        self.assertEqual(control.record_count, 0)
+
     def test_fec_stream_error_names_the_entry_and_account(self):
         wizard = self.env["l10n_fr.fec.export.wizard"].sudo().create({
             "date_from": "2026-01-01", "date_to": "2026-01-31", "test_file": True,
