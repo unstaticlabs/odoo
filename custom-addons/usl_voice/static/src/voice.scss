@@ -40,6 +40,18 @@ $o-usl-dictation-zindex: $zindex-modal + 2;
     inset-inline-end: 1rem;
     bottom: 1rem;
 }
+// A chat window ends with its own bar: Send in the feedback window, the composer in a chat. While
+// one is open, docked on a computer or filling a phone's screen, the panels and the count float
+// above that bar instead of sitting on it. The count sits lower than a panel: on a phone it fits
+// between the bar and the buttons of the feedback draft just above it.
+body:has(.o-mail-ChatWindow:not(.d-none)) {
+    .o-usl-recovered {
+        bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .o-usl-stored-pill {
+        bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+}
 .o-usl-recovered-text {
     white-space: pre-wrap;
 }

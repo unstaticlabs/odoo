@@ -118,6 +118,47 @@ test("Odoo's page-wide wait overlay covers the dictation until the page is relea
     expect(hitAtCentre(panel)?.closest(".o-usl-recovered")).toBe(panel);
 });
 
+/** Whether a tap anywhere along the element, at its start, middle and end, reaches it. */
+function reachableAlong(element) {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((at) => element.contains(document.elementFromPoint(left + width * at, top + height / 2)));
+}
+
+// A chat window ends with its own bar: Send in the feedback window, the composer in a chat. A
+// panel about a recording, or its folded count, must leave that bar usable, whether the window is
+// docked on a computer or fills a phone's screen.
+test("the recovery panel and its folded count leave an open chat window's bar usable", async () => {
+    const dictation = await mountPage();
+    const chatWindow = document.createElement("div");
+    chatWindow.className = "o-mail-ChatWindow d-flex flex-column justify-content-end bg-view";
+    chatWindow.style.cssText = "position:fixed;left:0;right:0;bottom:0;width:auto;height:320px;z-index:1056";
+    const bar = document.createElement("footer");
+    bar.className = "border-top p-3";
+    const send = document.createElement("button");
+    send.className = "btn btn-primary w-100";
+    send.textContent = "Send feedback";
+    bar.append(send);
+    chatWindow.append(bar);
+    getFixture().append(chatWindow); // after the dictation in the page, as the chat hub is
+    after(() => chatWindow.remove());
+
+    dictation.pendingAudio = new File(["synthetic"], "voice.mp3");
+    dictation.setMode("retry");
+    await settle();
+    const panel = queryOne(".o-usl-recovered");
+    expect(hitAtCentre(panel)?.closest(".o-usl-recovered")).toBe(panel);
+    expect(reachableAlong(send)).toBe(true);
+
+    dictation.reset();
+    await dictation.loadStored(); // the read started on mount must not overwrite the list below
+    dictation.state.stored = [{ id: "kept", kind: "dictation", blob: new Blob(["synthetic"]), createdAt: Date.now() }];
+    dictation.state.collapsed = true;
+    await settle();
+    const count = queryOne(".o-usl-stored-pill");
+    expect(hitAtCentre(count)?.closest(".o-usl-stored-pill")).toBe(count);
+    expect(reachableAlong(send)).toBe(true);
+});
+
 test("the microphone follows a field that a sliding window moved without scroll or resize", async () => {
     await mountWithCleanup(FieldDictation, { noMainContainer: true });
     const input = document.createElement("textarea");
