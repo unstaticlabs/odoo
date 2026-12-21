@@ -114,7 +114,6 @@
                     <textarea id="usl_feedback_message" class="form-control" rows="4" maxlength="8000" t-ref="message" placeholder="Describe what happened and what you expected." t-att-value="state.message" t-on-input="(ev) => state.message = ev.target.value" t-on-keydown="onInitialKeydown" t-on-paste="onInitialPaste"/>
                 </div>
 
-                <div t-if="props.pageContext.navigation?.length and state.contextAvailable and state.includeContext" class="small text-muted mb-2">Recent pages included.</div>
                 <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
                     <label class="btn btn-sm btn-link px-0 mb-0" for="usl_feedback_files"><i class="fa fa-paperclip me-1"/>Add files</label>
                     <input id="usl_feedback_files" class="visually-hidden" type="file" multiple="multiple" t-on-change="onFilesSelected" t-att-disabled="!state.draftId or state.busy or state.attachments.length + (props.captureState === 'preparing' or (props.screenshot and state.screenshotSelected) ? 1 : 0) &gt;= 10"/>
@@ -123,6 +122,9 @@
                         <label class="form-check-label small" for="usl_feedback_context">Page details</label>
                     </div>
                 </div>
+                <!-- Under the switch it describes, never above it: the line comes and goes with the
+                     switch, and the switch must not move under the pointer. -->
+                <div t-if="props.pageContext.navigation?.length and state.contextAvailable and state.includeContext" class="o-usl-FeedbackPanel-contextNote small text-muted text-end mb-2">Recent pages included.</div>
                 <div class="mb-2">
                     <div class="d-flex flex-wrap gap-1 mt-2" t-if="state.attachments.length">
                         <span class="badge rounded-pill text-bg-light border d-inline-flex align-items-center gap-1" t-foreach="state.attachments" t-as="attachment" t-key="attachment.id">

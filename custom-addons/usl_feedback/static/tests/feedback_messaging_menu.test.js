@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { press, setInputFiles, waitFor, waitForNone } from "@odoo/hoot-dom";
+import { press, queryOne, setInputFiles, waitFor, waitForNone } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { Component, xml } from "@odoo/owl";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
@@ -833,7 +833,7 @@ test("local feedback explains its recipient without showing Gemini sharing detai
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
 });
 
-test("page details note follows the Page details switch", async () => {
+test("page details note follows the Page details switch, which stays under the pointer", async () => {
     onRpc("usl.feedback.submission", "feedback_start", () => ({
         draft_id: 42, recent: [], assistant_mode: "local", context_available: true,
         include_page_context: true,
@@ -844,12 +844,22 @@ test("page details note follows the Page details switch", async () => {
             navigation: [{ action_id: 7, model: "project.task" }],
         },
     });
-    await waitFor("div.small.text-muted:contains('Recent pages included.')");
+    const note = "div.small.text-muted:contains('Recent pages included.')";
+    // Measured from the message box above it, so a scroll of the panel cannot pass for a move.
+    const switchPlace = () => {
+        const box = queryOne("#usl_feedback_message").getBoundingClientRect();
+        const toggle = queryOne("#usl_feedback_context").getBoundingClientRect();
+        return [Math.round(toggle.left - box.left), Math.round(toggle.top - box.top)];
+    };
+    await waitFor(note);
     expect(".o-usl-FeedbackPanel").not.toHaveText(/Last 5 pages/);
+    const place = switchPlace();
     await contains("#usl_feedback_context").click();
-    expect("div.small.text-muted:contains('Recent pages included.')").toHaveCount(0);
+    expect(note).toHaveCount(0);
+    expect(switchPlace()).toEqual(place);
     await contains("#usl_feedback_context").click();
-    expect("div.small.text-muted:contains('Recent pages included.')").toHaveCount(1);
+    expect(note).toHaveCount(1);
+    expect(switchPlace()).toEqual(place);
 });
 
 test("feedback accepts typing before the draft and page preview are ready", async () => {
