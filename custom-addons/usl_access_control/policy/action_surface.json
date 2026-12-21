@@ -3162,11 +3162,11 @@
       ],
       "sources": [
         {
-          "line": 364,
+          "line": 363,
           "path": "custom-addons/usl_home/static/src/home/home.js"
         },
         {
-          "line": 397,
+          "line": 396,
           "path": "custom-addons/usl_home/static/src/home/home.js"
         }
       ]
@@ -3184,7 +3184,7 @@
       ],
       "sources": [
         {
-          "line": 296,
+          "line": 297,
           "path": "custom-addons/usl_home/static/src/home/home.js"
         }
       ]
@@ -3202,7 +3202,7 @@
       ],
       "sources": [
         {
-          "line": 347,
+          "line": 346,
           "path": "custom-addons/usl_home/static/src/home/home.js"
         }
       ]
@@ -3220,7 +3220,7 @@
       ],
       "sources": [
         {
-          "line": 233,
+          "line": 234,
           "path": "custom-addons/usl_home/static/src/home/home.js"
         }
       ]
@@ -1778540,10 +1778540,10 @@
       "version": "saas~19.3.2.0.21"
     },
     {
-      "manifest_sha256": "0d4ed19db3b7d8bfd17a974e51447d97f7acd6a772cde4560bbb0018d79e3910",
+      "manifest_sha256": "884d054923e446ae8664d840ac3519d4677934b7b907fbd5ab9039c58a5a4b65",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "74c3beea1616a648c7af1453ae4f21053c8791073eae16db45848b563711d3f7",
+      "source_sha256": "46af0a09da802d026937c4af2e9c6acba6197bc0b6ec9f52c423ccb2fc45ab56",
       "version": "saas~19.3.1.0.20"
     },
     {
