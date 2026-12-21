@@ -28,6 +28,9 @@ dès qu’elles changent et toutes les heures. Les échéances sont évaluées e
 calendaires dans le fuseau de la société pour les projets et dans celui de la
 personne pour son tableau personnel.
 
+Mettre une tâche **En attente** la laisse dans **Plus tard**. Elle revient quand
+plus rien ne la bloque : ni motif d’attente, ni tâche bloquante encore ouverte.
+
 La pastille sous le titre indique la raison du retour. Le compteur **+1** ou
 **+2** ouvre la liste lorsqu’un même retour a plusieurs motifs. La pastille
 reste visible jusqu’à la sortie de l’Inbox, à la clôture ou à l’archivage.
