@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from operations.module_release import build_inventory  # noqa: E402
-from operations.qualification_plan import affected_modules, all_modules  # noqa: E402
+from operations.qualification_plan import affected_modules, all_modules, touches_web_suite  # noqa: E402
 
 
 def main() -> int:
@@ -20,7 +20,24 @@ def main() -> int:
     parser.add_argument("--all", action="store_true", dest="all_modules")
     parser.add_argument("--base")
     parser.add_argument("--head")
+    parser.add_argument(
+        "--web-suites",
+        action="store_true",
+        help="print true when the change touches addons/web, otherwise false",
+    )
     arguments = parser.parse_args()
+    if arguments.web_suites:
+        if arguments.all_modules or not arguments.base or not arguments.head:
+            parser.error("--web-suites needs --base and --head and excludes --all")
+        changed = subprocess.run(
+            ["git", "diff", "--name-only", arguments.base, arguments.head],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.splitlines()
+        print("true" if touches_web_suite(changed) else "false")
+        return 0
     inventory = build_inventory(ROOT, require_dependencies=True)
     if arguments.all_modules:
         if arguments.base or arguments.head:

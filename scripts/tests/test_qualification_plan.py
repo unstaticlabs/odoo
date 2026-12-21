@@ -4,7 +4,7 @@ import hashlib
 import json
 import unittest
 
-from operations.qualification_plan import affected_modules, all_modules
+from operations.qualification_plan import affected_modules, all_modules, touches_web_suite
 
 
 def inventory() -> dict:
@@ -63,6 +63,18 @@ class QualificationPlanTests(unittest.TestCase):
 
     def test_non_runtime_change_selects_no_module(self):
         self.assertEqual(affected_modules(["docs/operations/readme.md"], inventory()), [])
+
+
+class WebSuiteSelectionTests(unittest.TestCase):
+    def test_core_web_changes_select_the_suite(self):
+        self.assertTrue(touches_web_suite(["addons/web/static/src/core/foo.js"]))
+        self.assertTrue(touches_web_suite(["README.md", "addons/web/__manifest__.py"]))
+
+    def test_other_paths_do_not(self):
+        self.assertFalse(touches_web_suite([]))
+        self.assertFalse(touches_web_suite(["addons/web_tour/static/src/a.js"]))
+        self.assertFalse(touches_web_suite(["addons/mail/static/src/a.js"]))
+        self.assertFalse(touches_web_suite(["custom-addons/web/models/a.py", "docs/addons/web/x.md"]))
 
 
 if __name__ == "__main__":

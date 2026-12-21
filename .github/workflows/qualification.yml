@@ -111,6 +111,54 @@ jobs:
           python3 .usl/bin/agent_skills_lock.py verify
           git diff --check
 
+  web-suite-selection:
+    name: USL web suite selection
+    # Staging pull requests run no database qualification, so the core web
+    # suites have no other place to run before a change reaches staging.
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == '19-usl-staging'
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.plan.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select the core web suites from the changed paths
+        id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          printf 'web=%s\n' "$(scripts/qualification-test-plan --web-suites --base "$BASE_SHA" --head "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
+  web-suites:
+    name: Core web HOOT suites
+    needs: web-suite-selection
+    if: needs.web-suite-selection.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ODOO_TEST_IMAGE: usl-odoo:test-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve pinned OCA sources
+        run: scripts/sync-oca-addons
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Build and load the qualified test image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          target: test
+          load: true
+          tags: ${{ env.ODOO_TEST_IMAGE }}
+          cache-from: type=gha,scope=usl-odoo-test
+          cache-to: type=gha,scope=usl-odoo-test,mode=max
+      - name: Run the desktop and mobile web suites on the canonical product database
+        run: |
+          USL_USE_PREBUILT_TEST_IMAGE=1 \
+            USL_WEB_SUITES_ONLY=1 \
+            ODOO_TEST_IMAGE="$ODOO_TEST_IMAGE" \
+            scripts/ci-product-database
+
   database:
     name: Clean install and repeated upgrade
     if: >-
@@ -171,7 +219,7 @@ jobs:
   result:
     name: USL qualification
     if: always()
-    needs: [source-policy, compatibility, database]
+    needs: [source-policy, compatibility, web-suite-selection, web-suites, database]
     runs-on: ubuntu-latest
     outputs:
       evidence_sha256: ${{ steps.evidence.outputs.sha256 }}
@@ -187,10 +235,26 @@ jobs:
           SOURCE_POLICY: ${{ needs.source-policy.result }}
           COMPATIBILITY: ${{ needs.compatibility.result }}
           DATABASE: ${{ needs.database.result }}
+          SELECTION: ${{ needs.web-suite-selection.result }}
+          WEB_CHANGED: ${{ needs.web-suite-selection.outputs.web }}
+          WEB_SUITES: ${{ needs.web-suites.result }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref || github.ref }}
         run: |
           test "$COMPATIBILITY" = success
           base="${BASE_REF#refs/heads/}"
+          # The core web suites run on staging pull requests that touch
+          # addons/web. A failed selection must not read as "nothing to run".
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$base" = 19-usl-staging ]; then
+            test "$SELECTION" = success
+            if [ "$WEB_CHANGED" = true ]; then
+              test "$WEB_SUITES" = success
+            else
+              test "$WEB_SUITES" = skipped
+            fi
+          else
+            test "$SELECTION" = skipped
+            test "$WEB_SUITES" = skipped
+          fi
           if [ "$base" = 19-usl ] && { [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; }; then
             test "$SOURCE_POLICY" = success
           else

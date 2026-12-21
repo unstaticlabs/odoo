@@ -297,6 +297,49 @@ class DistributionReleaseWorkflowTests(unittest.TestCase):
                     self.assertEqual(len(commands), 1)
                     self.assertIn("--update=web,alpha,beta", commands[0])
 
+    def test_web_suites_run_only_on_staging_pull_requests_touching_addons_web(self) -> None:
+        workflow = (ROOT / ".github/workflows/qualification.yml").read_text(encoding="utf-8")
+        selection = workflow.split("  web-suite-selection:\n", 1)[1].split("\n  web-suites:\n", 1)[0]
+        self.assertIn("github.event_name == 'pull_request'", selection)
+        self.assertIn("github.event.pull_request.base.ref == '19-usl-staging'", selection)
+        self.assertIn("scripts/qualification-test-plan --web-suites", selection)
+        suites = workflow.split("  web-suites:\n", 1)[1].split("\n  database:\n", 1)[0]
+        self.assertIn("needs.web-suite-selection.outputs.web == 'true'", suites)
+        self.assertIn("USL_WEB_SUITES_ONLY=1", suites)
+        self.assertIn("USL_USE_PREBUILT_TEST_IMAGE=1", suites)
+        self.assertIn("scripts/ci-product-database", suites)
+        self.assertNotIn("merge_group", suites)
+        result = workflow.split("\n  result:\n", 1)[1].split("\n  production-promotion:\n", 1)[0]
+        self.assertIn("needs: [source-policy, compatibility, web-suite-selection, web-suites, database]", result)
+        self.assertIn('test "$WEB_SUITES" = success', result)
+
+    def test_web_suite_gate_requires_both_viewports(self) -> None:
+        script = (ROOT / "scripts/ci-product-database").read_text()
+        block = script.split('if [[ "${USL_WEB_SUITES_ONLY:-0}" == "1" ]]; then\n', 1)[1]
+        block = block.split("\n  exit 0\nfi\n", 1)[0]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stub = root / "compose.sh"
+            stub.write_text(
+                'printf "%s\\n" "$*" >> "$CALLS"\n'
+                'for ((i=0; i<SUCCESSES; i++)); do '
+                'echo "[HOOT] Test suite succeeded"; done\n'
+            )
+            for count in (0, 1, 2):
+                with self.subTest(successful_viewports=count):
+                    calls = root / f"calls-{count}"
+                    result = subprocess.run(
+                        ["bash", "-c", 'set -euo pipefail\ncompose=(bash "$STUB")\ndatabase=test\n' + block],
+                        env={**os.environ, "STUB": str(stub), "CALLS": str(calls),
+                             "SUCCESSES": str(count), "TMPDIR": str(root)},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode == 0, count == 2, result.stdout + result.stderr)
+                    commands = calls.read_text().splitlines()
+                    self.assertEqual(len(commands), 1)
+                    self.assertIn("--update=web", commands[0])
+                    self.assertIn("/web:WebSuite.test_unit_desktop,/web:MobileWebSuite.test_unit_mobile", commands[0])
+
     def test_mcp_checkout_uses_the_exact_release_commit(self) -> None:
         self.assertIn(
             "ref: ${{ needs.resolve.outputs.mcp_commit }}",

@@ -19,6 +19,20 @@ FOUNDATION_PATHS = (
 )
 
 
+# The core web HOOT suites cover addons/web only. Other foundation paths still
+# select every product module but do not load this suite; web_tour and the other
+# web_* addons are different directories and have their own suites.
+WEB_SUITE_PREFIX = "addons/web/"
+
+
+def touches_web_suite(paths: Iterable[str]) -> bool:
+    """Return whether a change touches the core web addon's HOOT suites."""
+    return any(
+        PurePosixPath(raw_path.strip()).as_posix().startswith(WEB_SUITE_PREFIX)
+        for raw_path in paths
+    )
+
+
 def affected_modules(paths: Iterable[str], inventory: dict[str, Any]) -> list[str]:
     """Return changed owned modules and their owned reverse dependencies.
 
