@@ -338,7 +338,10 @@ class DistributionReleaseWorkflowTests(unittest.TestCase):
                     commands = calls.read_text().splitlines()
                     self.assertEqual(len(commands), 1)
                     self.assertIn("--update=web", commands[0])
-                    self.assertIn("/web:WebSuite.test_unit_desktop,/web:MobileWebSuite.test_unit_mobile", commands[0])
+                    self.assertIn("/web:WebSuite.test_unit_desktop[-@", commands[0])
+                    self.assertIn(",/web:MobileWebSuite.test_unit_mobile[-@", commands[0])
+                    # 18 desktop and 6 mobile exclusions: the 24 font-width tests, nothing else.
+                    self.assertEqual(commands[0].count("-@"), 24)
 
     def test_mcp_checkout_uses_the_exact_release_commit(self) -> None:
         self.assertIn(
