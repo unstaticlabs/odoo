@@ -127,7 +127,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          printf 'web=%s\n' "$(scripts/qualification-test-plan --web-suites --base "$BASE_SHA" --head "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+          # A plain assignment, so a failing planner fails this step. Inside
+          # printf the substitution's status would be masked.
+          web="$(scripts/qualification-test-plan --web-suites --base "$BASE_SHA" --head "$GITHUB_SHA")"
+          case "$web" in
+            true|false) ;;
+            *) echo "Unexpected web suite selection: '$web'" >&2; exit 1 ;;
+          esac
+          echo "web=$web" >> "$GITHUB_OUTPUT"
 
   web-suites:
     name: Core web HOOT suites
@@ -246,11 +253,11 @@ jobs:
           # addons/web. A failed selection must not read as "nothing to run".
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$base" = 19-usl-staging ]; then
             test "$SELECTION" = success
-            if [ "$WEB_CHANGED" = true ]; then
-              test "$WEB_SUITES" = success
-            else
-              test "$WEB_SUITES" = skipped
-            fi
+            case "$WEB_CHANGED" in
+              true) test "$WEB_SUITES" = success ;;
+              false) test "$WEB_SUITES" = skipped ;;
+              *) echo "Web suite selection published '$WEB_CHANGED'" >&2; exit 1 ;;
+            esac
           else
             test "$SELECTION" = skipped
             test "$WEB_SUITES" = skipped

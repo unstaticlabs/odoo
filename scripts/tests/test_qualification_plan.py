@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
-from operations.qualification_plan import affected_modules, all_modules, touches_web_suite
+from operations.qualification_plan import affected_modules, all_modules, changed_paths, touches_web_suite
 
 
 def inventory() -> dict:
@@ -75,6 +78,35 @@ class WebSuiteSelectionTests(unittest.TestCase):
         self.assertFalse(touches_web_suite(["addons/web_tour/static/src/a.js"]))
         self.assertFalse(touches_web_suite(["addons/mail/static/src/a.js"]))
         self.assertFalse(touches_web_suite(["custom-addons/web/models/a.py", "docs/addons/web/x.md"]))
+
+
+class ChangedPathsTests(unittest.TestCase):
+    def test_a_file_moved_out_of_addons_web_still_selects_the_suite(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+
+            def git(*arguments):
+                subprocess.run(
+                    ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments],
+                    cwd=repo, check=True, capture_output=True,
+                )
+
+            git("init", "-q")
+            (repo / "addons/web/static/src").mkdir(parents=True)
+            (repo / "addons/mail/static/src").mkdir(parents=True)
+            content = "".join(f"line {number}\n" for number in range(40))
+            (repo / "addons/web/static/src/widget.js").write_text(content)
+            git("add", "-A")
+            git("commit", "-q", "-m", "base")
+            base = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+            ).stdout.strip()
+            git("mv", "addons/web/static/src/widget.js", "addons/mail/static/src/widget.js")
+            git("commit", "-q", "-m", "move")
+            paths = changed_paths(base, "HEAD", repo)
+            self.assertIn("addons/web/static/src/widget.js", paths)
+            self.assertIn("addons/mail/static/src/widget.js", paths)
+            self.assertTrue(touches_web_suite(paths))
 
 
 if __name__ == "__main__":
