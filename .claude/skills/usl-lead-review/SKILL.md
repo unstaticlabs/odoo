@@ -161,7 +161,8 @@ as `stage_id` and `state`.
   earlier ledger rows record for those cards. It counts the workflow agents only
   (labelled `<step>:<slug>` or `<step>:#<pr>`); an agent the conductor launched
   itself is not seen, even when a `deliver:` line makes the figure `measured`, so
-  name those passes in the chatter note as not counted. It adds only what each
+  name those passes in the chatter note as not counted, with their output tokens, found in
+  `~/.claude/projects/-Users-valentin-Code-odoo/<conductor session>/subagents/agent-*.meta.json` (label) and the matching `.jsonl` (usage), outside `workflows/`. It adds only what each
   agent spent since an earlier write measured it. **Add** the figure to
   `usl_feedback_tokens`, or replace the field on the card's first measured write (see
   [`tokens.md`](tokens.md)); a `partial` figure is not written to the card. The agent's own figure in its handoff is a cross-check,

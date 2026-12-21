@@ -112,8 +112,9 @@ multiplier pushes the card up a queue; the number records the value the card
 delivered. Recompute B, R, I, C and E from what was actually built (a "misdescribed"
 or "already fixed" verdict changes R or I), keep the components in the chatter
 note, and write `usl_feedback_score` = raw score. It must be non-zero. A card with
-no pull request (false alarm, Icebox) keeps its last score with the multiplier
-removed. `usl-lead-review` and `usl-merge-train` apply this rule when they move a
+no pull request (false alarm, Icebox) gets that same recompute, from the verdict's R
+or I, not its last score: the Release or Done score is the raw score of what was built,
+which for a card with nothing built is what the verdict leaves. `usl-lead-review` and `usl-merge-train` apply this rule when they move a
 card to Release or Done.
 
 ## Setting state

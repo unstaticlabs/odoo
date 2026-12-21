@@ -300,7 +300,8 @@ is right to.
 9. **Your token usage**, if you can measure it:
    `python3 -I <skills folder>/usl-lead-review/tokens.py - '=deliver:<slug>'`
    counts your own transcript up to that moment (`usl-lead-review/tokens.md`
-   explains it). Report it; do not write it to `usl_feedback_tokens`. The lead
+   explains it). Only a delivery agent that runs inside a workflow can use it: launched
+   directly by the conductor, `=` matches another agent's usage, so report none. Report it; do not write it to `usl_feedback_tokens`. The lead
    measures your transcript once you return and writes it, so the delivery is
    counted once.
    Also report any BRICE component your work moved, with its new value and why:

@@ -152,9 +152,11 @@ class TokenMeasurementTests(unittest.TestCase):
         self.assertEqual(set(measured["tokens_agents"]), {"queue", "land-queue"})
         self.assertEqual(measured["tokens"], 16 + 32)
 
-        outside_a_workflow = self.tree.measure("-", "=queue", "=land queue", "=Land",
-                                               session=None)
-        self.assertEqual(outside_a_workflow["tokens_source"], "unmeasured")
+        # No session variable at all. A caller that carries the conductor's session id
+        # without being a workflow agent does match; the skills tell it not to use "=".
+        without_a_session = self.tree.measure("-", "=queue", "=land queue", "=Land",
+                                              session=None)
+        self.assertEqual(without_a_session["tokens_source"], "unmeasured")
 
     def test_the_cards_slugs_come_from_its_ledger_rows(self) -> None:
         # Card 100 was delivered under two slugs and shares a third with card 101, as

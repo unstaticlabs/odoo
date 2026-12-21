@@ -298,15 +298,19 @@ measured write, as that file says; a `partial` figure is not written):
   fresh reviewers and any other pass on the card that no earlier write counted, among
   the workflow agents only: an agent the conductor launched itself is not seen, and a card with no `deliver:`
   line prints `partial`, which is not written to the card;
-- **its share of the train's:** measure the train's shared agents of this run once
-  for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split
+- **its share of the train's:** only the burn's own `queue`, `land queue` or `Land`
+  workflow agent measures this part. Any other caller (the conductor, or an agent it
+  launched directly) skips it, as a later run does: its session id is the conductor's,
+  so `=` would match another batch's workflow agents. The agent that does measures this
+  run's shared agents once for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split
   the figure evenly across the batch's pull requests, then across each one's cards;
   never add the full count to each card. `-` never returns `partial`, so the shared
   share does not carry the card's own verdict: **write it only to a card whose own
   figure you wrote.** A card whose own measurement is `partial` gets none of it
   (its share is dropped, not given to the others), the field stays unchanged, and the
-  shared ledger row names only the cards that received a share, so it never counts as
-  a measured row for a card that was not written.
+  shared ledger row names only the cards that received a share, with each card's share
+  recorded in the row so that the shares add up to the batch total, and it never counts
+  as a measured row for a card that was not written.
 
 When it reaches Done, measure the card's own again and add what is new, and check
 the score is still non-zero. Measure the train's shared agents again too, once for

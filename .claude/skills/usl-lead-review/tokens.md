@@ -70,11 +70,14 @@ transcript tree and ledger.
   no row records it yet; passing one the ledger has changes nothing.
 - `=<label or phase>`: the newest agent with that label or of that phase, from one run
   only: the run of the newest match in your conductor session. An agent absent from that
-  run counts nothing, and outside a workflow nothing matches. Name yourself among them,
-  so that the newest match is you and the run is yours: the merge train passes `=queue`,
-  `=land queue` and `=Land`, one of which is the agent measuring, and a delivery agent
-  measures itself with `=deliver:<slug>`. A selector that does not name the caller can
-  resolve elsewhere. On 2026-12-21, `=Land` alone took the Land agent of the run before,
+  run counts nothing. Name yourself among them, so that the newest match is you and the
+  run is yours: the merge train passes `=queue`, `=land queue` and `=Land`, one of which
+  is the agent measuring, and a delivery agent measures itself with `=deliver:<slug>`.
+  Only a caller that is itself a workflow agent can do this. An agent the conductor
+  launches directly carries the conductor's session id, so its `=` selectors match the
+  workflow agents of another batch and print `measured` for them: it must not use `=`,
+  and a delivery agent launched that way reports no figure for item 9. A selector that
+  does not name the caller can resolve elsewhere. On 2026-12-21, `=Land` alone took the Land agent of the run before,
   and `=Triage` alone took a triage agent of the project 18 burn, which runs in the same
   conductor session.
 
@@ -115,7 +118,8 @@ reused the slug.
 
 - **The train's shared agents** (`-` as the card) are measured once for a batch and never
   return `partial`. Their share goes only to a card whose own figure was written; the
-  ledger row for the share names only those cards. A row that names a card as `measured`
+  ledger row for the share names only those cards and records each card's share, so the
+  shares add up to the batch total. A row that names a card as `measured`
   ends that card's replace rule above, so a share that was not written to a card must
   not name it.
 
@@ -123,7 +127,9 @@ reused the slug.
 source above is the signal only while no `deliver:` transcript is found. When one is, a
 `measured` figure can still leave out passes the conductor launched itself (a rework, a
 fresh review), and nothing in the output flags them: the chatter note then names those
-passes as not counted. The script does not guess the missing work.
+passes as not counted, each with its output tokens, written beside the figure and not
+added to the field. They are in
+`~/.claude/projects/-Users-valentin-Code-odoo/<conductor session>/subagents/agent-*.meta.json` (label) and the matching `.jsonl` (usage), outside `workflows/`. The script does not guess the missing work.
 
 **Retention.** Transcripts older than Claude Code's retention period are deleted. A card
 that waits longer than that before the train measures it prints `partial` for a build an
