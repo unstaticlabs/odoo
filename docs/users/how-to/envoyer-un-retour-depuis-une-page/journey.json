@@ -38,7 +38,7 @@
       "index": 3,
       "run": "",
       "screenshot": "02-conversation.png",
-      "sha256": "e53d9e6ca1d8ccc55e42358345f893631d2c143c39c3e2a3713915506d4af84a",
+      "sha256": "633887fb7aeb392bf74d8254c0b17b42f562d5af19ad5669dc32b9375347a8e4",
       "text": "Une conversation s’ouvre. Odoo prépare un aperçu de la page. Il reste sur votre appareil jusqu’à ce que vous choisissiez de l’envoyer.",
       "trigger": ".o-usl-FeedbackChatWindow .o-usl-FeedbackPanel textarea"
     },

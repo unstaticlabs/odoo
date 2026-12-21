@@ -38,7 +38,7 @@
       "index": 3,
       "run": "",
       "screenshot": "02-conversation.png",
-      "sha256": "cfb0e0c1806ae14245cded9234deff78d06376e0738f2be4bd706f288cde5c8c",
+      "sha256": "4aea721872d332922cdb2d676d3910de966d373115294bc65ccf12b5c4ee338b",
       "text": "The drawer closes and a floating conversation opens, like a chat. Odoo prepares a preview of the page you are on; it stays on your computer until you decide to send it.",
       "trigger": ".o-usl-FeedbackChatWindow .o-usl-FeedbackPanel textarea"
     },
