@@ -881902,7 +881902,7 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 35,
+          "line": 39,
           "path": "custom-addons/usl_project/models/project_project.py"
         },
         {
@@ -883640,7 +883640,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 19,
+          "line": 23,
           "path": "custom-addons/usl_project/models/project_project.py"
         },
         {
@@ -888346,7 +888346,7 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 45,
+          "line": 49,
           "path": "custom-addons/usl_project/models/project_project.py"
         },
         {
@@ -1709525,7 +1709525,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 64,
+          "line": 68,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1709540,7 +1709540,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 64,
+          "line": 68,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1709555,7 +1709555,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 68,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1709573,7 +1709573,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 35,
+          "line": 39,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1709591,7 +1709591,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 19,
+          "line": 23,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1709609,7 +1709609,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 45,
+          "line": 49,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1779548,7 +1779548,7 @@
       "manifest_sha256": "baedaad58e2022924b9742852389b86a5bcca272304afd5d502ab2851b0d19a0",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "27066b8afc7a1d230d3a6d5ab3d8ce963ea7d19b4899c8f0967476c4fdd1f113",
+      "source_sha256": "e1e8d5cdd0145d301b82169feecbb04d259e97647aa1f04586cd5ba9a0f0e54e",
       "version": "saas~19.3.1.11.3"
     },
     {
@@ -1779632,7 +1779632,7 @@
       "manifest_sha256": "0ead08026eba891e2369f02e4c090755c3f668110169a39366c2055dfe9b9783",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "8ea7c6c3afa088fbe996be2059f22261a4e216e5a89fd10862100a149489a295",
+      "source_sha256": "288fbbfa4634dfc95e8ee55588e8adcb80087b05522ec331b22e8455adb1c62e",
       "version": "saas~19.3.1.0.25"
     },
     {
