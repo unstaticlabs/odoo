@@ -1,0 +1,43 @@
+// French is the working language of the pilot; English is the source.
+const FR = {
+    "Add a sticky note": "Ajouter un post-it",
+    "Sticky note": "Post-it",
+    "Group": "Groupe",
+    "Zone": "Zone",
+    "Task": "Tâche",
+    "Image": "Image",
+    "Undo": "Annuler",
+    "Redo": "Rétablir",
+    "Fit": "Tout voir",
+    "Delete": "Supprimer",
+    "Color": "Couleur",
+    "No color": "Sans couleur",
+    "Not linked to a stage": "Aucune étape liée",
+    "Linked stage": "Étape liée",
+    "Search a task or type a new title": "Chercher une tâche ou saisir un nouveau titre",
+    "Create the task “%s”": "Créer la tâche « %s »",
+    "No task found": "Aucune tâche trouvée",
+    "Turn into a task": "Transformer en tâche",
+    "Task not available to you": "Fiche non accessible",
+    "Odoo says “%s”": "Dans Odoo : « %s »",
+    "Apply here": "Appliquer « %s »",
+    "Put away": "Ranger la carte",
+    "Unassigned": "Non assignée",
+    "Saved": "Enregistré",
+    "Saving…": "Enregistrement…",
+    "Connecting…": "Connexion…",
+    "Offline. Your changes are kept and will be sent.": "Hors ligne. Vos modifications sont gardées et seront envoyées.",
+    "The file cannot be read. Nothing is being saved.": "Le fichier est illisible. Rien n’est enregistré.",
+    "You no longer have access to this canvas.": "Vous n’avez plus accès à ce canvas.",
+    "Read only": "Lecture seule",
+    "Double-click to write": "Double-cliquez pour écrire",
+    "Label": "Étiquette",
+    "Untitled": "Sans titre",
+    "Stage linked to this zone was not found": "L’étape liée à cette zone est introuvable",
+    "Moved to “%s”": "Étape : %s",
+    "Open": "Ouvrir",
+};
+export const translator = (lang) => (text, value) => {
+    const found = (lang || "").startsWith("fr") ? FR[text] || text : text;
+    return value === undefined ? found : found.replace("%s", value);
+};

@@ -1,0 +1,573 @@
+import {
+    Background, BaseEdge, ConnectionMode, EdgeLabelRenderer, MarkerType, MiniMap, Panel,
+    ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, getBezierPath, useReactFlow,
+} from "@xyflow/react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+
+import {
+    COLORS, RECORD, ZONE, colorOf, edgeSides, freeSlot, insideGroup, isRecord, isZone, newId, recordKey, zonesOf, zonesUnder,
+} from "./model.js";
+import { CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
+
+// Leaves room for the status, the people and the tools drawn over the canvas.
+const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
+const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
+
+function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerStart, markerEnd, style, data, selected }) {
+    const [path, x, y] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
+    const { live, canWrite, t } = data.context;
+    const [editing, setEditing] = useState(false);
+    const label = data.edge.label;
+    return (
+        <>
+            <BaseEdge id={id} path={path} markerStart={markerStart} markerEnd={markerEnd} style={style} />
+            {(label || selected) && (
+                <EdgeLabelRenderer>
+                    <div
+                        className={`uk-edge-label nodrag nopan ${label ? "" : "is-empty"}`}
+                        style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
+                        onDoubleClick={() => canWrite && setEditing(true)}
+                    >
+                        {editing ? (
+                            <input
+                                autoFocus
+                                defaultValue={label || ""}
+                                onKeyDown={(event) => {
+                                    event.stopPropagation();
+                                    event.key === "Enter" && event.target.blur();
+                                }}
+                                onBlur={(event) => {
+                                    setEditing(false);
+                                    live.patch(live.edges, id, { label: event.target.value || undefined });
+                                }}
+                            />
+                        ) : (
+                            label || (canWrite && t("Label"))
+                        )}
+                    </div>
+                </EdgeLabelRenderer>
+            )}
+        </>
+    );
+}
+const edgeTypes = { canvas: CanvasEdge };
+
+function usePeople(live) {
+    const [people, setPeople] = useState([]);
+    useEffect(() => {
+        let frame;
+        const update = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() =>
+                setPeople([...live.awareness.getStates()].filter(([id, state]) => id !== live.doc.clientID && state?.user).map(([id, state]) => ({ id, ...state })))
+            );
+        };
+        live.awareness.on("change", update);
+        update();
+        return () => {
+            cancelAnimationFrame(frame);
+            live.awareness.off("change", update);
+        };
+    }, [live]);
+    return people;
+}
+
+function useRecords(live, host, nodes, ready, notify) {
+    const [records, setRecords] = useState({});
+    const refs = useMemo(() => {
+        const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
+        return [...found.keys()].sort().map((key) => found.get(key));
+    }, [nodes]);
+    const signature = refs.map(recordKey).join(" ");
+    const latest = useRef(refs);
+    latest.current = refs;
+    const load = useCallback(
+        async (wanted, complete = false) => {
+            if (!wanted.length && !complete) {
+                return;
+            }
+            try {
+                const answer = await host.readRecords(wanted, complete);
+                setRecords((current) => ({ ...current, ...Object.fromEntries(answer.map((record) => [recordKey(record), record])) }));
+            } catch (error) {
+                notify(error.message);
+            }
+        },
+        [host]
+    );
+    useEffect(() => {
+        ready && load(latest.current, true);
+    }, [signature, ready]);
+    useEffect(() => {
+        const changed = (pairs) => {
+            const keys = new Set(pairs.map(([model, id]) => `${model},${id}`));
+            load(latest.current.filter((ref) => keys.has(recordKey(ref))));
+        };
+        const back = () => document.visibilityState === "visible" && load(latest.current);
+        live.recordListeners.add(changed);
+        document.addEventListener("visibilitychange", back);
+        return () => {
+            live.recordListeners.delete(changed);
+            document.removeEventListener("visibilitychange", back);
+        };
+    }, [live, load]);
+    return [records, setRecords];
+}
+
+function TaskPicker({ host, t, onPick, onClose }) {
+    const [query, setQuery] = useState("");
+    const [found, setFound] = useState([]);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        let stale = false;
+        const timer = setTimeout(async () => {
+            const answer = await host.searchRecords(query.trim());
+            stale || setFound(answer);
+        }, 180);
+        return () => {
+            stale = true;
+            clearTimeout(timer);
+        };
+    }, [query]);
+    const create = async () => {
+        if (busy || !query.trim()) {
+            return;
+        }
+        setBusy(true);
+        onPick(await host.createRecord({ title: query.trim() }));
+    };
+    return (
+        <div className="uk-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
+            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => setQuery(event.target.value)} />
+            <div className="uk-picker-list">
+                {found.map((record) => (
+                    <button type="button" key={record.id} onClick={() => onPick(record)}>
+                        <span>{record.name}</span>
+                        <small>{record.stage?.name}</small>
+                    </button>
+                ))}
+                {!found.length && <p>{t("No task found")}</p>}
+            </div>
+            {query.trim() && <button type="button" className="uk-create" disabled={busy} onClick={create}>＋ {t("Create the task “%s”", query.trim())}</button>}
+        </div>
+    );
+}
+
+function Canvas({ live, host, t }) {
+    const flow = useReactFlow();
+    const state = useSyncExternalStore(live.subscribe, live.getState);
+    const { nodes, edges, canWrite } = state;
+    const people = usePeople(live);
+    const notify = useCallback((message) => host.notify(message), [host]);
+    const [records, setRecords] = useRecords(live, host, nodes, state.ready, notify);
+    const [items, setItems] = useState([]);
+    const [selectedEdges, setSelectedEdges] = useState(new Set());
+    const [editing, setEditing] = useState(null);
+    const [picking, setPicking] = useState(false);
+    const [stages, setStages] = useState([]);
+    const held = useRef(null);
+    const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
+
+    useEffect(() => {
+        host.readStages().then(setStages, (error) => notify(error.message));
+    }, [host]);
+
+    // -- what React Flow draws ----------------------------------------------
+    const remoteDrag = useMemo(() => Object.assign({}, ...people.map((person) => person.drag || {})), [people]);
+    useEffect(() => {
+        setItems((current) => {
+            const previous = new Map(current.map((item) => [item.id, item]));
+            const areas = nodes.filter((n) => n.type === "group").sort((a, b) => b.width * b.height - a.width * a.height);
+            const depth = new Map(areas.map((node, index) => [node.id, index - areas.length]));
+            return nodes.map((node, index) => {
+                const old = previous.get(node.id);
+                const mine = held.current?.positions[node.id];
+                const [x, y] = mine || remoteDrag[node.id] || [node.x, node.y];
+                const type = kindOf(node);
+                if (old && old.data.node === node && old.position.x === x && old.position.y === y && old.type === type && old.draggable === canWrite) {
+                    return old;
+                }
+                return {
+                    ...old,
+                    id: node.id,
+                    type,
+                    position: { x, y },
+                    width: node.width,
+                    height: node.height,
+                    data: { node },
+                    zIndex: depth.has(node.id) ? depth.get(node.id) : index + 1,
+                    draggable: canWrite,
+                    dragHandle: type === "area" ? ".uk-group-label" : undefined,
+                    className: type === "area" ? "uk-shell-group" : undefined,
+                };
+            });
+        });
+    }, [nodes, remoteDrag, canWrite]);
+
+    const edgeContext = useMemo(() => ({ live, canWrite, t }), [live, canWrite, t]);
+    const lines = useMemo(
+        () =>
+            edges
+                .filter((edge) => byId.has(edge.fromNode) && byId.has(edge.toNode))
+                .map((edge) => {
+                    const [fromSide, toSide] = edgeSides(edge, byId.get(edge.fromNode), byId.get(edge.toNode));
+                    const color = colorOf(edge.color) || "var(--uk-line)";
+                    const arrow = { type: MarkerType.ArrowClosed, color, width: 18, height: 18 };
+                    return {
+                        id: edge.id, type: "canvas", source: edge.fromNode, target: edge.toNode, sourceHandle: fromSide, targetHandle: toSide,
+                        markerStart: edge.fromEnd === "arrow" ? arrow : undefined,
+                        markerEnd: edge.toEnd === "none" ? undefined : arrow,
+                        style: { stroke: color, strokeWidth: 2 },
+                        selected: selectedEdges.has(edge.id),
+                        data: { edge, context: edgeContext },
+                    };
+                }),
+        [edges, byId, selectedEdges, edgeContext]
+    );
+
+    // -- zones --------------------------------------------------------------
+    const [mismatches, zoneCounts] = useMemo(() => {
+        const wrong = {};
+        const counts = {};
+        for (const card of nodes.filter(isRecord)) {
+            const record = records[recordKey(card[RECORD])];
+            const zone = zonesUnder(nodes, card).find((z) => z[ZONE].field === "stage_id");
+            const known = zone && stages.some((stage) => stage.id === zone[ZONE].value);
+            if (zone) {
+                counts[zone.id] = (counts[zone.id] || 0) + 1;
+            }
+            if (known && record?.stage && record.stage.id !== zone[ZONE].value && !held.current && !record.pending) {
+                const home = zonesOf(nodes, card[RECORD].model).find((z) => z[ZONE].value === record.stage.id);
+                wrong[card.id] = { zone, home };
+            }
+        }
+        return [wrong, counts];
+    }, [nodes, records, stages]);
+
+    const applyZone = useCallback(
+        async (id, zone, back) => {
+            const ref = live.getState().nodes.find((node) => node.id === id)[RECORD];
+            const key = recordKey(ref);
+            setRecords((current) => ({ ...current, [key]: { ...current[key], pending: true } }));
+            try {
+                const record = await host.setField({ ...ref, field: zone[ZONE].field, value: zone[ZONE].value });
+                setRecords((current) => ({ ...current, [key]: record }));
+                host.notify(t("Moved to “%s”", record.stage?.name), "success");
+            } catch (error) {
+                setRecords((current) => ({ ...current, [key]: { ...current[key], pending: false } }));
+                back && live.move({ [id]: back });
+                notify(error.message);
+            }
+        },
+        [live, host]
+    );
+    const putAway = useCallback(
+        (id, home) => {
+            const all = live.getState().nodes;
+            live.move({ [id]: freeSlot(all, home, all.find((node) => node.id === id)) });
+        },
+        [live]
+    );
+
+    // -- moving -------------------------------------------------------------
+    const lastShare = useRef(0);
+    const lastCursor = useRef(0);
+    const onDragStart = (_, __, dragged) => {
+        const start = {};
+        for (const { id } of dragged) {
+            const node = byId.get(id);
+            start[id] = [node.x, node.y];
+            if (node.type === "group") {
+                insideGroup(nodes, node).forEach((n) => (start[n.id] = [n.x, n.y]));
+            }
+        }
+        held.current = { start, positions: { ...start } };
+    };
+    const onDrag = (_, lead, dragged) => {
+        if (!held.current) {
+            return;
+        }
+        const { start, positions } = held.current;
+        const dx = lead.position.x - start[lead.id][0];
+        const dy = lead.position.y - start[lead.id][1];
+        for (const id of Object.keys(start)) {
+            positions[id] = [start[id][0] + dx, start[id][1] + dy];
+        }
+        const direct = new Set(dragged.map((node) => node.id));
+        setItems((current) =>
+            current.map((item) => (positions[item.id] && !direct.has(item.id) ? { ...item, position: { x: positions[item.id][0], y: positions[item.id][1] } } : item))
+        );
+        if (performance.now() - lastShare.current > 50) {
+            lastShare.current = performance.now();
+            live.share({ drag: { ...positions } });
+        }
+    };
+    const onDragStop = () => {
+        const drag = held.current;
+        held.current = null;
+        live.share({ drag: null });
+        if (!drag) {
+            return;
+        }
+        const moved = Object.fromEntries(Object.entries(drag.positions).filter(([id, [x, y]]) => x !== drag.start[id][0] || y !== drag.start[id][1]));
+        if (!Object.keys(moved).length) {
+            return;
+        }
+        live.move(moved);
+        const all = live.getState().nodes;
+        // Moving a zone with its cards changes nothing in Odoo.
+        const groups = Object.keys(moved).some((id) => byId.get(id)?.type === "group");
+        for (const id of groups ? [] : Object.keys(moved)) {
+            const card = all.find((node) => node.id === id);
+            const record = isRecord(card) && records[recordKey(card[RECORD])];
+            const zone = record && !record.hidden && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
+            if (zone && record.stage?.id !== zone[ZONE].value) {
+                applyZone(id, zone, drag.start[id]);
+            }
+        }
+    };
+
+    // -- adding -------------------------------------------------------------
+    const middle = () => {
+        const box = document.querySelector(".uk-canvas").getBoundingClientRect();
+        return flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    };
+    const addSticky = (point = middle()) => {
+        const id = newId();
+        live.addNode({ id, type: "text", text: "", color: "3", x: point.x - 100, y: point.y - 60, width: 200, height: 120 });
+        setTimeout(() => setEditing(id));
+    };
+    const addGroup = () => {
+        const point = middle();
+        live.addNode({ id: newId(), type: "group", label: t("Group"), x: point.x - 200, y: point.y - 200, width: 400, height: 400 });
+    };
+    const cardOf = (record) => ({ text: `[${record.name.replace(/[[\]]/g, "")}](${record.url})`, [RECORD]: { model: record.model, id: record.id } });
+    const addRecord = (record) => {
+        const all = live.getState().nodes;
+        const home = zonesOf(all, record.model).find((zone) => zone[ZONE].value === record.stage?.id);
+        const point = middle();
+        const card = { id: newId(), type: "text", width: 260, height: 90, x: point.x - 130, y: point.y - 45, ...cardOf(record) };
+        if (home) {
+            [card.x, card.y] = freeSlot(all, home, card);
+        }
+        live.addNode(card);
+        setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+        setPicking(false);
+    };
+    const convert = async (node) => {
+        try {
+            const title = (node.text || "").split("\n")[0].replace(/^[#>\-*\s]+/, "").trim();
+            const under = nodes.filter((n) => isZone(n)).length ? zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }) : [];
+            const record = await host.createRecord({ title, notes: node.text, stage: under[0]?.[ZONE].value });
+            const card = cardOf(record);
+            setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+            live.change(() => {
+                live.writeText(node.id, card.text);
+                live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], color: undefined, size: [Math.max(node.width, 240), Math.max(node.height, 90)] });
+            });
+        } catch (error) {
+            notify(error.message);
+        }
+    };
+    const addFiles = async (files, point = middle()) => {
+        for (const file of [...files].filter((f) => f.type.startsWith("image/"))) {
+            try {
+                await live.addImage(file, point.x, point.y);
+                point = { x: point.x + 30, y: point.y + 30 };
+            } catch (error) {
+                notify(error.message);
+            }
+        }
+    };
+
+    // -- keyboard and clipboard ---------------------------------------------
+    useEffect(() => {
+        const typing = (event) => event.target.closest?.("input, textarea, [contenteditable=true]");
+        const onKey = (event) => {
+            if (typing(event) || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") {
+                return;
+            }
+            event.preventDefault();
+            event.shiftKey ? live.undo.redo() : live.undo.undo();
+        };
+        const onPaste = (event) => {
+            if (!typing(event) && canWrite && event.clipboardData.files.length) {
+                event.preventDefault();
+                addFiles(event.clipboardData.files);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        window.addEventListener("paste", onPaste);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            window.removeEventListener("paste", onPaste);
+        };
+    });
+
+    const editors = useMemo(() => Object.fromEntries(people.filter((p) => p.editing).map((p) => [p.editing, p.user])), [people]);
+    const context = useMemo(
+        () => ({ live, host, t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway }),
+        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway]
+    );
+    const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
+    const fileInput = useRef();
+    const status = state.problem
+        ? t("The file cannot be read. Nothing is being saved.")
+        : state.link === "offline"
+          ? t("Offline. Your changes are kept and will be sent.")
+          : state.link === "denied"
+            ? t("You no longer have access to this canvas.")
+            : state.link === "connecting"
+              ? t("Connecting…")
+              : !canWrite
+                ? t("Read only")
+                : state.saved
+                  ? t("Saved")
+                  : t("Saving…");
+
+    return (
+        <CanvasContext.Provider value={context}>
+            <ReactFlow
+                className="uk-canvas"
+                nodes={items}
+                edges={lines}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={(changes) => setItems((current) => changes.applyTo(current))}
+                onEdgesChange={(changes) => {
+                    const picked = changes.getByType("select");
+                    picked.length &&
+                        setSelectedEdges((current) => {
+                            const next = new Set(current);
+                            picked.forEach(({ id, selected }) => (selected ? next.add(id) : next.delete(id)));
+                            return next;
+                        });
+                }}
+                onNodeDragStart={onDragStart}
+                onNodeDrag={onDrag}
+                onNodeDragStop={onDragStop}
+                onSelectionDragStart={(event, dragged) => onDragStart(event, dragged[0], dragged)}
+                onSelectionDrag={(event, dragged) => onDrag(event, dragged[0], dragged)}
+                onSelectionDragStop={onDragStop}
+                onDelete={({ nodes: gone, edges: cut }) => live.remove(gone.map((n) => n.id), cut.map((e) => e.id))}
+                onConnect={({ source, target, sourceHandle, targetHandle }) =>
+                    source !== target && live.addEdge({ id: newId(), fromNode: source, fromSide: sourceHandle, toNode: target, toSide: targetHandle })
+                }
+                onPointerMove={(event) => {
+                    if (performance.now() - lastCursor.current > 40) {
+                        lastCursor.current = performance.now();
+                        live.share({ cursor: flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }) });
+                    }
+                }}
+                onPointerLeave={() => live.share({ cursor: null })}
+                onDoubleClick={(event) =>
+                    canWrite && event.target.classList.contains("react-flow__pane") && addSticky(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }))
+                }
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                    event.preventDefault();
+                    canWrite && addFiles(event.dataTransfer.files, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+                }}
+                connectionMode={ConnectionMode.Loose}
+                connectionRadius={30}
+                deleteKeyCode={canWrite ? ["Backspace", "Delete"] : null}
+                zIndexMode="manual"
+                elevateNodesOnSelect={false}
+                onlyRenderVisibleElements={nodes.length > 150}
+                minZoom={0.05}
+                maxZoom={3}
+                panOnScroll={!TOUCH}
+                selectionOnDrag={!TOUCH}
+                panOnDrag={TOUCH ? true : [1, 2]}
+                selectionMode={SelectionMode.Partial}
+                zoomOnDoubleClick={false}
+                nodesConnectable={canWrite}
+                proOptions={{ hideAttribution: false }}
+            >
+                <FirstView ready={state.ready && items.length > 0} />
+                <Background gap={24} size={1.5} />
+                <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
+                <ViewportPortal>
+                    {people.filter((person) => person.cursor).map((person) => (
+                        <div key={person.id} className="uk-cursor" style={{ transform: `translate(${person.cursor.x}px, ${person.cursor.y}px)`, "--uk-editor": person.user.color }}>
+                            <svg width="18" height="18" viewBox="0 0 18 18"><path d="M1 1l6 15 2.4-6.2L16 7z" /></svg>
+                            <span>{person.user.name}</span>
+                        </div>
+                    ))}
+                </ViewportPortal>
+                <Panel position="top-left" className="uk-status" role="status">
+                    <span className={`uk-dot is-${state.problem ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
+                    {status}
+                </Panel>
+                <Panel position="top-right" className="uk-people">
+                    {[{ id: 0, user: host.user }, ...people].map((person) => (
+                        <span key={person.id} title={person.user.name} style={{ background: person.user.color }}>{person.user.name.slice(0, 1).toUpperCase()}</span>
+                    ))}
+                </Panel>
+                {canWrite && (
+                    <Panel position="bottom-center" className="uk-bottom">
+                        {chosen.length > 0 && !editing && !picking && <Actions {...{ chosen, live, t, stages, convert }} />}
+                        <div className="uk-tools">
+                        {picking && <TaskPicker host={host} t={t} onPick={addRecord} onClose={() => setPicking(false)} />}
+                        <button type="button" onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></button>
+                        <button type="button" onClick={() => setPicking(!picking)} aria-expanded={picking}>☑️<small>{t("Task")}</small></button>
+                        <button type="button" onClick={addGroup}>▢<small>{t("Group")}</small></button>
+                        <button type="button" onClick={() => fileInput.current.click()}>🖼️<small>{t("Image")}</small></button>
+                        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => addFiles(event.target.files)} />
+                        <i />
+                        <button type="button" onClick={() => live.undo.undo()}>↩︎<small>{t("Undo")}</small></button>
+                        <button type="button" onClick={() => live.undo.redo()}>↪︎<small>{t("Redo")}</small></button>
+                        <button type="button" onClick={() => flow.fitView({ duration: 300, padding: ROOM })}>⛶<small>{t("Fit")}</small></button>
+                        </div>
+                    </Panel>
+                )}
+            </ReactFlow>
+        </CanvasContext.Provider>
+    );
+}
+
+function FirstView({ ready }) {
+    const flow = useReactFlow();
+    const done = useRef(false);
+    useEffect(() => {
+        if (ready && !done.current) {
+            done.current = true;
+            requestAnimationFrame(() => flow.fitView({ padding: ROOM, maxZoom: 1 }));
+        }
+    }, [ready]);
+    return null;
+}
+
+function Actions({ chosen, live, t, stages, convert }) {
+    const [only] = chosen.length === 1 ? chosen : [];
+    const all = (values) => live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, values)));
+    return (
+        <div className="uk-actions">
+            {Object.entries(COLORS).map(([key, color]) => (
+                <button type="button" key={key} className="uk-swatch" style={{ background: color }} aria-label={`${t("Color")} ${key}`} onClick={() => all({ color: key })} />
+            ))}
+            <button type="button" className="uk-swatch is-none" aria-label={t("No color")} onClick={() => all({ color: undefined })} />
+            {only?.type === "group" && (
+                <select
+                    value={only[ZONE]?.value ?? ""}
+                    aria-label={t("Linked stage")}
+                    onChange={(event) => {
+                        const stage = stages.find((item) => item.id === Number(event.target.value));
+                        live.patch(live.nodes, only.id, stage ? { [ZONE]: { model: "project.task", field: "stage_id", value: stage.id }, label: stage.name } : { [ZONE]: undefined });
+                    }}
+                >
+                    <option value="">{t("Not linked to a stage")}</option>
+                    {stages.map((stage) => <option key={stage.id} value={stage.id}>⇄ {stage.name}</option>)}
+                </select>
+            )}
+            {only && kindOf(only) === "text" && only.text && <button type="button" onClick={() => convert(only)}>☑️ {t("Turn into a task")}</button>}
+            <button type="button" onClick={() => live.remove(chosen.map((node) => node.id), [])}>🗑 {t("Delete")}</button>
+        </div>
+    );
+}
+
+export const App = (props) => (
+    <ReactFlowProvider>
+        <Canvas {...props} />
+    </ReactFlowProvider>
+);

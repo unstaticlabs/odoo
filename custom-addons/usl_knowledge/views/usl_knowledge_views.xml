@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_canvas" model="ir.actions.client">
+        <field name="name">Canvas</field>
+        <field name="tag">usl_knowledge.canvas</field>
+        <field name="path">canvas</field>
+        <field name="res_model">usl.knowledge.canvas</field>
+    </record>
+
+    <record id="canvas_view_kanban" model="ir.ui.view">
+        <field name="name">usl.knowledge.canvas.kanban</field>
+        <field name="model">usl.knowledge.canvas</field>
+        <field name="arch" type="xml">
+            <kanban action="action_open" type="object" on_create="quick_create" quick_create_view="usl_knowledge.canvas_view_form" sample="0">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="project_id" class="text-muted"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="canvas_view_list" model="ir.ui.view">
+        <field name="name">usl.knowledge.canvas.list</field>
+        <field name="model">usl.knowledge.canvas</field>
+        <field name="arch" type="xml">
+            <list action="action_open" type="object">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="path"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="canvas_view_form" model="ir.ui.view">
+        <field name="name">usl.knowledge.canvas.form</field>
+        <field name="model">usl.knowledge.canvas</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" placeholder="Vision"/>
+                        <field name="project_id"/>
+                        <field name="path" invisible="not id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_canvases" model="ir.actions.act_window">
+        <field name="name">Canvases</field>
+        <field name="res_model">usl.knowledge.canvas</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first canvas</p>
+            <p>Lay out ideas, images and tasks on one board, and edit it together.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_root" name="Knowledge" action="action_canvases" groups="project.group_project_user"
+              web_icon="usl_knowledge,static/description/icon.svg" sequence="25"/>
+</odoo>

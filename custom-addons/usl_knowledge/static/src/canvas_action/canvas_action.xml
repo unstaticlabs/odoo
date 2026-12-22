@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="usl_knowledge.CanvasAction">
+        <div class="o_action h-100">
+            <Layout display="{ controlPanel: {} }" className="'o_usl_canvas_action'">
+                <div t-ref="root" class="position-absolute top-0 start-0 h-100 w-100"/>
+            </Layout>
+        </div>
+    </t>
+</templates>

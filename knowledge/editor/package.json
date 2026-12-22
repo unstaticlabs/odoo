@@ -1,0 +1,19 @@
+{
+  "name": "@usl/knowledge-canvas-editor",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Collaborative JSON Canvas editor shared by Odoo and the Obsidian plugin",
+  "license": "LGPL-3.0",
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node --test \"test/*.test.js\"" },
+  "dependencies": {
+    "@xyflow/react": "13.1.0",
+    "lib0": "0.2.121",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33",
+    "zustand": "5.1.1"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
