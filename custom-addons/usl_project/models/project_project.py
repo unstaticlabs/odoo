@@ -52,6 +52,15 @@ class ProjectProject(models.Model):
         reactivated._usl_complete_task_stages()
         return result
 
+    def _get_default_task_stage(self):
+        # A Later column dragged first must not become the intake: deferred
+        # tasks would never leave it.
+        self.ensure_one()
+        return self.env["project.task.type"].search(
+            [("project_ids", "=", self.id), ("fold", "=", False), ("usl_reactivation_role", "!=", "later")],
+            order="sequence, id", limit=1,
+        ) or super()._get_default_task_stage()
+
     def _usl_complete_task_stages(self):
         # Only configure the projects the caller has just created or reactivated.
         Stage = self.env["project.task.type"].sudo().with_context(
