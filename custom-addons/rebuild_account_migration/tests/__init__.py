@@ -17,6 +17,7 @@ from . import test_proven_bank_rule_proposals
 from . import test_proven_bank_rule_concurrency
 from . import test_report_provisional
 from . import test_fiscal_result_presentation
+from . import test_trial_balance_opening
 from . import test_report_header_cards
 from . import test_report_provisional_surfaces
 
