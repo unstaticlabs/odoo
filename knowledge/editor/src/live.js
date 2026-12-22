@@ -34,7 +34,7 @@ export class LiveCanvas {
         this.undo = new Y.UndoManager([this.nodes, this.edges], { trackedOrigins: new Set([LOCAL]), captureTimeout: 400 });
         this.listeners = new Set();
         this.recordListeners = new Set();
-        this.state = { nodes: [], edges: [], link: "connecting", saved: true, canWrite: false, problem: null, ready: false };
+        this.state = { nodes: [], edges: [], link: "connecting", saved: true, canWrite: false, problem: null, ready: false, expired: false };
         this.retry = 0;
         this.closed = false;
         this.nodes.observeDeep((events) => this._refresh("nodes", this.nodes, readNode, events));
@@ -89,6 +89,14 @@ export class LiveCanvas {
     }
 
     // -- connection ---------------------------------------------------------
+
+    /** The host says whether the person must sign in again. */
+    setExpired(expired) {
+        if (expired !== this.state.expired) {
+            this._set({ expired });
+            expired || this._connect();
+        }
+    }
 
     async _connect() {
         if (this.closed || this.opening || (this.socket && this.socket.readyState <= WebSocket.OPEN)) {

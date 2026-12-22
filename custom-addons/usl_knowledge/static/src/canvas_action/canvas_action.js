@@ -11,7 +11,8 @@ const MODEL = "usl.knowledge.canvas";
 
 function readable(error) {
     const denied = ["odoo.exceptions.AccessError", "odoo.exceptions.MissingError"].includes(error.data?.name);
-    return Object.assign(new Error(error.data?.message || error.message), { denied });
+    const expired = error.data?.name === "odoo.http.session.SessionExpiredException";
+    return Object.assign(new Error(error.data?.message || error.message), { denied, expired });
 }
 
 /** Gives the shared canvas editor its access to Odoo. */
@@ -40,9 +41,13 @@ export class CanvasAction extends Component {
 
     async call(method, ...args) {
         try {
-            return await this.orm.silent.call(MODEL, method, [[this.canvasId], ...args]);
+            const result = await this.orm.silent.call(MODEL, method, [[this.canvasId], ...args]);
+            this.editor?.live.setExpired(false);
+            return result;
         } catch (error) {
-            throw readable(error);
+            const failure = readable(error);
+            failure.expired && this.editor?.live.setExpired(true);
+            throw failure;
         }
     }
 
@@ -51,6 +56,8 @@ export class CanvasAction extends Component {
             lang: user.lang,
             user: this.info.user,
             openSession: () => this.call("open_session"),
+            // In a new tab: this one holds the changes not sent yet.
+            signIn: () => window.open(`/web/login?${new URLSearchParams({ redirect: window.location.pathname })}`, "_blank"),
             readStages: async () => this.info.stages,
             readRecords: (refs, complete) => this.call("read_records", refs, complete),
             searchRecords: (query) => this.call("search_records", query),

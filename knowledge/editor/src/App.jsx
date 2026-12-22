@@ -72,7 +72,7 @@ function usePeople(live) {
     return people;
 }
 
-function useRecords(live, host, nodes, ready, notify) {
+function useRecords(live, host, nodes, ready, fail) {
     const [records, setRecords] = useState({});
     const refs = useMemo(() => {
         const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
@@ -90,7 +90,8 @@ function useRecords(live, host, nodes, ready, notify) {
                 const answer = await host.readRecords(wanted, complete);
                 setRecords((current) => ({ ...current, ...Object.fromEntries(answer.map((record) => [recordKey(record), record])) }));
             } catch (error) {
-                notify(error.message);
+                // Nobody asked for this one, and the status already says to sign in.
+                error.expired || fail(error);
             }
         },
         [host]
@@ -114,15 +115,19 @@ function useRecords(live, host, nodes, ready, notify) {
     return [records, setRecords];
 }
 
-function TaskPicker({ host, t, onPick, onClose }) {
+function TaskPicker({ host, t, fail, onPick, onClose }) {
     const [query, setQuery] = useState("");
     const [found, setFound] = useState([]);
     const [busy, setBusy] = useState(false);
     useEffect(() => {
         let stale = false;
         const timer = setTimeout(async () => {
-            const answer = await host.searchRecords(query.trim());
-            stale || setFound(answer);
+            try {
+                const answer = await host.searchRecords(query.trim());
+                stale || setFound(answer);
+            } catch (error) {
+                stale || fail(error);
+            }
         }, 180);
         return () => {
             stale = true;
@@ -134,7 +139,12 @@ function TaskPicker({ host, t, onPick, onClose }) {
             return;
         }
         setBusy(true);
-        onPick(await host.createRecord({ title: query.trim() }));
+        try {
+            onPick(await host.createRecord({ title: query.trim() }));
+        } catch (error) {
+            setBusy(false);
+            fail(error);
+        }
     };
     return (
         <div className="uk-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
@@ -158,8 +168,8 @@ function Canvas({ live, host, element, t }) {
     const state = useSyncExternalStore(live.subscribe, live.getState);
     const { nodes, edges, canWrite } = state;
     const people = usePeople(live);
-    const notify = useCallback((message) => host.notify(message), [host]);
-    const [records, setRecords] = useRecords(live, host, nodes, state.ready, notify);
+    const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
+    const [records, setRecords] = useRecords(live, host, nodes, state.ready, fail);
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
     const [editing, setEditing] = useState(null);
@@ -169,7 +179,7 @@ function Canvas({ live, host, element, t }) {
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
 
     useEffect(() => {
-        host.readStages().then(setStages, (error) => notify(error.message));
+        host.readStages().then(setStages, fail);
     }, [host]);
 
     // -- what React Flow draws ----------------------------------------------
@@ -256,7 +266,7 @@ function Canvas({ live, host, element, t }) {
             } catch (error) {
                 setRecords((current) => ({ ...current, [key]: { ...current[key], pending: false } }));
                 back && live.move({ [id]: back });
-                notify(error.message);
+                fail(error);
             }
         },
         [live, host]
@@ -366,7 +376,7 @@ function Canvas({ live, host, element, t }) {
                 live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], color: undefined, size: [Math.max(node.width, 240), Math.max(node.height, 90)] });
             });
         } catch (error) {
-            notify(error.message);
+            fail(error);
         }
     };
     const addFiles = async (files, point = middle()) => {
@@ -375,7 +385,7 @@ function Canvas({ live, host, element, t }) {
                 await live.addImage(file, point.x, point.y);
                 point = { x: point.x + 30, y: point.y + 30 };
             } catch (error) {
-                notify(error.message);
+                fail(error);
             }
         }
     };
@@ -424,17 +434,19 @@ function Canvas({ live, host, element, t }) {
     const fileInput = useRef();
     const status = state.problem
         ? t("The file cannot be read. Nothing is being saved.")
-        : state.link === "offline"
-          ? t("Offline. Your changes are kept and will be sent.")
-          : state.link === "denied"
-            ? t("You no longer have access to this canvas.")
-            : state.link === "connecting"
-              ? t("Connecting…")
-              : !canWrite
-                ? t("Read only")
-                : state.saved
-                  ? t("Saved")
-                  : t("Saving…");
+        : state.expired
+          ? t("Your Odoo session has expired. Your changes are waiting in this tab.")
+          : state.link === "offline"
+            ? t("Offline. Your changes are kept and will be sent.")
+            : state.link === "denied"
+              ? t("You no longer have access to this canvas.")
+              : state.link === "connecting"
+                ? t("Connecting…")
+                : !canWrite
+                  ? t("Read only")
+                  : state.saved
+                    ? t("Saved")
+                    : t("Saving…");
 
     return (
         <CanvasContext.Provider value={context}>
@@ -511,8 +523,9 @@ function Canvas({ live, host, element, t }) {
                     ))}
                 </ViewportPortal>
                 <Panel position="top-left" className="uk-status" role="status">
-                    <span className={`uk-dot is-${state.problem ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
+                    <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
                     {status}
+                    {state.expired && !state.problem && <button type="button" onClick={host.signIn}>{t("Sign in")}</button>}
                 </Panel>
                 <Panel position="top-right" className="uk-people">
                     {[{ id: 0, user: host.user }, ...people].map((person) => (
@@ -523,7 +536,7 @@ function Canvas({ live, host, element, t }) {
                     <Panel position="bottom-center" className="uk-bottom">
                         {chosen.length > 0 && !editing && !picking && <Actions {...{ chosen, live, t, stages, convert }} />}
                         <div className="uk-tools">
-                        {picking && <TaskPicker host={host} t={t} onPick={addRecord} onClose={() => setPicking(false)} />}
+                        {picking && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setPicking(false)} />}
                         <button type="button" onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></button>
                         <button type="button" onClick={() => setPicking(!picking)} aria-expanded={picking}>☑️<small>{t("Task")}</small></button>
                         <button type="button" onClick={addGroup}>▢<small>{t("Group")}</small></button>
