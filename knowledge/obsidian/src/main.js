@@ -151,6 +151,10 @@ export default class UslCanvas extends Plugin {
             return new Notice(error.message);
         }
         await this.refresh();
+        // Shared canvases opened before linking are still in Obsidian's own editor.
+        for (const { view } of this.app.workspace.getLeavesOfType("canvas")) {
+            this.shared(view.file?.path) && view.leaf.openFile(view.file);
+        }
         new Notice(t("Obsidian is linked to Odoo as %s.", this.known.user));
         this.linkChanged();
     }

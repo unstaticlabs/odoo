@@ -8,7 +8,8 @@
 .usl-canvas-live .uk-canvas button { box-shadow: none; }
 .usl-canvas-live .uk-canvas button:not(.uk-swatch) { height: auto; }
 .usl-canvas-live .uk-tools > button { display: block; }
-.usl-canvas-live .react-flow__minimap { bottom: 24px; }
+/* Obsidian's status bar lies over the bottom of the tab. */
+.usl-canvas-live .react-flow__panel.bottom { bottom: 24px; }
 .usl-canvas-live .uk-canvas .uk-title { background: none; justify-content: flex-start; }
 .usl-canvas-live .uk-canvas textarea, .usl-canvas-live .uk-canvas textarea:focus { box-shadow: none; border: 0; border-radius: 0; }
 .usl-canvas-message { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
