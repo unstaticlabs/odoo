@@ -221,14 +221,15 @@ function Canvas({ live, host, element, t }) {
                 .filter((edge) => byId.has(edge.fromNode) && byId.has(edge.toNode))
                 .map((edge) => {
                     const [fromSide, toSide] = edgeSides(edge, byId.get(edge.fromNode), byId.get(edge.toNode));
-                    const color = colorOf(edge.color) || "var(--uk-line)";
+                    const selected = selectedEdges.has(edge.id);
+                    const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
                     const arrow = { type: MarkerType.ArrowClosed, color, width: 18, height: 18 };
                     return {
                         id: edge.id, type: "canvas", source: edge.fromNode, target: edge.toNode, sourceHandle: fromSide, targetHandle: toSide,
                         markerStart: edge.fromEnd === "arrow" ? arrow : undefined,
                         markerEnd: edge.toEnd === "none" ? undefined : arrow,
-                        style: { stroke: color, strokeWidth: 2 },
-                        selected: selectedEdges.has(edge.id),
+                        style: { stroke: color, strokeWidth: selected ? 4 : 2 },
+                        selected,
                         data: { edge, context: edgeContext },
                     };
                 }),
@@ -431,6 +432,7 @@ function Canvas({ live, host, element, t }) {
         [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway]
     );
     const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
+    const cut = lines.filter((line) => line.selected).map((line) => line.id);
     const fileInput = useRef();
     const status = state.problem
         ? t("The file cannot be read. Nothing is being saved.")
@@ -534,7 +536,7 @@ function Canvas({ live, host, element, t }) {
                 </Panel>
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
-                        {chosen.length > 0 && !editing && !picking && <Actions {...{ chosen, live, t, stages, convert }} />}
+                        {(chosen.length > 0 || cut.length > 0) && !editing && !picking && <Actions {...{ chosen, cut, live, t, stages, convert }} />}
                         <div className="uk-tools">
                         {picking && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setPicking(false)} />}
                         <button type="button" onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></button>
@@ -566,15 +568,19 @@ function FirstView({ ready }) {
     return null;
 }
 
-function Actions({ chosen, live, t, stages, convert }) {
+function Actions({ chosen, cut, live, t, stages, convert }) {
     const [only] = chosen.length === 1 ? chosen : [];
     const all = (values) => live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, values)));
     return (
         <div className="uk-actions">
-            {Object.entries(COLORS).map(([key, color]) => (
-                <button type="button" key={key} className="uk-swatch" style={{ background: color }} aria-label={`${t("Color")} ${key}`} onClick={() => all({ color: key })} />
-            ))}
-            <button type="button" className="uk-swatch is-none" aria-label={t("No color")} onClick={() => all({ color: undefined })} />
+            {chosen.length > 0 && (
+                <>
+                    {Object.entries(COLORS).map(([key, color]) => (
+                        <button type="button" key={key} className="uk-swatch" style={{ background: color }} aria-label={`${t("Color")} ${key}`} onClick={() => all({ color: key })} />
+                    ))}
+                    <button type="button" className="uk-swatch is-none" aria-label={t("No color")} onClick={() => all({ color: undefined })} />
+                </>
+            )}
             {only?.type === "group" && (
                 <select
                     value={only[ZONE]?.value ?? ""}
@@ -589,7 +595,7 @@ function Actions({ chosen, live, t, stages, convert }) {
                 </select>
             )}
             {only && kindOf(only) === "text" && only.text && <button type="button" onClick={() => convert(only)}>☑️ {t("Turn into a task")}</button>}
-            <button type="button" onClick={() => live.remove(chosen.map((node) => node.id), [])}>🗑 {t("Delete")}</button>
+            <button type="button" onClick={() => live.remove(chosen.map((node) => node.id), cut)}>🗑 {t("Delete")}</button>
         </div>
     );
 }
