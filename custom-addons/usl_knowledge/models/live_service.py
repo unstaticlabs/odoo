@@ -54,7 +54,7 @@ def session(canvas, *, write):
 def _send(url, notices):
     for event, token in notices:
         try:
-            requests.post(f"{url}records/changed", data=token, timeout=(2, 15)).raise_for_status()
+            requests.post(f"{url.rstrip('/')}/records/changed", data=token, timeout=(2, 15)).raise_for_status()
         except requests.RequestException as error:
             # The canvas compares with Odoo when it is opened, so nothing is lost.
             _logger.warning("A canvas could not follow record %s,%s: %s", event["model"], event["id"], error)

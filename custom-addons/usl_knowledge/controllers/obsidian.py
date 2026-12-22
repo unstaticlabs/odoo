@@ -58,6 +58,7 @@ class ObsidianLink(http.Controller):
         canvases = request.env["usl.knowledge.canvas"].search([])
         return {
             "user": request.env.user.name,
+            "uid": request.env.uid,
             "canvases": [
                 {"id": canvas.id, "name": canvas.name, "path": canvas.path, "project": canvas.project_id.display_name}
                 for canvas in canvases

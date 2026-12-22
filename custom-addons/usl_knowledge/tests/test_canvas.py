@@ -52,6 +52,38 @@ class TestCanvas(TransactionCase):
             with self.assertRaises(ValidationError):
                 self.env["usl.knowledge.canvas"].create({"name": "x", "project_id": self.project.id, "path": path})
 
+    def test_a_canvas_never_opens_the_file_of_another(self):
+        Canvas = self.env["usl.knowledge.canvas"].with_user(self.member)
+        with self.assertRaises(AccessError):
+            self.canvas.with_user(self.member).path = self.private_canvas.path
+        asked = Canvas.create({"name": "vision", "project_id": self.project.id, "path": self.private_canvas.path})
+        self.assertEqual(asked.path, "Demo studio/vision 2.canvas")
+
+        manager = new_test_user(self.env, "canvas-manager", groups="project.group_project_manager")
+        self.canvas.with_user(self.member).read_records(self.refs(self.task), True)
+        self.canvas.with_user(manager).unlink()
+        for user in (self.member, manager):
+            seen = Canvas.with_user(user).with_context(active_test=False).search([("path", "=", self.canvas.path)])
+            self.assertFalse(seen)
+        self.assertFalse(self.announced(lambda: self.task.write({"name": "Plan the month"})))
+        self.assertEqual(Canvas.create({"name": "Vision", "project_id": self.project.id}).path, "Demo studio/Vision 3.canvas")
+
+    def test_a_project_with_a_canvas_can_be_deleted(self):
+        path = self.private_canvas.path
+        self.private.unlink()
+        self.assertEqual(self.private_canvas.path, path)
+        self.assertFalse(self.env["usl.knowledge.canvas"].with_user(self.member).search([("path", "=", path)]))
+
+    def test_everyone_reports_a_new_card_at_once(self):
+        canvas = self.canvas.with_user(self.member)
+        self.assertFalse(self.canvas.sudo().record_ids)
+        self.env.cr.execute(
+            "INSERT INTO usl_knowledge_record (canvas_id, res_model, res_id) VALUES (%s, 'project.task', %s)", [self.canvas.id, self.task.id]
+        )
+        other = self.task.copy()
+        canvas.read_records(self.refs(self.task, other), True)
+        self.assertEqual(self.canvas.record_ids.mapped("res_id"), [self.task.id, other.id])
+
     def test_only_the_project_audience_joins(self):
         with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test/", "USL_KNOWLEDGE_LIVE_PUBLIC_URL": ""}):
             session = self.canvas.with_user(self.member).open_session()
@@ -167,6 +199,11 @@ class TestCanvas(TransactionCase):
             site = self.preview("https://site.example/a/b")["site"]
         self.assertEqual((site["title"], site["image"], "site" in site), ("A page", "https://site.example/cover.png", False))
         self.assertLessEqual(len(site["text"]), 300)
+        self.env["ir.config_parameter"].set_int("mail.link_preview_throttle", 0)
+        with patch.object(knowledge_canvas, "get_link_preview_from_url") as fetch:
+            self.assertEqual(self.preview("https://site.example"), {"site": {}})
+        fetch.assert_not_called()
+        self.env["ir.config_parameter"].set_int("mail.link_preview_throttle", 99)
         for failure in ({"return_value": False}, {"side_effect": requests.exceptions.ChunkedEncodingError}):
             with patch.object(knowledge_canvas, "get_link_preview_from_url", **failure):
                 self.assertEqual(self.preview("https://site.example"), {"site": {}})

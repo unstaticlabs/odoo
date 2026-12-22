@@ -76,6 +76,13 @@ class TestObsidian(HttpCase):
         other = self.url_open("/json/2/res.users/read", json={"ids": self.member.ids}, headers={"Authorization": f"Bearer {key}"})
         self.assertEqual(other.status_code, 401)
 
+    def test_a_copy_of_a_database_stays_on_its_own_address(self):
+        self.env["ir.config_parameter"].set_str("web.base.url", "https://original.example")
+        key, _error = self.ask("key", code=self.code(), verifier=VERIFIER)
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test/", "USL_KNOWLEDGE_LIVE_PUBLIC_URL": ""}):
+            session, _error = self.ask(f"canvas/{self.canvas.id}/open_session", key)
+        self.assertEqual(session["http"], self.base_url() + "/usl_knowledge/live/")
+
     def test_without_a_valid_key(self):
         for key in (None, "0" * 40):
             self.assertEqual(self.ask("canvases", key)[1], "werkzeug.exceptions.Unauthorized")

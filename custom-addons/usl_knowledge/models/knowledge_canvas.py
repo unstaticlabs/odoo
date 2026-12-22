@@ -1,5 +1,6 @@
 import re
 from collections import defaultdict
+from itertools import chain, count
 from textwrap import shorten
 from urllib.parse import parse_qs, urljoin, urlsplit
 
@@ -7,9 +8,10 @@ import requests
 from lxml import etree
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.http import request
 from odoo.tools import (
+    SQL,
     format_date,
     format_datetime,
     formatLang,
@@ -35,7 +37,7 @@ class KnowledgeCanvas(models.Model):
     sequence = fields.Integer(default=10)
     active = fields.Boolean(default=True)
     project_id = fields.Many2one(
-        "project.project", required=True, index=True, ondelete="restrict",
+        "project.project", index=True, ondelete="set null",
         help="Whoever can open the project can open its canvases.",
     )
     path = fields.Char(
@@ -51,13 +53,40 @@ class KnowledgeCanvas(models.Model):
         # Characters Obsidian or Android refuse in a file name, or that break links.
         return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', " ", name or "")).strip(" .") or "Canvas"
 
+    @api.model
+    def _new_path(self, project, name, given):
+        """Return a file no canvas has ever used, on computers that ignore case too."""
+        stem = f"{self._file_name(project.name)}/{self._file_name(name)}"
+        used = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{stem}%")]).mapped("path")
+        used = {path.lower() for path in [*used, *given]}
+        numbered = chain([""], (f" {number}" for number in count(2)))
+        return next(path for path in (f"{stem}{number}.canvas" for number in numbered) if path.lower() not in used)
+
     @api.model_create_multi
     def create(self, vals_list):
+        given = []
         for vals in vals_list:
-            if not vals.get("path"):
+            if not self.env.su or not vals.get("path"):
                 project = self.env["project.project"].browse(vals.get("project_id"))
-                vals["path"] = f"{self._file_name(project.name)}/{self._file_name(vals.get('name'))}.canvas"
+                vals["path"] = self._new_path(project, vals.get("name"), given)
+            given.append(vals["path"])
         return super().create(vals_list)
+
+    def write(self, vals):
+        if "path" in vals and not self.env.su:
+            raise AccessError(_("The file of a canvas cannot be changed."))
+        return super().write(vals)
+
+    def unlink(self):
+        """Take the canvas away from everyone.
+
+        Its file stays in the shared folder. The record stays too, without a
+        project and so without readers: a new canvas never opens that file.
+        """
+        self.check_access("unlink")
+        canvases = self.sudo()
+        canvases.record_ids.unlink()
+        return canvases.write({"active": False, "project_id": False})
 
     @api.constrains("path")
     def _check_path(self):
@@ -96,9 +125,14 @@ class KnowledgeCanvas(models.Model):
         return {
             "name": self.name,
             "project": self.project_id.display_name,
+            "uid": user.id,
             "user": {"name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
             "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
         }
+
+    def get_base_url(self):
+        # The address this person uses: a copy of a database keeps the address of the original in its settings.
+        return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
 
     @api.model
     def _card(self, record):
@@ -224,7 +258,7 @@ class KnowledgeCanvas(models.Model):
         self.ensure_one()
         self.check_access("read")
         link = urlsplit(url)
-        if link.netloc in (urlsplit(self.get_base_url()).netloc, request.httprequest.host if request else None):
+        if link.netloc in (urlsplit(self.get_base_url()).netloc, urlsplit(super().get_base_url()).netloc):
             ref = self._linked_record(link)
             return {"record": self.read_records([ref])[0]} if ref else {}
         return {"site": self._site_preview(url)}
@@ -244,6 +278,8 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _site_preview(self, url):
+        if not self.env["mail.link.preview"]._is_link_preview_enabled():
+            return {}
         try:
             found = get_link_preview_from_url(url) or {}
         except (requests.RequestException, etree.LxmlError, ValueError):
@@ -265,9 +301,15 @@ class KnowledgeCanvas(models.Model):
         known = {link.res_id: link for link in self.sudo().record_ids if link.res_model == "project.task"}
         gone = self.env["usl.knowledge.record"].sudo().union(*(link for res_id, link in known.items() if res_id not in ids))
         gone.unlink()
-        self.env["usl.knowledge.record"].sudo().create(
-            [{"canvas_id": self.id, "res_model": "project.task", "res_id": task.id} for task in tasks if task.id not in known]
-        )
+        new = [task.id for task in tasks if task.id not in known]
+        if new:
+            # Everyone on the canvas reports a new card at the same time.
+            self.env.cr.execute(SQL(
+                """INSERT INTO usl_knowledge_record (canvas_id, res_model, res_id)
+                   SELECT %s, 'project.task', unnest(%s) ON CONFLICT DO NOTHING""",
+                self.id, new,
+            ))
+            self.sudo().invalidate_recordset(["record_ids"])
 
     def search_records(self, query=""):
         self.ensure_one()
