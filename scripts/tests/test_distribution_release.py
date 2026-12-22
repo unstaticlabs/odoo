@@ -527,6 +527,20 @@ class CoordinatedServiceImageDefaultsTests(unittest.TestCase):
                     with self.subTest(path=relative, service=key):
                         self.assertEqual(image.split("@")[-1], expected.split("@")[-1])
 
+    def test_environment_example_selects_the_images_compose_builds(self) -> None:
+        # .env overrides compose.yaml. Any other name here makes Compose pull or
+        # reuse an image that lacks this checkout's changes.
+        compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        for key in ("PAPERLESS_IMAGE", "USL_DOCUMENT_RENDERER_IMAGE"):
+            with self.subTest(key=key):
+                defaults = set(re.findall(rf"image: \$\{{{key}:-([^}}]+)\}}", compose))
+                self.assertEqual(len(defaults), 1)
+                self.assertEqual(
+                    re.findall(rf"(?m)^{key}=(\S+)", example),
+                    list(defaults),
+                )
+
     def test_new_pocket_id_bootstrap_matches_the_runtime_image(self) -> None:
         from contextlib import redirect_stdout
         from io import StringIO
