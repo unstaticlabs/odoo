@@ -153,7 +153,7 @@ function TaskPicker({ host, t, onPick, onClose }) {
     );
 }
 
-function Canvas({ live, host, t }) {
+function Canvas({ live, host, element, t }) {
     const flow = useReactFlow();
     const state = useSyncExternalStore(live.subscribe, live.getState);
     const { nodes, edges, canWrite } = state;
@@ -329,7 +329,7 @@ function Canvas({ live, host, t }) {
 
     // -- adding -------------------------------------------------------------
     const middle = () => {
-        const box = document.querySelector(".uk-canvas").getBoundingClientRect();
+        const box = element.getBoundingClientRect();
         return flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
     };
     const addSticky = (point = middle()) => {
@@ -382,25 +382,36 @@ function Canvas({ live, host, t }) {
 
     // -- keyboard and clipboard ---------------------------------------------
     useEffect(() => {
-        const typing = (event) => event.target.closest?.("input, textarea, [contenteditable=true]");
+        // Several canvases, a dialog or a note may be open around this one: only
+        // take what is typed here, or nowhere in particular while it is active.
+        const page = element.ownerDocument;
+        const ours = ({ target }) =>
+            (target === page.body || element.contains(target)) &&
+            !target.closest("input, textarea, [contenteditable=true]") &&
+            (host.isActive?.() ?? true);
         const onKey = (event) => {
-            if (typing(event) || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") {
+            if (!canWrite || !ours(event)) {
                 return;
             }
-            event.preventDefault();
-            event.shiftKey ? live.undo.redo() : live.undo.undo();
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+                event.preventDefault();
+                event.shiftKey ? live.undo.redo() : live.undo.undo();
+            } else if (event.key === "Backspace" || event.key === "Delete") {
+                const picked = (item) => item.selected;
+                flow.deleteElements({ nodes: items.filter(picked), edges: lines.filter(picked) });
+            }
         };
         const onPaste = (event) => {
-            if (!typing(event) && canWrite && event.clipboardData.files.length) {
+            if (canWrite && ours(event) && event.clipboardData.files.length) {
                 event.preventDefault();
                 addFiles(event.clipboardData.files);
             }
         };
-        window.addEventListener("keydown", onKey);
-        window.addEventListener("paste", onPaste);
+        page.addEventListener("keydown", onKey);
+        page.addEventListener("paste", onPaste);
         return () => {
-            window.removeEventListener("keydown", onKey);
-            window.removeEventListener("paste", onPaste);
+            page.removeEventListener("keydown", onKey);
+            page.removeEventListener("paste", onPaste);
         };
     });
 
@@ -460,6 +471,10 @@ function Canvas({ live, host, t }) {
                     }
                 }}
                 onPointerLeave={() => live.share({ cursor: null })}
+                onClick={(event) => {
+                    const note = host.openNote && event.target.closest("[data-note]");
+                    note && host.openNote(note.dataset.note, event);
+                }}
                 onDoubleClick={(event) =>
                     canWrite && event.target.classList.contains("react-flow__pane") && addSticky(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }))
                 }
@@ -470,7 +485,7 @@ function Canvas({ live, host, t }) {
                 }}
                 connectionMode={ConnectionMode.Loose}
                 connectionRadius={30}
-                deleteKeyCode={canWrite ? ["Backspace", "Delete"] : null}
+                deleteKeyCode={null}
                 zIndexMode="manual"
                 elevateNodesOnSelect={false}
                 onlyRenderVisibleElements={nodes.length > 150}

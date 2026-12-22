@@ -20,7 +20,7 @@ export function inline(text) {
             parts.push(<code key={key}>{token.slice(1, -1)}</code>);
         } else if (match[2]) {
             const [target, alias] = token.replace(/^!?\[\[|\]\]$/g, "").split("|");
-            parts.push(<span key={key} className="uk-wikilink" title={target}>{alias || target.split("/").pop()}</span>);
+            parts.push(<span key={key} className="uk-wikilink nodrag" data-note={target} title={target}>{alias || target.split("/").pop()}</span>);
         } else if (match[3]) {
             const [, label, url] = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
             parts.push(link(label, url, key));

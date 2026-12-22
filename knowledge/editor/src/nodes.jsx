@@ -218,7 +218,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
     }, [file]);
     return (
         <Frame id={id} node={data.node} selected={selected} className={source ? "uk-image" : "uk-file"}>
-            {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body">📄 {(file || "").split("/").pop().replace(/\.md$/, "")}</div>}
+            {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body">📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}
         </Frame>
     );
 });

@@ -62,6 +62,7 @@ msgid "Created on"
 msgstr "Créé le"
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
@@ -75,12 +76,27 @@ msgid "File"
 msgstr "Fichier"
 
 #. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_ir_http
+msgid "HTTP Routing"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__id
 msgid "ID"
 msgstr "ID"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid ""
+"It gets access to your canvases and their tasks, nothing else. You can "
+"remove it at any time in your preferences, under API keys."
+msgstr ""
+"Il aura accès à vos canvas et à leurs tâches, rien d’autre. Vous pouvez "
+"retirer cet accès à tout moment dans vos préférences, sous Clés API."
 
 #. module: usl_knowledge
 #: model:ir.ui.menu,name:usl_knowledge.menu_root
@@ -102,7 +118,19 @@ msgstr "Dernière mise à jour le"
 #. module: usl_knowledge
 #: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
 msgid "Lay out ideas, images and tasks on one board, and edit it together."
-msgstr "Disposez idées, images et tâches sur un même tableau, et modifiez-le à plusieurs."
+msgstr ""
+"Disposez idées, images et tâches sur un même tableau, et modifiez-le à "
+"plusieurs."
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Link Obsidian"
+msgstr "Relier Obsidian"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Link Obsidian to Odoo?"
+msgstr "Relier Obsidian à Odoo ?"
 
 #. module: usl_knowledge
 #. odoo-python
@@ -114,6 +142,16 @@ msgstr "Les canvas en direct ne sont pas configurés sur ce serveur."
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__name
 msgid "Name"
 msgstr "Nom"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Obsidian is linked"
+msgstr "Obsidian est relié"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Open Obsidian"
+msgstr "Ouvrir Obsidian"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__path
@@ -137,6 +175,16 @@ msgid "Record Shown on a Canvas"
 msgstr "Fiche affichée sur un canvas"
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__res_id
+msgid "Res"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__res_model
+msgid "Res Model"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__sequence
 msgid "Sequence"
 msgstr "Séquence"
@@ -147,9 +195,26 @@ msgid "Shared Canvas"
 msgstr "Canvas partagé"
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/controllers/obsidian.py:0
+msgid "Start again from Obsidian."
+msgstr "Recommencez depuis Obsidian."
+
+#. module: usl_knowledge
 #: model:ir.model,name:usl_knowledge.model_project_task
 msgid "Task"
 msgstr "Tâche"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "The vault"
+msgstr "Le coffre"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/controllers/obsidian.py:0
+msgid "This link has expired. Start again from Obsidian."
+msgstr "Ce lien a expiré. Recommencez depuis Obsidian."
 
 #. module: usl_knowledge
 #. odoo-python
@@ -170,6 +235,30 @@ msgid "This zone is linked to a stage that no longer exists in the project."
 msgstr "Cette zone est liée à une étape qui n’existe plus dans le projet."
 
 #. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_project_task__display_name
+msgid ""
+"Use these keywords in the title to set new tasks:\n"
+"\n"
+"            #tags Set tags on the task\n"
+"            @user Assign the task to a user\n"
+"            ! Set the task a medium priority\n"
+"            !! Set the task a high priority\n"
+"            !!! Set the task a urgent priority\n"
+"\n"
+"            Make sure to use the right format and order e.g. Improve the configuration screen #feature #v16 @Mitchell !"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_project__usl_canvas_ids
+msgid "Usl Canvas"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_task__usl_canvas_count
+msgid "Usl Canvas Count"
+msgstr ""
+
+#. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_form
 msgid "Vision"
 msgstr "Vision"
@@ -186,11 +275,23 @@ msgid "Write a title first."
 msgstr "Saisissez d’abord un titre."
 
 #. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "You can close this page and go back to Obsidian."
+msgstr "Vous pouvez fermer cette page et revenir dans Obsidian."
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "will open shared canvases as"
+msgstr "ouvrira les canvas partagés en tant que"
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid ""
 "“%(task)s” belongs to another project, so this zone cannot change its stage."
-msgstr "« %(task)s » appartient à un autre projet : cette zone ne peut pas changer son étape."
+msgstr ""
+"« %(task)s » appartient à un autre projet : cette zone ne peut pas changer "
+"son étape."
 
 #. module: usl_knowledge
 #. odoo-python

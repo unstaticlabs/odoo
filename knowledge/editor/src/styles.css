@@ -1,9 +1,9 @@
-.uk-canvas { --uk-paper: var(--o-view-background-color, #fff); --uk-ink: var(--body-color, #22262b); --uk-line: #7b8694; --uk-minimap: #c9d0d8; --uk-accent: #714b67; background: var(--o-webclient-background-color, #f3f4f6); color: var(--uk-ink); font-size: 14px; }
+.uk-canvas { --uk-paper: var(--o-view-background-color, #fff); --uk-ink: var(--body-color, #22262b); --uk-line: #7b8694; --uk-minimap: #c9d0d8; --uk-accent: #714b67; --uk-ground: var(--o-webclient-background-color, #f3f4f6); background: var(--uk-ground); color: var(--uk-ink); font-size: 14px; container-type: inline-size; }
 .uk-canvas button, .uk-canvas select, .uk-canvas input { font: inherit; color: inherit; }
 .uk-shell-group { pointer-events: none !important; }
 .react-flow__node.dragging:not(.uk-shell-group) { z-index: 1000 !important; }
 .uk-shell-group .uk-group-label, .uk-shell-group .react-flow__resize-control { pointer-events: all; }
-.uk-node { position: relative; box-sizing: border-box; width: 100%; height: 100%; border-radius: 8px; border: 1px solid #d3d8de; background: var(--uk-paper); box-shadow: 0 1px 2px #0000000f; }
+.uk-node { position: relative; box-sizing: border-box; width: 100%; height: 100%; border-radius: 8px; border: 1px solid var(--uk-frame, #d3d8de); background: var(--uk-paper); box-shadow: 0 1px 2px #0000000f; }
 .uk-node.has-color { background: color-mix(in srgb, var(--uk-color) 26%, var(--uk-paper)); border-color: color-mix(in srgb, var(--uk-color) 70%, #0003); }
 .uk-node.is-selected { border-color: var(--uk-accent); box-shadow: 0 0 0 1px var(--uk-accent); }
 .uk-body { width: 100%; height: 100%; overflow: hidden; padding: 10px 12px; line-height: 1.4; overflow-wrap: anywhere; }
@@ -40,4 +40,6 @@
 .uk-picker { position: absolute; bottom: calc(100% + 8px); left: 0; width: 340px; padding: 8px; } .uk-picker input { width: 100%; padding: 7px 10px; border: 1px solid #0003; border-radius: 7px; background: none; } .uk-picker-list { max-height: 260px; overflow: auto; margin-top: 6px; } .uk-picker p { margin: 8px; opacity: .6; }
 .uk-picker button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; text-align: left; } .uk-picker small { opacity: .6; white-space: nowrap; } .uk-picker .uk-create { font-weight: 600; }
 .uk-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; padding: 5px 8px; } .uk-actions button { border: 0; border-radius: 6px; background: none; padding: 3px 7px; } .uk-actions .uk-swatch { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #0003; } .uk-actions .is-none { background: linear-gradient(135deg, #fff 45%, #d33 46% 54%, #fff 55%); } .uk-actions select { max-width: 190px; border: 1px solid #0002; border-radius: 6px; background: none; padding: 2px 4px; }
-@media (max-width: 700px) { .uk-canvas .react-flow__minimap { display: none; } .uk-tools > button { min-width: 42px; padding: 5px; } .uk-tools > button small { display: none; } .uk-picker { width: 92vw; } }
+/* A canvas may be narrow in a wide window: an Obsidian pane, for example. */
+@container (max-width: 900px) { .react-flow__minimap { display: none; } }
+@container (max-width: 640px) { .uk-tools > button { min-width: 42px; padding: 5px; } .uk-tools > button small { display: none; } .uk-picker { width: 92vw; } }

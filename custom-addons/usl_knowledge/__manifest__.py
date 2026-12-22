@@ -9,6 +9,7 @@
     "data": [
         "security/ir.model.access.csv",
         "security/usl_knowledge_security.xml",
+        "views/obsidian_templates.xml",
         "views/usl_knowledge_views.xml",
         "views/project_views.xml",
     ],

@@ -1,5 +1,6 @@
-// Same editor, two hosts: Odoo today, an Obsidian tab next.
-// `host` gives it a pass to the live service and access to Odoo records.
+// Same editor, two hosts: an Odoo action and an Obsidian tab.
+// `host` gives it a pass to the live service and access to Odoo records. It may
+// also say whether this canvas has the focus, and open a note of the vault.
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App.jsx";
@@ -16,7 +17,7 @@ export function mount(element, host) {
     const start = () => {
         live?.close();
         live = new LiveCanvas({ ...host, onReset: start });
-        root.render(<App key={generation++} live={live} host={host} t={t} />);
+        root.render(<App key={generation++} live={live} host={host} element={element} t={t} />);
     };
     start();
     return {
