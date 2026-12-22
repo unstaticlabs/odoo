@@ -105,6 +105,7 @@ export class LiveCanvasView extends FileView {
         return {
             lang: t.lang(),
             user: info.user,
+            project: info.project,
             isActive: () => this.app.workspace.getActiveViewOfType(LiveCanvasView) === this,
             openSession: async () => {
                 try {

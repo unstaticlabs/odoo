@@ -14,6 +14,8 @@ const FR = {
     "No color": "Sans couleur",
     "Not linked to a stage": "Aucune étape liée",
     "Linked stage": "Étape liée",
+    "Project: %s": "Projet : %s",
+    "Zones and new tasks use this Odoo project": "Les zones et les nouvelles tâches utilisent ce projet Odoo",
     "Search a task or type a new title": "Chercher une tâche ou saisir un nouveau titre",
     "Create the task “%s”": "Créer la tâche « %s »",
     "No task found": "Aucune tâche trouvée",

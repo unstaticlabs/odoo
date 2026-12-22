@@ -55,6 +55,7 @@ export class CanvasAction extends Component {
         return {
             lang: user.lang,
             user: this.info.user,
+            project: this.info.project,
             openSession: () => this.call("open_session"),
             // In a new tab: this one holds the changes not sent yet.
             signIn: () => window.open(`/web/login?${new URLSearchParams({ redirect: window.location.pathname })}`, "_blank"),

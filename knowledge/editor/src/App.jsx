@@ -591,6 +591,7 @@ function Canvas({ live, host, element, t }) {
                 <Panel position="top-left" className="uk-status" role="status">
                     <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
                     {status}
+                    {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
                     {state.expired && !state.problem && <button type="button" onClick={host.signIn}>{t("Sign in")}</button>}
                 </Panel>
                 <Panel position="top-right" className="uk-people">
@@ -600,7 +601,7 @@ function Canvas({ live, host, element, t }) {
                 </Panel>
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
-                        {(chosen.length > 0 || cut.length > 0) && !editing && !picking && <Actions {...{ chosen, cut, live, t, stages, convert }} />}
+                        {(chosen.length > 0 || cut.length > 0) && !editing && !picking && <Actions {...{ chosen, cut, live, t, stages, convert, project: host.project }} />}
                         <div className="uk-tools">
                         {picking && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setPicking(false)} />}
                         <button type="button" onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></button>
@@ -632,7 +633,7 @@ function FirstView({ ready }) {
     return null;
 }
 
-function Actions({ chosen, cut, live, t, stages, convert }) {
+function Actions({ chosen, cut, live, t, stages, convert, project }) {
     const [only] = chosen.length === 1 ? chosen : [];
     const all = (values) => live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, values)));
     return (
@@ -655,7 +656,9 @@ function Actions({ chosen, cut, live, t, stages, convert }) {
                     }}
                 >
                     <option value="">{t("Not linked to a stage")}</option>
-                    {stages.map((stage) => <option key={stage.id} value={stage.id}>⇄ {stage.name}</option>)}
+                    <optgroup label={t("Project: %s", project)}>
+                        {stages.map((stage) => <option key={stage.id} value={stage.id}>⇄ {stage.name}</option>)}
+                    </optgroup>
                 </select>
             )}
             {only && kindOf(only) === "text" && only.text && <button type="button" onClick={() => convert(only)}>☑️ {t("Turn into a task")}</button>}

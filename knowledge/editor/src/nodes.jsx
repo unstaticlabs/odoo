@@ -165,7 +165,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
 });
 
 const GroupNode = memo(function GroupNode({ id, data, selected }) {
-    const { t, live, canWrite, stages, zoneCounts } = useContext(CanvasContext);
+    const { t, live, host, canWrite, stages, zoneCounts } = useContext(CanvasContext);
     const { node } = data;
     const [editing, setEditing] = useState(false);
     const zone = node[ZONE];
@@ -194,7 +194,7 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
                     />
                 ) : (
                     <>
-                        {zone && <span className={`uk-zone-mark ${stage ? "" : "is-lost"}`} title={stage ? t("Linked stage") : t("Stage linked to this zone was not found")}>{stage ? "⇄" : "⚠"}</span>}
+                        {zone && <span className={`uk-zone-mark ${stage ? "" : "is-lost"}`} title={stage ? `${stage.name} · ${t("Project: %s", host.project)}` : t("Stage linked to this zone was not found")}>{stage ? "⇄" : "⚠"}</span>}
                         <span>{node.label || t("Untitled")}</span>
                         {zone && <span className="uk-count">{zoneCounts[id] || 0}</span>}
                     </>
