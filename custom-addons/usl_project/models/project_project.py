@@ -11,6 +11,10 @@ class ProjectProject(models.Model):
     tasks = fields.One2many(context={"usl_keep_waiting_reasons": False})
     task_ids = fields.One2many(context={"usl_keep_waiting_reasons": False})
 
+    # A stage created with its project is a project stage. It is inserted before
+    # the two are linked, so native code would first hand it to the caller.
+    type_ids = fields.Many2many(context={"default_user_id": False})
+
     usl_show_company_on_card = fields.Boolean(
         compute="_compute_usl_show_company_on_card",
     )

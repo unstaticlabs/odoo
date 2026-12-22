@@ -104,6 +104,23 @@ class TestTaskReactivation(TransactionCase):
         self.assertFalse(stage.user_id)
         self.assertEqual(self._role_stage(self.user_a, "later"), personal_later)
 
+    def test_project_created_with_a_later_stage_keeps_the_personal_one(self):
+        self.user_a.group_ids += self.env.ref("project.group_project_manager")
+        self.env["project.task"].create({
+            "name": "Personal stages", "project_id": self.project.id,
+            "user_ids": [Command.set(self.user_a.ids)],
+        })
+        personal_later = self._role_stage(self.user_a, "later")
+        Project = self.env["project.project"].with_user(self.user_a)
+        later = {"name": "Later", "usl_reactivation_role": "later"}
+        created = Project.create({"name": "Nested Later", "type_ids": [Command.create(later)]})
+        existing = Project.create({"name": "Later added afterwards"})
+        existing.write({"type_ids": [Command.create({**later, "name": "Parked"})]})
+        nested = (created | existing).type_ids.filtered(lambda stage: stage.usl_reactivation_role == "later")
+        self.assertIn("Parked", nested.mapped("name"))
+        self.assertFalse(nested.user_id)
+        self.assertEqual(self._role_stage(self.user_a, "later"), personal_later)
+
     def test_column_help_follows_native_intake_and_explicit_creation(self):
         self.stage_a.usl_reactivation_role = "later"
         self.stage_b.sequence = -10
