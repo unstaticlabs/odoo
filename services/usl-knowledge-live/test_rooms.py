@@ -229,6 +229,27 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(history.at(self.state, "V.canvas", time.time()), c.export(room.doc))
         self.assertEqual(c.export(rooms.Store(self.root, self.state).room("V.canvas").doc), c.export(room.doc))
 
+    async def test_an_unreadable_file_on_a_full_disk_confirms_nothing(self):
+        room = self.store.room("V.canvas")
+        anna = rooms.Client(None, ANNA, can_write=True)
+        room.join(anna)
+        room.save()
+        self.said(anna)
+        (self.root / "V.canvas").write_text("<<<<<<< conflict", "utf-8")
+        free = self.full_disk(room.journal.size())
+        try:
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "kept "))
+            for _attempt in range(2):
+                with self.assertRaises(OSError):
+                    room.save()
+            self.assertFalse(self.said(anna), "confirmed a change that is not on the disk")
+        finally:
+            free()
+        room.save()
+        self.assertEqual([said["got"] for said in self.said(anna)], [1])
+        again = rooms.Store(self.root, self.state).room("V.canvas")
+        self.assertIn("kept ", str(c.roots(again.doc)[0]["n2"]["text"]))
+
     async def test_a_damaged_journal_is_set_aside(self):
         room = self.store.room("V.canvas")
         client = rooms.Client(None, ANNA, can_write=True)
@@ -388,6 +409,18 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(task.done())
         room.awareness.states[42] = {"drag": None}
         self.assertEqual(await task, ["n1"])
+
+    async def test_the_last_stage_wins_when_two_changes_wait(self):
+        room = self.store.room("V.canvas")
+        room.awareness.states[42] = {"drag": {"n1": [0, 0]}}
+        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2))
+        await asyncio.sleep(0.05)
+        newer = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 1))
+        await asyncio.sleep(0.05)
+        room.awareness.states[42] = {"drag": None}
+        before = c.export(room.doc)
+        self.assertEqual(await asyncio.gather(older, newer), [[], []])
+        self.assertEqual(c.export(room.doc), before)
 
     def test_paths_stay_inside_the_checkout(self):
         for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", "note.md"):

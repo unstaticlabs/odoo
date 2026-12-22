@@ -74,6 +74,10 @@ class TestCanvas(TransactionCase):
         self.assertEqual((one.path, two.path), ("demo Studio 2/Vision.canvas", "demo Studio 2/Plan.canvas"))
         again = self.env["usl.knowledge.canvas"].create({"name": "Plan", "project_id": self.project.id})
         self.assertEqual(again.path, "Demo studio/Plan.canvas")
+        # The images of a deleted canvas stay out of reach of the next project.
+        (one | two).unlink()
+        third = self.env["project.project"].create({"name": "demo: Studio"})
+        self.assertEqual(self.env["usl.knowledge.canvas"].create({"name": "Vision", "project_id": third.id}).path, "demo Studio 3/Vision.canvas")
 
     def test_the_file_names_only_what_every_reader_can_open(self):
         partner = self.env["res.partner"].create({"name": "Demo partner"})
@@ -115,7 +119,7 @@ class TestCanvas(TransactionCase):
             self.canvas.with_user(self.member).open_session()
 
     def test_a_notice_is_signed_by_odoo(self):
-        event = {"model": "project.task", "id": self.task.id, "field": "stage_id", "value": 7, "paths": [self.canvas.path], "origin": None}
+        event = {"model": "project.task", "id": self.task.id, "field": "stage_id", "value": 7, "paths": [self.canvas.path], "still": []}
         with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test/"}), patch.object(live_service, "_send") as send:
             live_service.announce(self.env, [event])
         url, [(told, token)] = send.call_args.args
@@ -158,8 +162,13 @@ class TestCanvas(TransactionCase):
 
         self.assertEqual(
             self.announced(change),
-            [{"model": "project.task", "id": self.task.id, "field": "stage_id", "value": self.stages[1].id, "paths": [self.canvas.path], "origin": None}],
+            [{"model": "project.task", "id": self.task.id, "field": "stage_id", "value": self.stages[1].id, "paths": [self.canvas.path], "still": []}],
         )
+        # On the canvas of another project the card shows its new data and stays.
+        self.private_canvas.read_records(self.refs(self.task), True)
+        [event] = self.announced(lambda: self.task.write({"stage_id": self.stages[0].id}))
+        self.assertEqual((sorted(event["paths"]), event["still"]), (sorted([self.canvas.path, self.private_canvas.path]), [self.private_canvas.path]))
+        self.private_canvas.read_records([], True)
         self.assertFalse(self.announced(lambda: self.task.write({"sequence": 99})))
         self.canvas.with_user(self.member).read_records([], True)
         self.assertFalse(self.announced(lambda: self.task.write({"stage_id": self.stages[0].id})))

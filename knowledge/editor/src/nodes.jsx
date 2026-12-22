@@ -216,11 +216,18 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
         }
         let url;
         let gone = false;
+        let timer;
         const load = async () => {
             const blob = await live.image(file);
-            if (blob && !gone && !url) {
+            if (gone || url) {
+                return;
+            }
+            if (blob) {
                 url = URL.createObjectURL(blob);
                 setSource(url);
+            } else if (blob === undefined) {
+                clearTimeout(timer);
+                timer = setTimeout(load, 10000);
             }
         };
         // Added offline by someone, it arrives after its card.
@@ -229,6 +236,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
         load();
         return () => {
             gone = true;
+            clearTimeout(timer);
             live.imageListeners.delete(arrived);
             url && URL.revokeObjectURL(url);
         };

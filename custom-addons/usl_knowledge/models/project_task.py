@@ -12,9 +12,9 @@ class ProjectTask(models.Model):
     usl_canvas_count = fields.Integer(compute="_compute_usl_canvas_count")
 
     def _compute_usl_canvas_count(self):
-        paths = self.env["usl.knowledge.record"]._paths("project.task", self.ids)
+        canvases = self.env["usl.knowledge.record"]._canvases("project.task", self.ids)
         for task in self:
-            task.usl_canvas_count = len(paths.get(task._origin.id, ()))
+            task.usl_canvas_count = len(canvases.get(task._origin.id, ()))
 
     def action_usl_open_canvases(self):
         self.ensure_one()
@@ -28,8 +28,8 @@ class ProjectTask(models.Model):
         return result
 
     def _usl_announce_to_canvases(self, *, stage):
-        paths = self.env["usl.knowledge.record"]._paths("project.task", self.ids)
-        if not paths:
+        canvases = self.env["usl.knowledge.record"]._canvases("project.task", self.ids)
+        if not canvases:
             return
         postcommit = self.env.cr.postcommit
         events = postcommit.data.setdefault("usl_knowledge.events", {})
@@ -38,10 +38,12 @@ class ProjectTask(models.Model):
             postcommit.add(lambda: live_service.announce(env, list(postcommit.data.pop("usl_knowledge.events", {}).values())))
         origin = self.env.context.get("usl_knowledge_canvas_path")
         for task in self.sudo():
-            if task.id in paths:
+            if task.id in canvases:
                 event = events.setdefault(task.id, {"model": "project.task", "id": task.id, "field": None, "value": None})
-                # The canvas where the card was dropped already shows it in place.
-                event.update(paths=paths[task.id], origin=origin)
+                # Where the card stays in place: it was just dropped there, or the
+                # canvas has readers who may not know the stage of this task.
+                still = canvases[task.id].filtered(lambda canvas, project=task.project_id: canvas.path == origin or canvas.project_id != project)
+                event.update(paths=canvases[task.id].mapped("path"), still=still.mapped("path"))
                 if stage:
                     event.update(field="stage_id", value=task.stage_id.id)
 

@@ -618,14 +618,15 @@ export class LiveCanvas {
         return response;
     }
 
+    /** An image, null when there is none, undefined when the server did not answer. */
     async image(path) {
         if (this.images.has(path)) {
             return this.images.get(path).file;
         }
         try {
             return await (await this._http(`image?path=${encodeURIComponent(path)}`)).blob();
-        } catch {
-            return null;
+        } catch (error) {
+            return error.message === "404" ? null : undefined;
         }
     }
 

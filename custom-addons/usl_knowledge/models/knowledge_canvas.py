@@ -66,7 +66,9 @@ class KnowledgeCanvas(models.Model):
         folder = self._file_name(project.name)
         canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{folder}%")])
         used = {canvas.path.lower(): canvas.project_id for canvas in canvases} | given
-        folder = free(folder, "", {path.split("/")[0] for path, owner in used.items() if owner and owner != project})
+        # Also after a canvas or its project is deleted: its images stay there.
+        own = {path.split("/")[0] for path, owner in used.items() if owner and owner == project}
+        folder = free(folder, "", {path.split("/")[0] for path in used} - own)
         return free(f"{folder}/{self._file_name(name)}", ".canvas", used)
 
     @api.model_create_multi
@@ -381,10 +383,7 @@ class KnowledgeRecord(models.Model):
     _record_unique = models.Constraint("UNIQUE(res_model, res_id, canvas_id)", "A record is listed once per canvas.")
 
     @api.model
-    def _paths(self, model, ids):
-        """Map each record to the files that show it, in one query."""
-        paths = defaultdict(list)
+    def _canvases(self, model, ids):
+        """Map each record to the canvases that show it, in one query."""
         links = self.sudo().search_fetch([("res_model", "=", model), ("res_id", "in", ids)], ["canvas_id", "res_id"])
-        for link in links:
-            paths[link.res_id].append(link.canvas_id.path)
-        return paths
+        return {res_id: found.canvas_id for res_id, found in links.grouped("res_id").items()}

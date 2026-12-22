@@ -165,6 +165,8 @@ class Room:
         # The journal lacks something: it needs the whole document next.
         self.gap = False
         self.retry_at = 0.0
+        # The latest notice of Odoo about each field of a record.
+        self.notices: dict[tuple, object] = {}
         self._load()
 
     # -- file ---------------------------------------------------------------
@@ -266,6 +268,7 @@ class Room:
             # Never overwrite a file we cannot read. The document stays safe in
             # the state file, and is written once the file is repaired.
             self.problem, self.stamp = f"unreadable: {error}", stamp
+            self._keep_state()
             self._confirm()
             return
         was_unreadable, self.problem, self.stamp = self.problem, None, stamp
@@ -524,12 +527,16 @@ class Store:
         if not field:
             room.broadcast(refresh)
             return []
+        notice = room.notices[model, record_id, field] = object()
         cards = {node["id"] for node in canvas_doc.record_nodes(canvas_doc.export(room.doc), model, record_id)}
         # Someone holding the card keeps it: their drop decides.
         for _ in range(50):
             if not room.dragging(cards):
                 break
             await asyncio.sleep(0.2)
+        if room.notices[model, record_id, field] is not notice:
+            # Odoo said something newer meanwhile.
+            return []
         moved = canvas_doc.follow_record(room.doc, model, record_id, field, value)
         room.broadcast(refresh)
         return moved
