@@ -92,6 +92,13 @@ the contract.
 - Builds generate SBOM metadata, but this distribution does not enforce or gate
   releases on SBOM policy.
 
+## Codex review
+
+Codex reviews every pull request on its own. After each push, wait a few minutes for its review of
+the current head, read every finding and check it against the code. Before merging, fix the ones that
+are true; answer the others with the reason and resolve their thread. If no review comes, say so in
+the pull request.
+
 ## Commits
 
 - Keep changes scoped and preserve unrelated worktree changes.
