@@ -3,6 +3,7 @@
 export const COLORS = { 1: "#fb464c", 2: "#e9973f", 3: "#e0de71", 4: "#44cf6e", 5: "#53dfdd", 6: "#a882ff" };
 export const RECORD = "x-odoo";
 export const ZONE = "x-odoo-zone";
+export const PREVIEW = "x-preview";
 
 export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -71,6 +72,31 @@ export function edgeSides(edge, from, to) {
     const axis = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? "x" : "y";
     const facing = b[axis] >= a[axis] ? OPPOSITE[axis] : [...OPPOSITE[axis]].reverse();
     return [edge.fromSide || facing[0], edge.toSide || facing[1]];
+}
+
+/** The half of a curve next to its arrowhead, and the middle of that half. */
+export function headHalf(path, atStart) {
+    const n = path.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g).map(Number);
+    const points = [0, 2, 4, 6].map((i) => [n[i], n[i + 1]]);
+    const [a, b, c, end] = atStart ? points.reverse() : points;
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const near = mid(c, end);
+    const far = mid(mid(a, b), mid(b, c));
+    const inner = mid(mid(b, c), near);
+    const start = mid(far, inner);
+    const label = [0, 1].map((i) => (start[i] + 3 * inner[i] + 3 * near[i] + end[i]) / 8);
+    return [`M${start} C${inner} ${near} ${end}`, ...label];
+}
+
+/** The address, when a pasted text is nothing but a link. */
+export const onlyLink = (text) => (/^https?:\/\/[^\s/]+\S*$/i.test(text) ? text : null);
+
+/** Room for a pasted text; longer ones get a wider card. */
+export function textSize(text) {
+    const width = text.length > 400 ? 440 : 280;
+    const perLine = (width - 24) / 7;
+    const lines = text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)), 0);
+    return [width, Math.min(900, Math.max(60, lines * 20 + 24))];
 }
 
 /** Smallest single replacement that turns `before` into `after`. */

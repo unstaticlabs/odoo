@@ -60,6 +60,7 @@ export class CanvasAction extends Component {
             signIn: () => window.open(`/web/login?${new URLSearchParams({ redirect: window.location.pathname })}`, "_blank"),
             readStages: async () => this.info.stages,
             readRecords: (refs, complete) => this.call("read_records", refs, complete),
+            previewLink: (url) => this.call("preview_link", url),
             searchRecords: (query) => this.call("search_records", query),
             createRecord: ({ title, notes = "", stage = false }) => this.call("create_record", title, notes, stage),
             setField: ({ model, id, field, value }) => this.call("set_field", model, id, field, value),

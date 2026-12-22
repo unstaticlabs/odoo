@@ -1,13 +1,29 @@
 import re
 from collections import defaultdict
+from textwrap import shorten
+from urllib.parse import parse_qs, urljoin, urlsplit
+
+import requests
+from lxml import etree
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import plaintext2html
+from odoo.http import request
+from odoo.tools import (
+    format_date,
+    format_datetime,
+    formatLang,
+    html2plaintext,
+    plaintext2html,
+)
 
 from . import live_service
+from odoo.addons.mail.tools.link_preview import get_link_preview_from_url
+from odoo.addons.web.controllers.utils import get_action_triples
 
 PEOPLE_COLORS = ("#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#0e7490")
+NOTES = ("description", "comment", "note", "notes", "narration")
+PREVIEW_FIELDS = 6
 
 
 class KnowledgeCanvas(models.Model):
@@ -85,14 +101,32 @@ class KnowledgeCanvas(models.Model):
         }
 
     @api.model
+    def _card(self, record):
+        model = record._name if "." in record._name else f"m-{record._name}"
+        return {
+            "model": record._name,
+            "id": record.id,
+            "name": record.display_name,
+            "url": f"{self.get_base_url()}/odoo/{model}/{record.id}",
+        }
+
+    @api.model
+    def _excerpt(self, record):
+        name = next((name for name in NOTES if name in record and record._has_field_access(record._fields[name], "read")), None)
+        value = record[name] if name else ""
+        if value and record._fields[name].type == "html":
+            # A card shows a few lines: no need to read a whole document.
+            value = html2plaintext(value[:5000], include_references=False)
+        return (value or "").strip()[:600]
+
+    @api.model
     def _task_cards(self, tasks):
         today = fields.Date.context_today(self)
         return [
             {
-                "model": "project.task",
-                "id": task.id,
+                **self._card(task),
                 "name": task.name,
-                "url": f"{self.env['ir.config_parameter'].sudo().get_str('web.base.url')}/odoo/project.task/{task.id}",
+                "excerpt": self._excerpt(task),
                 "stage": {"id": task.stage_id.id, "name": task.stage_id.name} if task.stage_id else False,
                 "closed": task.is_closed,
                 "waiting": task.state == "04_waiting_normal",
@@ -104,6 +138,59 @@ class KnowledgeCanvas(models.Model):
             for task in tasks
         ]
 
+    @api.model
+    def _record_cards(self, records):
+        """Preview any record with the columns of its own Odoo list."""
+        kind = self.env["ir.model"]._get(records._name).name
+        cards = [{**self._card(record), "kind": kind, "fields": [], "excerpt": ""} for record in records]
+        # Business documents have a discussion; settings and keys do not, and
+        # only show their name.
+        if not isinstance(records, self.pool["mail.thread"]):
+            return cards
+        columns = [
+            node.get("name")
+            for node in etree.fromstring(records.get_view(view_type="list")["arch"]).iterchildren("field")
+            if not node.get("column_invisible") and node.get("optional") != "hide" and node.get("widget") != "handle"
+        ]
+        shown = {
+            name: records._fields[name]
+            for name in columns
+            if name not in (records._rec_name, "display_name")
+            and records._fields[name].type not in ("binary", "html", "json", "one2many", "properties", "reference")
+        }
+        labels = records.fields_get(list(shown), ["string", "selection"])
+        names = {name: {"fields": {"display_name": {}}} if field.relational else {} for name, field in shown.items()}
+        for card, record, values in zip(cards, records, records.web_read(names)):
+            texts = ((labels[name]["string"], self._field_text(record, shown[name], values[name], labels[name])) for name in shown)
+            card["fields"] = [{"label": label, "value": text} for label, text in texts if text and text != card["name"]][:PREVIEW_FIELDS]
+            card["excerpt"] = self._excerpt(record)
+        return cards
+
+    @api.model
+    def _field_text(self, record, field, value, label):
+        if not value:
+            return ""
+        match field.type:
+            case "many2one":
+                text = value["display_name"]
+            case "many2many":
+                text = ", ".join(item["display_name"] for item in value)
+            case "selection":
+                text = dict(label["selection"]).get(value, value)
+            case "boolean":
+                text = "✓"
+            case "date":
+                text = format_date(self.env, value)
+            case "datetime":
+                text = format_datetime(self.env, value, dt_format="short")
+            case "monetary":
+                text = formatLang(self.env, value, currency_obj=record[field.get_currency_field(record)])
+            case "float":
+                text = formatLang(self.env, value)
+            case _:
+                text = str(value)
+        return shorten(text or "", 120, placeholder="…")
+
     def read_records(self, refs, complete=False):
         """Return every card of the canvas in one call, with the reader's rights.
 
@@ -111,16 +198,63 @@ class KnowledgeCanvas(models.Model):
         """
         self.ensure_one()
         self.check_access("read")
-        ids = {ref["id"] for ref in refs if ref["model"] == "project.task"}
-        tasks = self.env["project.task"].with_context(active_test=False).search([("id", "in", list(ids))])
+        wanted = defaultdict(set)
+        for ref in refs:
+            wanted[ref["model"]].add(ref["id"])
+        # What a card shows does not depend on the companies ticked in Odoo.
+        companies = self.env.companies | self.env.user.company_ids
+        reader = self.with_context(active_test=False, allowed_company_ids=companies.ids)
+        found = {}
+        tasks = self.env["project.task"]
+        for name, ids in wanted.items():
+            model = reader.env.get(name)
+            if model is None or model._abstract or model._transient or not model.has_access("read"):
+                continue
+            records = model.search([("id", "in", list(ids))])
+            if name == "project.task":
+                tasks = records
+            for card in reader._task_cards(records) if name == "project.task" else reader._record_cards(records):
+                found[name, card["id"]] = card
         if complete:
-            self._remember(tasks, ids)
-        found = {card["id"]: card for card in self._task_cards(tasks)}
-        return [
-            found.get(ref["id"]) if ref["model"] == "project.task" and ref["id"] in found
-            else {"model": ref["model"], "id": ref["id"], "hidden": True}
-            for ref in refs
-        ]
+            self._remember(tasks, wanted["project.task"])
+        return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
+
+    def preview_link(self, url):
+        """Tell what a pasted link leads to: an Odoo record, or a site."""
+        self.ensure_one()
+        self.check_access("read")
+        link = urlsplit(url)
+        if link.netloc in (urlsplit(self.get_base_url()).netloc, request.httprequest.host if request else None):
+            ref = self._linked_record(link)
+            return {"record": self.read_records([ref])[0]} if ref else {}
+        return {"site": self._site_preview(url)}
+
+    @api.model
+    def _linked_record(self, link):
+        # Links in notifications, and those copied from older versions of Odoo.
+        query = parse_qs(link.query) | parse_qs(link.fragment)
+        model, res_id = query.get("model", [""])[0], (query.get("res_id") or query.get("id") or [""])[0]
+        if not model and link.path.startswith("/odoo/"):
+            try:
+                *_others, (_active_id, action, res_id) = get_action_triples(self.env, link.path.removeprefix("/odoo"))
+            except ValueError:
+                return None
+            model = action._name == "ir.actions.act_window" and action.sudo().res_model
+        return {"model": model, "id": int(res_id)} if model and str(res_id or "").isdigit() else None
+
+    @api.model
+    def _site_preview(self, url):
+        try:
+            found = get_link_preview_from_url(url) or {}
+        except (requests.RequestException, etree.LxmlError, ValueError):
+            found = {}
+        preview = {
+            "title": shorten(found.get("og_title") or "", 200, placeholder="…"),
+            "text": shorten(found.get("og_description") or "", 300, placeholder="…"),
+            "site": shorten(found.get("og_site_name") or "", 60, placeholder="…"),
+            "image": urljoin(url, found.get("og_image") or "") if found.get("og_image") else "",
+        }
+        return {key: value for key, value in preview.items() if value}
 
     def _remember(self, tasks, ids):
         """Keep the list of records shown here, to know which canvas to update.

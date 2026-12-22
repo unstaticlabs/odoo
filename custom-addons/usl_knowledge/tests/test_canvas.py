@@ -5,10 +5,12 @@ import json
 import time
 from unittest.mock import patch
 
+import requests
+
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from odoo.addons.usl_knowledge.models import live_service
+from odoo.addons.usl_knowledge.models import knowledge_canvas, live_service
 
 SECRET = "a-secret-used-only-by-this-test"
 
@@ -107,7 +109,7 @@ class TestCanvas(TransactionCase):
             self.announced(change),
             [{"model": "project.task", "id": self.task.id, "field": "stage_id", "value": self.stages[1].id, "paths": [self.canvas.path], "origin": None}],
         )
-        self.assertFalse(self.announced(lambda: self.task.write({"description": "Not on the card"})))
+        self.assertFalse(self.announced(lambda: self.task.write({"sequence": 99})))
         self.canvas.with_user(self.member).read_records([], True)
         self.assertFalse(self.announced(lambda: self.task.write({"stage_id": self.stages[0].id})))
 
@@ -116,3 +118,50 @@ class TestCanvas(TransactionCase):
         task = self.env["project.task"].browse(card["id"])
         self.assertEqual((task.project_id, task.stage_id), (self.project, self.stages[1]))
         self.assertIn("Before &lt;noon&gt;", task.description)
+
+    def preview(self, path, user=None):
+        return self.canvas.with_user(user or self.member).preview_link(path if "://" in path else self.canvas.get_base_url() + path)
+
+    def test_pasted_odoo_link_shows_the_record(self):
+        self.task.description = "<p>Two scenes</p><p>One trailer</p>"
+        path = f"/odoo/project/{self.project.id}/tasks/{self.task.id}"
+        for link in (path, f"/odoo/project.task/{self.task.id}?debug=1", f"/web#id={self.task.id}&model=project.task", f"/mail/view?model=project.task&res_id={self.task.id}"):
+            card = self.preview(link)["record"]
+            self.assertEqual((card["id"], card["stage"]["name"]), (self.task.id, "Ideas"), link)
+        self.assertRegex(card["excerpt"], r"Two scenes\s+One trailer")
+
+        partner = self.env["res.partner"].create({"name": "Demo partner", "email": "demo@example.com", "comment": "<p>Prefers mornings</p>"})
+        card = self.preview(f"/odoo/contacts/{partner.id}")["record"]
+        self.assertEqual((card["name"], card["excerpt"]), ("Demo partner", "Prefers mornings"))
+        shown = [field["value"] for field in card["fields"]]
+        self.assertIn("demo@example.com", shown)
+        self.assertNotIn("Demo partner", shown)
+        self.assertEqual(card["url"], f"{self.canvas.get_base_url()}/odoo/res.partner/{partner.id}")
+
+    def test_pasted_odoo_link_keeps_its_secrets(self):
+        self.assertEqual(
+            self.preview(f"/odoo/project.task/{self.hidden.id}"),
+            {"record": {"model": "project.task", "id": self.hidden.id, "hidden": True}},
+        )
+        setting = self.env["ir.config_parameter"].search([], limit=1)
+        link = f"/odoo/ir.config_parameter/{setting.id}"
+        self.assertTrue(self.preview(link)["record"]["hidden"])
+        card = self.preview(link, self.env.ref("base.user_admin"))["record"]
+        self.assertEqual((card["name"], card["fields"], card["excerpt"]), (setting.key, [], ""))
+        self.assertTrue(self.canvas.read_records([{"model": "no.such.model", "id": 1}])[0]["hidden"])
+
+    def test_other_odoo_pages_stay_links(self):
+        with patch.object(knowledge_canvas, "get_link_preview_from_url") as fetch:
+            for path in ("/odoo", "/odoo/contacts", "/odoo/nowhere/3", f"/odoo/{self.canvas.id}/canvas", "/web/login"):
+                self.assertEqual(self.preview(path), {}, path)
+            fetch.assert_not_called()
+
+    def test_pasted_site_shows_its_preview(self):
+        found = {"og_title": "A  page", "og_description": "x" * 10 + " word" * 200, "og_image": "/cover.png", "og_site_name": None}
+        with patch.object(knowledge_canvas, "get_link_preview_from_url", return_value=found):
+            site = self.preview("https://site.example/a/b")["site"]
+        self.assertEqual((site["title"], site["image"], "site" in site), ("A page", "https://site.example/cover.png", False))
+        self.assertLessEqual(len(site["text"]), 300)
+        for failure in ({"return_value": False}, {"side_effect": requests.exceptions.ChunkedEncodingError}):
+            with patch.object(knowledge_canvas, "get_link_preview_from_url", **failure):
+                self.assertEqual(self.preview("https://site.example"), {"site": {}})

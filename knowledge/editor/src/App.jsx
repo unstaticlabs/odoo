@@ -5,7 +5,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
-    COLORS, RECORD, ZONE, colorOf, edgeSides, freeSlot, insideGroup, isRecord, isZone, newId, recordKey, zonesOf, zonesUnder,
+    COLORS, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, recordKey, textSize,
+    zonesOf, zonesUnder,
 } from "./model.js";
 import { CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
 
@@ -14,13 +15,16 @@ const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 
 function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerStart, markerEnd, style, data, selected }) {
-    const [path, x, y] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
+    const [path, middleX, middleY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
+    // Two arrows drawn over each other, one each way: each is picked near its head.
+    const [half, x, y] = data.shared ? headHalf(path, markerStart && !markerEnd) : [null, middleX, middleY];
     const { live, canWrite, t } = data.context;
     const [editing, setEditing] = useState(false);
     const label = data.edge.label;
     return (
         <>
-            <BaseEdge id={id} path={path} markerStart={markerStart} markerEnd={markerEnd} style={style} />
+            <BaseEdge id={id} path={path} markerStart={markerStart} markerEnd={markerEnd} style={half ? { ...style, pointerEvents: "none" } : style} interactionWidth={half ? 0 : 20} />
+            {half && <path className="react-flow__edge-interaction" d={half} fill="none" strokeOpacity={0} strokeWidth={20} />}
             {(label || selected) && (
                 <EdgeLabelRenderer>
                     <div
@@ -51,6 +55,15 @@ function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, ta
     );
 }
 const edgeTypes = { canvas: CanvasEdge };
+
+const loads = (source) =>
+    new Promise((answer) => {
+        const image = new Image();
+        image.referrerPolicy = "no-referrer";
+        image.onload = () => answer(true);
+        image.onerror = () => answer(false);
+        image.src = source;
+    });
 
 function usePeople(live) {
     const [people, setPeople] = useState([]);
@@ -215,26 +228,29 @@ function Canvas({ live, host, element, t }) {
     }, [nodes, remoteDrag, canWrite]);
 
     const edgeContext = useMemo(() => ({ live, canWrite, t }), [live, canWrite, t]);
-    const lines = useMemo(
-        () =>
-            edges
-                .filter((edge) => byId.has(edge.fromNode) && byId.has(edge.toNode))
-                .map((edge) => {
-                    const [fromSide, toSide] = edgeSides(edge, byId.get(edge.fromNode), byId.get(edge.toNode));
-                    const selected = selectedEdges.has(edge.id);
-                    const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
-                    const arrow = { type: MarkerType.ArrowClosed, color, width: 18, height: 18 };
-                    return {
-                        id: edge.id, type: "canvas", source: edge.fromNode, target: edge.toNode, sourceHandle: fromSide, targetHandle: toSide,
-                        markerStart: edge.fromEnd === "arrow" ? arrow : undefined,
-                        markerEnd: edge.toEnd === "none" ? undefined : arrow,
-                        style: { stroke: color, strokeWidth: selected ? 4 : 2 },
-                        selected,
-                        data: { edge, context: edgeContext },
-                    };
-                }),
-        [edges, byId, selectedEdges, edgeContext]
-    );
+    const lines = useMemo(() => {
+        const drawn = edges
+            .filter((edge) => byId.has(edge.fromNode) && byId.has(edge.toNode))
+            .map((edge) => {
+                const sides = edgeSides(edge, byId.get(edge.fromNode), byId.get(edge.toNode));
+                return { edge, sides, route: [edge.fromNode + sides[0], edge.toNode + sides[1]].sort().join() };
+            });
+        const routes = Map.groupBy(drawn, ({ route }) => route);
+        return drawn.map(({ edge, sides: [fromSide, toSide], route }) => {
+            const selected = selectedEdges.has(edge.id);
+            const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
+            const arrow = { type: MarkerType.ArrowClosed, color, width: 18, height: 18 };
+            return {
+                id: edge.id, type: "canvas", source: edge.fromNode, target: edge.toNode, sourceHandle: fromSide, targetHandle: toSide,
+                markerStart: edge.fromEnd === "arrow" ? arrow : undefined,
+                markerEnd: edge.toEnd === "none" ? undefined : arrow,
+                style: { stroke: color, strokeWidth: selected ? 4 : 2 },
+                selected,
+                zIndex: selected ? 1 : 0,
+                data: { edge, context: edgeContext, shared: routes.get(route).length > 1 },
+            };
+        });
+    }, [edges, byId, selectedEdges, edgeContext]);
 
     // -- zones --------------------------------------------------------------
     const [mismatches, zoneCounts] = useMemo(() => {
@@ -283,6 +299,7 @@ function Canvas({ live, host, element, t }) {
     // -- moving -------------------------------------------------------------
     const lastShare = useRef(0);
     const lastCursor = useRef(0);
+    const pointer = useRef(null);
     const onDragStart = (_, __, dragged) => {
         const start = {};
         for (const { id } of dragged) {
@@ -343,6 +360,7 @@ function Canvas({ live, host, element, t }) {
         const box = element.getBoundingClientRect();
         return flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
     };
+    const underPointer = () => (pointer.current ? flow.screenToFlowPosition(pointer.current) : middle());
     const addSticky = (point = middle()) => {
         const id = newId();
         live.addNode({ id, type: "text", text: "", color: "3", x: point.x - 100, y: point.y - 60, width: 200, height: 120 });
@@ -391,6 +409,41 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
+    const addText = async (text) => {
+        const url = onlyLink(text);
+        const [width, height] = url ? [320, 90] : textSize(text);
+        const id = newId();
+        const point = underPointer();
+        let [x, y] = [Math.round(point.x - width / 2), Math.round(point.y - 30)];
+        while (live.getState().nodes.some((node) => node.x === x && node.y === y)) {
+            [x, y] = [x + 30, y + 30];
+        }
+        live.addNode({ id, x, y, width, height, ...(url ? { type: "link", url } : { type: "text", text }) });
+        if (!url) {
+            return;
+        }
+        try {
+            const { record, site } = await host.previewLink(url);
+            if (record?.hidden) {
+                host.notify(t("You do not have access to this Odoo record. The link is kept."));
+            } else if (record) {
+                setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+                const content = (record.fields?.length || 0) * 19 + (record.excerpt ? textSize(record.excerpt)[1] - 10 : 0);
+                live.complete(id, { ...cardOf(record), type: "text", url: undefined, size: [320, Math.min(260, 80 + content)] });
+            } else if (site) {
+                const { image, ...words } = site;
+                const height = words.text ? 140 : 90;
+                Object.keys(words).length && live.complete(id, { [PREVIEW]: words, size: [320, height] });
+                // Some sites keep their pictures to themselves: no room for those.
+                if (image && (await loads(image))) {
+                    live.complete(id, { [PREVIEW]: site, size: [320, height + 170] });
+                }
+            }
+        } catch (error) {
+            fail(error);
+        }
+    };
+
     // -- keyboard and clipboard ---------------------------------------------
     useEffect(() => {
         // Several canvases, a dialog or a note may be open around this one: only
@@ -413,9 +466,16 @@ function Canvas({ live, host, element, t }) {
             }
         };
         const onPaste = (event) => {
-            if (canWrite && ours(event) && event.clipboardData.files.length) {
+            if (!canWrite || !ours(event)) {
+                return;
+            }
+            const files = [...event.clipboardData.files];
+            const text = event.clipboardData.getData("text/plain").trim();
+            // A copied file comes with its name; a copied table, with its picture.
+            const isFile = files.length && (!text || files.some((file) => text.normalize().includes(file.name.normalize())));
+            if (isFile || text) {
                 event.preventDefault();
-                addFiles(event.clipboardData.files);
+                isFile ? addFiles(files, underPointer()) : addText(text);
             }
         };
         page.addEventListener("keydown", onKey);
@@ -479,12 +539,16 @@ function Canvas({ live, host, element, t }) {
                     source !== target && live.addEdge({ id: newId(), fromNode: source, fromSide: sourceHandle, toNode: target, toSide: targetHandle })
                 }
                 onPointerMove={(event) => {
+                    pointer.current = { x: event.clientX, y: event.clientY };
                     if (performance.now() - lastCursor.current > 40) {
                         lastCursor.current = performance.now();
-                        live.share({ cursor: flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }) });
+                        live.share({ cursor: flow.screenToFlowPosition(pointer.current) });
                     }
                 }}
-                onPointerLeave={() => live.share({ cursor: null })}
+                onPointerLeave={() => {
+                    pointer.current = null;
+                    live.share({ cursor: null });
+                }}
                 onClick={(event) => {
                     const note = host.openNote && event.target.closest("[data-note]");
                     note && host.openNote(note.dataset.note, event);

@@ -1,8 +1,8 @@
 import { Handle, NodeResizer, Position } from "@xyflow/react";
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { Markdown } from "./markdown.jsx";
-import { RECORD, ZONE, colorOf, isRecord, recordKey } from "./model.js";
+import { Markdown, safeUrl } from "./markdown.jsx";
+import { PREVIEW, RECORD, ZONE, colorOf, isRecord, recordKey } from "./model.js";
 
 export const CanvasContext = createContext(null);
 const SIDES = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
@@ -125,23 +125,33 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     if (!record || record.hidden) {
         return (
             <Frame id={id} node={{}} selected={selected} className="uk-record is-hidden">
-                <div className="uk-body">{record ? t("Task not available to you") : "…"}</div>
+                <div className="uk-body">{record ? t("Not available to you") : "…"}</div>
             </Frame>
         );
     }
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
             <div className="uk-body">
-                <button type="button" className="uk-title nodrag" onClick={() => host.openRecord(ref)} title={t("Open")}>
+                <button type="button" className="uk-title nodrag" onClick={() => host.openRecord(record)} title={t("Open")}>
                     {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
                     {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
                     {record.name}
                 </button>
-                <div className="uk-meta">
-                    <span className="uk-stage">{record.stage?.name}</span>
-                    {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
-                    <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
-                </div>
+                {record.kind ? (
+                    <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
+                ) : (
+                    <div className="uk-meta">
+                        <span className="uk-stage">{record.stage?.name}</span>
+                        {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
+                        <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
+                    </div>
+                )}
+                {record.fields?.length > 0 && (
+                    <dl className="uk-fields">
+                        {record.fields.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                    </dl>
+                )}
+                {record.excerpt && <div className="uk-excerpt">{record.excerpt}</div>}
             </div>
             {mismatch && canWrite && (
                 <div className="uk-mismatch nodrag">
@@ -224,9 +234,18 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
 });
 
 const LinkNode = memo(function LinkNode({ id, data, selected }) {
+    const { url = "", [PREVIEW]: preview = {} } = data.node;
+    const [lost, setLost] = useState(null);
+    const address = url.replace(/^https?:\/\/(www\.)?/i, "");
+    const image = preview.image !== lost && /^https?:/i.test(preview.image || "") && preview.image;
     return (
         <Frame id={id} node={data.node} selected={selected} className="uk-link">
-            <div className="uk-body">🔗 <Markdown text={data.node.url || ""} /></div>
+            {image && <img src={image} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" onError={() => setLost(image)} />}
+            <div className="uk-body">
+                <a className="uk-title nodrag" href={safeUrl(url) || undefined} target="_blank" rel="noopener noreferrer" title={url}>{preview.title || address.slice(0, 80)}</a>
+                {preview.text && <div className="uk-excerpt">{preview.text}</div>}
+                <small>🔗 {preview.text ? preview.site || address.split(/[/?#]/)[0] : address.slice(0, 80)}</small>
+            </div>
         </Frame>
     );
 });

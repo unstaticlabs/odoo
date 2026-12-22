@@ -23,7 +23,7 @@ from odoo.tools.misc import hash_sign, verify_hash_signed
 from ..models.ir_http import OBSIDIAN_SCOPE
 
 CODE_LIFE = timedelta(minutes=2)
-CANVAS_METHODS = {"open_info", "open_session", "read_records", "search_records", "create_record", "set_field"}
+CANVAS_METHODS = {"open_info", "open_session", "read_records", "preview_link", "search_records", "create_record", "set_field"}
 
 
 class ObsidianLink(http.Controller):

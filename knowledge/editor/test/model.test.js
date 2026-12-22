@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { edgeSides, freeSlot, insideGroup, textChange, zonesUnder } from "../src/model.js";
+import { edgeSides, freeSlot, headHalf, insideGroup, onlyLink, textChange, textSize, zonesUnder } from "../src/model.js";
 
 const zone = (id, x, y, width, height, field, value) => ({
     id, type: "group", x, y, width, height, "x-odoo-zone": { model: "project.task", field, value },
@@ -46,4 +46,27 @@ test("a text change rebuilds the new text and never splits an emoji", () => {
             assert.ok((before.slice(at, at + remove) + insert).isWellFormed(), `${before} -> ${after}`);
         }
     }
+});
+
+test("each of two opposite arrows is picked near its own head", () => {
+    const there = headHalf("M0,0 C100,0 200,0 300,0");
+    const back = headHalf("M300,0 C200,0 100,0 0,0");
+    assert.equal(there[0], "M150,0 C200,0 250,0 300,0");
+    assert.equal(back[0], "M150,0 C100,0 50,0 0,0");
+    assert.deepEqual([there[1], back[1]], [225, 75]);
+    // An arrow drawn backwards has its head at its start.
+    assert.equal(headHalf("M0,0 C100,0 200,0 300,0", true)[0], back[0]);
+});
+
+test("only a link on its own becomes a link card", () => {
+    assert.equal(onlyLink("https://site.example/a?b=1"), "https://site.example/a?b=1");
+    for (const text of ["see https://site.example", "https://a.example\nhttps://b.example", "javascript:alert(1)", "https://", "note"]) {
+        assert.equal(onlyLink(text), null);
+    }
+});
+
+test("a pasted text gets room for its lines", () => {
+    assert.deepEqual(textSize("short"), [280, 60]);
+    assert.ok(textSize("line\n".repeat(20))[1] > 400);
+    assert.deepEqual(textSize("x".repeat(100000)), [440, 900]);
 });

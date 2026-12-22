@@ -1,7 +1,7 @@
 // A small, safe Markdown view: it only builds elements, never HTML strings.
 const INLINE = /(`[^`]+`)|(!?\[\[[^\]]+\]\])|(\[[^\]]+\]\([^)\s]+\))|(\*\*[^*]+\*\*)|(~~[^~]+~~)|(==[^=]+==)|((?:\*[^*\s][^*]*\*)|(?:_[^_\s][^_]*_))|(https?:\/\/[^\s)]+)/g;
 
-const safeUrl = (url) => (/^(https?:|mailto:|obsidian:)/i.test(url) ? url : null);
+export const safeUrl = (url) => (/^(https?:|mailto:|obsidian:)/i.test(url) ? url : null);
 
 function link(label, url, key) {
     const href = safeUrl(url);

@@ -116,10 +116,11 @@ export class LiveCanvasView extends FileView {
             },
             readStages: async () => info.stages,
             readRecords: (refs, complete) => call("read_records", refs, complete),
+            previewLink: (url) => call("preview_link", url),
             searchRecords: (query) => call("search_records", query),
             createRecord: ({ title, notes = "", stage = false }) => call("create_record", title, notes, stage),
             setField: ({ model, id: record, field, value }) => call("set_field", model, record, field, value),
-            openRecord: ({ model, id: record }) => window.open(odoo.page(`odoo/${model}/${record}`)),
+            openRecord: ({ url }) => window.open(url),
             openNote: (target, event) => this.openNote(target, event),
             notify: (message) => new Notice(message),
         };

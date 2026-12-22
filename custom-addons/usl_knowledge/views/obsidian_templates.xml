@@ -16,7 +16,7 @@
                 <p class="text-center">
                     The vault <strong t-out="vault"/> will open shared canvases as <strong t-out="person.name"/>.
                 </p>
-                <p class="text-center text-muted">It gets access to your canvases and their tasks, nothing else. You can remove it at any time in your preferences, under API keys.</p>
+                <p class="text-center text-muted">It gets access to your canvases and their tasks, and to a short preview of the Odoo records you can open, nothing else. You can remove it at any time in your preferences, under API keys.</p>
                 <button type="submit" class="btn btn-primary w-100">Link Obsidian</button>
             </form>
         </t>

@@ -3,7 +3,7 @@ from odoo import fields, models
 from . import live_service
 
 # What a card shows. Any other field leaves canvases alone.
-CARD_FIELDS = {"name", "stage_id", "state", "user_ids", "date_deadline", "priority"}
+CARD_FIELDS = {"name", "stage_id", "state", "user_ids", "date_deadline", "priority", "description"}
 
 
 class ProjectTask(models.Model):

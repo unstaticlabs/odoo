@@ -254,6 +254,16 @@ export class LiveCanvas {
         });
     }
 
+    /** Completes what was just added: undoing the addition undoes both. */
+    complete(id, { text, ...values }) {
+        this.doc.transact(() => {
+            const node = this.nodes.get(id);
+            for (const [key, value] of Object.entries(node ? { ...values, ...(text && { text: new Y.Text(text) }) } : {})) {
+                value === undefined ? node.delete(key) : node.set(key, value);
+            }
+        });
+    }
+
     move(positions) {
         this.change(() => {
             for (const [id, [x, y]] of Object.entries(positions)) {
