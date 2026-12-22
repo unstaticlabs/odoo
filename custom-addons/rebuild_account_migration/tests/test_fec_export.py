@@ -5,6 +5,10 @@ from datetime import date
 from unittest.mock import patch
 
 from odoo import Command
+from odoo.addons.l10n_fr_account.wizard.account_fr_fec_export_wizard import (
+    L10n_FrFecExportWizard as FrFecExportWizard,
+)
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, new_test_user, tagged
 
 
@@ -47,7 +51,10 @@ class TestFecExport(HttpCase):
         self.assertNotIn(".txt", response.headers["Content-Disposition"])
         self.assertTrue(response.content.startswith(b"JournalCode|JournalLib|"))
 
-    def test_fec_repairs_cross_company_retained_earnings_fallback(self):
+    def test_fec_uses_company_retained_earnings_despite_foreign_account(self):
+        # Renamed from ``test_fec_repairs_...``: the fork no longer repairs the
+        # row. Odoo (de4a22710c5f) now picks the exporting company's own
+        # account, and this test keeps proving that outcome.
         company = self.env.company
         Account = self.env["account.account"]
         retained_earnings_accounts = Account.with_company(company).search([
@@ -121,6 +128,160 @@ class TestFecExport(HttpCase):
         self.assertEqual(opening_rows[0][5], retained_earnings.name)
         self.assertTrue(all(re.match(r"^\d{3}", row[4]) for row in rows[1:]))
         self.assertFalse(result["file_name"].endswith(".txt"))
+
+    def _shared_account_without_code(self, company):
+        """An unaffected-earnings account of ``company`` that has no code for it."""
+        foreign_company = self.env["res.company"].create({
+            "name": "FEC shared-account regression fixture",
+        })
+        shared = self.env["account.account"].with_company(foreign_company).create({
+            "name": "Shared retained earnings",
+            "code": "998877",
+            "account_type": "equity_unaffected",
+            "company_ids": [Command.set(foreign_company.ids)],
+        })
+        shared.write({"company_ids": [Command.link(company.id)]})
+        self.assertFalse(shared.with_company(company).code)
+        return shared
+
+    def test_fec_refuses_shared_retained_earnings_account_without_code(self):
+        """Odoo would write ``False`` as the account number: refuse up front.
+
+        The check runs in ``generate_fec`` itself, before Odoo can write a lock
+        date and before any byte of the file exists.
+        """
+        company = self.env.company
+        shared = self._shared_account_without_code(company)
+        wizard = self.env["l10n_fr.fec.export.wizard"].sudo().with_company(
+            company,
+        ).with_context(
+            allowed_company_ids=company.ids,
+            fec_test_mode=True,
+        ).create({
+            "date_from": "2026-01-01",
+            "date_to": "2026-01-31",
+            "test_file": True,
+            "export_type": "official",
+        })
+        with self.assertRaises(UserError) as caught:
+            wizard.generate_fec()
+        message = str(caught.exception)
+        self.assertIn(shared.name, message)
+        self.assertIn(company.display_name, message)
+        self.assertIn("code", message)
+
+    def test_fec_download_refuses_before_lock_or_bytes(self):
+        """The Generate journey fails cleanly: no file bytes, no lock date moved."""
+        company = self.env.company
+        self._shared_account_without_code(company)
+        accounts = self.env["account.account"].with_company(company)
+        asset, revenue = accounts.create([
+            {"code": code, "name": label, "account_type": account_type, "company_ids": [Command.set(company.ids)]}
+            for code, label, account_type in (
+                ("598842", "Synthetic asset", "asset_current"), ("798842", "Synthetic revenue", "income"),
+            )
+        ])
+        journal = self.env["account.journal"].with_company(company).create({
+            "name": "Synthetic prior year", "code": "FXP", "type": "general",
+        })
+        # A real 2025 result (40 of revenue against a balance-sheet account),
+        # so Odoo would write an opening retained-earnings row with the
+        # shared account's empty code as its number.
+        self.env["account.move"].with_company(company).create({
+            "journal_id": journal.id, "date": date(2025, 6, 1),
+            "line_ids": [
+                Command.create({"name": "prior", "account_id": asset.id, "debit": 40}),
+                Command.create({"name": "prior", "account_id": revenue.id, "credit": 40}),
+            ],
+        }).action_post()
+        # An official file moves the fiscal-year lock date, which takes an
+        # administrator: that is the write this check must precede.
+        administrator = new_test_user(
+            self.env,
+            login="fec-lock-administrator",
+            password=self.password,
+            company_id=company.id,
+            company_ids=[Command.set(company.ids)],
+            groups="account.group_account_manager,base.group_system",
+        )
+        wizard = self.env["l10n_fr.fec.export.wizard"].with_user(administrator).create({
+            "date_from": "2026-01-01",
+            "date_to": "2026-12-31",
+            "test_file": False,
+        })
+        self.assertFalse(wizard.test_file)
+        locks_before = (company.fiscalyear_lock_date, company.tax_lock_date)
+        # The button itself now refuses (see the dialog test); this is the URL
+        # route, which the report workbench and old links still reach.
+        url = f"/usl/accounting/fec/{wizard.id}"
+        self.authenticate(administrator.login, self.password)
+        response = self.url_open(url)
+        self.assertNotIn(b"JournalCode|", response.content)
+        self.assertNotIn("attachment", response.headers.get("Content-Disposition", ""))
+        self.assertIn(company.name.encode(), response.content)
+        self.assertIn(b"Shared retained earnings", response.content)
+        company.invalidate_recordset(["fiscalyear_lock_date", "tax_lock_date"])
+        self.assertEqual((company.fiscalyear_lock_date, company.tax_lock_date), locks_before)
+
+    def test_generate_button_refuses_with_a_dialog_error(self):
+        """Generate raises on the wizard itself, so the dialog shows and it stays open.
+
+        There is no prior-year result here: the refusal does not depend on one.
+        """
+        company = self.env.company
+        shared = self._shared_account_without_code(company)
+        wizard = self.env["l10n_fr.fec.export.wizard"].with_user(self.user).create({
+            "date_from": "2026-01-01", "date_to": "2026-12-31", "test_file": True,
+        })
+        with self.assertRaises(UserError) as caught:
+            wizard.create_fec_report_action()
+        self.assertIn(shared.name, str(caught.exception))
+        self.assertIn(company.display_name, str(caught.exception))
+
+    def test_closing_company_without_account_code_is_refused(self):
+        """The check judges the closing company, not the browser's company."""
+        company_a = self.env.company
+        company_b = self.env["res.company"].create({"name": "Close B uncoded account"})
+        self.user.company_ids = [Command.set((company_a | company_b).ids)]
+        shared = self._shared_account_without_code(company_b)
+        self.assertFalse(self.env["account.account"].with_company(company_a).search([
+            ("id", "=", shared.id), *self.env["account.account"]._check_company_domain(company_a),
+        ]))
+        start, end = date(2026, 1, 1), date(2026, 1, 31)
+        period = self.env["rebuild.account.closing.period"]._upsert_period(
+            company_b, "month", start, end, start, date(2026, 12, 31),
+        )
+        control = self.env["rebuild.account.closing.control"]._upsert(period, "fec", period._control_fec())
+        action = control.with_user(self.user).with_context(
+            allowed_company_ids=(company_a | company_b).ids,
+        ).action_open_records()
+        wizard = self.env[action["res_model"]].with_user(self.user).with_context(action["context"]).create({})
+        self.assertEqual(wizard.rebuild_closing_company_id, company_b)
+        with self.assertRaises(UserError) as caught:
+            wizard.create_fec_report_action()
+        self.assertIn(company_b.display_name, str(caught.exception))
+        self.authenticate(self.user.login, self.password)
+        download = self.url_open(f"/usl/accounting/fec/{wizard.id}")
+        self.assertNotIn(b"JournalCode|", download.content)
+        self.assertIn(company_b.name.encode(), download.content)
+
+    def test_fec_stream_error_names_the_entry_and_account(self):
+        wizard = self.env["l10n_fr.fec.export.wizard"].sudo().create({
+            "date_from": "2026-01-01", "date_to": "2026-01-31", "test_file": True,
+        })
+        header = b"|".join(b"c%d" % index for index in range(18)) + b"\r\n"
+        row = [
+            "ACH", "Achats", "ACH/2026/0007", "20260105", "ABC", "Compte sans numero",
+            "", "", "-", "20260105", "libelle", "1,00", "0,00", "", "", "20260105", "", "",
+        ]
+        source = iter([header, "|".join(row).encode() + b"\r\n"])
+        with patch.object(
+            FrFecExportWizard, "_get_fec_stream", return_value=source,
+        ), self.assertRaises(UserError) as caught:
+            list(wizard._get_fec_stream())
+        message = str(caught.exception)
+        self.assertIn("ACH/2026/0007", message)
+        self.assertIn("Compte sans numero", message)
 
     def test_closing_company_survives_the_http_download(self):
         """An accountant's default company A differs from the open B closing."""

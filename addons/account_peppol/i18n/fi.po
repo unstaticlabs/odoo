@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~18.4\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 17:36+0000\n"
+"POT-Creation-Date: 2026-12-18 17:50+0000\n"
 "PO-Revision-Date: 2026-11-12 12:44+0000\n"
 "Last-Translator: Saara Hakanen <sahak@odoo.com>\n"
 "Language-Team: Finnish <https://translate.odoo.com/projects/odoo-s19-3/"
@@ -757,8 +757,8 @@ msgstr "Yhteystieto"
 #. module: account_peppol
 #. odoo-python
 #: code:addons/account_peppol/wizard/peppol_registration.py:0
-msgid "Contact email and phone number are required."
-msgstr "Yhteyshenkilön sähköpostiosoite ja puhelinnumero vaaditaan."
+msgid "Contact email is required."
+msgstr ""
 
 #. module: account_peppol
 #. odoo-python
@@ -1560,9 +1560,10 @@ msgid "Peppol: webhook keep alive"
 msgstr "Peppol: webhook-yhteyden ylläpito"
 
 #. module: account_peppol
-#: model_terms:ir.ui.view,arch_db:account_peppol.peppol_registration_form
-msgid "Phone"
-msgstr "Puhelin"
+#. odoo-python
+#: code:addons/account_peppol/models/res_config_settings.py:0
+msgid "Please ask your administrator to activate this module."
+msgstr ""
 
 #. module: account_peppol
 #. odoo-python
@@ -1905,13 +1906,6 @@ msgstr "XML-asiakirja ei ole kelvollinen Schematronin mukaan."
 
 #. module: account_peppol
 #. odoo-python
-#: code:addons/account_peppol/wizard/peppol_registration.py:0
-msgid "The database you are trying to connect to is not suitable for Peppol."
-msgstr ""
-"Yrität muodostaa yhteyttä tietokantaan, joka ei sovellu Peppol-käyttöön."
-
-#. module: account_peppol
-#. odoo-python
 #: code:addons/account_peppol/exceptions.py:0
 msgid "The document could not be found"
 msgstr "Asiakirjaa ei löytynyt"
@@ -2011,22 +2005,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/account_peppol/static/src/web/account_move_list_controller.js:0
 msgid ""
-"The following %s document(s) were sent via Peppol / PDP and will be left "
-"untouched. If you need to modify them, you must issue a credit or debit "
-"note:\n"
-"\n"
-"• %s"
-msgstr ""
-"Seuraava(t) %s asiakirja(t) lähetettiin Peppol / PDP -palvelun kautta, eikä "
-"niihin kosketa. Jos joudut muokkaamaan niitä, sinun on myönnettävä hyvitys- "
-"tai veloituslasku:\n"
-"\n"
-"• %s"
-
-#. module: account_peppol
-#. odoo-javascript
-#: code:addons/account_peppol/static/src/web/account_move_list_controller.js:0
-msgid ""
 "The following %s draft Peppol document(s) will be cancelled:\n"
 "\n"
 "• %s"
@@ -2068,6 +2046,12 @@ msgstr ""
 #: code:addons/account_peppol/exceptions.py:0
 msgid "The message does not comply with the AS4 policy."
 msgstr "Viesti ei noudata AS4-käytäntöä."
+
+#. module: account_peppol
+#. odoo-python
+#: code:addons/account_peppol/models/res_config_settings.py:0
+msgid "The module was not found. Please update the app list first."
+msgstr ""
 
 #. module: account_peppol
 #. odoo-python
@@ -2403,6 +2387,23 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_peppol/wizard/peppol_registration.py:0
 msgid ""
+"You are about to register with the main company. Use another %s to register "
+"with your company."
+msgstr ""
+
+#. module: account_peppol
+#. odoo-python
+#: code:addons/account_peppol/wizard/peppol_registration.py:0
+msgid ""
+"You are about to register with your Slovak VAT (IČ DPH). Make sure you "
+"register with your Slovak DIČ (Tax identification number) first to be "
+"compliant with the new regulation."
+msgstr ""
+
+#. module: account_peppol
+#. odoo-python
+#: code:addons/account_peppol/wizard/peppol_registration.py:0
+msgid ""
 "You are about to register with your VAT number. Make sure you register with "
 "your Company Registry (BCE/KBO) first to be compliant with the new "
 "regulation."
@@ -2471,16 +2472,6 @@ msgid ""
 msgstr ""
 "Et voi poistaa Peppolin/PDP:n kautta lähetettyjä laskuja. Jos sinun on "
 "muutettava niitä, myönnä hyvitys- tai veloituslasku."
-
-#. module: account_peppol
-#. odoo-python
-#: code:addons/account_peppol/models/account_move.py:0
-msgid ""
-"You cannot reset to draft invoices that were sent via Peppol / PDP. If you "
-"need to modify them, you must issue a credit or debit note."
-msgstr ""
-"Et voi palauttaa Peppolin/PDP:n kautta lähetettyjä laskuja luonnostilaan. "
-"Jos sinun on muutettava niitä, myönnä hyvitys- tai veloituslasku."
 
 #. module: account_peppol
 #: model_terms:ir.ui.view,arch_db:account_peppol.peppol_registration_form
@@ -2561,6 +2552,14 @@ msgid ""
 msgstr ""
 "Yrityksesi on jo rekisteröity yhteyspisteeseen (%s) lakujen vastaanottamista "
 "varten. Rekisteröimme sinut Odooseen vain lähettäjänä."
+
+#. module: account_peppol
+#. odoo-python
+#: code:addons/account_peppol/models/res_config_settings.py:0
+msgid ""
+"Your company is located in Slovakia. To send and receive invoices via "
+"Peppol, you first need to install the Slovak - E-Invoicing (Peppol) module."
+msgstr ""
 
 #. module: account_peppol
 #: model_terms:ir.ui.view,arch_db:account_peppol.res_config_settings_view_form
@@ -2667,6 +2666,37 @@ msgstr "laskujen lähettämiseksi, mutta tämä"
 #: model_terms:ir.ui.view,arch_db:account_peppol.mail_notification_layout_with_responsible_signature_and_peppol
 msgid "uses"
 msgstr "käyttää"
+
+#~ msgid ""
+#~ "The database you are trying to connect to is not suitable for Peppol."
+#~ msgstr ""
+#~ "Yrität muodostaa yhteyttä tietokantaan, joka ei sovellu Peppol-käyttöön."
+
+#~ msgid "Contact email and phone number are required."
+#~ msgstr "Yhteyshenkilön sähköpostiosoite ja puhelinnumero vaaditaan."
+
+#~ msgid "Phone"
+#~ msgstr "Puhelin"
+
+#~ msgid ""
+#~ "The following %s document(s) were sent via Peppol / PDP and will be left "
+#~ "untouched. If you need to modify them, you must issue a credit or debit "
+#~ "note:\n"
+#~ "\n"
+#~ "• %s"
+#~ msgstr ""
+#~ "Seuraava(t) %s asiakirja(t) lähetettiin Peppol / PDP -palvelun kautta, "
+#~ "eikä niihin kosketa. Jos joudut muokkaamaan niitä, sinun on myönnettävä "
+#~ "hyvitys- tai veloituslasku:\n"
+#~ "\n"
+#~ "• %s"
+
+#~ msgid ""
+#~ "You cannot reset to draft invoices that were sent via Peppol / PDP. If "
+#~ "you need to modify them, you must issue a credit or debit note."
+#~ msgstr ""
+#~ "Et voi palauttaa Peppolin/PDP:n kautta lähetettyjä laskuja luonnostilaan. "
+#~ "Jos sinun on muutettava niitä, myönnä hyvitys- tai veloituslasku."
 
 #~ msgid ""
 #~ "Your database is not linked to Peppol anymore. This might be due to a "

@@ -19,8 +19,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 17:36+0000\n"
-"PO-Revision-Date: 2026-10-21 09:39+0000\n"
+"POT-Creation-Date: 2026-12-18 17:49+0000\n"
+"PO-Revision-Date: 2026-12-07 08:19+0000\n"
 "Last-Translator: \"Nurul Aini Akrima Sabila (nuaas)\" <nuaas@odoo.com>\n"
 "Language-Team: Indonesian <https://translate.odoo.com/projects/odoo-s19-3/"
 "account/id/>\n"
@@ -29,7 +29,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.8.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__type
@@ -168,15 +168,6 @@ msgid ""
 msgstr ""
 "%(attachment_name)s (dihapus lampiran oleh %(user)s pada %(date)s)%"
 "(attachment_extension)s"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid ""
-"%(auto_post_name)s auto-posting enabled. Next accounting date: %(move_date)s."
-msgstr ""
-"%(auto_post_name)s auto-posting diaktifkan. Tanggal akuntansi berikutnya: %"
-"(move_date)s."
 
 #. module: account
 #. odoo-python
@@ -498,12 +489,6 @@ msgid ""
 msgstr ""
 "12345678 atau UA12345678 (EDRPOU), 1234567890 (RNOPP), atau 123456789012 "
 "(IPN)"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/tools/partner_identifiers.py:0
-msgid "12345678-1-11 or 8071592153"
-msgstr "12345678-1-11 atau 8071592153"
 
 #. module: account
 #: model:account.payment.term,name:account.account_payment_term_15days
@@ -4372,6 +4357,7 @@ msgstr "Arsip"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
+#: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_search
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_form
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_search
@@ -4505,8 +4491,8 @@ msgstr "Nomor Perusahaan Australia."
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-msgid "Austrian company registry number (UID)."
-msgstr "Nomor pendaftaran perusahaan Austria (UID)."
+msgid "Austrian Commercial Register Number (Firmenbuchnummer)."
+msgstr ""
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_auto_insurance
@@ -4556,6 +4542,14 @@ msgid ""
 msgstr ""
 "Post otomatis dinonaktifkan pada faktur ini karena kemungkinan duplikat "
 "dideteksi."
+
+#. module: account
+#. odoo-python
+#: code:addons/account/models/account_move.py:0
+msgid ""
+"Auto-posting enabled: %(auto_post_name)s. Next accounting date: %"
+"(move_date)s."
+msgstr ""
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__autopost_bills
@@ -8649,6 +8643,12 @@ msgid "EU Intra-community Distance Selling"
 msgstr "EU Intra-community Distance Selling"
 
 #. module: account
+#. odoo-python
+#: code:addons/account/models/res_config_settings.py:0
+msgid "EU OSS tax mapping has been successfully activated and updated."
+msgstr ""
+
+#. module: account
 #: model:account.incoterms,name:account.incoterm_EXW
 msgid "EX WORKS"
 msgstr "EX WORKS"
@@ -9963,6 +9963,7 @@ msgstr "Perabotan & Perlengkapan"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Future Activities"
 msgstr "Aktivitas Mendatang"
 
@@ -12435,6 +12436,7 @@ msgstr "Terlambat"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Late Activities"
 msgstr "Aktivitas Terlambat"
 
@@ -13360,6 +13362,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "My Activities"
 msgstr "Aktivitas Saya"
 
@@ -19674,8 +19677,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-msgid "The recurrence will end on %s (included)."
-msgstr "Pengulangan akan diakhiri dengan %s (termasuk)."
+msgid "The recurrence will end on %(date)s (included)."
+msgstr ""
 
 #. module: account
 #. odoo-python
@@ -19758,11 +19761,6 @@ msgstr ""
 msgid "The sections defined on a report cannot have sections themselves."
 msgstr ""
 "Bagian didefinisikan pada laporan tidak dapat merupakan bagian sendiri."
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "The selected"
-msgstr "Yang terpilih"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_secure_entries_wizard__hash_date
@@ -20411,11 +20409,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid ""
-"This move is configured to be posted automatically at the accounting date: "
-"%s."
+"This move is configured to be posted automatically at the accounting date: %"
+"(date)s."
 msgstr ""
-"Pergerakan ini dikonfigurasi untuk diposting secara otomatis pada tanggal "
-"akuntansi: %s."
 
 #. module: account
 #. odoo-python
@@ -20617,6 +20613,7 @@ msgstr "Hari Ini"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Today Activities"
 msgstr "Aktivitas Hari ini"
 
@@ -22846,12 +22843,6 @@ msgid "[Partner id]"
 msgstr "[Partner id]"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid "account.move.line"
-msgstr "account.move.line"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "activate the currency of the bill"
 msgstr "aktifkan mata uang tagihan"
@@ -22875,11 +22866,6 @@ msgstr "semua"
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "amounts for"
 msgstr "jumlah untuk"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "and will not be posted automatically."
-msgstr "dan tidak akan diposting secara otomatis."
 
 #. module: account
 #. odoo-javascript
@@ -23072,19 +23058,6 @@ msgid "here"
 msgstr "here"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_journal.py:0
-#: code:addons/account/models/account_journal_dashboard.py:0
-#: code:addons/account/models/account_move.py:0
-#: code:addons/account/models/account_move_line.py:0
-#: code:addons/account/models/company.py:0
-#: code:addons/account/wizard/account_automatic_entry_wizard.py:0
-#: code:addons/account/wizard/account_secure_entries_wizard.py:0
-#: code:addons/account/wizard/accrued_orders.py:0
-msgid "id"
-msgstr "id"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "in"
 msgstr "dalam"
@@ -23097,12 +23070,6 @@ msgid ""
 msgstr ""
 "secara sepenuhnya dan belum termasuk biaya apapun yang terkait legislasi "
 "negara di mana klien berada."
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "in_invoice"
-msgstr "in_invoice"
 
 #. module: account
 #. odoo-javascript
@@ -23130,18 +23097,12 @@ msgstr "hukum."
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "listed below for this customer."
-msgstr "ditulis di bawah untuk pelanggan ini."
+msgstr "tercantum di bawah untuk pelanggan ini."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "listed below for this vendor."
 msgstr "ditulis di bawah untuk vendor ini."
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "move_type"
-msgstr "move_type"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_default_terms_and_conditions
@@ -23174,12 +23135,6 @@ msgstr "atau"
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
 msgid "out of"
 msgstr "dari"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "out_invoice"
-msgstr "out_invoice"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -23326,13 +23281,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "will be posted. Some of them may be future-dated or require hashing,"
-msgstr ""
-"akan diposting. Beberapa mungkin memiliki tanggal mendatang atau memerlukan "
-"hashing,"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "will be secured with hash."
 msgstr "dan akan diamankan dengan hash."
 
@@ -23402,6 +23350,55 @@ msgid ""
 msgstr ""
 "{{ object.company_id.name }} Faktur tagihan mandiri (Ref {{ object.name or "
 "'n/a' }})"
+
+#~ msgid "The selected"
+#~ msgstr "Yang terpilih"
+
+#~ msgid "account.move.line"
+#~ msgstr "account.move.line"
+
+#~ msgid "and will not be posted automatically."
+#~ msgstr "dan tidak akan diposting secara otomatis."
+
+#~ msgid "id"
+#~ msgstr "id"
+
+#~ msgid "in_invoice"
+#~ msgstr "in_invoice"
+
+#~ msgid "move_type"
+#~ msgstr "move_type"
+
+#~ msgid "out_invoice"
+#~ msgstr "out_invoice"
+
+#~ msgid "will be posted. Some of them may be future-dated or require hashing,"
+#~ msgstr ""
+#~ "akan diposting. Beberapa mungkin memiliki tanggal mendatang atau "
+#~ "memerlukan hashing,"
+
+#~ msgid "12345678-1-11 or 8071592153"
+#~ msgstr "12345678-1-11 atau 8071592153"
+
+#~ msgid "Austrian company registry number (UID)."
+#~ msgstr "Nomor pendaftaran perusahaan Austria (UID)."
+
+#~ msgid ""
+#~ "%(auto_post_name)s auto-posting enabled. Next accounting date: %"
+#~ "(move_date)s."
+#~ msgstr ""
+#~ "%(auto_post_name)s auto-posting diaktifkan. Tanggal akuntansi berikutnya: "
+#~ "%(move_date)s."
+
+#~ msgid "The recurrence will end on %s (included)."
+#~ msgstr "Pengulangan akan diakhiri dengan %s (termasuk)."
+
+#~ msgid ""
+#~ "This move is configured to be posted automatically at the accounting "
+#~ "date: %s."
+#~ msgstr ""
+#~ "Pergerakan ini dikonfigurasi untuk diposting secara otomatis pada tanggal "
+#~ "akuntansi: %s."
 
 #~ msgid ""
 #~ "Email addresses that will receive copy for sent and received invoices. "

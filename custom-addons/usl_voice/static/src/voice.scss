@@ -1,6 +1,12 @@
+// One step above the highest surface that holds a field: the active feedback window, which
+// usl_feedback lifts to $zindex-modal + 1 and the chat hub paints after this layer, so that at an
+// equal level it covered the microphone. Dialogs, popovers and tooltips (Odoo overlay items) and
+// notifications sit at $zindex-modal, below it as well. Odoo's page-wide wait overlay (.o_blockUI,
+// $zindex-popover) stays above it: while the page is blocked, nothing here can be clicked either.
+$o-usl-dictation-zindex: $zindex-modal + 2;
 .o-usl-dictation {
     position: fixed;
-    z-index: $zindex-modal + 1;
+    z-index: $o-usl-dictation-zindex;
     button { min-width: 28px; min-height: 28px; }
 }
 // At rest the microphone is a quiet hint beside the insertion point, not a field decoration.
@@ -34,6 +40,18 @@
     inset-inline-end: 1rem;
     bottom: 1rem;
 }
+// A chat window ends with its own bar: Send in the feedback window, the composer in a chat. While
+// one is open, docked on a computer or filling a phone's screen, the panels and the count float
+// above that bar instead of sitting on it. The count sits lower than a panel: on a phone it fits
+// between the bar and the buttons of the feedback draft just above it.
+body:has(.o-mail-ChatWindow:not(.d-none)) {
+    .o-usl-recovered {
+        bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .o-usl-stored-pill {
+        bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+}
 .o-usl-recovered-text {
     white-space: pre-wrap;
 }
@@ -53,7 +71,7 @@
 // through to the field underneath.
 .o-usl-dictation-caption {
     position: fixed;
-    z-index: $zindex-modal + 1;
+    z-index: $o-usl-dictation-zindex;
     display: flex;
     justify-content: flex-end;
     width: max-content;

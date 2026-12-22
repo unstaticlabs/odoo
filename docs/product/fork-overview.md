@@ -148,10 +148,23 @@ and timing needed to diagnose a slow or failed request.
   `with_search/`), `addons/web/static/src/views/` (`list/`, `view.js`,
   `standard_view_props.js`) and
   `addons/web/static/src/webclient/actions/action_service.js` (`c41fefbc`,
-  `d64743df`, `e3c2d420`, `38d020cb`, `f441025a`, `8dbacae6`): restore a valid
+  `d64743df`, `e3c2d420`, `38d020cb`, `f441025a`, `8dbacae6`, `ba5fbf2f`,
+  `71a2251f`, `449aebb3`, `ec95b458`): restore a valid
   dynamic action name when browser history recreates a controller, keep
   portable search, sort and pagination choices in the URL, and render an
   unnamed history entry as a plain Back arrow instead of an *Unnamed* label.
+  An unnamed *current* record keeps upstream's *Unnamed* label, but on a phone
+  it takes the navbar's text colour instead of the amber warning colour, which
+  is unreadable there (`breadcrumbs.xml`). Keeping the URL state must not
+  reload a view:
+  - a controller opened as a dialog (`target="new"`) keeps the props it was
+    rendered with, because a dialog is neither written to the URL nor restored
+    from a breadcrumb;
+  - elsewhere `urlState` gets a new object only when its content changes
+    (`action_service.js`);
+  - `getURLState()` puts back the search model's getter caches after describing
+    the search as a favourite would, so graph and pivot favourites keep their
+    own grouping (`search_model.js`).
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
   `addons/web/static/tests/webclient/actions/` (including `86f1d13b`).

@@ -145,123 +145,96 @@ class L10nFrFecExportWizard(models.TransientModel):
                     ),
                 )
         self.ensure_one()
-        wizard = self
-        if self.rebuild_closing_company_id:
-            # Download starts a new HTTP request. Native env.company rechecks
-            # current company access before generating the file or updating a lock.
-            wizard = self.with_context(allowed_company_ids=self.rebuild_closing_company_id.ids)
+        wizard = self._rebuild_closing_company_wizard()
+        # Refuse before Odoo writes a lock date and before the download starts:
+        # a failure while the file streams would reach the browser as a
+        # truncated file that looks complete.
+        wizard._rebuild_check_unaffected_earnings_account_code()
         result = super(L10nFrFecExportWizard, wizard).generate_fec()
         result["file_name"] = result["file_name"].removesuffix(".txt")
         return result
 
-    def _get_fec_stream(self):
-        """Repair Odoo's unscoped retained-earnings fallback, then validate."""
-        self.ensure_one()
+    def _rebuild_closing_company_wizard(self):
+        if self.rebuild_closing_company_id:
+            # Download starts a new HTTP request. Native env.company rechecks
+            # current company access before generating the file or updating a lock.
+            return self.with_context(
+                allowed_company_ids=self.rebuild_closing_company_id.ids,
+            )
+        return self
+
+    def _rebuild_check_unaffected_earnings_account_code(self):
+        """Refuse an unaffected-earnings account that has no code for the company.
+
+        Odoo picks this account exactly as below and writes its code as the
+        opening row's account number, which is ``False`` when the code is empty.
+        The check does not wait for a non-zero prior-year result: the account
+        is misconfigured either way.
+        """
         company = self.env.company
-        retained_earnings_account = (
-            self._rebuild_company_retained_earnings_account()
-        )
-        retained_earnings_values = (
-            (
-                retained_earnings_account.code,
-                re.sub(
-                    r"[\t\r\n]",
-                    " ",
-                    retained_earnings_account.name.replace("|", "/"),
+        Account = self.env["account.account"]
+        account = Account.search([
+            *Account._check_company_domain(company),
+            ("account_type", "=", "equity_unaffected"),
+        ], order="code desc", limit=1)
+        if account and not account.code:
+            raise UserError(
+                self.env._(
+                    "The account \"%(account)s\" (Current Year Earnings) has "
+                    "no code for company %(company)s. Enter its code for this "
+                    "company before exporting the FEC.",
+                    account=account.name,
+                    company=company.display_name,
                 ),
             )
-            if retained_earnings_account
-            else False
-        )
+
+    def _get_fec_stream(self):
+        """Validate every row Odoo streams: 18 columns, a real account number."""
+        self.ensure_one()
         messages = {
             "malformed": self.env._(
                 "The FEC generator emitted a malformed row at line %(line)s.",
             ),
             "invalid": self.env._(
-                "The FEC account number at line %(line)s is invalid. "
-                "Correct the account configuration before exporting.",
+                "The FEC account number of entry %(entry)s is invalid "
+                "(account label: %(label)s, line %(line)s). Correct the "
+                "account configuration before exporting.",
             ),
-            "missing_retained_earnings": self.env._(
-                "No valid retained-earnings account is configured for "
-                "company %(company)s.",
-            ) % {"company": company.display_name},
         }
         # ``super()`` opens independent cursors while the file is streamed.
-        # Resolve all values used by our wrapper before the HTTP request cursor
+        # Resolve every value used by our wrapper before the HTTP request cursor
         # closes, then keep the iterator database-independent.
-        source_stream = super()._get_fec_stream()
         return self._rebuild_validated_fec_stream(
-            source_stream,
-            retained_earnings_values,
-            self.date_from.year,
-            messages,
+            super()._get_fec_stream(), messages,
         )
 
-    def _rebuild_validated_fec_stream(
-        self,
-        source_stream,
-        retained_earnings_values,
-        opening_year,
-        messages,
-    ):
-        line_number = 0
-        for chunk in source_stream:
-            line_number += 1
-            decoded = chunk.decode("utf-8")
-            parsed_rows = list(csv.reader(io.StringIO(decoded), delimiter="|"))
+    def _rebuild_validated_fec_stream(self, source_stream, messages):
+        for line_number, chunk in enumerate(source_stream, start=1):
+            parsed_rows = list(csv.reader(
+                io.StringIO(chunk.decode("utf-8")), delimiter="|",
+            ))
             if len(parsed_rows) != 1 or len(parsed_rows[0]) != 18:
                 raise UserError(
                     messages["malformed"] % {"line": line_number},
                 )
             row = parsed_rows[0]
-            if line_number == 1:
-                yield chunk
-                continue
-            account_number = row[4] or ""
-            if self._fec_account_number_pattern.match(account_number):
-                yield chunk
-                continue
-            is_retained_earnings_opening = (
-                row[0] == "OUV"
-                and row[2] == f"OUVERTURE/{opening_year}"
-                and row[10] == "Balance initiale"
-                and account_number == "False"
-            )
-            if not is_retained_earnings_opening:
+            if line_number > 1 and not self._fec_account_number_pattern.match(
+                row[4] or "",
+            ):
                 raise UserError(
-                    messages["invalid"] % {"line": line_number},
+                    messages["invalid"] % {
+                        "entry": row[2], "label": row[5], "line": line_number,
+                    },
                 )
-            if not retained_earnings_values:
-                raise UserError(messages["missing_retained_earnings"])
-            row[4], row[5] = retained_earnings_values
-            output = io.StringIO()
-            writer = csv.writer(
-                output,
-                delimiter="|",
-                lineterminator="\r\n" if chunk.endswith(b"\r\n") else "",
-            )
-            writer.writerow(row)
-            yield output.getvalue().encode("utf-8")
-
-    def _rebuild_company_retained_earnings_account(self):
-        company = self.env.company
-        Account = self.env["account.account"].with_company(company)
-        accounts = Account.search([
-            *Account._check_company_domain(company),
-            ("account_type", "=", "equity_unaffected"),
-        ], order="code desc")
-        account = next(
-            (
-                candidate
-                for candidate in accounts
-                if self._fec_account_number_pattern.match(candidate.code or "")
-            ),
-            False,
-        )
-        return account
+            yield chunk
 
     def create_fec_report_action(self):
         self.ensure_one()
+        # Refuse here too, so the accountant gets Odoo's normal error dialog
+        # with the wizard still open instead of a bare error page after the
+        # browser has left the app. ``generate_fec`` repeats the check for the
+        # download URL and the report workbench.
+        self._rebuild_closing_company_wizard()._rebuild_check_unaffected_earnings_account_code()
         return {
             "type": "ir.actions.act_url",
             "url": f"/usl/accounting/fec/{self.id}",

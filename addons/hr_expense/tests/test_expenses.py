@@ -132,13 +132,13 @@ class TestExpenses(TestExpenseCommon):
             # own_account expense 1 move
             {'balance':  1391.30, 'account_id': self.expense_account.id,    'name': 'expense_employee: Employee PA 2*800 + 15%', 'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 10)},
             {'balance':   208.70, 'account_id': tax_account_id,             'name': '15%',                                       'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 10)},
-            {'balance': -1600.00, 'account_id': default_account_payable_id, 'name': False,                                       'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 10)},
+            {'balance': -1600.00, 'account_id': default_account_payable_id, 'name': 'Employee PA 2*800 + 15%',                   'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 10)},
 
             # own_account expense 2 move
             {'balance':   123.08, 'account_id': product_b_account_id,       'name': 'expense_employee: Employee PB 160 + 2*15%', 'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 31)},
             {'balance':    18.46, 'account_id': tax_account_id,             'name': '15%',                                       'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 31)},
             {'balance':    18.46, 'account_id': tax_account_id,             'name': '15% (copy)',                                'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 31)},
-            {'balance':  -160.00, 'account_id': default_account_payable_id, 'name': False,                                       'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 31)},
+            {'balance':  -160.00, 'account_id': default_account_payable_id, 'name': 'Employee PB 160 + 2*15%',                   'date': date(2021, 10, 31), 'invoice_date': date(2021, 10, 31)},
 
             # company_account expense 1 move
             {'balance':   869.57, 'account_id': product_c_account_id,       'name': 'expense_employee: Company PC 1000 + 15%',   'date': date(2021, 10, 12), 'invoice_date': False},
@@ -704,6 +704,54 @@ class TestExpenses(TestExpenseCommon):
         # CASE 7: ALLOWS Setting the amounts to 0 while resetting the expense to draft
         expense.write({'total_amount_currency': 0.0, 'total_amount': 0.0, 'state': 'draft'})
 
+    def test_expense_currency_rate_revert_without_saving(self):
+        """
+        Checks that the currency rate is not computed from an outdated company currency total when the foreign amount
+        or the currency is changed back to its saved value before saving
+        """
+        foreign_currency_1 = self.other_currency  # rate is 1:2
+        foreign_currency_2 = self.setup_other_currency('GBP', rounding=0.01, rates=([('2016-01-01', 1 / 1.52)]))
+        expense, overridden_expense = self.env['hr.expense'].create([{
+            'name': name,
+            'employee_id': self.expense_employee.id,
+            'product_id': self.product_c.id,
+            'total_amount_currency': 1000.00,
+            'date': self.frozen_today,
+            'currency_id': foreign_currency_2.id,
+            'tax_ids': [Command.clear()],
+        } for name in ('Default rate', 'Overridden rate')])
+        overridden_expense.total_amount = 3000.00
+        self.assertRecordValues(expense | overridden_expense, [
+            {'currency_rate': 1.52, 'total_amount': 1520.00},
+            {'currency_rate': 3.00, 'total_amount': 3000.00},
+        ])
+
+        with Form(expense) as expense_form:
+            expense_form.total_amount_currency = 900.00
+            self.assertEqual(expense_form.total_amount, 1368.00)
+            expense_form.total_amount_currency = 1000.00
+            self.assertEqual(expense_form.currency_rate, 1.52)
+            self.assertEqual(expense_form.total_amount, 1520.00)
+
+            expense_form.currency_id = foreign_currency_1
+            self.assertEqual(expense_form.total_amount, 500.00)
+            expense_form.currency_id = foreign_currency_2
+            self.assertEqual(expense_form.currency_rate, 1.52)
+            self.assertEqual(expense_form.total_amount, 1520.00)
+
+        # Going back to the saved values keeps the saved overridden rate
+        with Form(overridden_expense) as expense_form:
+            expense_form.total_amount_currency = 900.00
+            self.assertEqual(expense_form.total_amount, 1368.00)
+            expense_form.total_amount_currency = 1000.00
+            self.assertEqual(expense_form.currency_rate, 3.00)
+            self.assertEqual(expense_form.total_amount, 3000.00)
+
+        self.assertRecordValues(expense | overridden_expense, [
+            {'currency_rate': 1.52, 'total_amount_currency': 1000.00, 'total_amount': 1520.00},
+            {'currency_rate': 3.00, 'total_amount_currency': 1000.00, 'total_amount': 3000.00},
+        ])
+
     def test_foreign_currencies_total(self):
         """ Check that the dashboard computes amount properly in company currency """
         self.create_expenses([{
@@ -740,13 +788,13 @@ class TestExpenses(TestExpenseCommon):
 
         self.assertEqual(expense.state, 'posted')
         expense_data = self.env['hr.expense'].with_user(self.expense_user_employee).get_expense_dashboard()
-        self.assertEqual(expense_data['approved']['amount'], 1000.00)
+        self.assertEqual(expense_data['to_pay']['amount'], 1000.00)
 
         self.get_new_payment(expense, 1000.00)
 
         self.assertIn(expense.state, ('in_payment', 'paid'))
         expense_data = self.env['hr.expense'].with_user(self.expense_user_employee).get_expense_dashboard()
-        self.assertEqual(expense_data['approved']['amount'], 0.00)
+        self.assertEqual(expense_data['to_pay']['amount'], 0.00)
 
     def test_update_expense_price_on_product_standard_price(self):
         """
@@ -786,7 +834,7 @@ class TestExpenses(TestExpenseCommon):
             {'name':    'test update', 'price_unit': 1000.0, 'quantity': 1, 'total_amount': 1000.0},  # quantity & price_unit only are updated
         ])
 
-        expenses.action_submit()  # This expense should not be updated any more
+        expense_update.action_submit()  # This expense should not be updated any more
         product.standard_price = 300.0
         self.assertRecordValues(expenses.sorted('name'), [
             {'name': 'test no update', 'price_unit':  100.0, 'quantity': 1, 'total_amount':  100.0},
@@ -1267,3 +1315,45 @@ class TestExpenses(TestExpenseCommon):
             wizard.action_post_entry()
         self.assertEqual(expenses.account_move_id, move)
         self.assertEqual(move.expense_ids, expenses)
+
+    def test_expense_split_preserves_manager_and_department(self):
+        """ Test that when an expense is split, the resulting expenses inherit the manager and department of the original expense."""
+
+        department = self.env['hr.department'].sudo().create({'name': 'R&D Department'})
+        custom_manager = self.expense_user_manager_2
+
+        expense = self.create_expenses({'total_amount_currency': 100.0})
+        expense.write({
+            'department_id': department.id,
+            'manager_id': custom_manager.id,
+            'state': 'approved',
+        })
+
+        if 'approval_state' in expense:
+            expense.write({'approval_state': 'approved'})
+
+        self.assertNotEqual(expense.state, 'draft', "La dépense ne doit plus être en draft.")
+
+        line_vals = {
+            'expense_id': expense.id,
+            'product_id': self.product_c.id,
+            'employee_id': self.expense_employee.id,
+        }
+        if 'approval_state' in self.env['hr.expense.split']._fields:
+            line_vals['approval_state'] = 'approved'
+
+        wizard = self.env['hr.expense.split.wizard'].with_context(active_ids=expense.ids, active_model='hr.expense').create({
+            'expense_id': expense.id,
+            'expense_split_line_ids': [
+                Command.create(dict(line_vals, name='Split 1', total_amount_currency=40.0)),
+                Command.create(dict(line_vals, name='Split 2', total_amount_currency=60.0)),
+            ]
+        })
+
+        wizard.action_split_expense()
+        split_expenses = self.env['hr.expense'].search([('employee_id', '=', self.expense_employee.id)])
+
+        self.assertTrue(len(split_expenses) >= 2)
+        for split_expense in split_expenses:
+            self.assertEqual(split_expense.department_id, department)
+            self.assertEqual(split_expense.manager_id, custom_manager)

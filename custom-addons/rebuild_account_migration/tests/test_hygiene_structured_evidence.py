@@ -160,7 +160,9 @@ class TestHygieneStructuredEvidence(AccountTestInvoicingCommon):
             "user_id": self.env.user.id,
         })
         self.product_a.sudo().can_be_expensed = True
-        expense = self.env["hr.expense"].create({
+        # sudo: since Odoo f2e0fd5805b8 only the superuser links an expense to
+        # its accounting entry; posting does it natively.
+        expense = self.env["hr.expense"].sudo().create({
             "name": "Synthetic missing expense receipt",
             "product_id": self.product_a.id,
             "employee_id": employee.id,
@@ -170,13 +172,13 @@ class TestHygieneStructuredEvidence(AccountTestInvoicingCommon):
             "payment_mode": "own_account",
             "account_move_id": expense_move.id,
             "total_amount_currency": 20,
-        })
+        }).sudo(False)
         waived_move = self._bill()
-        waived_expense = expense.copy({
+        waived_expense = expense.sudo().copy({
             "name": "Synthetic waived receipt",
             "account_move_id": waived_move.id,
             "rebuild_receipt_waiver_reason": "Synthetic receipt cannot be obtained.",
-        })
+        }).sudo(False)
         waived_expense.action_rebuild_waive_receipt()
         results = self.Issue._evaluate_builtin_hygiene(self.env.company)
         population = {result["issue_key"]: set(json.loads(result["target_res_ids_json"])) for result in results}

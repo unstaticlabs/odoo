@@ -28,8 +28,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 17:36+0000\n"
-"PO-Revision-Date: 2026-10-20 13:33+0000\n"
+"POT-Creation-Date: 2026-12-18 17:49+0000\n"
+"PO-Revision-Date: 2026-12-07 12:07+0000\n"
 "Last-Translator: \"Cécile Collart (cco)\" <cco@odoo.com>\n"
 "Language-Team: French <https://translate.odoo.com/projects/odoo-s19-3/"
 "account/fr/>\n"
@@ -39,7 +39,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : ((n != 0 && n % "
 "1000000 == 0) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.8.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__type
@@ -180,15 +180,6 @@ msgid ""
 msgstr ""
 "%(attachment_name)s (détaché par %(user)s le %(date)s)%"
 "(attachment_extension)s"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid ""
-"%(auto_post_name)s auto-posting enabled. Next accounting date: %(move_date)s."
-msgstr ""
-"Comptabilisation automatique de %(auto_post_name)s activée. Prochaine date "
-"comptable : %(move_date)s."
 
 #. module: account
 #. odoo-python
@@ -510,12 +501,6 @@ msgid ""
 "12345678 or UA12345678 (EDRPOU), 1234567890 (RNOPP) or 123456789012 (IPN)"
 msgstr ""
 "12345678 ou UA12345678 (EDRPOU), 1234567890 (RNOPP) ou 123456789012 (IPN)"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/tools/partner_identifiers.py:0
-msgid "12345678-1-11 or 8071592153"
-msgstr "12345678-1-11 ou 8071592153"
 
 #. module: account
 #: model:account.payment.term,name:account.account_payment_term_15days
@@ -1371,7 +1356,7 @@ msgstr "<span class=\"o_stat_text\">Pièce comptable</span>"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_form
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "<span class=\"o_stat_text\">Journal Items</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">Écritures comptables</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -2945,7 +2930,7 @@ msgstr "Nombre d’écritures comptables"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__account_move_line_ids
 msgid "Account Move Line"
-msgstr ""
+msgstr "Ligne d'écriture comptable"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__name
@@ -3005,7 +2990,7 @@ msgstr "Compte client actif"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__account_reconcile_model_line_ids
 msgid "Account Reconcile Model Line"
-msgstr ""
+msgstr "Ligne de modèle de rapprochement comptable"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__account_root_id
@@ -3367,42 +3352,42 @@ msgstr "Total accumulé"
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_buildings
 msgid "Accumulated Depreciation - Buildings"
-msgstr ""
+msgstr "Amortissements cumulés - Bâtiments"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_furniture
 msgid "Accumulated Depreciation - Furniture & Fixtures"
-msgstr ""
+msgstr "Amortissements cumulés - Mobilier et agencements"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_improvements
 msgid "Accumulated Depreciation - Improvements"
-msgstr ""
+msgstr "Amortissements cumulés - Aménagements"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_machines
 msgid "Accumulated Depreciation - Machines & Tools"
-msgstr ""
+msgstr "Amortissements cumulés - Machines et outillage"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_other_property
 msgid "Accumulated Depreciation - Other Property"
-msgstr ""
+msgstr "Amortissements cumulés - Autres biens"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_technology
 msgid "Accumulated Depreciation - Technology"
-msgstr ""
+msgstr "Amortissements cumulés - Équipements technologiques"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_depreciation_vehicles
 msgid "Accumulated Depreciation - Vehicles"
-msgstr ""
+msgstr "Amortissements cumulés - Véhicules"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_acc_depreciation
 msgid "Accumulated Depreciation Misc"
-msgstr ""
+msgstr "Amortissements cumulés divers"
 
 #. module: account
 #: model:account.account,name:account.21_retained_earnings
@@ -4409,6 +4394,7 @@ msgstr "Archiver"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
+#: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_search
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_form
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_search
@@ -4544,8 +4530,10 @@ msgstr "Numéro d'entreprise australien."
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-msgid "Austrian company registry number (UID)."
-msgstr "Numéro d'immatriculation au registre des sociétés autrichien (UID)."
+msgid "Austrian Commercial Register Number (Firmenbuchnummer)."
+msgstr ""
+"Numéro d’immatriculation au registre du commerce autrichien "
+"(Firmenbuchnummer)."
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_auto_insurance
@@ -4597,6 +4585,16 @@ msgid ""
 msgstr ""
 "La comptabilisation automatique a été désactivée sur cette facture en raison "
 "de la détection d’un potentiel doublon."
+
+#. module: account
+#. odoo-python
+#: code:addons/account/models/account_move.py:0
+msgid ""
+"Auto-posting enabled: %(auto_post_name)s. Next accounting date: %"
+"(move_date)s."
+msgstr ""
+"Comptabilisation automatique activée : %(auto_post_name)s. Prochaine date "
+"comptable : %(move_date)s."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__autopost_bills
@@ -4759,7 +4757,7 @@ msgstr "Retour à la facture fournisseur"
 #. odoo-javascript
 #: code:addons/account/static/src/components/product_catalog/kanban_controller.js:0
 msgid "Back to Credit Note"
-msgstr ""
+msgstr "Retour à l'avoir"
 
 #. module: account
 #. odoo-javascript
@@ -4771,7 +4769,7 @@ msgstr "Retour à la facture client"
 #. odoo-javascript
 #: code:addons/account/static/src/components/product_catalog/kanban_controller.js:0
 msgid "Back to Refund"
-msgstr ""
+msgstr "Retour au remboursement"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.report_invoice_document
@@ -6587,7 +6585,7 @@ msgstr "Nombre de lignes lettrées"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__count_reconciled_lines_excluding_exchange_diff
 msgid "Count Reconciled Lines Excluding Exchange Diff"
-msgstr ""
+msgstr "Nombre de lignes lettrées hors différences de change"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
@@ -7095,38 +7093,44 @@ msgstr "Solde cumulé pour le compte."
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_buildings
 msgid "Cumulative depreciation recorded for building assets."
-msgstr ""
+msgstr "Amortissements cumulés comptabilisés pour les bâtiments."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_technology
 msgid "Cumulative depreciation recorded for capitalized technology assets."
 msgstr ""
+"Amortissements cumulés comptabilisés pour les équipements technologiques "
+"immobilisés."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_furniture
 msgid "Cumulative depreciation recorded for furniture and fixture assets."
 msgstr ""
+"Amortissements cumulés comptabilisés pour le mobilier et les agencements."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_improvements
 msgid ""
 "Cumulative depreciation recorded for leasehold or property improvements."
 msgstr ""
+"Amortissements cumulés comptabilisés pour les aménagements de biens loués ou "
+"immobiliers."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_machines
 msgid "Cumulative depreciation recorded for machinery and tool assets."
-msgstr ""
+msgstr "Amortissements cumulés comptabilisés pour les machines et l’outillage."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_other_property
 msgid "Cumulative depreciation recorded for other depreciable property assets."
 msgstr ""
+"Amortissements cumulés comptabilisés pour les autres biens amortissables."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_depreciation_vehicles
 msgid "Cumulative depreciation recorded for vehicle assets."
-msgstr ""
+msgstr "Amortissements cumulés comptabilisés pour les véhicules."
 
 #. module: account
 #: model:account.account,description:account.22_account_account_us_retained_earnings
@@ -7443,7 +7447,7 @@ msgstr "RENDU DROITS ACQUITTÉS"
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "DIČ"
-msgstr ""
+msgstr "DIČ"
 
 #. module: account
 #. odoo-python
@@ -7926,7 +7930,7 @@ msgstr "Amortissement"
 #. module: account
 #: model:account.account,name:account.22_account_account_us_deprec_amort_expense
 msgid "Depreciation & Amortization Expense"
-msgstr ""
+msgstr "Dotation aux amortissements et aux dépréciations"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_expense_buildings
@@ -8729,6 +8733,14 @@ msgid "EU Intra-community Distance Selling"
 msgstr "Vente à distance intracommunautaire UE"
 
 #. module: account
+#. odoo-python
+#: code:addons/account/models/res_config_settings.py:0
+msgid "EU OSS tax mapping has been successfully activated and updated."
+msgstr ""
+"La correspondance des taxes du guichet unique de l’UE (OSS) a été activée et "
+"mise à jour avec succès."
+
+#. module: account
 #: model:account.incoterms,name:account.incoterm_EXW
 msgid "EX WORKS"
 msgstr "À L'USINE"
@@ -8871,6 +8883,8 @@ msgid ""
 "Email addresses that should receive invoices copy/return reminders. Separate "
 "entries with ';'."
 msgstr ""
+"Adresses e-mail devant recevoir les rappels de copie/retour de factures. "
+"Séparez les entrées par ';'."
 
 #. module: account
 #. odoo-javascript
@@ -9525,7 +9539,7 @@ msgstr "Premières lignes lettrées"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_move_line__first_reconciled_lines_excluding_exchange_diff_id
 msgid "First Reconciled Lines Excluding Exchange Diff"
-msgstr ""
+msgstr "Premières lignes lettrées hors différences de change"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__auto_post_origin_id
@@ -9547,7 +9561,7 @@ msgstr "Code fiscal du pays"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__company_country_code
 msgid "Fiscal Country Code of the Company"
-msgstr ""
+msgstr "Code du pays fiscal de la société"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_payment_term__fiscal_country_codes
@@ -10049,6 +10063,7 @@ msgstr "Mobilier & installations"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Future Activities"
 msgstr "Activités futures"
 
@@ -11653,7 +11668,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/models/account_move_send.py:0
 msgid "Invoice generated but not sent."
-msgstr ""
+msgstr "Facture générée mais non envoyée."
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_config_settings_view_form
@@ -12380,7 +12395,7 @@ msgstr "Étiquettes sur les reçus PdV"
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__sanitize_payment_reference
 #: model:ir.model.fields,field_description:account.field_account_move__sanitize_payment_reference
 msgid "Label sanitize"
-msgstr ""
+msgstr "Assainissement du libellé"
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_land
@@ -12541,6 +12556,7 @@ msgstr "En retard"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Late Activities"
 msgstr "Activités en retard"
 
@@ -13475,6 +13491,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "My Activities"
 msgstr "Mes activités"
 
@@ -13806,6 +13823,9 @@ msgid ""
 "No valid sending method could be applied, so this invoice was not sent "
 "automatically. Please configure a sending method and send it manually."
 msgstr ""
+"Aucune méthode d'envoi valide n'a pu être appliquée, cette facture n'a donc "
+"pas été envoyée automatiquement. Veuillez configurer une méthode d'envoi et "
+"l'envoyer manuellement."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_tax__non_deductible_amount
@@ -14251,6 +14271,7 @@ msgstr "Paiements en ligne"
 #: code:addons/account/models/partner.py:0
 msgid "Only Accounting managers can create foreign taxes."
 msgstr ""
+"Seuls les responsables de la comptabilité peuvent créer des taxes étrangères."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__only_tax_exigible
@@ -14637,7 +14658,7 @@ msgstr "Montant en souffrance"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_partner_view_search
 msgid "Overdue Invoices"
-msgstr ""
+msgstr "Factures échues"
 
 #. module: account
 #. odoo-python
@@ -15856,7 +15877,7 @@ msgstr "Affectation du résultat"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_analytic_line__analytic_profitability
 msgid "Profitability"
-msgstr ""
+msgstr "Profitabilité"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.report_invoice_document
@@ -17032,7 +17053,7 @@ msgstr "Numéro de compte nettoyé"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__sanitized_account_number
 msgid "Sanitized Bank Account Number"
-msgstr ""
+msgstr "Numéro de compte bancaire normalisé"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_company_form_view_onboarding
@@ -17863,7 +17884,7 @@ msgstr "Numéro d'identification d'entreprise slovaque (IČO)."
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
 msgid "Slovak tax identification number (DIČ)."
-msgstr ""
+msgstr "Numéro d’identification fiscale slovaque (DIČ)."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_config_settings__module_snailmail_account
@@ -19197,6 +19218,8 @@ msgid ""
 "The account code can only contain alphanumeric characters, dots, and dashes. "
 "(account code: %s)"
 msgstr ""
+"Le code du compte ne peut contenir que des caractères alphanumériques, des "
+"points et des tirets. (code du compte : %s)"
 
 #. module: account
 #. odoo-python
@@ -19572,6 +19595,7 @@ msgstr ""
 #: code:addons/account/models/account_move.py:0
 msgid "The entry is using taxes (%(tax_names)s) from a different company."
 msgstr ""
+"La pièce comptable utilise des taxes (%(tax_names)s) d'une autre société."
 
 #. module: account
 #: model:ir.model.fields,help:account.field_product_category__property_account_expense_categ_id
@@ -19879,8 +19903,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-msgid "The recurrence will end on %s (included)."
-msgstr "La récurrence se termine le %s (inclus)."
+msgid "The recurrence will end on %(date)s (included)."
+msgstr "La récurrence se terminera le %(date)s (inclus)."
 
 #. module: account
 #. odoo-python
@@ -19965,11 +19989,6 @@ msgid "The sections defined on a report cannot have sections themselves."
 msgstr ""
 "Les sections définies sur un rapport ne peuvent pas avoir des sections elles-"
 "mêmes."
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "The selected"
-msgstr "La sélection de"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_secure_entries_wizard__hash_date
@@ -20524,6 +20543,8 @@ msgstr "Cette pièce comptable a été extournée depuis %s"
 #: code:addons/account/models/account_move.py:0
 msgid "This entry has been reviewed by accountants, only them can edit it now."
 msgstr ""
+"Cette écriture a été vérifiée par des comptables, seuls ces derniers peuvent "
+"désormais la modifier."
 
 #. module: account
 #. odoo-python
@@ -20632,11 +20653,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid ""
-"This move is configured to be posted automatically at the accounting date: "
-"%s."
+"This move is configured to be posted automatically at the accounting date: %"
+"(date)s."
 msgstr ""
 "Cette écriture est configurée pour être comptabilisée automatiquement à la "
-"date comptable : %s."
+"date comptable : %(date)s."
 
 #. module: account
 #. odoo-python
@@ -20838,6 +20859,7 @@ msgstr "Aujourd'hui"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Today Activities"
 msgstr "Activités du jour"
 
@@ -21214,7 +21236,7 @@ msgstr ""
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_analytic_line__analytic_profitability__uncategorized
 msgid "Uncategorized"
-msgstr ""
+msgstr "Non catégorisé"
 
 #. module: account
 #. odoo-python
@@ -22168,6 +22190,14 @@ msgid ""
 "2/ filter on this journal and on 'Unposted' entries\n"
 "3/ select them all and post or delete them through the action menu"
 msgstr ""
+"Vous ne pouvez pas archiver un journal contenant des écritures comptables en "
+"brouillon.\n"
+"\n"
+"Pour continuer :\n"
+"1/ allez dans Comptabilité > Comptabilité > Écritures comptables\n"
+"2/ filtrez sur ce journal et sur les écritures 'Non comptabilisées'\n"
+"3/ sélectionnez-les toutes et comptabilisez-les ou supprimez-les via le menu "
+"d'action"
 
 #. module: account
 #. odoo-python
@@ -22248,6 +22278,8 @@ msgstr ""
 #: model:ir.model.fields,help:account.field_res_users__vat
 msgid "You can use '/' to indicate that the customer has no Tax ID."
 msgstr ""
+"Vous pouvez utiliser '/' pour indiquer que le client n’a pas de numéro "
+"d’identification fiscale."
 
 #. module: account
 #. odoo-python
@@ -22398,6 +22430,8 @@ msgid ""
 "You can't reset to draft those journal entries. You need to request a "
 "cancellation instead."
 msgstr ""
+"Vous ne pouvez pas remettre ces écritures comptables en brouillon. Vous "
+"devez plutôt demander une annulation."
 
 #. module: account
 #. odoo-python
@@ -22683,6 +22717,8 @@ msgid ""
 "You cannot modify the following readonly fields on the posted move %(move)s: "
 "%(fields)s"
 msgstr ""
+"Vous ne pouvez pas modifier les champs en lecture seule suivants sur "
+"l'écriture comptabilisée %(move)s : %(fields)s"
 
 #. module: account
 #. odoo-python
@@ -22735,6 +22771,7 @@ msgstr ""
 #: code:addons/account/wizard/account_payment_register.py:0
 msgid "You cannot register payments for blocked invoices."
 msgstr ""
+"Vous ne pouvez pas enregistrer de paiements pour des factures bloquées."
 
 #. module: account
 #. odoo-python
@@ -23102,12 +23139,6 @@ msgid "[Partner id]"
 msgstr "[ID partenaire]"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid "account.move.line"
-msgstr "account.move.line"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "activate the currency of the bill"
 msgstr "activer la devise sur la facture fournisseur"
@@ -23131,11 +23162,6 @@ msgstr "tous"
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "amounts for"
 msgstr "avec des montants relatifs à"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "and will not be posted automatically."
-msgstr "et ne seront donc pas comptabilisées automatiquement."
 
 #. module: account
 #. odoo-javascript
@@ -23328,19 +23354,6 @@ msgid "here"
 msgstr "ici"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_journal.py:0
-#: code:addons/account/models/account_journal_dashboard.py:0
-#: code:addons/account/models/account_move.py:0
-#: code:addons/account/models/account_move_line.py:0
-#: code:addons/account/models/company.py:0
-#: code:addons/account/wizard/account_automatic_entry_wizard.py:0
-#: code:addons/account/wizard/account_secure_entries_wizard.py:0
-#: code:addons/account/wizard/accrued_orders.py:0
-msgid "id"
-msgstr "id"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "in"
 msgstr "dans"
@@ -23353,12 +23366,6 @@ msgid ""
 msgstr ""
 "dans son intégralité et ne comprend pas les frais liés à la législation du "
 "pays dans lequel se trouve le client."
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "in_invoice"
-msgstr "in_invoice"
 
 #. module: account
 #. odoo-javascript
@@ -23394,12 +23401,6 @@ msgid "listed below for this vendor."
 msgstr "listés ci-dessous pour ce fournisseur."
 
 #. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "move_type"
-msgstr "move_type"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_default_terms_and_conditions
 msgid ""
 "must be notified of any claim by means of a letter sent by recorded delivery "
@@ -23430,12 +23431,6 @@ msgstr "ou"
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
 msgid "out of"
 msgstr "de"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "out_invoice"
-msgstr "out_invoice"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -23582,13 +23577,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "will be posted. Some of them may be future-dated or require hashing,"
-msgstr ""
-"sera comptabilisée. Certaines peuvent être datées dans le futur ou "
-"nécessiter un hachage"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "will be secured with hash."
 msgstr "sera sécurisé(e) avec un hachage."
 
@@ -23659,6 +23647,55 @@ msgid ""
 msgstr ""
 "{{ object.company_id.name }} Facture en autofacturation (Réf. {{ object.name "
 "or 'n/a' }})"
+
+#~ msgid "The selected"
+#~ msgstr "La sélection de"
+
+#~ msgid "account.move.line"
+#~ msgstr "account.move.line"
+
+#~ msgid "and will not be posted automatically."
+#~ msgstr "et ne seront donc pas comptabilisées automatiquement."
+
+#~ msgid "id"
+#~ msgstr "id"
+
+#~ msgid "in_invoice"
+#~ msgstr "in_invoice"
+
+#~ msgid "move_type"
+#~ msgstr "move_type"
+
+#~ msgid "out_invoice"
+#~ msgstr "out_invoice"
+
+#~ msgid "will be posted. Some of them may be future-dated or require hashing,"
+#~ msgstr ""
+#~ "sera comptabilisée. Certaines peuvent être datées dans le futur ou "
+#~ "nécessiter un hachage"
+
+#~ msgid "12345678-1-11 or 8071592153"
+#~ msgstr "12345678-1-11 ou 8071592153"
+
+#~ msgid "Austrian company registry number (UID)."
+#~ msgstr "Numéro d'immatriculation au registre des sociétés autrichien (UID)."
+
+#~ msgid ""
+#~ "%(auto_post_name)s auto-posting enabled. Next accounting date: %"
+#~ "(move_date)s."
+#~ msgstr ""
+#~ "Comptabilisation automatique de %(auto_post_name)s activée. Prochaine "
+#~ "date comptable : %(move_date)s."
+
+#~ msgid "The recurrence will end on %s (included)."
+#~ msgstr "La récurrence se termine le %s (inclus)."
+
+#~ msgid ""
+#~ "This move is configured to be posted automatically at the accounting "
+#~ "date: %s."
+#~ msgstr ""
+#~ "Cette écriture est configurée pour être comptabilisée automatiquement à "
+#~ "la date comptable : %s."
 
 #~ msgid ""
 #~ "Email addresses that will receive copy for sent and received invoices. "

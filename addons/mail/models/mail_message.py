@@ -345,6 +345,7 @@ class MailMessage(models.Model):
             )
 
     @api.depends('model', 'res_id')
+    @api.depends_context("lang", "uid")
     def _compute_record_name(self):
         free = self.filtered(lambda m: not m.model or not m.res_id or m.model not in self.env)
         free.record_name = False
@@ -368,6 +369,7 @@ class MailMessage(models.Model):
             else:
                 message.is_current_user_or_guest_author = False
 
+    @api.depends_context("uid")
     def _compute_needaction(self):
         """ Need action on a mail.message = notified on my channel """
         my_messages = self.env['mail.notification'].sudo().search([
@@ -756,7 +758,9 @@ class MailMessage(models.Model):
         if self.sudo(False).has_access(mode):
             return self
         if self.model and self.res_id:
-            thread_su = self.env[self.model].browse(self.res_id).sudo()
+            thread_su = self.env[self.model].browse(self.res_id).sudo().exists()
+            if not thread_su:
+                return self.browse()
             for domain, access_mode in thread_su._mail_get_operation_for_mail_message_operation(mode):
                 if thread_su.filtered_domain(domain):
                     if self.env[self.model]._get_thread_with_access(self.res_id, mode=access_mode, **kwargs):
@@ -858,10 +862,10 @@ class MailMessage(models.Model):
         if not (self.env.su or self.env.user.has_group('base.group_user')):
             vals.pop('author_id', None)
             vals.pop('email_from', None)
-        record_changed = 'model' in vals or 'res_id' in vals
+        record_changed = {'message_type', 'model', 'res_id'} & vals.keys()
         if record_changed and not self.env.is_system():
-            raise AccessError(_("Only administrators can modify 'model' and 'res_id' fields."))
-        if record_changed or 'message_type' in vals:
+            raise AccessError(_("Only administrators can modify 'model', 'res_id' and 'message_type' fields."))
+        if record_changed:
             self._invalidate_documents()
         res = super().write(vals)
         if vals.get('attachment_ids'):
@@ -1190,7 +1194,7 @@ class MailMessage(models.Model):
         elif self:
             schedulers = self.env["mail.message.schedule"].sudo().search([("mail_message_id", "in", self.ids)])
             for scheduler in schedulers:
-                scheduled_dt_by_msg[scheduler.mail_message_id.id] = scheduler.scheduled_datetime
+                scheduled_dt_by_msg[scheduler.mail_message_id] = scheduler.scheduled_datetime
         record_by_message = self._record_by_message()
         records = record_by_message.values()
         non_channel_records = filter(lambda record: record._name != "discuss.channel", records)

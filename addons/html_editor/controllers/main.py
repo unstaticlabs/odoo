@@ -340,14 +340,16 @@ class HTML_Editor(Controller):
             href_base (str): the url of the page containing the image.
         """
         self._clean_context()
+        env = request.env
 
         def _get_attachment_by_url(src):
             """Find attachment by url. There can be multiple matches because of
             default snippet images referencing the same image in /static/, so we
             limit to 1.
             """
-            return request.env['ir.attachment'].search(
+            attach = env['ir.attachment'].sudo().search(
                 Domain.AND([
+                    Domain('type', '=', 'binary'),
                     Domain.OR([
                         Domain('url', '=like', src),
                         Domain('url', '=like', '%s?%%' % src),
@@ -361,7 +363,8 @@ class HTML_Editor(Controller):
                             for image_mimetype in SUPPORTED_IMAGE_MIMETYPES
                         ],
                     ]),
-                ]), limit=1)
+                ]), order='public desc, id', limit=1000)
+            return attach.with_env(env)._filtered_access('read')[:1].with_prefetch()
 
         def _extract_attachment_info(attachment):
             original = (attachment.original_id or attachment)
@@ -605,6 +608,8 @@ class HTML_Editor(Controller):
                 }, ...
             }
         """
+        if not request.env.user._is_internal():
+            raise AccessError(_("Only internal users can save media to the library."))
         attachments = []
         ICP = request.env['ir.config_parameter'].sudo()
         library_endpoint = ICP.get_str('html_editor.media_library_endpoint') or DEFAULT_LIBRARY_ENDPOINT
@@ -779,6 +784,8 @@ class HTML_Editor(Controller):
 
     @route(["/web_editor/google_translate", "/html_editor/google_translate"], type="jsonrpc", auth="user")
     def google_translate(self, originalText, targetLang):
+        if not request.env.user._is_internal():
+            raise AccessError(_("Only internal users can use the translation service."))
         try:
             IrConfigParameter = request.env['ir.config_parameter'].sudo()
             gtl_api_endpoint = DEFAULT_OTS_ENDPOINT
@@ -891,6 +898,8 @@ class HTML_Editor(Controller):
 
     @route(['/html_editor/media_library_search'], type='jsonrpc', auth="user", website=True)
     def media_library_search(self, **params):
+        if not request.env.user._is_internal():
+            raise AccessError(_("Only internal users can search the media library."))
         ICP = request.env['ir.config_parameter'].sudo()
         endpoint = ICP.get_str('html_editor.media_library_endpoint') or DEFAULT_LIBRARY_ENDPOINT
         params['dbuuid'] = ICP.get_str('database.uuid')

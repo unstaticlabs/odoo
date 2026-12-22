@@ -19,8 +19,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 17:36+0000\n"
-"PO-Revision-Date: 2026-11-16 08:33+0000\n"
+"POT-Creation-Date: 2026-12-18 17:49+0000\n"
+"PO-Revision-Date: 2026-12-11 06:56+0000\n"
 "Last-Translator: \"Junko Augias (juau)\" <juau@odoo.com>\n"
 "Language-Team: Japanese <https://translate.odoo.com/projects/odoo-s19-3/"
 "account/ja/>\n"
@@ -29,7 +29,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.8.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__type
@@ -168,15 +168,6 @@ msgid ""
 msgstr ""
 "%(attachment_name)s (%(user)sにより%(date)sに添付が解除されました)%"
 "(attachment_extension)s"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid ""
-"%(auto_post_name)s auto-posting enabled. Next accounting date: %(move_date)s."
-msgstr ""
-"%(auto_post_name)s の自動記帳が有効になっています。次の仕訳日は: %"
-"(move_date)sです。"
 
 #. module: account
 #. odoo-python
@@ -495,12 +486,6 @@ msgid ""
 msgstr ""
 "12345678 または UA12345678 (EDRPOU)、 1234567890 (RNOPP) または 123456789012 "
 "(IPN)"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/tools/partner_identifiers.py:0
-msgid "12345678-1-11 or 8071592153"
-msgstr "12345678-1-11 または 8071592153"
 
 #. module: account
 #: model:account.payment.term,name:account.account_payment_term_15days
@@ -1350,7 +1335,7 @@ msgstr "<span class=\"o_stat_text\">仕訳</span>"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_form
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "<span class=\"o_stat_text\">Journal Items</span>"
-msgstr ""
+msgstr "<span class=\"o_stat_text\">仕訳明細</span>"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -3266,7 +3251,7 @@ msgstr "勘定科目が正常にマージされました!"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_accrued_orders_wizard__account_id
 msgid "Accrual Account"
-msgstr "未収勘定"
+msgstr "経過勘定"
 
 #. module: account
 #. odoo-python
@@ -4323,6 +4308,7 @@ msgstr "アーカイブ"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
+#: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_search
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_form
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_search
@@ -4456,8 +4442,8 @@ msgstr "オーストラリアの会社番号。"
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-msgid "Austrian company registry number (UID)."
-msgstr "オーストリアの企業登録番号(UID)。"
+msgid "Austrian Commercial Register Number (Firmenbuchnummer)."
+msgstr ""
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_auto_insurance
@@ -4506,6 +4492,14 @@ msgid ""
 "detected."
 msgstr ""
 "重複の可能性が検出されたため、この顧客請求書では自動記帳が無効化されました。"
+
+#. module: account
+#. odoo-python
+#: code:addons/account/models/account_move.py:0
+msgid ""
+"Auto-posting enabled: %(auto_post_name)s. Next accounting date: %"
+"(move_date)s."
+msgstr ""
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__autopost_bills
@@ -8561,6 +8555,12 @@ msgid "EU Intra-community Distance Selling"
 msgstr "EU域内遠隔販売"
 
 #. module: account
+#. odoo-python
+#: code:addons/account/models/res_config_settings.py:0
+msgid "EU OSS tax mapping has been successfully activated and updated."
+msgstr ""
+
+#. module: account
 #: model:account.incoterms,name:account.incoterm_EXW
 msgid "EX WORKS"
 msgstr "EX WORKS"
@@ -9097,7 +9097,7 @@ msgstr "経費勘定が有効"
 #: model:ir.model.fields,field_description:account.field_account_automatic_entry_wizard__expense_accrual_account
 #: model:ir.model.fields,field_description:account.field_res_company__expense_accrual_account_id
 msgid "Expense Accrual Account"
-msgstr "費用発生勘定"
+msgstr "費用経過勘定"
 
 #. module: account
 #: model:account.account,name:account.21_expense
@@ -9749,7 +9749,7 @@ msgstr "顧客請求書から"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_line_filter
 msgid "From Non Trade Receivable accounts"
-msgstr "非売品の売掛金勘定から"
+msgstr "未収入金(非営業取引)勘定から"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_line_filter
@@ -9856,6 +9856,7 @@ msgstr "家具および設備"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Future Activities"
 msgstr "今後の活動"
 
@@ -12288,6 +12289,7 @@ msgstr "遅延"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Late Activities"
 msgstr "期限超過の活動"
 
@@ -12655,7 +12657,7 @@ msgstr "会社が使う主要通貨"
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_accrued_orders_wizard
 msgid "Make Accrual Entries"
-msgstr "発生主義の仕訳を作成する"
+msgstr "経過勘定仕訳を作成"
 
 #. module: account
 #. odoo-python
@@ -13175,7 +13177,7 @@ msgstr "上へ移動"
 #. module: account
 #: model:ir.actions.server,name:account.action_automatic_entry_change_account
 msgid "Move to Account"
-msgstr "仕訳する"
+msgstr "勘定科目に振替"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_report__filter_multi_company
@@ -13205,6 +13207,7 @@ msgstr "価格を残高に変換するための、ドキュメントタイプに
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "My Activities"
 msgstr "自分の活動"
 
@@ -13560,17 +13563,17 @@ msgstr "非控除対象税"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_account__non_trade
 msgid "Non Trade"
-msgstr "取引外"
+msgstr "非営業取引"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_line_filter
 msgid "Non Trade Payable"
-msgstr "未払金"
+msgstr "未払金 (非営業取引)"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_move_line_filter
 msgid "Non Trade Receivable"
-msgstr "未収入金"
+msgstr "未収入金（非営業取引）"
 
 #. module: account
 #: model:ir.model.fields.selection,name:account.selection__account_account__account_type__asset_non_current
@@ -16267,7 +16270,7 @@ msgstr "収益"
 #: model:ir.model.fields,field_description:account.field_account_automatic_entry_wizard__revenue_accrual_account
 #: model:ir.model.fields,field_description:account.field_res_company__revenue_accrual_account_id
 msgid "Revenue Accrual Account"
-msgstr "収益発生主義アカウント"
+msgstr "収益経過勘定"
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_invoice_report__account_id
@@ -19430,8 +19433,8 @@ msgstr "消込のモデルは、選択された台帳から利用できるよう
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-msgid "The recurrence will end on %s (included)."
-msgstr "繰り返しは %s(当日を含む)で終了します。"
+msgid "The recurrence will end on %(date)s (included)."
+msgstr ""
 
 #. module: account
 #. odoo-python
@@ -19510,11 +19513,6 @@ msgstr ""
 msgid "The sections defined on a report cannot have sections themselves."
 msgstr ""
 "レポートに定義されたセクションはそれ自体セクションを有することはできません。"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "The selected"
-msgstr "選択された"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_secure_entries_wizard__hash_date
@@ -20145,9 +20143,9 @@ msgstr "この仕訳は、%(date)sに自動記帳されるよう設定されて�
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid ""
-"This move is configured to be posted automatically at the accounting date: "
-"%s."
-msgstr "この仕訳は、会計日 %s に自動で記帳されるよう設定されています。"
+"This move is configured to be posted automatically at the accounting date: %"
+"(date)s."
+msgstr ""
 
 #. module: account
 #. odoo-python
@@ -20251,7 +20249,7 @@ msgstr "ヒント: 必要なドキュメントを追いかけるのを止めま�
 #: model_terms:ir.ui.view,arch_db:account.account_move_send_wizard_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
 msgid "To"
-msgstr "終了日"
+msgstr "振替先/宛先"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_report_search
@@ -20344,6 +20342,7 @@ msgstr "今日"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Today Activities"
 msgstr "本日の活動"
 
@@ -20565,7 +20564,7 @@ msgstr "振替日"
 #. module: account
 #: model:ir.actions.act_window,name:account.account_automatic_entry_wizard_action
 msgid "Transfer Journal Items"
-msgstr "仕訳明細を振替える"
+msgstr "仕訳明細を振替"
 
 #. module: account
 #. odoo-python
@@ -22505,12 +22504,6 @@ msgid "[Partner id]"
 msgstr "[Partner id]"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid "account.move.line"
-msgstr "account.move.line"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "activate the currency of the bill"
 msgstr "請求書が使う通貨を有効にしてください"
@@ -22534,11 +22527,6 @@ msgstr "全て"
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "amounts for"
 msgstr "以下に対する金額:"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "and will not be posted automatically."
-msgstr "自動的に記帳されません。"
 
 #. module: account
 #. odoo-javascript
@@ -22729,19 +22717,6 @@ msgid "here"
 msgstr "クリック"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_journal.py:0
-#: code:addons/account/models/account_journal_dashboard.py:0
-#: code:addons/account/models/account_move.py:0
-#: code:addons/account/models/account_move_line.py:0
-#: code:addons/account/models/company.py:0
-#: code:addons/account/wizard/account_automatic_entry_wizard.py:0
-#: code:addons/account/wizard/account_secure_entries_wizard.py:0
-#: code:addons/account/wizard/accrued_orders.py:0
-msgid "id"
-msgstr "ID"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "in"
 msgstr "に"
@@ -22752,12 +22727,6 @@ msgid ""
 "in its entirety and does not include any costs relating to the legislation "
 "of the country in which the client is located."
 msgstr "はその全体であり、顧客が所在する国の法律に関連する費用は含まれません。"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "in_invoice"
-msgstr "in_invoice"
 
 #. module: account
 #. odoo-javascript
@@ -22793,12 +22762,6 @@ msgid "listed below for this vendor."
 msgstr "この仕入先ように以下のようにリスト化されています:"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "move_type"
-msgstr "move_type"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_default_terms_and_conditions
 msgid ""
 "must be notified of any claim by means of a letter sent by recorded delivery "
@@ -22828,12 +22791,6 @@ msgstr "又は"
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
 msgid "out of"
 msgstr "から"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "out_invoice"
-msgstr "out_invoice"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -22976,13 +22933,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "will be posted. Some of them may be future-dated or require hashing,"
-msgstr ""
-"が記帳されます。一部は将来の日付になっているか、ハッシュ化が必要な場合があ"
-"り、"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "will be secured with hash."
 msgstr "はハッシュでセキュアされます。"
 
@@ -23053,6 +23003,53 @@ msgid ""
 msgstr ""
 "{{ object.company_id.name }} セルフビリング請求書 (参照番号 {{ object.name "
 "or 'n/a' }})"
+
+#~ msgid "The selected"
+#~ msgstr "選択された"
+
+#~ msgid "account.move.line"
+#~ msgstr "account.move.line"
+
+#~ msgid "and will not be posted automatically."
+#~ msgstr "自動的に記帳されません。"
+
+#~ msgid "id"
+#~ msgstr "ID"
+
+#~ msgid "in_invoice"
+#~ msgstr "in_invoice"
+
+#~ msgid "move_type"
+#~ msgstr "move_type"
+
+#~ msgid "out_invoice"
+#~ msgstr "out_invoice"
+
+#~ msgid "will be posted. Some of them may be future-dated or require hashing,"
+#~ msgstr ""
+#~ "が記帳されます。一部は将来の日付になっているか、ハッシュ化が必要な場合があ"
+#~ "り、"
+
+#~ msgid "12345678-1-11 or 8071592153"
+#~ msgstr "12345678-1-11 または 8071592153"
+
+#~ msgid "Austrian company registry number (UID)."
+#~ msgstr "オーストリアの企業登録番号(UID)。"
+
+#~ msgid ""
+#~ "%(auto_post_name)s auto-posting enabled. Next accounting date: %"
+#~ "(move_date)s."
+#~ msgstr ""
+#~ "%(auto_post_name)s の自動記帳が有効になっています。次の仕訳日は: %"
+#~ "(move_date)sです。"
+
+#~ msgid "The recurrence will end on %s (included)."
+#~ msgstr "繰り返しは %s(当日を含む)で終了します。"
+
+#~ msgid ""
+#~ "This move is configured to be posted automatically at the accounting "
+#~ "date: %s."
+#~ msgstr "この仕訳は、会計日 %s に自動で記帳されるよう設定されています。"
 
 #~ msgid ""
 #~ "Email addresses that will receive copy for sent and received invoices. "

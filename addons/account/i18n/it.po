@@ -19,8 +19,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 17:36+0000\n"
-"PO-Revision-Date: 2026-11-09 09:39+0000\n"
+"POT-Creation-Date: 2026-12-18 17:49+0000\n"
+"PO-Revision-Date: 2026-12-09 08:53+0000\n"
 "Last-Translator: \"Marianna Ciofani (cima)\" <cima@odoo.com>\n"
 "Language-Team: Italian <https://translate.odoo.com/projects/odoo-s19-3/"
 "account/it/>\n"
@@ -30,7 +30,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
 "0) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.8.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_journal__type
@@ -171,15 +171,6 @@ msgid ""
 msgstr ""
 "%(attachment_name)s (separato da %(user)s il %(date)s)%"
 "(attachment_extension)s"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid ""
-"%(auto_post_name)s auto-posting enabled. Next accounting date: %(move_date)s."
-msgstr ""
-"Registrazione automatica di %(auto_post_name)s attivata. Prossima data "
-"contabile: %(move_date)s."
 
 #. module: account
 #. odoo-python
@@ -503,12 +494,6 @@ msgid ""
 msgstr ""
 "12345678 oppure UA12345678 (EDRPOU), 1234567890 (RNOPP) oppure 123456789012 "
 "(IPN)"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/tools/partner_identifiers.py:0
-msgid "12345678-1-11 or 8071592153"
-msgstr "12345678-1-11 o 8071592153"
 
 #. module: account
 #: model:account.payment.term,name:account.account_payment_term_15days
@@ -4397,6 +4382,7 @@ msgstr "Archivio"
 #: model_terms:ir.ui.view,arch_db:account.view_account_journal_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_position_form
+#: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_form
 #: model_terms:ir.ui.view,arch_db:account.view_account_reconcile_model_search
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_form
 #: model_terms:ir.ui.view,arch_db:account.view_payment_term_search
@@ -4530,8 +4516,8 @@ msgstr "Numero aziendale australiano."
 #. module: account
 #. odoo-python
 #: code:addons/account/tools/partner_identifiers.py:0
-msgid "Austrian company registry number (UID)."
-msgstr "Numero di registrazione dell'azienda austriaca (UID)."
+msgid "Austrian Commercial Register Number (Firmenbuchnummer)."
+msgstr "Numero del registro delle imprese austriaco (Firmenbuchnummer)."
 
 #. module: account
 #: model:account.account,name:account.22_account_account_us_auto_insurance
@@ -4581,6 +4567,16 @@ msgid ""
 msgstr ""
 "La registrazione automatica è stata disattivata perché è stato individuato "
 "un potenziale duplicato della fattura."
+
+#. module: account
+#. odoo-python
+#: code:addons/account/models/account_move.py:0
+msgid ""
+"Auto-posting enabled: %(auto_post_name)s. Next accounting date: %"
+"(move_date)s."
+msgstr ""
+"Registrazione automatica abilitata: %(auto_post_name)s. Prossima data "
+"contabile: %(move_date)s."
 
 #. module: account
 #: model:ir.model.fields,field_description:account.field_res_company__autopost_bills
@@ -8694,6 +8690,13 @@ msgid "EU Intra-community Distance Selling"
 msgstr "Vendita a distanza intracomunitaria EU"
 
 #. module: account
+#. odoo-python
+#: code:addons/account/models/res_config_settings.py:0
+msgid "EU OSS tax mapping has been successfully activated and updated."
+msgstr ""
+"La mappatura fiscale OSS UE è stata attivata e aggiornata con successo."
+
+#. module: account
 #: model:account.incoterms,name:account.incoterm_EXW
 msgid "EX WORKS"
 msgstr "FRANCO FABBRICA"
@@ -10014,6 +10017,7 @@ msgstr "Mobili e arredi"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Future Activities"
 msgstr "Attività future"
 
@@ -12504,6 +12508,7 @@ msgstr "In ritardo"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Late Activities"
 msgstr "Attività in ritardo"
 
@@ -13441,6 +13446,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "My Activities"
 msgstr "Le mie attività"
 
@@ -16989,7 +16995,7 @@ msgstr "Numero conto pulito"
 #. module: account
 #: model:ir.model.fields,field_description:account.field_account_bank_statement_line__sanitized_account_number
 msgid "Sanitized Bank Account Number"
-msgstr ""
+msgstr "Numero conto bancario normalizzato"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.res_company_form_view_onboarding
@@ -19827,8 +19833,8 @@ msgstr ""
 #. module: account
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
-msgid "The recurrence will end on %s (included)."
-msgstr "La ricorrenza terminerà il %s (incluso)."
+msgid "The recurrence will end on %(date)s (included)."
+msgstr "La ricorrenza terminerà il %(date)s (incluso)."
 
 #. module: account
 #. odoo-python
@@ -19912,11 +19918,6 @@ msgstr ""
 msgid "The sections defined on a report cannot have sections themselves."
 msgstr ""
 "Le sezioni definiti in un rendiconto non possono avere sezioni a loro volta."
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "The selected"
-msgstr "Il movimento selezionato"
 
 #. module: account
 #: model:ir.model.fields,help:account.field_account_secure_entries_wizard__hash_date
@@ -20572,11 +20573,11 @@ msgstr "Movimento configurato per la conferma automatica al %(date)s"
 #. odoo-python
 #: code:addons/account/models/account_move.py:0
 msgid ""
-"This move is configured to be posted automatically at the accounting date: "
-"%s."
+"This move is configured to be posted automatically at the accounting date: %"
+"(date)s."
 msgstr ""
-"Questo movimento è stato configurato per essere registrato automaticamente "
-"alla data contabile: %s."
+"Questo movimento è configurato per essere registrato automaticamente alla "
+"data contabile: %(date)s."
 
 #. module: account
 #. odoo-python
@@ -20778,6 +20779,7 @@ msgstr "Oggi"
 #: model_terms:ir.ui.view,arch_db:account.view_account_invoice_filter
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_search
 #: model_terms:ir.ui.view,arch_db:account.view_account_search
+#: model_terms:ir.ui.view,arch_db:account.view_partner_bank_search_inherit
 msgid "Today Activities"
 msgstr "Attività odierne"
 
@@ -23026,12 +23028,6 @@ msgid "[Partner id]"
 msgstr "[ID partner]"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_move.py:0
-msgid "account.move.line"
-msgstr "account.move.line"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "activate the currency of the bill"
 msgstr "Attiva la valuta della banconota"
@@ -23055,11 +23051,6 @@ msgstr "tutto"
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "amounts for"
 msgstr "importi per"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "and will not be posted automatically."
-msgstr "e non verrà registrato automaticamente."
 
 #. module: account
 #. odoo-javascript
@@ -23252,19 +23243,6 @@ msgid "here"
 msgstr "qui"
 
 #. module: account
-#. odoo-python
-#: code:addons/account/models/account_journal.py:0
-#: code:addons/account/models/account_journal_dashboard.py:0
-#: code:addons/account/models/account_move.py:0
-#: code:addons/account/models/account_move_line.py:0
-#: code:addons/account/models/company.py:0
-#: code:addons/account/wizard/account_automatic_entry_wizard.py:0
-#: code:addons/account/wizard/account_secure_entries_wizard.py:0
-#: code:addons/account/wizard/accrued_orders.py:0
-msgid "id"
-msgstr "ID"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
 msgid "in"
 msgstr "in"
@@ -23277,12 +23255,6 @@ msgid ""
 msgstr ""
 "nella sua interezza e non include i costi relativi alla legislazione del "
 "paese in cui si trova il cliente."
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "in_invoice"
-msgstr "in_invoice"
 
 #. module: account
 #. odoo-javascript
@@ -23318,12 +23290,6 @@ msgid "listed below for this vendor."
 msgstr "elencati in basso per questo fornitore."
 
 #. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "move_type"
-msgstr "move_type"
-
-#. module: account
 #: model_terms:ir.ui.view,arch_db:account.account_default_terms_and_conditions
 msgid ""
 "must be notified of any claim by means of a letter sent by recorded delivery "
@@ -23354,12 +23320,6 @@ msgstr "oppure"
 #: model_terms:ir.ui.view,arch_db:account.view_account_payment_register_form
 msgid "out of"
 msgstr "destinatario su"
-
-#. module: account
-#. odoo-python
-#: code:addons/account/controllers/portal.py:0
-msgid "out_invoice"
-msgstr "out_invoice"
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.view_move_form
@@ -23505,13 +23465,6 @@ msgstr ""
 
 #. module: account
 #: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
-msgid "will be posted. Some of them may be future-dated or require hashing,"
-msgstr ""
-"verrà registrato. Alcuni di essi potrebbero essere postdatati o richiedere "
-"l'hashing,"
-
-#. module: account
-#: model_terms:ir.ui.view,arch_db:account.validate_account_move_view
 msgid "will be secured with hash."
 msgstr "sarà protetto con hash."
 
@@ -23584,6 +23537,55 @@ msgid ""
 msgstr ""
 "{{ object.company_id.name }} Fattura in autofatturazione (Rif {{ object.name "
 "or 'n/a' }})"
+
+#~ msgid "The selected"
+#~ msgstr "Il movimento selezionato"
+
+#~ msgid "account.move.line"
+#~ msgstr "account.move.line"
+
+#~ msgid "and will not be posted automatically."
+#~ msgstr "e non verrà registrato automaticamente."
+
+#~ msgid "id"
+#~ msgstr "ID"
+
+#~ msgid "in_invoice"
+#~ msgstr "in_invoice"
+
+#~ msgid "move_type"
+#~ msgstr "move_type"
+
+#~ msgid "out_invoice"
+#~ msgstr "out_invoice"
+
+#~ msgid "will be posted. Some of them may be future-dated or require hashing,"
+#~ msgstr ""
+#~ "verrà registrato. Alcuni di essi potrebbero essere postdatati o "
+#~ "richiedere l'hashing,"
+
+#~ msgid "12345678-1-11 or 8071592153"
+#~ msgstr "12345678-1-11 o 8071592153"
+
+#~ msgid "Austrian company registry number (UID)."
+#~ msgstr "Numero di registrazione dell'azienda austriaca (UID)."
+
+#~ msgid ""
+#~ "%(auto_post_name)s auto-posting enabled. Next accounting date: %"
+#~ "(move_date)s."
+#~ msgstr ""
+#~ "Registrazione automatica di %(auto_post_name)s attivata. Prossima data "
+#~ "contabile: %(move_date)s."
+
+#~ msgid "The recurrence will end on %s (included)."
+#~ msgstr "La ricorrenza terminerà il %s (incluso)."
+
+#~ msgid ""
+#~ "This move is configured to be posted automatically at the accounting "
+#~ "date: %s."
+#~ msgstr ""
+#~ "Questo movimento è stato configurato per essere registrato "
+#~ "automaticamente alla data contabile: %s."
 
 #~ msgid ""
 #~ "Email addresses that will receive copy for sent and received invoices. "

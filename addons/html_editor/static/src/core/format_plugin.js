@@ -186,6 +186,8 @@ export class FormatPlugin extends Plugin {
         ],
         /** Handlers */
         on_beforeinput_handlers: withSequence(20, this.onBeforeInput.bind(this)),
+        // Runs before the history starts, so the ZWS is not recorded.
+        on_editor_started_handlers: withSequence(5, this.fillEmptyInlines.bind(this)),
         on_selectionchange_handlers: this.removeEmptyInlineElement.bind(this),
         on_will_set_tag_handlers: this.removeFontSizeFormat.bind(this),
         before_insert_processors: this.unwrapEmptyFormat.bind(this),
@@ -206,15 +208,17 @@ export class FormatPlugin extends Plugin {
         },
     };
 
-    setup() {
+    fillEmptyInlines() {
         // Give the elements saved empty with data-oe-zws-empty-inline, and the
-        // empty inline fields, a ZWS so the cursor can go in. Done in setup so
-        // it happens before contenteditable is set and is not recorded in the
-        // history.
+        // empty inline fields, a ZWS so the cursor can go in, if they are
+        // editable.
         for (const element of selectElements(
             this.editable,
             "[data-oe-zws-empty-inline]:empty, [data-oe-field]"
         )) {
+            if (!element.isContentEditable) {
+                continue;
+            }
             if (element.hasAttribute("data-oe-zws-empty-inline")) {
                 // fillEmpty skips elements that already have the attribute.
                 element.append(this.document.createTextNode("\u200B"));
@@ -307,13 +311,24 @@ export class FormatPlugin extends Plugin {
         const isFormatted = formatsSpecs[format].isFormatted;
         const isNonFormattedWhiteSpaces = (node) =>
             /^(\s|\n)+$/.test(node.nodeValue) && !isFormatted(node, { editable: this.editable });
+        const isEmptyLineBr = (node) => {
+            if (node.nodeName !== "BR") {
+                return false;
+            }
+            const prevLeaf = previousLeaf(node, closestBlock(node));
+            return !prevLeaf || prevLeaf.nodeName === "BR";
+        };
         const targetedTextNodes = targetedNodes.filter(
             (node) =>
-                isTextNode(node) &&
-                !isNonFormattedWhiteSpaces(node) &&
-                this.dependencies.selection.isNodeEditable(node) &&
-                (this.checkPredicates("is_formattable_node_predicates", node) ?? true)
+                this.checkPredicates("is_formattable_node_predicates", node) ??
+                ((isTextNode(node) || isEmptyLineBr(node)) &&
+                    !isNonFormattedWhiteSpaces(node) &&
+                    this.dependencies.selection.isNodeEditable(node))
         );
+        const sel = this.dependencies.selection.getSelectionData().deepEditableSelection;
+        if (!targetedTextNodes.length && sel.isCollapsed) {
+            return isFormatted(sel.anchorNode, { editable: this.editable });
+        }
         return (
             targetedTextNodes.length &&
             targetedTextNodes.every(
@@ -613,12 +628,9 @@ export class FormatPlugin extends Plugin {
     }
 
     removeEmptyInlineZWS(root, { preserveSelection = false } = {}) {
-        // The ZWS is only needed while editing, so don't save it. Elements
-        // other than fields keep the attribute so the ZWS is put back on load.
+        // The ZWS is only needed while editing, so don't save it. The attribute
+        // is kept so the ZWS is put back on load.
         for (const element of selectElements(root, "[data-oe-zws-empty-inline]")) {
-            if (element.hasAttribute("data-oe-field")) {
-                delete element.dataset.oeZwsEmptyInline;
-            }
             this.cleanZWS(element, { preserveSelection });
         }
     }

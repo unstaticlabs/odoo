@@ -3294,6 +3294,12 @@ msgid "To review"
 msgstr "À vérifier"
 
 #. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:hr.view_employee_filter
+#: model_terms:ir.ui.view,arch_db:hr.view_employee_tree
+msgid "Today's Work Location"
+msgstr "Lieu de travail du jour"
+
+#. module: usl_tese_payroll
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_profile_form
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_settings_revision_form

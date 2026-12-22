@@ -1115,14 +1115,21 @@ export class SearchModel extends EventBus {
         this._notify();
     }
 
-    async spawnCustomFilterDialog() {
+    /**
+     * @param {Object} [options]
+     * @param {Function} [options.onConfirm]
+     */
+    async spawnCustomFilterDialog({ onConfirm } = {}) {
         const domain = getDefaultDomain(this.searchViewFields);
         this.dialog.add(DomainSelectorDialog, {
             resModel: this.resModel,
             defaultConnector: "|",
             domain,
             context: this.globalContext,
-            onConfirm: (domain) => this.splitAndAddDomain(domain),
+            onConfirm: (domain) => {
+                this.splitAndAddDomain(domain);
+                onConfirm?.();
+            },
             disableConfirmButton: (domain) => domain === `[]`,
             title: _t("Custom Filter"),
             confirmButtonText: _t("Search"),
@@ -1292,10 +1299,14 @@ export class SearchModel extends EventBus {
      */
     async _fetchPropertiesDefinition(resModel, fieldName) {
         const domain = [];
-        if (this.context.active_id) {
-            // assume the active id is the definition record
-            // and show only its properties
-            domain.push(["id", "=", this.context.active_id]);
+        if (this.context.active_id && this.context.active_model) {
+            // if the active record is the definition record, show only its
+            // properties; otherwise the active id has nothing to do with it
+            const fieldDefs = await this.fieldService.loadFields(resModel);
+            const { definition_record: definitionRecord } = fieldDefs[fieldName];
+            if (fieldDefs[definitionRecord].relation === this.context.active_model) {
+                domain.push(["id", "=", this.context.active_id]);
+            }
         }
 
         const definitions = await this.fieldService.loadPropertyDefinitions(
@@ -1341,8 +1352,9 @@ export class SearchModel extends EventBus {
     }
 
     /**
-     * Creates one "Shared" filter from a domain in the current route.
-     * @param {string} urlDomain - Domain decoded by the router
+     * Creates 1 "Shared" filter from the URL domain.
+     * The router already decodes the query string: values are used as is.
+     * @param {string} urlDomain - domain from the URL
      * @param {{ anyErrors: boolean, anySuccess: boolean }} urlApplyStatus
      */
     _createUrlFilter(urlDomain, urlApplyStatus) {
@@ -1364,8 +1376,8 @@ export class SearchModel extends EventBus {
     }
 
     /**
-     * Recreates GroupBys (including sub-items and order) from the current route.
-     * @param {string} urlGroupBy - list of fields decoded by the router
+     * Recreates GroupBys (including sub items and order) filter from encoded parameters
+     * @param {string} urlGroupBy - JSON list of fields to group by
      * @param {{ anyErrors: boolean, anySuccess: boolean }} urlApplyStatus
      */
     _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
@@ -1382,8 +1394,8 @@ export class SearchModel extends EventBus {
     }
 
     /**
-     * Recreates ordering logic (either from fields or groupBy).
-     * @param {string} urlOrderBy - orderBy decoded by the router (can contain multiple terms)
+     * Recreates ordering logic (either from fields or groupBy)
+     * @param {string} urlOrderBy - JSON orderBy (can be multiple)
      * @param {{ anyErrors: boolean, anySuccess: boolean }} urlApplyStatus
      */
     _createUrlOrderBy(urlOrderBy, urlApplyStatus) {
@@ -1409,7 +1421,17 @@ export class SearchModel extends EventBus {
      * @returns {{ domain?: string, groupBy?: string, orderBy?: string }}
      */
     getURLState() {
-        const { preFavorite } = this._getIrFilterDescription();
+        // Describing the search as a favorite can fill the getter caches with values meant for
+        // that description only: graph and pivot favorites give their saved group-bys instead
+        // of the view's while it runs. This runs on every search update, before the view reads
+        // those caches, so put them back as they were.
+        const caches = [this._context, this._domain, this._groupBy, this._orderBy];
+        let preFavorite;
+        try {
+            ({ preFavorite } = this._getIrFilterDescription());
+        } finally {
+            [this._context, this._domain, this._groupBy, this._orderBy] = caches;
+        }
         const { domain, groupBys, orderBy } = preFavorite; // No need for context, as its only used for groupBys
         return {
             domain: domain === "[]" ? undefined : domain,

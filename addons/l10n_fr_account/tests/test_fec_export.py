@@ -34,6 +34,24 @@ class TestFECExport(AccountTestInvoicingCommon):
             f'INV|Sales|INV/2020/00001|20200101|121000|Accounts Receivable|{self.partner_a.id}|partner_a|-|20200101|partner_a - INV/2020/00001| 000000000003000,00|0,00|||20200101| 000000000003000,00|USD'
         )
 
+    def test_fec_export_unaffected_earnings_other_company(self):
+        """ The unaffected earnings of the previous years are booked on the account
+        of the exported company, even when other companies are active. """
+        other_company = self.setup_other_company(name='Other Company')['company']
+        self.init_invoice("out_invoice", self.partner_a, "2019-01-01", amounts=[1000], post=True)
+
+        fec_export = self.env['l10n_fr.fec.export.wizard'].with_context(
+            allowed_company_ids=(self.env.company + other_company).ids,
+        ).create({
+            'date_from': '2020-01-01',
+            'date_to': '2020-12-31',
+        })
+        result = fec_export.with_context(fec_test_mode=True).generate_fec()
+        self.assertIn(
+            '|OUVERTURE/2020|20200101|999999|Profit or Loss Appropriation|',
+            b''.join(result['file_content']).decode(),
+        )
+
     def test_fec_sub_companies(self):
         """When exporting FEC, data from child companies should be included"""
         main_company = self.env.company
@@ -177,3 +195,18 @@ class TestFECExport(AccountTestInvoicingCommon):
             f'MISC|Miscellaneous Operations|MISC/2020/06/0001|20200601|121000|Accounts Receivable|{self.partner_a.id}|partner_a|-|20200601|partner_a - MISC/2020/06/0001| 000000000000050,00|0,00|||20200601| 000000000000050,00|USD\r\n'
             'MISC|Miscellaneous Operations|MISC/2020/06/0001|20200601|400000|Product Sales|||-|20200601|MISC/2020/06/0001|0,00| 000000000000050,00|||20200601|-000000000000050,00|USD'
         )
+
+    def test_get_siren_and_siret_country(self):
+        partner = self.env['res.partner'].new({
+            'country_id': self.env.ref('base.fr').id,
+            'company_registry': '33417522100010',
+            'vat': 'FR23334175221',
+        })
+        self.assertEqual(partner._l10n_fr_get_siren(), '334175221')
+        self.assertEqual(partner._l10n_fr_get_siret(), '33417522100010')
+        partner.write({
+          'vat': "BE23334175221",
+          'country_id': self.env.ref('base.be').id
+        })
+        self.assertFalse(partner._l10n_fr_get_siren())
+        self.assertFalse(partner._l10n_fr_get_siret())

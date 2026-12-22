@@ -12,13 +12,14 @@
 # "Dylan Kiss (dyki)" <dyki@odoo.com>, 2025.
 # "Manon Rondou (ronm)" <ronm@odoo.com>, 2025, 2026.
 # Weblate <noreply-mt-weblate@weblate.org>, 2025.
+# "Cécile Collart (cco)" <cco@odoo.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-30 17:39+0000\n"
-"PO-Revision-Date: 2026-07-01 23:28+0000\n"
-"Last-Translator: \"Manon Rondou (ronm)\" <ronm@odoo.com>\n"
+"POT-Creation-Date: 2026-12-18 17:52+0000\n"
+"PO-Revision-Date: 2026-11-25 14:29+0000\n"
+"Last-Translator: \"Cécile Collart (cco)\" <cco@odoo.com>\n"
 "Language-Team: French <https://translate.odoo.com/projects/odoo-s19-3/web/fr/"
 ">\n"
 "Language: fr\n"
@@ -27,7 +28,7 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : ((n != 0 && n % "
 "1000000 == 0) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.6.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: web
 #. odoo-javascript
@@ -1019,6 +1020,12 @@ msgstr "Êtes-vous sûr de vouloir supprimer ce champ de propriété ?"
 
 #. module: web
 #. odoo-javascript
+#: code:addons/web/static/src/webclient/actions/server_action_confirmation_dialog.xml:0
+msgid "Are you sure you want to run"
+msgstr ""
+
+#. module: web
+#. odoo-javascript
 #: code:addons/web/static/src/views/list/list_confirmation_dialog.js:0
 msgid "Are you sure you want to update %(count)s records?"
 msgstr "Êtes-vous sûr de vouloir mettre à jour %(count)s éléments ?"
@@ -1762,6 +1769,7 @@ msgstr "Configurer l'agencement de votre document"
 #: code:addons/web/static/src/core/domain_selector_dialog/domain_selector_dialog.js:0
 #: code:addons/web/static/src/core/expression_editor_dialog/expression_editor_dialog.xml:0
 #: code:addons/web/static/src/core/session/check_identity.xml:0
+#: code:addons/web/static/src/webclient/actions/server_action_confirmation_dialog.xml:0
 #: code:addons/web/static/src/webclient/switch_company_menu/switch_company_menu.xml:0
 msgid "Confirm"
 msgstr "Confirmer"
@@ -1860,7 +1868,7 @@ msgstr "Copier"
 #. odoo-javascript
 #: code:addons/web/static/src/core/debug/debug_menu_items.xml:0
 msgid "Copy Arch"
-msgstr ""
+msgstr "Copier l'architecture"
 
 #. module: web
 #. odoo-javascript
@@ -1943,7 +1951,7 @@ msgstr "Limite de comptage"
 #. odoo-javascript
 #: code:addons/web/static/src/webclient/debug/debug_items.js:0
 msgid "Count LoC"
-msgstr ""
+msgstr "Compter les lignes de code"
 
 #. module: web
 #. odoo-javascript
@@ -2433,6 +2441,7 @@ msgstr "Désactivé en raison d’une configuration invalide"
 #: code:addons/web/static/src/views/view_button/view_button.js:0
 #: code:addons/web/static/src/views/view_components/multi_create_popover.xml:0
 #: code:addons/web/static/src/views/view_dialogs/export_data_dialog.xml:0
+#: code:addons/web/static/src/webclient/actions/server_action_confirmation_dialog.xml:0
 #: code:addons/web/static/src/webclient/offline_systray/offline_systray.js:0
 #: code:addons/web/static/src/webclient/settings_form_view/fields/upgrade_dialog.xml:0
 #: code:addons/web/static/src/webclient/settings_form_view/settings_confirmation_dialog.xml:0
@@ -2605,6 +2614,12 @@ msgstr "Noeud de domaine"
 #: code:addons/web/static/src/views/fields/field_tooltip.xml:0
 msgid "Domain:"
 msgstr "Domaine :"
+
+#. module: web
+#. odoo-javascript
+#: code:addons/web/static/src/webclient/actions/server_action_confirmation_dialog.xml:0
+msgid "Don't ask me again for this action"
+msgstr ""
 
 #. module: web
 #. odoo-javascript
@@ -4525,7 +4540,7 @@ msgstr "Sujet de la réunion"
 #. module: web
 #: model_terms:ir.ui.view,arch_db:web.config_speedscope_index
 msgid "Memory (heuristic)"
-msgstr ""
+msgstr "Mémoire (heuristique)"
 
 #. module: web
 #. odoo-javascript
@@ -5001,6 +5016,12 @@ msgstr "Pas de données"
 
 #. module: web
 #. odoo-javascript
+#: code:addons/web/static/src/views/debug_items.js:0
+msgid "No data found for this record."
+msgstr ""
+
+#. module: web
+#. odoo-javascript
 #: code:addons/web/static/src/views/action_helper.xml:0
 #: code:addons/web/static/src/views/no_content_helpers.xml:0
 msgid "No data to display"
@@ -5314,7 +5335,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/web/static/src/views/form/form_error_dialog/form_error_dialog.xml:0
 msgid "Oh snap!"
-msgstr ""
+msgstr "Oups !"
 
 #. module: web
 #. odoo-javascript
@@ -6432,7 +6453,7 @@ msgstr "Enregistrer manuellement"
 #. odoo-javascript
 #: code:addons/web/static/src/views/fields/translation_button.js:0
 msgid "Save this record and its parent to translate"
-msgstr ""
+msgstr "Enregistrez cet enregistrement et son parent pour les traduire"
 
 #. module: web
 #. odoo-javascript
@@ -6476,7 +6497,7 @@ msgstr "Recherche avancée..."
 #. odoo-javascript
 #: code:addons/web/static/src/views/fields/reference/reference_field.js:0
 msgid "Search a record..."
-msgstr ""
+msgstr "Rechercher un enregistrement..."
 
 #. module: web
 #. odoo-javascript
@@ -6714,6 +6735,12 @@ msgstr "Séparateur"
 
 #. module: web
 #. odoo-javascript
+#: code:addons/web/static/src/webclient/actions/server_action_confirmation_dialog.xml:0
+msgid "Server action execution"
+msgstr ""
+
+#. module: web
+#. odoo-javascript
 #: code:addons/web/static/src/core/debug/debug_menu_items.xml:0
 #: code:addons/web/static/src/views/debug_items.js:0
 msgid "Set Default Values"
@@ -6832,7 +6859,7 @@ msgstr "shinto"
 #. odoo-javascript
 #: code:addons/web/static/src/webclient/user_menu/user_menu_items.js:0
 msgid "Shortcuts"
-msgstr ""
+msgstr "Raccourcis"
 
 #. module: web
 #. odoo-javascript
@@ -7274,6 +7301,8 @@ msgid ""
 "The autocomplete value for %(field)s has not been found: the record with id %"
 "(id)s doesn't seem to exist"
 msgstr ""
+"La valeur de saisie semi-automatique pour %(field)s est introuvable : "
+"l'enregistrement avec l'identifiant %(id)s ne semble pas exister"
 
 #. module: web
 #. odoo-python
@@ -7391,6 +7420,9 @@ msgid ""
 "There are too many columns (%(count)s columns, limit: %(limit)s) to export "
 "as Excel 2007-2013 (.xlsx) format. Consider splitting the export."
 msgstr ""
+"Il y a trop de colonnes (%(count)s colonnes, limite : %(limit)s) pour "
+"exporter au format Excel 2007-2013 (.xlsx). Envisagez de fractionner "
+"l'exportation."
 
 #. module: web
 #. odoo-python
@@ -7505,7 +7537,7 @@ msgstr "Temps"
 #. odoo-javascript
 #: code:addons/web/static/src/webclient/debug/profiling/profiling_item.xml:0
 msgid "Time Limit (seconds)"
-msgstr ""
+msgstr "Limite de temps (secondes)"
 
 #. module: web
 #. odoo-javascript
@@ -8443,6 +8475,8 @@ msgstr "Vous ne pouvez pas lire cette définition de champ."
 #: model:ir.model.fields,help:web.field_base_document_layout__vat
 msgid "You can use '/' to indicate that the customer has no Tax ID."
 msgstr ""
+"Vous pouvez utiliser '/' pour indiquer que le client ne possède pas de "
+"numéro d'identification fiscale."
 
 #. module: web
 #. odoo-javascript

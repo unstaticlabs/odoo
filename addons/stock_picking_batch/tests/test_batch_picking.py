@@ -7,7 +7,7 @@ from odoo import Command, fields
 from odoo.tools import float_round
 
 from odoo.exceptions import UserError
-from odoo.tests import Form, HttpCase, tagged
+from odoo.tests import Form, HttpCase, new_test_user, tagged
 from odoo.tests.common import TransactionCase
 
 
@@ -728,6 +728,37 @@ class TestBatchPicking(TransactionCase):
         self.batch.write({'picking_ids': [[5, 0, 0]]})
         self.assertEqual(self.batch.state, 'cancel', 'Batch Transfers should be cancelled when there are no transfers.')
 
+    def test_cancel_batched_picking_without_batch_access(self):
+        """ A user allowed to cancel transfers but without access to batches
+        (e.g. a PoS cashier settling a sale order) can cancel a batched picking.
+        """
+        group = self.env['res.groups'].create({
+            'name': 'Transfers only',
+            'model_access': [
+                Command.create({
+                    'name': model,
+                    'model_id': self.env['ir.model']._get_id(model),
+                    'perm_read': True, 'perm_write': True, 'perm_create': True, 'perm_unlink': True,
+                }) for model in ('stock.picking', 'stock.move', 'stock.move.line')
+            ],
+        })
+        user = new_test_user(self.env, 'transfer_user')
+        user.group_ids |= group
+        self.batch.action_confirm()
+        self.env.invalidate_all()
+
+        self.picking_client_1.with_user(user).action_cancel()
+
+        self.assertEqual(self.picking_client_1.state, 'cancel')
+        self.assertFalse(self.picking_client_1.batch_id)
+        self.assertEqual(self.batch.picking_ids, self.picking_client_2)
+
+        self.env.invalidate_all()
+        self.picking_client_2.with_user(user).action_cancel()
+
+        self.assertEqual(self.picking_client_2.state, 'cancel')
+        self.assertEqual(self.picking_client_2.batch_id, self.batch)
+
     def test_backorder_on_one_picking(self):
         """
         Two pickings. The first only is fully done. The second one is not. The
@@ -855,6 +886,28 @@ class TestBatchPicking(TransactionCase):
         self.assertEqual(batch_1.picking_ids, self.picking_client_1 | self.picking_client_2 | self.picking_client_3)
         self.assertEqual(batch_1.description, 'Amazing batch', 'The description should be the one of the earliest batch')
         self.assertEqual(batch_1.scheduled_date, early_date)
+
+    def test_batch_merge_without_scheduled_date(self):
+        # Merging batches that all lack a scheduled date must not fail.
+        batch_1, batch_2 = self.env['stock.picking.batch'].create([{
+            'company_id': self.env.company.id,
+            'description': description,
+        } for description in ['Empty batch 1', 'Empty batch 2']])
+        (batch_1 | batch_2).action_merge()
+        self.assertFalse(batch_2.exists())
+        self.assertEqual(batch_1.description, 'Empty batch 1')
+
+        # Without an earliest batch, the scheduled date of the merged batch
+        # is computed from its transfers instead of being reset.
+        pickings = self.picking_client_1 | self.picking_client_2
+        batch_3, batch_4 = self.env['stock.picking.batch'].create([{
+            'company_id': self.env.company.id,
+            'picking_ids': [Command.link(picking.id)],
+        } for picking in pickings])
+        (batch_3 | batch_4).scheduled_date = False
+        (batch_3 | batch_4).action_merge()
+        self.assertEqual(batch_3.picking_ids, pickings)
+        self.assertEqual(batch_3.scheduled_date, min(pickings.mapped('scheduled_date')))
 
 
 @tagged('-at_install', 'post_install')

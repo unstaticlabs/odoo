@@ -75,6 +75,11 @@ class HrLeave(models.Model):
     def default_get(self, fields):
         defaults = super().default_get(fields)
         defaults = self._default_get_request_dates(defaults)
+        work_entry_type = self.env['hr.work.entry.type'].browse(defaults.get('work_entry_type_id'))
+        if work_entry_type:
+            employee = self.env['hr.employee'].browse(defaults.get('employee_id'))
+            if not work_entry_type._is_allowed_in_country(employee.company_id.country_id or self.env.company.country_id):
+                defaults['work_entry_type_id'] = False
         if self.env.context.get('work_entry_type_display_name', True) and 'work_entry_type_id' in fields and not defaults.get('work_entry_type_id'):
             employee = defaults.get('employee_id')
             country = self.env['hr.employee'].browse(employee).company_id.country_id or self.env.company.country_id
@@ -460,7 +465,7 @@ class HrLeave(models.Model):
                       ) for version in versions)))
 
     @api.depends('request_date_from_period', 'request_date_to_period', 'request_hour_from', 'request_hour_to',
-                 'request_date_from', 'request_date_to', 'employee_id')
+                 'request_date_from', 'request_date_to', 'employee_id', 'work_entry_type_id')
     def _compute_date_from_to(self):
         for holiday in self:
             if not holiday.request_date_from or not holiday.request_date_to:
@@ -658,6 +663,11 @@ class HrLeave(models.Model):
                         )
                     else:
                         hours = (leave.date_to - leave.date_from).total_seconds() / 3600
+                    # without hours per day the window covers the whole day, count at most the average hours of a day instead
+                    version = leave.employee_id.sudo()._get_version(leave.request_date_from)
+                    average_day_hours = 0
+                    if version.is_flexible and not version.is_fully_flexible and not version.hours_per_day:
+                        average_day_hours = version.hours_per_week / 7
                     if leave.work_entry_type_request_unit != 'hour':
                         total_days = (leave.request_date_to - leave.request_date_from).days + 1
                         if public_holidays:
@@ -673,8 +683,14 @@ class HrLeave(models.Model):
                             if leave.request_date_to_period == 'am':
                                 total_days -= 0.5
                         days = max(0, total_days)
-                    else:
+                        if average_day_hours:
+                            hours = days * average_day_hours
+                    elif leave.employee_id.sudo().is_fully_flexible or not leave.employee_id.sudo().hours_per_day:
                         days = hours / 24
+                        if average_day_hours:
+                            hours = min(hours, average_day_hours)
+                    else:
+                        days = hours / leave.employee_id.sudo().hours_per_day
                 elif leave.work_entry_type_request_unit == 'day' and check_work_entry_type:
                     # list of tuples (day, hours)
                     work_time_per_day_list = work_time_per_day_mapped[leave.date_from, leave.date_to, leave.work_entry_type_id.include_public_holidays_in_duration, calendar, leave.work_entry_type_id.allow_request_on_top][leave.employee_id.id]
@@ -689,6 +705,13 @@ class HrLeave(models.Model):
                 else:
                     work_days_data = work_days_data_mapped[leave.date_from, leave.date_to, leave.work_entry_type_id.include_public_holidays_in_duration, calendar, leave.work_entry_type_id.allow_request_on_top][leave.employee_id.id]
                     hours, days = work_days_data['hours'], work_days_data['days']
+                    if leave.work_entry_type_request_unit == 'hour' and calendar:
+                        work_time_per_day_list = work_time_per_day_mapped[leave.date_from, leave.date_to, leave.work_entry_type_id.include_public_holidays_in_duration, calendar, leave.work_entry_type_id.allow_request_on_top][leave.employee_id.id]
+                        days = float_round(sum(
+                            day_hours / day_work_hours
+                            for day, day_hours in work_time_per_day_list
+                            if (day_work_hours := sum(calendar.get_attendances(day).mapped('duration_hours')))
+                        ), precision_rounding=0.001)
             else:
                 today_hours = calendar.get_work_hours_count(
                     datetime.combine(leave.date_from.date(), time.min),
@@ -788,7 +811,7 @@ class HrLeave(models.Model):
                 tz = leave.employee_id._get_tz(leave.date_from) or tz
             leave.tz = tz
 
-    @api.depends('number_of_hours', 'number_of_days')
+    @api.depends('number_of_hours', 'number_of_days', 'work_entry_type_id')
     def _compute_duration_display(self):
         for leave in self:
             duration = leave.number_of_days
@@ -1783,8 +1806,12 @@ class HrLeave(models.Model):
 
     def _track_log_get_default_subtype(self, track_init_values):
         if 'state' in track_init_values and self.state == 'validate':
-            leave_notif_subtype = self.work_entry_type_id.leave_notif_subtype_id
-            return leave_notif_subtype or self.env.ref('hr_holidays.mt_leave')
+            leave_notif_subtype = (
+                self.work_entry_type_id.leave_notif_subtype_id
+                or self.env.ref('hr_holidays.mt_leave', raise_if_not_found=False)
+            )
+            if leave_notif_subtype:
+                return leave_notif_subtype
         return super()._track_log_get_default_subtype(track_init_values)
 
     def message_subscribe(self, partner_ids=None, subtype_ids=None):

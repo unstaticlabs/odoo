@@ -5,6 +5,7 @@ from collections import OrderedDict
 from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.http import request
+from odoo.tools.urls import urljoin as url_join
 
 
 class ProductProduct(models.Model):
@@ -142,7 +143,7 @@ class ProductProduct(models.Model):
             "@context": "https://schema.org",
             "@type": "Product",
             "name": self.with_context(display_default_code=False).display_name,
-            "url": f"{base_url}{self.website_url}",
+            "url": url_join(base_url, self.env["ir.http"]._url_for(self.website_url)),
             "image": f"{base_url}{website.image_url(self, 'image_1920')}",
             "offers": {"@type": "Offer", "price": price, "priceCurrency": website.currency_id.name},
         }
@@ -343,7 +344,7 @@ class ProductProduct(models.Model):
             product = self.env["product.product"].browse(product_id)
             product_taxes = product.sudo().taxes_id._filter_taxes_by_company(self.env.company)
             product_price = product.product_tmpl_id._apply_taxes_to_price(
-                product.list_price,
+                product.lst_price,
                 product.currency_id,
                 product_taxes,
                 product_taxes,
@@ -410,3 +411,19 @@ class ProductProduct(models.Model):
         ):
             return [(Domain.TRUE, "write")]
         return super()._mail_get_operation_for_mail_message_operation(message_operation)
+
+    def _get_google_analytics_item(self):
+        """Return the product identity sent in every Google Analytics ecommerce event.
+
+        All events (`view_item`, `add_to_cart`, `purchase`, ...) must use these values, otherwise
+        GA4 reports split a single product into several rows.
+
+        :return: The `item_id`, `item_name` and `item_category` of the product.
+        :rtype: dict
+        """
+        self.ensure_one()
+        return {
+            "item_id": self.default_code or self.id,
+            "item_name": self.with_context(display_default_code=False).display_name,
+            "item_category": self.categ_id.name,
+        }

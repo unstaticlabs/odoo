@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from datetime import datetime
+from datetime import date, datetime
 
 from odoo import Command
 from odoo.tests import new_test_user
@@ -519,6 +519,8 @@ class TestHolidaysOvertime(HttpCase, TransactionCase):
             ],
         })
         self.employee.ruleset_id = ruleset
+        # Keep the schedule in UTC so it matches the attendance hours below
+        self.employee.tz = 'UTC'
 
         leave = self.env['hr.leave'].create({
             'name': 'Vacation Yippie',
@@ -625,3 +627,135 @@ class TestHolidaysOvertime(HttpCase, TransactionCase):
         leave.action_approve()
 
         self.assertAlmostEqual(self.employee.total_overtime, 0.0, 2)
+
+    def test_deduct_extra_hours_default_type_country(self):
+        """This test makes sure that the default work entry type for overtime
+        deduction is one of the allowed work entry types for the employee's
+        country."""
+        self.company.country_id = self.env.ref('base.us')
+        self.env.ref('hr_work_entry.generic_work_entry_type_overtime').sequence = 0
+        us_overtime = self.env.ref('hr_work_entry.us_work_entry_type_overtime')
+        us_overtime.sequence = 1
+        defaults = self.env['hr.leave.allocation'].with_user(self.user_manager).with_context(
+            deduct_extra_hours=True,
+            default_employee_id=self.employee.id,
+        ).default_get(['employee_id', 'work_entry_type_id'])
+        self.assertEqual(defaults['work_entry_type_id'], us_overtime.id)
+
+    def test_refuse_overtime_leave_when_negative_balance(self):
+        self.company.absence_management = True
+        self.new_attendance(check_in=datetime(2021, 1, 4, 8), check_out=datetime(2021, 1, 4, 20))
+        self.assertEqual(self.employee.total_overtime, 4, 'Should have 4 hours of overtime')
+
+        self.work_entry_type_no_alloc.request_unit = 'half_day'
+
+        leave = self.env['hr.leave'].create({
+            'name': 'overtime leave',
+            'employee_id': self.employee.id,
+            'work_entry_type_id': self.work_entry_type_no_alloc.id,
+            'request_date_from': datetime(2021, 1, 5),
+            'request_date_to': datetime(2021, 1, 5),
+            'request_date_from_period': 'am',
+            'request_date_to_period': 'am',
+        })
+        leave.action_approve()
+
+        self.new_attendance(check_in=datetime(2021, 1, 6, 8), check_out=datetime(2021, 1, 6, 10))
+        self._check_deductible(-6)
+
+        leave.action_refuse()
+        self.assertEqual(leave.state, 'refuse')
+
+    def test_overtime_flexible_leave_attendance(self):
+        self.env.user.tz = 'Europe/Brussels'
+        employee = self.env['hr.employee'].create({
+            'name': 'Flex Employee',
+            'tz': 'Europe/Brussels',
+            'resource_calendar_id': False,
+            'hours_per_week': 40.0,
+            'hours_per_day': 8.0,
+            'date_version': date(2026, 1, 1),
+            'contract_date_start': date(2026, 1, 1),
+        })
+        employee.company_id.absence_management = True
+
+        leave_type = self.env['hr.work.entry.type'].create({
+            'name': 'Leave Type Hours',
+            'code': 'Leave Type Hours',
+            'count_as': 'absence',
+            'requires_allocation': False,
+            'request_unit': 'hour',
+        })
+
+        leave = self.env['hr.leave'].create({
+            'name': 'Leave',
+            'employee_id': employee.id,
+            'work_entry_type_id': leave_type.id,
+            'request_date_from': datetime(2026, 1, 9),
+            'request_date_to': datetime(2026, 1, 9),
+            'request_hour_from': 17,
+            'request_hour_to': 18,
+        })
+
+        leave.action_approve()
+
+        attendance = self.env['hr.attendance'].create({
+            'employee_id': employee.id,
+            'check_in': datetime(2026, 1, 9, 10),
+            'check_out': datetime(2026, 1, 9, 17),
+        })
+
+        self.assertEqual(attendance.validated_overtime_hours, 0.0)
+        self.assertEqual(attendance.worked_hours, 7.0)
+
+    def _create_flexible_employee_with_hour_leave(self, hour_from, hour_to):
+        employee = self.env['hr.employee'].create({
+            'name': 'Flex Employee',
+            'resource_calendar_id': False,
+            'hours_per_week': 40.0,
+            'hours_per_day': 8.0,
+            'date_version': date(2026, 1, 1),
+            'contract_date_start': date(2026, 1, 1),
+        })
+
+        employee.company_id.absence_management = True
+
+        leave_type = self.env['hr.work.entry.type'].create({
+            'name': 'Leave Type Hours',
+            'code': 'Leave Type Hours',
+            'count_as': 'absence',
+            'requires_allocation': False,
+            'request_unit': 'hour',
+        })
+        leave = self.env['hr.leave'].create({
+            'name': 'Leave',
+            'employee_id': employee.id,
+            'work_entry_type_id': leave_type.id,
+            'request_date_from': datetime(2026, 1, 9),
+            'request_date_to': datetime(2026, 1, 9),
+            'request_hour_from': hour_from,
+            'request_hour_to': hour_to,
+        })
+        leave.action_approve()
+        return employee
+
+    def test_overtime_flexible_leave_inside_virtual_attendance(self):
+        # The virtual attendance of an 8h flexible day is 08:00-16:00
+        employee = self._create_flexible_employee_with_hour_leave(10, 11)
+        attendance = self.env['hr.attendance'].create({
+            'employee_id': employee.id,
+            'check_in': datetime(2026, 1, 9, 8),
+            'check_out': datetime(2026, 1, 9, 15),
+        })
+        self.assertEqual(attendance.worked_hours, 7.0)
+        self.assertEqual(attendance.overtime_hours, 0.0)
+
+    def test_overtime_flexible_leave_covering_virtual_attendance(self):
+        employee = self._create_flexible_employee_with_hour_leave(8, 16)
+        attendance = self.env['hr.attendance'].create({
+            'employee_id': employee.id,
+            'check_in': datetime(2026, 1, 9, 17),
+            'check_out': datetime(2026, 1, 9, 19),
+        })
+        self.assertEqual(attendance.worked_hours, 2.0)
+        self.assertEqual(attendance.overtime_hours, 2.0)

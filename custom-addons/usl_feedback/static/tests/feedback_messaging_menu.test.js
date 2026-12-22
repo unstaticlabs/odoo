@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { press, setInputFiles, waitFor, waitForNone } from "@odoo/hoot-dom";
+import { press, queryOne, setInputFiles, waitFor, waitForNone } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { Component, xml } from "@odoo/owl";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
@@ -407,10 +407,8 @@ test("draft keeps its default-selected page preview local until send", async () 
     expect(".o-usl-FeedbackPanel-screenshot img").toHaveCount(1);
     expect(".o-usl-FeedbackPanel-screenshot input").toBeChecked();
     expect("p.o-usl-FeedbackPanel-sharing").toHaveCount(1);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/Gemini receives your message, any page details you share and up to three images, including the page preview/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/up to 25 recent report titles/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/duplicates\.\s+All internal users/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/All internal users can read your report and its files/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText("Sent to Gemini · visible to internal users.");
+    expect(".o-usl-FeedbackPanel-sharing").not.toHaveText(/25 recent report titles/);
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
     expect.verifySteps(["start"]);
     await contains("#usl_feedback_message").edit("The page preview shows the issue.");
@@ -830,10 +828,38 @@ test("local feedback explains its recipient without showing Gemini sharing detai
         draft_id: 41, recent: [], assistant_mode: "local",
     }));
     await mountFeedbackPanel();
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/Nothing is sent to Gemini/);
-    expect(".o-usl-FeedbackPanel-sharing").not.toHaveText(/25 recent report titles/);
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/All internal users can read your report/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText("Local replies · visible to internal users.");
+    expect(".o-usl-FeedbackPanel-sharing").not.toHaveText(/Gemini/);
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
+});
+
+test("page details note follows the Page details switch, which stays under the pointer", async () => {
+    onRpc("usl.feedback.submission", "feedback_start", () => ({
+        draft_id: 42, recent: [], assistant_mode: "local", context_available: true,
+        include_page_context: true,
+    }));
+    await mountFeedbackPanel({
+        pageContext: {
+            action_id: 7, model: "project.task",
+            navigation: [{ action_id: 7, model: "project.task" }],
+        },
+    });
+    const note = "div.small.text-muted:contains('Recent pages included.')";
+    // Measured from the message box above it, so a scroll of the panel cannot pass for a move.
+    const switchPlace = () => {
+        const box = queryOne("#usl_feedback_message").getBoundingClientRect();
+        const toggle = queryOne("#usl_feedback_context").getBoundingClientRect();
+        return [Math.round(toggle.left - box.left), Math.round(toggle.top - box.top)];
+    };
+    await waitFor(note);
+    expect(".o-usl-FeedbackPanel").not.toHaveText(/Last 5 pages/);
+    const place = switchPlace();
+    await contains("#usl_feedback_context").click();
+    expect(note).toHaveCount(0);
+    expect(switchPlace()).toEqual(place);
+    await contains("#usl_feedback_context").click();
+    expect(note).toHaveCount(1);
+    expect(switchPlace()).toEqual(place);
 });
 
 test("feedback accepts typing before the draft and page preview are ready", async () => {
@@ -849,7 +875,7 @@ test("feedback accepts typing before the draft and page preview are ready", asyn
     expect("#usl_feedback_message").toHaveValue("[QA] Keep my report while preparing.");
     expect(".o-usl-FeedbackPanel-submit button").toBeEnabled();
     expect(component.state.message).toBe("[QA] Keep my report while preparing.");
-    expect(".o-usl-FeedbackPanel-sharing").toHaveText(/The assistant is off/);
+    expect(".o-usl-FeedbackPanel-sharing").toHaveText("Assistant off · visible to internal users.");
     expect(".o-usl-FeedbackPanel-sharing").not.toHaveText(/25 recent report titles/);
     expect(".o-usl-FeedbackPanel-sharing details").toHaveCount(0);
 });

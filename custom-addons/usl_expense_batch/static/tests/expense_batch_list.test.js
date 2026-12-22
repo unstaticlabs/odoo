@@ -1,4 +1,5 @@
 import { expect, test } from "@odoo/hoot";
+import { ExpenseKanbanController } from "@hr_expense/views/kanban";
 import { ExpenseListController } from "@hr_expense/views/list";
 
 import {
@@ -31,14 +32,26 @@ function record(state, expenseBatchId = false) {
 }
 
 test("batch-oriented selection hides Submit while standalone native submission stays available", () => {
-    const show = (context, records) => Boolean(ExpenseListController.prototype.displaySubmit.call({
-        props: { context }, model: { root: { selection: records } },
-    }));
-    expect(show({ usl_expense_batch_flow: true }, [record("draft")])).toBe(false);
-    expect(show({}, [record("draft", [11, "[QA] Batch"])] )).toBe(false);
-    expect(show({}, [record("draft"), record("draft", [11, "[QA] Batch"])] )).toBe(false);
-    expect(show({}, [record("draft")])).toBe(true);
-    expect(show({}, [record("approved")])).toBe(false);
+    for (const Controller of [ExpenseListController, ExpenseKanbanController]) {
+        const show = (context, records, action = "action_submit") =>
+            Boolean(
+                Controller.prototype._displayAction.call(
+                    {
+                        props: { context },
+                        model: { root: { selection: records } },
+                        userIsExpenseTeamApprover: true,
+                    },
+                    action
+                )
+            );
+        expect(show({ usl_expense_batch_flow: true }, [record("draft")])).toBe(false);
+        expect(show({}, [record("draft", [11, "[QA] Batch"])])).toBe(false);
+        expect(show({}, [record("draft"), record("draft", [11, "[QA] Batch"])])).toBe(false);
+        expect(show({}, [record("draft")])).toBe(true);
+        expect(show({}, [record("approved")])).toBe(false);
+        // Only Submit is withheld: a batched expense can still be approved.
+        expect(show({}, [record("submitted", [11, "[QA] Batch"])], "action_approve")).toBe(true);
+    }
 });
 
 test("batch creation accepts only unbatched eligible expense states", () => {

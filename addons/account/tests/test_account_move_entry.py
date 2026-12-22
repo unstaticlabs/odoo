@@ -1247,6 +1247,9 @@ class TestAccountMove(AccountTestInvoicingCommon):
         with self.assertRaisesRegex(UserError, 'not balanced'):
             self.env['account.move'].create({'line_ids': [Command.link(honest_move.line_ids[0].id)]})
 
+        with self.assertRaisesRegex(UserError, 'not balanced'), self.env.cr.savepoint():
+            self.env['account.move'].create({'invoice_line_ids': [Command.link(honest_move.line_ids[0].id)]})
+
         stealer_move = self.env['account.move'].create({})
         with self.assertRaisesRegex(UserError, 'not balanced'):
             stealer_move.write({'line_ids': [Command.set(honest_move.line_ids[0].ids)]})
@@ -1583,6 +1586,7 @@ class TestAccountMove(AccountTestInvoicingCommon):
                 'country_id': self.env.company.country_id.id,
             },
         ])
+        self.env.cr.precommit.run()
         self.env.user.company_ids |= company_branch | company_b
         journal_branch, journal_b = self.env['account.journal'].create([
             {

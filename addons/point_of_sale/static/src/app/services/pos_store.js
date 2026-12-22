@@ -945,33 +945,37 @@ export class PosStore extends WithLazyGetterTrap {
     }
 
     async setTip(tip, type = "fixed", value = false) {
-        const currentOrder = this.getOrder();
+        return this.setTipOnOrder(this.getOrder(), tip, type, value);
+    }
+
+    async setTipOnOrder(order, tip, type = "fixed", value = false) {
         const tipProduct = this.config.tip_product_id;
-        let line = currentOrder.lines.find((line) => line.product_id.id === tipProduct.id);
+        let line = order.lines.find((line) => line.product_id.id === tipProduct.id);
 
         // Delete tip
         if (line && !tip) {
             line.delete();
-            currentOrder.setTip(false);
+            order.setTip(false);
         }
 
         // Update tip
         else if (line) {
             line.setUnitPrice(tip);
-            currentOrder.setTip(tip, type, value);
+            order.setTip(tip, type, value);
         }
 
         // Add tip
         else if (tip) {
-            line = await this.addLineToCurrentOrder(
-                {
-                    product_id: tipProduct,
-                    price_unit: tip,
-                    product_tmpl_id: tipProduct.product_tmpl_id,
-                },
-                {}
-            );
-            currentOrder.setTip(tip, type, value);
+            const vals = {
+                product_id: tipProduct,
+                price_unit: tip,
+                product_tmpl_id: tipProduct.product_tmpl_id,
+            };
+            line =
+                order === this.getOrder()
+                    ? await this.addLineToCurrentOrder(vals, {})
+                    : await this.addLineToOrder(vals, order, {}, false);
+            order.setTip(tip, type, value);
         }
         return line;
     }
@@ -1222,24 +1226,11 @@ export class PosStore extends WithLazyGetterTrap {
                 // Find candidate based on instantly created variants.
                 const attributeValues = this.models["product.template.attribute.value"]
                     .readMany(payload.attribute_value_ids)
-                    .filter((value) => value.attribute_id.create_variant !== "no_variant")
-                    .map((value) => value.id);
+                    .filter((value) => value.attribute_id.create_variant !== "no_variant");
 
-                let candidate = productTemplate.product_variant_ids.find((variant) => {
-                    const attributeIds = variant.product_template_attribute_value_ids.map(
-                        (value) => value.id
-                    );
-                    return (
-                        attributeValues.every((id) => attributeIds.includes(id)) &&
-                        attributeValues.length
-                    );
-                });
+                let candidate = productTemplate.getVariantForCombination(attributeValues);
 
-                const isDynamic = productTemplate.attribute_line_ids.some(
-                    (line) => line.attribute_id.create_variant === "dynamic"
-                );
-
-                if (!candidate && isDynamic) {
+                if (!candidate && productTemplate.hasDynamicAttributes()) {
                     // Need to create the new product.
                     const result = await this.data.callRelated(
                         "product.template",
@@ -1247,6 +1238,14 @@ export class PosStore extends WithLazyGetterTrap {
                         [productTemplate.id, payload.attribute_value_ids, this.config.id]
                     );
                     candidate = result["product.product"][0];
+                }
+
+                if (!candidate && attributeValues.length) {
+                    this.dialog.add(AlertDialog, {
+                        title: _t("Variant does not exist"),
+                        body: _t("This option or combination of options is not available"),
+                    });
+                    return false;
                 }
 
                 Object.assign(values, {
@@ -2774,12 +2773,13 @@ export class PosStore extends WithLazyGetterTrap {
     }
 
     clickSaveOrder() {
-        this.syncAllOrders({ orders: [this.getOrder()] });
+        const promise = this.syncAllOrders({ orders: [this.getOrder()] });
         this.notification.add(_t("Order saved for later"), { type: "success" });
         const newOrder = this.getEmptyOrder();
         this.setOrder(newOrder);
         this.navigate("ProductScreen", { orderUuid: newOrder.uuid });
         this.mobile_pane = "right";
+        return promise;
     }
 
     handlePreparationHistory(srcPrep, destPrep, srcLine, destLine, qty) {

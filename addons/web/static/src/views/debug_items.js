@@ -223,6 +223,10 @@ export function viewRawRecord({ component, env }) {
                 []
             );
             const records = await component.model.orm.read(resModel, [resId], serializableFields);
+            if (!records.length) {
+                env.services.notification.add(_t("No data found for this record."), { type: "warning" });
+                return null;
+            }
             env.services.dialog.add(RawRecordDialog, {
                 title: _t("Data: %(model)s(%(id)s)", { model: resModel, id: resId }),
                 record: records[0],
@@ -296,7 +300,7 @@ class SetDefaultDialog extends Component {
                 };
             })
             .filter((val) => val)
-            .sort((field) => field.string);
+            .sort((a, b) => a.string.localeCompare(b.string));
     }
 
     getConditions() {

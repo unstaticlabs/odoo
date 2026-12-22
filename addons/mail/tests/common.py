@@ -10,7 +10,7 @@ import time
 
 from ast import literal_eval
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from freezegun import freeze_time
 from functools import partial
 from lxml import html
@@ -1251,6 +1251,8 @@ class MockEmail(common.BaseCase, MockSmtplibCase):
             old_value = old_value or 'None'
             new_value = new_value or 'None'
         elif value_type == 'date':
+            # dates are tracked as datetimes at midnight: format their date, not their local time
+            old_value, new_value = (value.date() if isinstance(value, datetime) else value for value in (old_value, new_value))
             old_value = TrackingMixin._format_tracking_date(old_value) if old_value else 'None'
             new_value = TrackingMixin._format_tracking_date(new_value) if new_value is not False else 'None'
         elif value_type == 'datetime':
@@ -1903,6 +1905,7 @@ class MailCommon(MailCase):
             'country_id': cls.env.ref("base.be").id,
             'email': 'your.company@example.com',  # ensure email for various fallbacks
             'name': 'YourTestCompany',  # force for reply_to computation
+            'state_id': False,  # demo data sets a US state, inconsistent with country
         })
         with patch.object(ResUsers, '_notify_security_setting_update', side_effect=lambda *args, **kwargs: None):
             cls.user_admin.write({
