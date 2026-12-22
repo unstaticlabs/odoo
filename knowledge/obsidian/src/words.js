@@ -27,6 +27,8 @@ const FR = {
     "Not linked yet.": "Pas encore relié.",
     "Linked as %s. The key stays on this device; you can revoke it in Odoo, in your preferences.":
         "Relié en tant que %s. La clé reste sur cet appareil. Vous pouvez la révoquer dans Odoo, dans vos préférences.",
+    "Changes not sent": "Modifications non envoyées",
+    "You can no longer change a shared canvas. What you wrote is in “%s”.": "Vous ne pouvez plus modifier un canvas partagé. Ce que vous avez écrit est dans « %s ».",
 };
 
 export const t = (text, value) => {

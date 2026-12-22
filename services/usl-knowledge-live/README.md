@@ -25,6 +25,26 @@ live canvases are off without it). Browsers and Obsidian use `/usl_knowledge/liv
 on the Odoo address, which the gateway sends here; set
 `USL_KNOWLEDGE_LIVE_PUBLIC_URL` to use another address, for local development.
 
+## Nothing written is lost
+
+- An editor keeps each change on the device until this service says it is on the
+  disk, also when the tab closes, the network is away or the server restarts. It
+  sends the rest at the next start of Odoo or Obsidian.
+- Each change goes to a journal in `USL_KNOWLEDGE_STATE/journal` before the file
+  is written; a crash replays it. Journals are never rewritten.
+- A card deleted while someone else writes on it comes back. A deleted card keeps
+  its content in the document.
+- A file that is gone, emptied or damaged is written again, never read as "delete
+  everything".
+- When two people change the same label, colour or position at once, the last one
+  shows; the journal holds both.
+
+Show a canvas as it was at any moment:
+
+```bash
+python history.py "Project/Vision.canvas" "2026-12-22 21:40"
+```
+
 `.github/workflows/knowledge-live-image.yml` publishes the image. It runs outside
 the Odoo release: a release replaces its volumes, and the canvases must stay.
 

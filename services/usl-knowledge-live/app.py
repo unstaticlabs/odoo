@@ -12,7 +12,6 @@ import json
 import logging
 import os
 import re
-import secrets
 import time
 import urllib.error
 import urllib.request
@@ -26,7 +25,7 @@ from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
 import canvas_doc
-from rooms import IMAGE_TYPES, Client, Store, write_atomic
+from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
 ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
@@ -104,6 +103,9 @@ async def image(request) -> Response:
         room = store.room(claims["path"])
         if request.method == "GET":
             wanted = request.query_params.get("path", "")
+            # The first folder is the project's: a card cannot open another project's image.
+            if PurePosixPath(wanted).parts[:1] != PurePosixPath(claims["path"]).parts[:1]:
+                return Response(status_code=404)
             shown = {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
             if wanted not in shown:
                 return Response(status_code=404)
@@ -114,20 +116,23 @@ async def image(request) -> Response:
             return Response(target.read_bytes(), media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
         if not claims.get("write"):
             raise PermissionError("Read only")
-        name = PurePosixPath(request.query_params.get("name", "image.png"))
-        if name.suffix.lower() not in IMAGE_TYPES:
-            return JSONResponse({"error": "type"}, status_code=415)
+        # The editor chose the name: it already shows the image, sent or not.
+        path = request.query_params.get("path", "")
+        folder = PurePosixPath(claims["path"]).parent / "images"
+        if not re.fullmatch(r"[\w-]{1,90}\.\w+", PurePosixPath(path).name) or PurePosixPath(path).parent != folder:
+            raise ValueError("Unexpected path")
+        target = store.resolve(path, tuple(IMAGE_TYPES))
         content = bytearray()
         async for chunk in request.stream():
             content += chunk
             if len(content) > IMAGE_LIMIT:
                 return JSONResponse({"error": "size"}, status_code=413)
-        stem = re.sub(r"[^\w-]+", "-", name.stem).strip("-")[:60] or "image"
-        folder = PurePosixPath(claims["path"]).parent / "images"
-        path = str(folder / f"{stem}-{secrets.token_hex(3)}{name.suffix.lower()}")
-        write_atomic(store.resolve(path, tuple(IMAGE_TYPES)), bytes(content))
+        if target.exists() and target.read_bytes() != content:
+            return Response(status_code=409)
+        write_atomic(target, bytes(content))
         room.authors[claims["login"]] = {"name": claims["name"], "login": claims["login"]}
         store.to_commit(room, path)
+        room.broadcast(json_message({"type": "image", "path": path}))
         return JSONResponse({"path": path})
     except (PermissionError, ValueError):
         return Response(status_code=403)

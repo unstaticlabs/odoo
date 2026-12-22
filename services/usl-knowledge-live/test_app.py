@@ -16,6 +16,7 @@ os.environ |= {
 }
 
 import app  # noqa: E402
+import rooms  # noqa: E402
 
 
 class PassTest(unittest.IsolatedAsyncioTestCase):
@@ -74,6 +75,24 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(app, "_ask_odoo", return_value=notice):
             status, body = await self.request("POST", "/records/changed", b"token")
         self.assertEqual((status, json.loads(body)), (200, {"moved": {"V.canvas": []}}))
+
+    async def test_an_image_stays_in_its_project(self):
+        for project in ("Ours", "Theirs"):
+            rooms.write_atomic(app.store.resolve(f"{project}/images/a.png", (".png",)), project.encode())
+        nodes = [{"id": p, "type": "file", "file": f"{p}/images/a.png", "x": 0, "y": 0, "width": 9, "height": 9} for p in ("Ours", "Theirs")]
+        rooms.write_atomic(app.store.resolve("Ours/V.canvas"), json.dumps({"nodes": nodes, "edges": []}).encode())
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/V.canvas"}):
+            self.assertEqual(await self.request("GET", "/image?path=Ours/images/a.png", token="x"), (200, b"Ours"))
+            self.assertEqual((await self.request("GET", "/image?path=Theirs/images/a.png", token="x"))[0], 404)
+
+    async def test_an_image_keeps_the_name_the_editor_shows(self):
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/W.canvas"}):
+            for _ in range(2):
+                self.assertEqual((await self.request("POST", "/image?path=Ours/images/b-1a2b3c.png", b"png", "x"))[0], 200)
+            self.assertEqual((await self.request("POST", "/image?path=Ours/images/b-1a2b3c.png", b"other", "x"))[0], 409)
+            for path in ("Theirs/images/b.png", "Ours/images/../b.png", "Ours/images/b.svg", "Ours/images/.b.png", "b.png"):
+                self.assertEqual((await self.request("POST", f"/image?path={path}", b"png", "x"))[0], 403, path)
+        self.assertEqual(app.store.resolve("Ours/images/b-1a2b3c.png", (".png",)).read_bytes(), b"png")
 
     async def test_when_odoo_does_not_answer(self):
         with patch.object(app, "_ask_odoo", side_effect=urllib.error.URLError("down")):

@@ -1,0 +1,76 @@
+// What the server has not confirmed yet, kept on this device. Closing the tab,
+// a crash or days offline lose none of it: it is sent the next time the canvas,
+// or simply Odoo or Obsidian, is open.
+//
+// Only IndexedDB: Chrome writes localStorage seconds later, a crash loses it.
+// canvas_action.js of the Odoo module reads these stores too.
+const STORES = ["changes", "images"];
+let opening;
+
+function database() {
+    opening ??= new Promise((answer, fail) => {
+        const request = indexedDB.open("usl-canvas", 2);
+        request.onupgradeneeded = () => {
+            const had = request.result.objectStoreNames;
+            for (const name of STORES.filter((store) => !had.contains(store))) {
+                request.result.createObjectStore(name, { keyPath: "n", autoIncrement: true }).createIndex("canvas", "canvas");
+            }
+            request.result.createObjectStore("drafts");
+        };
+        request.onsuccess = () => {
+            // Another version of the page wants the database: let it, and open it again.
+            request.result.onversionchange = () => {
+                request.result.close();
+                opening = null;
+            };
+            answer(request.result);
+        };
+        request.onerror = () => fail(request.error);
+    });
+    opening.catch(() => (opening = null));
+    return opening;
+}
+
+async function use(names, mode, action, options) {
+    const transaction = (await database()).transaction(names, mode, options);
+    const done = new Promise((answer, fail) => {
+        transaction.oncomplete = answer;
+        transaction.onabort = transaction.onerror = () => fail(transaction.error);
+    });
+    const result = action(...names.map((name) => transaction.objectStore(name)));
+    await done;
+    return result;
+}
+
+/** The canvases of this person with changes waiting on this device. */
+export async function waiting(prefix) {
+    const mine = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+    const rows = await use(STORES, "readonly", (...stores) => stores.map((store) => store.index("canvas").getAll(mine)));
+    return [...new Set(rows.flatMap(({ result }) => result).map(({ canvas }) => canvas))];
+}
+
+/** A title being typed, so that closing the picker or the tab keeps it. */
+export const draft = {
+    async get(canvas) {
+        return (await use(["drafts"], "readonly", (drafts) => drafts.get(canvas)).catch(() => null))?.result || "";
+    },
+    set(canvas, text) {
+        // When this device keeps nothing, the field still holds it.
+        use(["drafts"], "readwrite", (drafts) => (text ? drafts.put(text, canvas) : drafts.delete(canvas))).catch(() => {});
+    },
+};
+
+export const device = {
+    async read(canvas) {
+        const [changes, images] = await use(STORES, "readonly", (...stores) => stores.map((store) => store.index("canvas").getAll(canvas)));
+        return { changes: changes.result, images: images.result };
+    },
+    /** `safe` waits for the disk itself, not only for the browser. */
+    async add(store, row, safe) {
+        const request = await use([store], "readwrite", (rows) => rows.add(row), { durability: safe ? "strict" : "relaxed" });
+        return request.result;
+    },
+    async remove(store, ids) {
+        await use([store], "readwrite", (rows) => ids.forEach((id) => rows.delete(id)));
+    },
+};

@@ -9,24 +9,45 @@ import { translator } from "./words.js";
 import "@xyflow/react/dist/style.css";
 import "./styles.css";
 
-export function mount(element, host) {
-    const root = createRoot(element);
-    const t = translator(host.lang);
+export { waiting } from "./keep.js";
+
+/** One canvas, also across a new history on the server: nothing waiting is lost. */
+function follow(host, show) {
     let live;
-    let generation = 0;
-    const start = () => {
-        live?.close();
-        live = new LiveCanvas({ ...host, onReset: start });
-        root.render(<App key={generation++} live={live} host={host} element={element} t={t} />);
+    let left = false;
+    const start = (carried) => {
+        const before = live;
+        live = new LiveCanvas({ ...host, onReset: start }, carried);
+        before?.end();
+        left ? live.close() : show(live);
     };
     start();
     return {
         get live() {
             return live;
         },
-        unmount() {
+        leave() {
+            left = true;
             live.close();
+        },
+    };
+}
+
+export function mount(element, host) {
+    const root = createRoot(element);
+    const t = translator(host.lang);
+    let generation = 0;
+    const canvas = follow(host, (live) => root.render(<App key={generation++} live={live} host={host} element={element} t={t} />));
+    return {
+        get live() {
+            return canvas.live;
+        },
+        unmount() {
+            canvas.leave();
             root.unmount();
         },
     };
 }
+
+/** Send what an earlier visit left on this device, without showing the canvas. */
+export const flush = (host) => follow(host, () => {}).leave();

@@ -61,12 +61,24 @@ msgid "Created on"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Delete them"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Download my changes"
 msgstr ""
 
 #. module: usl_knowledge
@@ -201,6 +213,12 @@ msgid "Task"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "The file of a canvas cannot be changed."
+msgstr ""
+
+#. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "The vault"
 msgstr ""
@@ -272,6 +290,18 @@ msgstr ""
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "You can close this page and go back to Obsidian."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "You can no longer change a canvas. What you wrote there was not sent."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Your changes to “%s” are kept on this device. They are sent as soon as Odoo answers."
 msgstr ""
 
 #. module: usl_knowledge

@@ -5,12 +5,23 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwareness
 import { readSyncMessage, writeSyncStep1, writeUpdate } from "y-protocols/sync";
 import * as Y from "yjs";
 
-import { newId, textChange } from "./model.js";
+import { device } from "./keep.js";
+import { imageName, newId, textChange } from "./model.js";
+import { asCanvas, carry, combine } from "./pending.js";
 
 const SYNC = 0;
 const AWARENESS = 1;
 const JSON_MESSAGE = 100;
 const LOCAL = "local";
+// Not an edit of this person now: changes read back from the device, and cards
+// put back after somebody else deleted them.
+const KEPT = "kept";
+const BACK = "back";
+// The mark of a deleted card or arrow, see canvas_doc.py: its data stays.
+const GONE = "x-usl-gone";
+const IMAGE_LIMIT = 20 * 1024 * 1024;
+const within = (promise, ms) => Promise.race([promise, new Promise((_, fail) => setTimeout(() => fail(new Error("timeout")), ms))]);
+const nothing = () => ({ nodes: {}, edges: {} });
 
 function readNode(id, map) {
     const { pos = [0, 0], size = [250, 60], text, ...rest } = Object.fromEntries(map.entries());
@@ -21,12 +32,33 @@ function readNode(id, map) {
     return node;
 }
 
+const nodeValues = ({ id, x, y, width, height, text, ...rest }) => ({
+    ...rest,
+    pos: [Math.round(x), Math.round(y)],
+    size: [Math.round(width), Math.round(height)],
+});
+const nodeMap = (node) =>
+    new Y.Map(Object.entries({ ...nodeValues(node), ...(node.text !== undefined && { text: new Y.Text(node.text) }) }));
+
 const readEdge = (id, map) => ({ ...Object.fromEntries(map.entries()), id });
 const byOrder = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
 
+/**
+ * Every change stays in `pending`, and on this device, until the server says it
+ * is on its disk. `host.key` names this person and this canvas on the device.
+ */
 export class LiveCanvas {
-    constructor(host) {
+    /** How long the server may stay silent before the connection counts as dead. */
+    static patience = 15000;
+
+    constructor(host, { pending, images } = {}) {
         this.host = host;
+        this.keep = host.keep || device;
+        this.pending = pending || [];
+        this.images = images || new Map();
+        this.touched = nothing();
+        this.lost = [];
+        this.sent = 0;
         this.doc = new Y.Doc();
         this.nodes = this.doc.getMap("nodes");
         this.edges = this.doc.getMap("edges");
@@ -34,20 +66,21 @@ export class LiveCanvas {
         this.undo = new Y.UndoManager([this.nodes, this.edges], { trackedOrigins: new Set([LOCAL]), captureTimeout: 400 });
         this.listeners = new Set();
         this.recordListeners = new Set();
-        this.state = { nodes: [], edges: [], link: "connecting", saved: true, canWrite: false, problem: null, ready: false, expired: false };
+        this.imageListeners = new Set();
+        this.state = {
+            nodes: [], edges: [], link: "connecting", saved: true, kept: true, canWrite: false, problem: null, ready: false, expired: false,
+        };
         this.retry = 0;
         this.closed = false;
-        this.nodes.observeDeep((events) => this._refresh("nodes", this.nodes, readNode, events));
-        this.edges.observeDeep((events) => this._refresh("edges", this.edges, readEdge, events));
+        this.nodes.observeDeep((events, { origin }) => this._refresh("nodes", this.nodes, readNode, events, origin));
+        this.edges.observeDeep((events, { origin }) => this._refresh("edges", this.edges, readEdge, events, origin));
+        this.doc.on("afterTransaction", () => this._putBack());
         this.doc.on("update", (update, origin) => {
-            if (origin === this) {
-                return;
+            const touched = this.touched;
+            this.touched = nothing();
+            if (origin !== this && origin !== KEPT) {
+                this._hold({ canvas: host.key, epoch: this.epoch, update, ...touched });
             }
-            this._set({ saved: false });
-            const encoder = encoding.createEncoder();
-            encoding.writeVarUint(encoder, SYNC);
-            writeUpdate(encoder, update);
-            this._send(encoding.toUint8Array(encoder));
         });
         this.awareness.on("update", ({ added, updated, removed }, origin) => {
             if (origin !== this) {
@@ -57,7 +90,150 @@ export class LiveCanvas {
         this.awareness.setLocalState({ user: host.user, cursor: null, drag: null, editing: null });
         this._online = () => this._connect();
         window.addEventListener("online", this._online);
-        this._connect();
+        // Only when this device refuses to keep anything: closing would lose it.
+        this._leaving = (event) => this.state.saved || this.state.kept || event.preventDefault();
+        window.addEventListener("beforeunload", this._leaving);
+        this._start(!pending);
+    }
+
+    // -- never lose a change ------------------------------------------------
+
+    async _start(read) {
+        if (read && this.host.key) {
+            try {
+                const { changes, images } = await within(this.keep.read(this.host.key), 3000);
+                this.pending = changes.map((change) => ({ ...change, row: change.n, stored: true }));
+                this.images = new Map(images.map((image) => [image.path, { ...image, row: image.n }]));
+            } catch {
+                this._set({ kept: false });
+            }
+        }
+        this.started = true;
+        this._tell();
+        this.closed || this._connect();
+    }
+
+    /** Whether everything is on the server; ends a canvas left with changes. */
+    _tell() {
+        const saved = !this.pending.length && !this.images.size;
+        saved === this.state.saved || this._set({ saved });
+        saved && this.left && this.end();
+    }
+
+    _hold(change) {
+        this.pending.push(change);
+        this._set({ saved: false });
+        change.row = this._store("changes", change);
+        if (this.answered) {
+            this._write([change], (encoder) => writeUpdate(encoder, change.update));
+        }
+    }
+
+    async _store(store, { canvas, epoch, update, nodes, edges, path, file }) {
+        if (!canvas) {
+            return;
+        }
+        try {
+            const offline = this.state.link !== "live";
+            // Ask the browser not to clean this up when it runs short of space.
+            offline && globalThis.navigator?.storage?.persist?.().catch(() => {});
+            const row = await this.keep.add(store, store === "images" ? { canvas, path, file } : { canvas, epoch, update, nodes, edges }, offline);
+            this.state.kept || this._set({ kept: true });
+            return row;
+        } catch {
+            this._set({ kept: false });
+        }
+    }
+
+    async _forget(store, held) {
+        const rows = (await Promise.all(held.map(({ row }) => row))).filter((row) => row !== undefined);
+        rows.length && (await this.keep.remove(store, rows).catch(() => {}));
+    }
+
+    /** Send changes, and first what the cards they delete said to this person. */
+    _write(changes, write) {
+        const cards = {};
+        for (const [id, { was, now, seen }] of combine(changes, "nodes")) {
+            if (!now && (was || seen)) {
+                cards[id] = [was, seen].filter(Boolean).map(({ text, label, url, file }) => ({ text, label, url, file }));
+            }
+        }
+        if (Object.keys(cards).length) {
+            this._sendJson({ type: "deleting", cards });
+        }
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, SYNC);
+        write(encoder);
+        this._send(encoding.toUint8Array(encoder));
+        this.sent++;
+        changes.forEach((change) => (change.at = this.sent));
+        this.allowed && this._expectAnswer();
+    }
+
+    /** The server has the first `count` messages of this connection on its disk. */
+    _confirmed(count) {
+        const done = this.pending.filter(({ at }) => at <= count);
+        if (done.length) {
+            this.pending = this.pending.filter(({ at }) => !(at <= count));
+            this._forget("changes", done);
+        }
+        this._tell();
+    }
+
+    /** Somebody deleted a card this person is changing: it stays. */
+    _putBack() {
+        const tokens = new Set(this.lost.map((id) => this.nodes.get(id)?.get(GONE)).filter(Boolean));
+        this.lost = [];
+        if (tokens.size) {
+            this.doc.transact(() => {
+                for (const map of [this.nodes, this.edges]) {
+                    map.forEach((item) => tokens.has(item.get(GONE)) && item.delete(GONE));
+                }
+            }, BACK);
+        }
+    }
+
+    _changing(id) {
+        return this.awareness.getLocalState()?.editing === id || Boolean(combine(this.pending, "nodes").get(id)?.now);
+    }
+
+    /** The server lost its history: write the waiting changes on the new one. */
+    _carry() {
+        const strangers = this.pending.filter(({ epoch }) => epoch !== this.epoch);
+        if (!strangers.length || !this.state.canWrite) {
+            return;
+        }
+        this.pending = this.pending.filter(({ epoch }) => epoch === this.epoch);
+        const { nodes, edges, gone } = carry(strangers, this.state);
+        gone.length && this.remove(gone, gone);
+        this.doc.transact(() => {
+            for (const node of nodes) {
+                const text = this.text(node.id);
+                if (text && typeof node.text === "string") {
+                    this._writeText(text, node.text);
+                    const values = { ...nodeValues(node), text };
+                    const card = this.nodes.get(node.id);
+                    [...card.keys()].filter((key) => values[key] === undefined).forEach((key) => card.delete(key));
+                    Object.entries(values).forEach(([key, value]) => value === undefined || value === text || card.set(key, value));
+                } else {
+                    this.nodes.set(node.id, nodeMap(node));
+                }
+            }
+            edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(Object.entries(edge))));
+        }, BACK);
+        // Only once they are on this device again, as a change of the new history.
+        Promise.resolve(this.pending.at(-1)?.row).then(() => this._forget("changes", strangers));
+        this._tell();
+    }
+
+    /** What waits here, as a canvas file. */
+    waitingFile() {
+        return asCanvas(this.pending);
+    }
+
+    /** The person has the file, or does not want these changes. */
+    forgetWaiting() {
+        return Promise.all([this._forget("changes", this.pending), this._forget("images", [...this.images.values()])]);
     }
 
     // -- store read by React ------------------------------------------------
@@ -74,7 +250,7 @@ export class LiveCanvas {
         this.listeners.forEach((listener) => listener());
     }
 
-    _refresh(name, map, read, events) {
+    _refresh(name, map, read, events, origin) {
         const changed = new Set();
         for (const event of events) {
             if (event.target === map) {
@@ -83,8 +259,17 @@ export class LiveCanvas {
                 changed.add(event.path[0]);
             }
         }
+        const old = this.state[name].filter((item) => changed.has(item.id));
         const kept = this.state[name].filter((item) => !changed.has(item.id));
-        const fresh = [...changed].filter((id) => map.has(id)).map((id) => read(id, map.get(id)));
+        const alive = (id) => map.has(id) && !map.get(id).has(GONE);
+        const fresh = [...changed].filter(alive).map((id) => read(id, map.get(id)));
+        if (origin === this) {
+            const deleted = name === "nodes" ? [...changed].filter((id) => !alive(id)) : [];
+            this.lost.push(...deleted.filter((id) => this._changing(id)));
+        } else {
+            const find = (items, id) => items.find((item) => item.id === id) || null;
+            changed.forEach((id) => (this.touched[name][id] = { was: find(old, id), now: find(fresh, id) }));
+        }
         this._set({ [name]: [...kept, ...fresh].sort(byOrder) });
     }
 
@@ -110,7 +295,9 @@ export class LiveCanvas {
         } catch (error) {
             this.opening = false;
             if (error.denied) {
-                this._set({ link: "denied" });
+                // What waits stays on this device; nothing more can be written.
+                this._set({ link: "denied", canWrite: false });
+                this.left && this.end();
                 return;
             }
             return this._later();
@@ -120,19 +307,40 @@ export class LiveCanvas {
             return;
         }
         this.session = session;
+        this.answered = false;
+        this.sent = 0;
+        this.pending.forEach((change) => delete change.at);
         const socket = new WebSocket(session.url, ["usl-knowledge", session.token]);
         socket.binaryType = "arraybuffer";
         this.socket = socket;
         socket.onmessage = ({ data }) => this._receive(new Uint8Array(data));
-        socket.onclose = () => {
-            if (this.socket !== socket) {
-                return;
-            }
-            this.socket = null;
-            const others = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
-            removeAwarenessStates(this.awareness, others, this);
-            this._later();
-        };
+        socket.onclose = () => this._dropped(socket);
+        this._expectAnswer();
+    }
+
+    _dropped(socket) {
+        if (!socket || this.socket !== socket) {
+            return;
+        }
+        this.socket = null;
+        this.answered = false;
+        clearTimeout(this.watch);
+        this.watch = null;
+        socket.close();
+        const others = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
+        removeAwarenessStates(this.awareness, others, this);
+        this._later();
+    }
+
+    /** After a sleep or a change of network, a dead connection still looks open. */
+    _expectAnswer() {
+        this.watch ??= setTimeout(() => this._dropped(this.socket), LiveCanvas.patience);
+    }
+
+    _answered() {
+        clearTimeout(this.watch);
+        this.watch = null;
+        this.pending.some(({ at }) => at) && this._expectAnswer();
     }
 
     _later() {
@@ -140,7 +348,7 @@ export class LiveCanvas {
             return;
         }
         // The first retry is immediate: a pass that expires must go unnoticed.
-        const delay = this.retry ? Math.min(500 * 2 ** this.retry, 10000) : 0;
+        const delay = this.retry ? Math.min(500 * 2 ** this.retry, this.left ? 60000 : 10000) : 0;
         if (this.retry) {
             this._set({ link: "offline" });
         }
@@ -152,6 +360,11 @@ export class LiveCanvas {
         if (this.socket?.readyState === WebSocket.OPEN) {
             this.socket.send(message);
         }
+    }
+
+    _sendJson(payload) {
+        const body = new TextEncoder().encode(JSON.stringify(payload));
+        this._send(new Uint8Array([JSON_MESSAGE, ...body]));
     }
 
     _sendAwareness(ids) {
@@ -170,14 +383,22 @@ export class LiveCanvas {
         if (kind === AWARENESS) {
             applyAwarenessUpdate(this.awareness, decoding.readVarUint8Array(decoder), this);
         } else if (kind === SYNC) {
-            const encoder = encoding.createEncoder();
-            encoding.writeVarUint(encoder, SYNC);
-            const step = readSyncMessage(decoder, encoder, this.doc, this);
-            if (encoding.length(encoder) > 1) {
-                this._send(encoding.toUint8Array(encoder));
-            }
-            if (step === 1) {
-                this._set({ ready: true });
+            const reply = encoding.createEncoder();
+            const step = readSyncMessage(decoder, reply, this.doc, this);
+            if (step === 0) {
+                // The server says what it knows; the answer holds all it lacks.
+                const answer = encoding.toUint8Array(reply);
+                this._write(this.allowed ? this.pending.filter(({ epoch }) => epoch === this.epoch) : [], (encoder) =>
+                    encoding.writeUint8Array(encoder, answer)
+                );
+                this.answered = this.allowed;
+            } else if (step === 1) {
+                // Not before: a canvas received in part hides changes that wait
+                // here, and what is written then would replace them.
+                this.retry = 0;
+                this._set({ ready: true, link: "live", canWrite: this.allowed });
+                this._carry();
+                this._sendImages();
             }
         }
     }
@@ -185,33 +406,59 @@ export class LiveCanvas {
     _receiveJson(payload) {
         if (payload.type === "hello") {
             if (this.epoch && this.epoch !== payload.epoch) {
-                // The server started a new history: mixing both would duplicate cards.
-                this.host.onReset();
+                // The server started a new history: mixing both would duplicate
+                // cards. The waiting changes are written again on the new one.
+                this.host.onReset({ pending: this.pending, images: this.images });
                 return;
             }
             this.epoch = payload.epoch;
-            this.retry = 0;
-            this._set({ link: "live", canWrite: payload.canWrite, saved: payload.saved });
+            this.imageFolder = payload.images;
+            this.allowed = payload.canWrite;
+            for (const change of this.pending.filter(({ stored, epoch }) => stored && epoch === this.epoch)) {
+                change.stored = false;
+                Y.applyUpdate(this.doc, change.update, KEPT);
+            }
             const encoder = encoding.createEncoder();
             encoding.writeVarUint(encoder, SYNC);
             writeSyncStep1(encoder, this.doc);
             this._send(encoding.toUint8Array(encoder));
             this._sendAwareness([this.doc.clientID]);
         } else if (payload.type === "status") {
-            this._set({ saved: payload.saved, problem: payload.problem || null });
+            this._set({ problem: payload.problem || null });
+            this._confirmed(payload.got);
+            this._answered();
+        } else if (payload.type === "image") {
+            this.imageListeners.forEach((listener) => listener(payload.path));
         } else if (payload.type === "records") {
             this.recordListeners.forEach((listener) => listener(payload.refs));
         }
     }
 
+    /** Leave the canvas. With changes still waiting, keep sending them unseen. */
     close() {
+        this.left = true;
+        this.listeners.clear();
+        this.recordListeners.clear();
+        this.imageListeners.clear();
+        this.awareness.setLocalState(null);
+        this.started && (this.state.saved || this.state.link === "denied") && this.end();
+    }
+
+    end() {
+        if (this.closed) {
+            return;
+        }
         this.closed = true;
         clearTimeout(this.timer);
         window.removeEventListener("online", this._online);
+        window.removeEventListener("beforeunload", this._leaving);
         this.awareness.destroy();
+        clearTimeout(this.imageTimer);
+        clearTimeout(this.watch);
         this.socket?.close();
         this.undo.destroy();
         this.doc.destroy();
+        this.host.onEnd?.(this);
     }
 
     // -- edits --------------------------------------------------------------
@@ -224,21 +471,22 @@ export class LiveCanvas {
         return this.state.nodes.reduce((top, node) => Math.max(top, node.ord || 0), 0) + 1;
     }
 
-    addNode({ id, x, y, width, height, text, ...rest }) {
-        this.change(() => {
-            const map = new Y.Map(Object.entries(rest));
-            map.set("pos", [Math.round(x), Math.round(y)]);
-            map.set("size", [Math.round(width), Math.round(height)]);
-            map.set("ord", this._nextOrder());
-            if (text !== undefined) {
-                map.set("text", new Y.Text(text));
-            }
-            this.nodes.set(id, map);
-        });
+    /**
+     * Written as deleted, then shown: undoing it only hides the card again, and
+     * destroys nothing that somebody else wrote on it.
+     */
+    _add(container, id, map) {
+        map.set(GONE, newId());
+        this.doc.transact(() => container.set(id, map), BACK);
+        this.change(() => container.get(id).delete(GONE));
+    }
+
+    addNode(node) {
+        this._add(this.nodes, node.id, nodeMap({ ...node, ord: this._nextOrder() }));
     }
 
     addEdge({ id, ...rest }) {
-        this.change(() => this.edges.set(id, new Y.Map(Object.entries({ ...rest, ord: this.edges.size + 1 }))));
+        this._add(this.edges, id, new Y.Map(Object.entries({ ...rest, ord: this.edges.size + 1 })));
     }
 
     patch(container, id, values) {
@@ -273,12 +521,13 @@ export class LiveCanvas {
     }
 
     remove(nodeIds, edgeIds) {
+        const gone = newId();
         this.change(() => {
-            nodeIds.forEach((id) => this.nodes.delete(id));
-            edgeIds.forEach((id) => this.edges.delete(id));
+            nodeIds.forEach((id) => this.nodes.get(id)?.set(GONE, gone));
             this.edges.forEach((edge, id) => {
-                if (nodeIds.includes(edge.get("fromNode")) || nodeIds.includes(edge.get("toNode"))) {
-                    this.edges.delete(id);
+                const tied = [id, edge.get("fromNode"), edge.get("toNode")];
+                if (!edge.has(GONE) && tied.some((one) => edgeIds.includes(one) || nodeIds.includes(one))) {
+                    edge.set(GONE, gone);
                 }
             });
         });
@@ -290,16 +539,13 @@ export class LiveCanvas {
     }
 
     writeText(id, value) {
-        const text = this.text(id);
+        this.change(() => this._writeText(this.text(id), value));
+    }
+
+    _writeText(text, value) {
         const { at, remove, insert } = textChange(text.toString(), value);
-        this.change(() => {
-            if (remove) {
-                text.delete(at, remove);
-            }
-            if (insert) {
-                text.insert(at, insert);
-            }
-        });
+        remove && text.delete(at, remove);
+        insert && text.insert(at, insert);
     }
 
     async _http(path, options = {}) {
@@ -314,6 +560,9 @@ export class LiveCanvas {
     }
 
     async image(path) {
+        if (this.images.has(path)) {
+            return this.images.get(path).file;
+        }
         try {
             return await (await this._http(`image?path=${encodeURIComponent(path)}`)).blob();
         } catch {
@@ -321,16 +570,42 @@ export class LiveCanvas {
         }
     }
 
+    /** The image shows at once, and is sent when the server answers. */
     async addImage(file, x, y) {
+        const name = imageName(file);
+        if (!name || file.size > IMAGE_LIMIT) {
+            throw new Error(name ? "size" : "type");
+        }
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, 480 / bitmap.width);
-        const { path } = await (
-            await this._http(`image?name=${encodeURIComponent(file.name || "image.png")}`, { method: "POST", body: file })
-        ).json();
+        const path = `${this.imageFolder}/${name}`;
+        const image = { canvas: this.host.key, path, file };
+        this.images.set(path, image);
+        image.row = this._store("images", image);
         this.addNode({ id: newId(), type: "file", file: path, x, y, width: bitmap.width * scale, height: bitmap.height * scale });
+        this._sendImages();
+    }
+
+    async _sendImages() {
+        if (this.sending || !this.images.size || !this.state.canWrite || this.state.link !== "live") {
+            return;
+        }
+        this.sending = true;
+        clearTimeout(this.imageTimer);
+        try {
+            for (const [path, image] of [...this.images]) {
+                await this._http(`image?path=${encodeURIComponent(path)}`, { method: "POST", body: image.file });
+                this.images.delete(path);
+                await this._forget("images", [image]);
+            }
+        } catch {
+            this.imageTimer = setTimeout(() => this._sendImages(), 5000);
+        }
+        this.sending = false;
+        this._tell();
     }
 
     share(values) {
-        this.awareness.setLocalState({ ...this.awareness.getLocalState(), ...values });
+        this.left || this.awareness.setLocalState({ ...this.awareness.getLocalState(), ...values });
     }
 }

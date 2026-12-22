@@ -5,6 +5,8 @@ import { Markdown, safeUrl } from "./markdown.jsx";
 import { PREVIEW, RECORD, ZONE, colorOf, isRecord, recordKey } from "./model.js";
 
 export const CanvasContext = createContext(null);
+/** Odoo disables every other button of the page while it cannot be reached. */
+export const Button = (props) => <button type="button" data-available-offline="" {...props} />;
 const SIDES = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
 
 function Frame({ id, node, selected, className, children, minHeight = 40 }) {
@@ -132,11 +134,11 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
             <div className="uk-body">
-                <button type="button" className="uk-title nodrag" onClick={() => host.openRecord(record)} title={t("Open")}>
+                <Button className="uk-title nodrag" onClick={() => host.openRecord(record)} title={t("Open")}>
                     {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
                     {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
                     {record.name}
-                </button>
+                </Button>
                 {record.kind ? (
                     <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
                 ) : (
@@ -156,8 +158,8 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
             {mismatch && canWrite && (
                 <div className="uk-mismatch nodrag">
                     <span>{t("Odoo says “%s”", record.stage?.name)}</span>
-                    <button type="button" onClick={() => applyZone(id, mismatch.zone)}>{t("Apply here", mismatch.zone.label || "?")}</button>
-                    {mismatch.home && <button type="button" onClick={() => putAway(id, mismatch.home)}>{t("Put away")}</button>}
+                    <Button onClick={() => applyZone(id, mismatch.zone)}>{t("Apply here", mismatch.zone.label || "?")}</Button>
+                    {mismatch.home && <Button onClick={() => putAway(id, mismatch.home)}>{t("Put away")}</Button>}
                 </div>
             )}
         </Frame>
@@ -170,21 +172,20 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
     const [editing, setEditing] = useState(false);
     const zone = node[ZONE];
     const stage = zone?.field === "stage_id" && stages.find((item) => item.id === zone.value);
-    const save = (value) => {
-        setEditing(false);
-        if (value !== node.label) {
-            live.patch(live.nodes, id, { label: value });
-        }
+    const edit = (on) => {
+        setEditing(on);
+        live.share({ editing: on ? id : null });
     };
     return (
         <Frame id={id} node={node} selected={selected} className={`uk-group ${zone ? "is-zone" : ""}`} minHeight={80}>
-            <div className="uk-group-label" onDoubleClick={() => canWrite && setEditing(true)}>
+            <div className="uk-group-label" onDoubleClick={() => canWrite && edit(true)}>
                 {editing ? (
                     <input
                         className="nodrag"
                         autoFocus
                         defaultValue={node.label || ""}
-                        onBlur={(event) => save(event.target.value)}
+                        onChange={(event) => live.patch(live.nodes, id, { label: event.target.value })}
+                        onBlur={() => edit(false)}
                         onKeyDown={(event) => {
                             event.stopPropagation();
                             if (event.key === "Enter") {
@@ -215,14 +216,20 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
         }
         let url;
         let gone = false;
-        live.image(file).then((blob) => {
-            if (blob && !gone) {
+        const load = async () => {
+            const blob = await live.image(file);
+            if (blob && !gone && !url) {
                 url = URL.createObjectURL(blob);
                 setSource(url);
             }
-        });
+        };
+        // Added offline by someone, it arrives after its card.
+        const arrived = (path) => path === file && load();
+        live.imageListeners.add(arrived);
+        load();
         return () => {
             gone = true;
+            live.imageListeners.delete(arrived);
             url && URL.revokeObjectURL(url);
         };
     }, [file]);

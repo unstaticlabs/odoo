@@ -1,5 +1,6 @@
 import { FuzzySuggestModal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, WorkspaceLeaf } from "obsidian";
 
+import { flush, waiting } from "../../editor/src/index.jsx";
 import { Odoo } from "./odoo.js";
 import { LIVE_VIEW, LiveCanvasView } from "./view.js";
 import { t } from "./words.js";
@@ -73,9 +74,36 @@ export default class UslCanvas extends Plugin {
         this.addCommand({ id: "open", name: t("Open a shared canvas"), callback: () => this.pick() });
         this.registerEvent(this.app.workspace.on("layout-change", () => this.offerLive()));
         this.app.workspace.onLayoutReady(() => {
-            this.refresh();
+            this.refresh().then(() => this.sendUnsent());
             this.registerEvent(this.app.vault.on("create", (file) => file instanceof TFile && file.extension === "canvas" && this.refresh()));
         });
+    }
+
+    /** Names this person's canvases among what the editor keeps on this device. */
+    keyOf(uid, id) {
+        return `${this.settings.url}/${uid}/${id}`;
+    }
+
+    /** Sends what was written offline and never sent, without opening the canvas. */
+    async sendUnsent() {
+        const mine = this.keyOf(this.known.uid, "");
+        for (const key of this.odoo.linked ? await waiting(mine) : []) {
+            const id = Number(key.slice(mine.length));
+            flush({
+                key,
+                user: { name: this.known.user },
+                openSession: () => this.odoo.canvas(id, "open_session"),
+                onEnd: (live) => live.getState().saved || this.keepAsFile(live),
+            });
+        }
+    }
+
+    /** Odoo no longer takes these changes: they become a canvas of this vault. */
+    async keepAsFile(live) {
+        const path = `${t("Changes not sent")} ${new Date().toISOString().slice(0, 19).replace(/:/g, ".")}.canvas`;
+        await this.app.vault.create(path, live.waitingFile());
+        await live.forgetWaiting();
+        new Notice(t("You can no longer change a shared canvas. What you wrote is in “%s”.", path), 0);
     }
 
     shared(path) {

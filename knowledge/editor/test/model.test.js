@@ -48,6 +48,11 @@ test("a text change rebuilds the new text and never splits an emoji", () => {
     }
 });
 
+test("a word typed before a similar one stays whole", () => {
+    assert.deepEqual(textChange("a water", "a wine water"), { at: 2, remove: 0, insert: "wine " });
+    assert.deepEqual(textChange("🐋a", "🐋🐋a"), { at: 2, remove: 0, insert: "🐋" });
+});
+
 test("each of two opposite arrows is picked near its own head", () => {
     const there = headHalf("M0,0 C100,0 200,0 300,0");
     const back = headHalf("M300,0 C200,0 100,0 0,0");

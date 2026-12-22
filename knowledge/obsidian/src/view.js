@@ -103,6 +103,7 @@ export class LiveCanvasView extends FileView {
         const { odoo } = this.plugin;
         const call = (method, ...args) => odoo.canvas(id, method, ...args);
         return {
+            key: this.plugin.keyOf(info.uid, id),
             lang: t.lang(),
             user: info.user,
             project: info.project,

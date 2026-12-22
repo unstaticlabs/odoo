@@ -62,6 +62,12 @@ msgid "Created on"
 msgstr "Créé le"
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Delete them"
+msgstr "Les supprimer"
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
@@ -69,6 +75,12 @@ msgstr "Créé le"
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__display_name
 msgid "Display Name"
 msgstr "Nom affiché"
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Download my changes"
+msgstr "Télécharger mes modifications"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__path
@@ -206,6 +218,12 @@ msgid "Task"
 msgstr "Tâche"
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "The file of a canvas cannot be changed."
+msgstr "Le fichier d’un canvas ne peut pas être changé."
+
+#. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "The vault"
 msgstr "Le coffre"
@@ -278,6 +296,18 @@ msgstr "Saisissez d’abord un titre."
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "You can close this page and go back to Obsidian."
 msgstr "Vous pouvez fermer cette page et revenir dans Obsidian."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "You can no longer change a canvas. What you wrote there was not sent."
+msgstr "Vous ne pouvez plus modifier un canvas. Ce que vous y avez écrit n’a pas été envoyé."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Your changes to “%s” are kept on this device. They are sent as soon as Odoo answers."
+msgstr "Vos modifications de « %s » sont gardées sur cet appareil. Elles partent dès qu’Odoo répond."
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link

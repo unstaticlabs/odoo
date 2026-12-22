@@ -8,12 +8,18 @@ edit changes one line of the Git diff.
 from __future__ import annotations
 
 import json
+import secrets
 from difflib import SequenceMatcher
 
 from pycrdt import Doc, Map, Text
 
 RECORD_KEY = "x-odoo"
 ZONE_KEY = "x-odoo-zone"
+# A deleted card or arrow keeps its data in the document and carries this mark,
+# the same for all that was deleted at once. So nothing written on a card is lost
+# when somebody deletes it at that moment: it merges, and the card can come back.
+GONE = "x-usl-gone"
+CONTENT = ("text", "label", "url", "file")
 _NODE_ORDER = ["id", "type", "text", "file", "subpath", "url", "x", "y", "width", "height", "color", "label"]
 _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toEnd", "color", "label"]
 
@@ -109,7 +115,7 @@ def export(doc: Doc, base: dict | None = None) -> dict:
     known = {item["id"]: item for item in [*(base or {}).get("nodes", []), *(base or {}).get("edges", [])]}
 
     def rows(container):
-        items = [(identifier, plain(values)) for identifier, values in container.to_py().items()]
+        items = [(identifier, plain(values)) for identifier, values in container.to_py().items() if GONE not in values]
         return sorted(items, key=lambda item: (item[1].get("ord", 0), item[0]))
 
     result_nodes = []
@@ -150,16 +156,19 @@ def _edit_text(text: Text, new: str) -> None:
 def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *, node: bool) -> None:
     old = {item["id"]: item for item in old_items}
     new = {item["id"]: item for item in new_items}
+    token = secrets.token_hex(4)
     for identifier in old.keys() - new.keys():
         if identifier in container:
-            del container[identifier]
+            container[identifier][GONE] = token
     # Stacking order only changes when the file reorders nodes it already had.
     moved = [i for i in old if i in new] != [i for i in new if i in old]
     for index, (identifier, item) in enumerate(new.items()):
-        if identifier not in old or identifier not in container:
+        if identifier not in container:
             _add(container, item, index, node=node)
             continue
-        target, before = container[identifier], old[identifier]
+        target, before = container[identifier], old.get(identifier, {"id": identifier})
+        if GONE in target and identifier not in old:
+            del target[GONE]
         values = _node_values(item) if node else {k: v for k, v in item.items() if k != "id"}
         previous = _node_values(before) if node else {k: v for k, v in before.items() if k != "id"}
         for key, value in values.items():
@@ -171,7 +180,7 @@ def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *
         if node and item.get("text") != before.get("text"):
             if "text" not in item:
                 del target["text"]
-            elif isinstance(target.get("text"), Text):
+            elif isinstance(target.get("text"), Text) and identifier in old:
                 _edit_text(target["text"], item["text"])
             else:
                 target["text"] = Text(item["text"])
@@ -179,12 +188,36 @@ def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *
             target["ord"] = index
 
 
+def content(item: dict) -> list:
+    """What a person wrote or put on a card; its place and color are not."""
+    return [item.get(key) or None for key in CONTENT]
+
+
+def revive(doc: Doc, wanted) -> None:
+    """Bring deleted cards back, with the arrows that went with them."""
+    nodes, edges, _meta = roots(doc)
+    with doc.transaction(origin="revive"):
+        for identifier in wanted:
+            token = nodes[identifier].get(GONE) if identifier in nodes else None
+            if token:
+                del nodes[identifier][GONE]
+                for edge in edges.keys():
+                    if edges[edge].get(GONE) == token:
+                        del edges[edge][GONE]
+
+
+def words(doc: Doc, identifier: str) -> list:
+    """`content` of a card of the document, deleted or not."""
+    return content(plain(roots(doc)[0][identifier].to_py()))
+
+
 def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
     """Merge a file edited elsewhere into the live document.
 
     The edit is replayed on a copy of the document as it was when the file was
     last written, so the usual collaborative merge resolves both sides and
-    neither side's text is lost.
+    neither side's text is lost. A card deleted on one side and changed on the
+    other stays, with the change.
     """
     fork = Doc()
     fork.apply_update(base_state)
@@ -201,6 +234,9 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
                 meta[key] = new[key]
     with doc.transaction(origin="file"):
         doc.apply_update(fork.get_update(before))
+    # Whatever side changed it, a card that says something new is not deleted.
+    alive = {node["id"] for node in export(doc)["nodes"]}
+    revive(doc, [node["id"] for node in base["nodes"] if node["id"] not in alive and words(doc, node["id"]) != content(node)])
 
 
 # --- Zones -----------------------------------------------------------------

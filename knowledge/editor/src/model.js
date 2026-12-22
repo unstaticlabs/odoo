@@ -7,6 +7,12 @@ export const PREVIEW = "x-preview";
 
 export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+/** A name no other image has, in letters every file system and address takes. */
+export function imageName({ name = "", type }) {
+    const suffix = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" }[type];
+    const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    return suffix && `${stem || "image"}-${newId().slice(0, 6)}.${suffix}`;
+}
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
 export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
 export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.model && node[ZONE].field);
@@ -118,5 +124,12 @@ export function textChange(before, after) {
     if (end > 0 && isLow(before.charCodeAt(before.length - end))) {
         end--;
     }
-    return { at: start, remove: before.length - end - start, insert: after.slice(start, after.length - end) };
+    const change = { at: start, remove: before.length - end - start, insert: after.slice(start, after.length - end) };
+    // "wine " typed before "water" also reads as "ine w" typed after its "w".
+    // Take the whole word: someone deleting "water" now would leave "ine w".
+    while (!change.remove && change.at && /[^\s\ud800-\udfff]/.test(before[change.at - 1]) && change.insert.endsWith(before[change.at - 1])) {
+        change.at--;
+        change.insert = before[change.at] + change.insert.slice(0, -1);
+    }
+    return change;
 }

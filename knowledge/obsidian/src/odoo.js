@@ -38,6 +38,7 @@ export class Odoo {
             // Revoked or expired: a key that opens nothing is not worth keeping.
             kind === "Unauthorized" && this.unlink();
             throw Object.assign(new Error(error.data?.message || error.message), {
+                refused: kind !== "Unauthorized",
                 denied: ["AccessError", "MissingError", "Unauthorized"].includes(kind),
                 unlinked: kind === "Unauthorized",
             });

@@ -1,0 +1,396 @@
+// The editor against the real service: whatever breaks, nothing written is lost.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test, { after, before } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const python = process.env.USL_KNOWLEDGE_PYTHON || join(here, "../../../services/usl-knowledge-live/.venv/bin/python");
+const skip = !existsSync(python) && "no Python environment for the live service";
+const PORT = 8197;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+globalThis.window = new EventTarget();
+globalThis.createImageBitmap = async () => ({ width: 100, height: 50 });
+const { LiveCanvas } = await import("../src/live.js");
+LiveCanvas.patience = 1500;
+
+/** What a device keeps, without a browser. A closed tab leaves it as it is. */
+class Device {
+    rows = { changes: new Map(), images: new Map() };
+    next = 1;
+    async read(canvas) {
+        const of = (store) => [...this.rows[store].values()].filter((row) => row.canvas === canvas).map((row) => structuredClone(row));
+        return { changes: of("changes"), images: of("images") };
+    }
+    async add(store, row) {
+        const n = this.next++;
+        this.rows[store].set(n, structuredClone({ ...row, n }));
+        return n;
+    }
+    async remove(store, ids) {
+        ids.forEach((id) => this.rows[store].delete(id));
+    }
+    get empty() {
+        return !this.rows.changes.size && !this.rows.images.size;
+    }
+}
+
+let folder;
+let server;
+async function up() {
+    const environment = {
+        ...process.env, USL_KNOWLEDGE_ROOT: join(folder, "files"), USL_KNOWLEDGE_STATE: join(folder, "state"),
+        GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    server = spawn(python, [join(here, "service.py"), String(PORT)], { env: environment, stdio: ["ignore", "ignore", "inherit"] });
+    for (let i = 0; i < 200; i++) {
+        try {
+            return await fetch(`http://127.0.0.1:${PORT}/healthz`);
+        } catch {
+            await wait(50);
+        }
+    }
+    throw new Error("The service did not start");
+}
+/** Not a clean stop: what the service only had in memory is gone. */
+async function crash() {
+    const gone = new Promise((done) => server.once("exit", done));
+    server.kill("SIGKILL");
+    await gone;
+}
+
+class Tab {
+    constructor(person, canvas, device = new Device()) {
+        Object.assign(this, { person, canvas, device, offline: false });
+        this.host = {
+            key: `${person}/${canvas}`,
+            keep: device,
+            user: { name: person },
+            openSession: async () => {
+                if (this.offline) {
+                    throw new Error("offline");
+                }
+                const token = `${person}.${canvas}`;
+                return { url: `ws://127.0.0.1:${PORT}/live`, http: `http://127.0.0.1:${PORT}/`, token };
+            },
+            onReset: (carried) => this.open(carried),
+        };
+        this.open();
+    }
+    open(carried) {
+        const old = this.live;
+        this.live = new LiveCanvas(this.host, carried);
+        old?.end();
+    }
+    cut() {
+        this.offline = true;
+        this.live.socket?.close();
+    }
+    back() {
+        this.offline = false;
+        this.live.retry = 0;
+        this.live._connect();
+    }
+    /** The browser is killed: only the device remains. */
+    async kill() {
+        await wait(5);
+        this.live.onEnd = null;
+        this.live.end();
+    }
+    get nodes() {
+        return Object.fromEntries(this.live.getState().nodes.map((node) => [node.id, node]));
+    }
+    async until(done, why) {
+        for (let i = 0; i < 400; i++) {
+            if (done(this.live.getState(), this)) {
+                return this;
+            }
+            await wait(25);
+        }
+        const { nodes, edges, ...state } = this.live.getState();
+        const held = this.live.pending.map(({ epoch, at, stored }) => ({ epoch, at, stored }));
+        const { sent, answered, epoch, closed, opening, socket } = this.live;
+        assert.fail(`${this.person}: ${why} ${JSON.stringify({ state, held, sent, answered, epoch, closed, opening, socket: socket?.readyState })}`);
+    }
+    ready() {
+        return this.until((state) => state.ready && state.canWrite && state.link === "live", "never ready");
+    }
+    saved() {
+        return this.until((state) => state.ready && state.saved && state.link === "live", "never saved");
+    }
+    note(id, text) {
+        this.live.addNode({ id, type: "text", text, x: 0, y: 0, width: 100, height: 50 });
+    }
+}
+const written = async (canvas) => {
+    const { nodes, edges } = JSON.parse(await readFile(join(folder, "files", `${canvas}.canvas`), "utf8"));
+    return { nodes: Object.fromEntries(nodes.map((node) => [node.id, node])), edges };
+};
+
+before(async () => {
+    if (!skip) {
+        folder = await mkdtemp(join(tmpdir(), "usl-canvas-"));
+        await up();
+    }
+});
+after(async () => {
+    if (!skip) {
+        await crash();
+        await rm(folder, { recursive: true, force: true });
+    }
+});
+
+test("a tab closed offline sends everything at the next visit, once", { skip }, async () => {
+    let tab = await new Tab("anna", "closed").ready();
+    tab.note("a", "before");
+    await tab.saved();
+    tab.cut();
+    tab.live.writeText("a", "before, and offline");
+    tab.note("b", "new");
+    tab.live.addEdge({ id: "e", fromNode: "a", toNode: "b" });
+    await tab.live.addImage(new File(["png"], "Été à la mer.png", { type: "image/png" }), 5, 5);
+    assert.equal(tab.live.getState().saved, false);
+    await tab.kill();
+    assert.equal((await written("closed")).nodes.a.text, "before");
+
+    tab = await new Tab("anna", "closed", tab.device).ready();
+    await tab.saved();
+    const { nodes, edges } = await written("closed");
+    assert.deepEqual([nodes.a.text, nodes.b.text, edges.length, Object.keys(nodes).length], ["before, and offline", "new", 1, 3]);
+    const image = Object.values(nodes).find((node) => node.type === "file").file;
+    assert.match(image, /^images\/Été-à-la-mer-[0-9a-f]{6}\.png$/);
+    assert.equal(await readFile(join(folder, "files", image), "utf8"), "png");
+    assert.ok(tab.device.empty);
+    tab.live.end();
+});
+
+test("leaving the canvas offline still sends it when the network is back", { skip }, async () => {
+    const tab = await new Tab("anna", "left").ready();
+    tab.cut();
+    tab.note("a", "typed, then gone elsewhere");
+    tab.live.close();
+    assert.equal(tab.live.closed, false);
+    tab.back();
+    for (let i = 0; i < 200 && !tab.live.closed; i++) {
+        await wait(25);
+    }
+    assert.ok(tab.live.closed && tab.device.empty);
+    assert.equal((await written("left")).nodes.a.text, "typed, then gone elsewhere");
+});
+
+test("the server loses its history: waiting changes are written on the new one", { skip }, async () => {
+    const [anna, bob] = await Promise.all([new Tab("anna", "lost").ready(), new Tab("bob", "lost").ready()]);
+    anna.note("shared", "one");
+    anna.note("deleted", "old");
+    anna.note("kept", "old");
+    await anna.saved();
+    await bob.until(() => bob.nodes.kept, "missing");
+    anna.cut();
+    bob.cut();
+    anna.live.writeText("shared", "one, by Anna");
+    anna.note("new", "Anna");
+    anna.live.remove(["deleted", "kept"], []);
+    const closed = anna.device;
+    await anna.kill();
+    bob.live.writeText("shared", "one, by Bob");
+    bob.live.writeText("kept", "old, and changed");
+    await crash();
+    await rm(join(folder, "state"), { recursive: true });
+    await up();
+    bob.back();
+    await bob.saved();
+    const again = await new Tab("anna", "lost", closed).ready();
+    await again.saved();
+    const { nodes } = await written("lost");
+    assert.deepEqual(Object.values(nodes).map((node) => node.text).sort(), ["Anna", "old, and changed", "one, by Anna", "one, by Bob"]);
+    [again, bob].forEach((tab) => tab.live.end());
+});
+
+test("a connection that died without a word is replaced", { skip }, async () => {
+    const tab = await new Tab("anna", "silent").ready();
+    // Like a laptop that slept: it still looks open, and nothing goes through.
+    tab.live.socket.send = () => {};
+    tab.note("a", "sent into the void");
+    await tab.saved();
+    assert.equal((await written("silent")).nodes.a.text, "sent into the void");
+    tab.live.end();
+});
+
+test("a note deleted by one and written by another stays, in any order", { skip }, async () => {
+    for (const [canvas, first] of [["race1", "deleter"], ["race2", "writer"]]) {
+        const [deleter, writer] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
+        deleter.note("n", "idea");
+        deleter.note("m", "other");
+        deleter.live.addEdge({ id: "e", fromNode: "n", toNode: "m" });
+        await deleter.saved();
+        await writer.until((state) => state.edges.length, "missing");
+        deleter.cut();
+        writer.cut();
+        deleter.live.remove(["n"], []);
+        writer.live.writeText("n", "idea, finished");
+        const order = first === "deleter" ? [deleter, writer] : [writer, deleter];
+        for (const tab of order) {
+            tab.back();
+            await tab.saved();
+        }
+        await deleter.until(() => deleter.nodes.n?.text === "idea, finished", "lost what was written");
+        await writer.saved();
+        const { nodes, edges } = await written(canvas);
+        assert.deepEqual([nodes.n.text, edges.length], ["idea, finished", 1], first);
+        // Seen by the person who deletes: it does go, and Undo brings it back whole.
+        deleter.live.undo.stopCapturing();
+        deleter.live.remove(["n"], []);
+        await writer.until(() => !writer.nodes.n, "came back");
+        await deleter.saved();
+        assert.ok(!(await written(canvas)).nodes.n);
+        deleter.live.undo.undo();
+        await writer.until((state) => writer.nodes.n?.text === "idea, finished" && state.edges.length, "not brought back");
+        [deleter, writer].forEach((tab) => tab.live.end());
+    }
+});
+
+test("a new note deleted before the server confirmed it keeps what somebody else wrote", { skip }, async () => {
+    const [anna, bob] = await Promise.all([new Tab("anna", "fresh").ready(), new Tab("bob", "fresh").ready()]);
+    anna.note("n", "idea");
+    await bob.until(() => bob.nodes.n, "missing");
+    anna.cut();
+    assert.ok(anna.live.pending.length, "already confirmed, the test proves nothing");
+    anna.live.remove(["n"], []);
+    bob.live.writeText("n", "idea, by Bob");
+    await bob.saved();
+    anna.back();
+    await anna.saved();
+    await anna.until(() => anna.nodes.n?.text === "idea, by Bob", "lost what Bob wrote");
+    [anna, bob].forEach((tab) => tab.live.end());
+});
+
+test("nothing is written on a canvas received in part", { skip }, async () => {
+    const [anna, bob] = await Promise.all([new Tab("anna", "part").ready(), new Tab("bob", "part").ready()]);
+    anna.note("n", "one");
+    await anna.saved();
+    await bob.until(() => bob.nodes.n, "missing");
+    bob.live.writeText("n", "one, two");
+    await anna.until(() => anna.nodes.n.text === "one, two", "missing");
+    anna.cut();
+    anna.live.writeText("n", "one, two, three");
+    await anna.kill();
+    const again = new Tab("anna", "part", anna.device);
+    const partial = [];
+    again.live.subscribe(() => again.live.getState().canWrite && partial.push(again.nodes.n?.text));
+    await again.saved();
+    await again.until(() => again.nodes.n?.text === "one, two, three", "lost");
+    assert.deepEqual([...new Set(partial)], ["one, two, three"]);
+    [again, bob].forEach((tab) => tab.live.end());
+});
+
+test("undoing one's own note keeps what somebody else wrote on it", { skip }, async () => {
+    const [anna, bob] = await Promise.all([new Tab("anna", "undo").ready(), new Tab("bob", "undo").ready()]);
+    anna.note("n", "idea");
+    await anna.saved();
+    await bob.until(() => bob.nodes.n, "missing");
+    anna.live.undo.undo();
+    await bob.until(() => !bob.nodes.n, "still there");
+    anna.live.undo.redo();
+    await bob.until(() => bob.nodes.n?.text === "idea", "not back");
+    anna.cut();
+    bob.live.writeText("n", "idea, by Bob");
+    await bob.saved();
+    anna.live.undo.undo();
+    anna.back();
+    await anna.until(() => anna.nodes.n?.text === "idea, by Bob", "lost what Bob wrote");
+    [anna, bob].forEach((tab) => tab.live.end());
+});
+
+test("without a place to keep them, changes stay in the tab and it says so", { skip }, async () => {
+    const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), add: async () => { throw new Error("full"); }, remove: async () => {} };
+    const tab = await new Tab("anna", "nokeep", broken).ready();
+    tab.cut();
+    tab.note("a", "in the tab");
+    await tab.until((state) => !state.kept && !state.saved, "says it is kept");
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    assert.ok(leaving.defaultPrevented);
+    tab.back();
+    await tab.saved();
+    assert.equal((await written("nokeep")).nodes.a.text, "in the tab");
+    tab.live.end();
+});
+
+test("anything can break at any time: every word is still there", { skip, timeout: 300000 }, async (t) => {
+    const seed = Number(process.env.SEED || Date.now() % 1e9);
+    let state = seed;
+    const random = (n) => ((state = (state * 1103515245 + 12345) % 2147483648), Math.floor((state / 2147483648) * n));
+    const people = ["anna", "bob", "chloe"];
+    const tabs = await Promise.all(people.map((person) => new Tab(person, "chaos").ready()));
+    t.after(() => tabs.forEach((tab) => tab.live.end()));
+    tabs[0].note("start", "start");
+    await tabs[0].saved();
+    const words = new Set();
+    let count = 0;
+    let wiped = 0;
+    const story = [];
+    for (let step = 0; step < Number(process.env.STEPS || 250); step++) {
+        const who = random(3);
+        const tab = tabs[who];
+        const { nodes, canWrite } = tab.live.getState();
+        const action = random(100);
+        if (action < 70 && canWrite) {
+            const word = `w${who}x${count++}`;
+            const node = nodes[random(nodes.length)];
+            if (!node || random(4) === 0) {
+                tab.note(`n${count}`, ` ${word} `);
+            } else {
+                const at = random(node.text.length + 1);
+                // Never inside a word: splitting one is a legitimate edit.
+                const cut = node.text.lastIndexOf(" ", at) + 1;
+                tab.live.writeText(node.id, `${node.text.slice(0, cut)} ${word} ${node.text.slice(cut)}`);
+            }
+            words.add(word);
+            story.push(`${tab.person} ${tab.offline ? "(offline) " : ""}wrote ${word} on ${node && !tab.nodes[`n${count}`] ? node.id : `n${count}`}`);
+        } else if (action < 78) {
+            tab.offline ? tab.back() : tab.cut();
+            story.push(`${tab.person} ${tab.offline ? "cut" : "back"}`);
+        } else if (action < 86) {
+            await tab.kill();
+            tabs[who] = new Tab(tab.person, "chaos", tab.device);
+            tabs[who].offline = random(2) === 0;
+            story.push(`${tab.person} killed, reopened ${tabs[who].offline ? "offline" : "online"}`);
+        } else if (action < 90) {
+            await crash();
+            story.push(`crash, ${wiped} wiped before`);
+            if (random(3) === 0 && wiped < 3) {
+                wiped++;
+                await rm(join(folder, "state"), { recursive: true, force: true });
+            }
+            await up();
+        } else if (action < 93 && canWrite && nodes.length) {
+            const node = nodes[random(nodes.length)];
+            tab.live.move({ [node.id]: [random(500), random(500)] });
+        } else if (action < 95 && canWrite && nodes.length > 5) {
+            // Deleting a note takes the words this person saw, and no other.
+            const node = nodes[random(nodes.length)];
+            node.text.split(/\s+/).forEach((word) => words.delete(word));
+            tab.live.remove([node.id], []);
+            story.push(`${tab.person} deleted ${node.id} saying ${node.text}`);
+        }
+        await wait(random(30));
+    }
+    for (const tab of tabs) {
+        tab.offline = false;
+        tab.live.retry = 0;
+        tab.live._connect();
+    }
+    await Promise.all(tabs.map((tab) => tab.saved()));
+    await wait(500);
+    await Promise.all(tabs.map((tab) => tab.saved()));
+    const { nodes } = await written("chaos");
+    const all = Object.values(nodes).map((node) => node.text).join(" ");
+    const lost = [...words].filter((word) => !new RegExp(`\\b${word}\\b`).test(all));
+    assert.deepEqual(lost, [], `seed ${seed}: ${lost.length} of ${words.size} words lost\n${story.join("\n")}\n${JSON.stringify(nodes)}`);
+    assert.ok(tabs.every((tab) => tab.device.empty), `seed ${seed}: something still waits`);
+});

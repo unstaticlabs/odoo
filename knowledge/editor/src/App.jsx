@@ -8,7 +8,8 @@ import {
     COLORS, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, recordKey, textSize,
     zonesOf, zonesUnder,
 } from "./model.js";
-import { CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
+import { draft } from "./keep.js";
+import { Button, CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
 const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
@@ -40,10 +41,8 @@ function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, ta
                                     event.stopPropagation();
                                     event.key === "Enter" && event.target.blur();
                                 }}
-                                onBlur={(event) => {
-                                    setEditing(false);
-                                    live.patch(live.edges, id, { label: event.target.value || undefined });
-                                }}
+                                onChange={(event) => live.patch(live.edges, id, { label: event.target.value || undefined })}
+                                onBlur={() => setEditing(false)}
                             />
                         ) : (
                             label || (canWrite && t("Label"))
@@ -130,6 +129,9 @@ function useRecords(live, host, nodes, ready, fail) {
 
 function TaskPicker({ host, t, fail, onPick, onClose }) {
     const [query, setQuery] = useState("");
+    useEffect(() => {
+        draft.get(host.key).then((text) => setQuery((typed) => typed || text));
+    }, [host.key]);
     const [found, setFound] = useState([]);
     const [busy, setBusy] = useState(false);
     useEffect(() => {
@@ -153,7 +155,9 @@ function TaskPicker({ host, t, fail, onPick, onClose }) {
         }
         setBusy(true);
         try {
-            onPick(await host.createRecord({ title: query.trim() }));
+            const record = await host.createRecord({ title: query.trim() });
+            draft.set(host.key, "");
+            onPick(record);
         } catch (error) {
             setBusy(false);
             fail(error);
@@ -161,17 +165,17 @@ function TaskPicker({ host, t, fail, onPick, onClose }) {
     };
     return (
         <div className="uk-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
-            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => setQuery(event.target.value)} />
+            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => (setQuery(event.target.value), draft.set(host.key, event.target.value))} />
             <div className="uk-picker-list">
                 {found.map((record) => (
-                    <button type="button" key={record.id} onClick={() => onPick(record)}>
+                    <Button key={record.id} onClick={() => onPick(record)}>
                         <span>{record.name}</span>
                         <small>{record.stage?.name}</small>
-                    </button>
+                    </Button>
                 ))}
                 {!found.length && <p>{t("No task found")}</p>}
             </div>
-            {query.trim() && <button type="button" className="uk-create" disabled={busy} onClick={create}>＋ {t("Create the task “%s”", query.trim())}</button>}
+            {query.trim() && <Button className="uk-create" disabled={busy} onClick={create}>＋ {t("Create the task “%s”", query.trim())}</Button>}
         </div>
     );
 }
@@ -271,23 +275,46 @@ function Canvas({ live, host, element, t }) {
         return [wrong, counts];
     }, [nodes, records, stages]);
 
+    const late = useRef(new Set());
     const applyZone = useCallback(
         async (id, zone, back) => {
-            const ref = live.getState().nodes.find((node) => node.id === id)[RECORD];
+            const ref = live.getState().nodes.find((node) => node.id === id)?.[RECORD];
+            if (!ref) {
+                return;
+            }
             const key = recordKey(ref);
             setRecords((current) => ({ ...current, [key]: { ...current[key], pending: true } }));
             try {
                 const record = await host.setField({ ...ref, field: zone[ZONE].field, value: zone[ZONE].value });
+                late.current.delete(id);
                 setRecords((current) => ({ ...current, [key]: record }));
                 host.notify(t("Moved to “%s”", record.stage?.name), "success");
             } catch (error) {
                 setRecords((current) => ({ ...current, [key]: { ...current[key], pending: false } }));
-                back && live.move({ [id]: back });
-                fail(error);
+                if (error.refused) {
+                    late.current.delete(id);
+                    back && live.move({ [id]: back });
+                    fail(error);
+                } else if (!late.current.has(id)) {
+                    // Odoo is away: the card stays where the person put it.
+                    late.current.add(id);
+                    host.notify(t("Odoo does not answer. The card stays here, its stage will follow."));
+                }
             }
         },
         [live, host]
     );
+    useEffect(() => {
+        const timer = setInterval(() => {
+            const all = live.getState().nodes;
+            for (const id of late.current) {
+                const card = all.find((node) => node.id === id);
+                const zone = card && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
+                zone ? applyZone(id, zone) : late.current.delete(id);
+            }
+        }, 10000);
+        return () => clearInterval(timer);
+    }, [live, applyZone]);
     const putAway = useCallback(
         (id, home) => {
             const all = live.getState().nodes;
@@ -390,10 +417,16 @@ function Canvas({ live, host, element, t }) {
             const record = await host.createRecord({ title, notes: node.text, stage: under[0]?.[ZONE].value });
             const card = cardOf(record);
             setRecords((current) => ({ ...current, [recordKey(record)]: record }));
-            live.change(() => {
-                live.writeText(node.id, card.text);
-                live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], color: undefined, size: [Math.max(node.width, 240), Math.max(node.height, 90)] });
-            });
+            const size = [Math.max(node.width, 240), Math.max(node.height, 90)];
+            if (live.text(node.id)?.toString() === node.text) {
+                live.change(() => {
+                    live.writeText(node.id, card.text);
+                    live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], color: undefined, size });
+                });
+            } else {
+                // Changed while Odoo answered: the note stays, next to its task.
+                live.addNode({ id: newId(), type: "text", x: node.x + node.width + 20, y: node.y, width: size[0], height: size[1], ...card });
+            }
         } catch (error) {
             fail(error);
         }
@@ -404,7 +437,8 @@ function Canvas({ live, host, element, t }) {
                 await live.addImage(file, point.x, point.y);
                 point = { x: point.x + 30, y: point.y + 30 };
             } catch (error) {
-                fail(error);
+                const known = { size: t("“%s” is larger than 20 MB.", file.name), type: t("“%s” is not a PNG, JPEG, GIF or WebP image.", file.name) };
+                fail(known[error.message] ? new Error(known[error.message]) : error);
             }
         }
     };
@@ -494,21 +528,31 @@ function Canvas({ live, host, element, t }) {
     const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
     const cut = lines.filter((line) => line.selected).map((line) => line.id);
     const fileInput = useRef();
+    const stuck = !state.saved && (state.link === "denied" || (state.link === "live" && !canWrite));
+    const download = () => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([live.waitingFile()]));
+        link.download = `${host.project || "canvas"}.canvas`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    };
     const status = state.problem
-        ? t("The file cannot be read. Nothing is being saved.")
-        : state.expired
-          ? t("Your Odoo session has expired. Your changes are waiting in this tab.")
-          : state.link === "offline"
-            ? t("Offline. Your changes are kept and will be sent.")
-            : state.link === "denied"
-              ? t("You no longer have access to this canvas.")
-              : state.link === "connecting"
-                ? t("Connecting…")
-                : !canWrite
-                  ? t("Read only")
-                  : state.saved
-                    ? t("Saved")
-                    : t("Saving…");
+        ? t("The file cannot be read. Your changes are kept, and written once it is repaired.")
+        : !state.kept && !state.saved && state.link !== "live"
+          ? t("Not sent yet. Keep this tab open: this browser cannot keep your changes.")
+          : state.expired
+            ? t("Your Odoo session has expired. Your changes are kept on this device.")
+            : state.link === "offline"
+              ? t("Offline. Your changes are kept on this device and will be sent.")
+              : state.link === "denied"
+                ? t("You no longer have access to this canvas.")
+                : state.link === "connecting"
+                  ? t("Connecting…")
+                  : !canWrite
+                    ? t("Read only")
+                    : state.saved
+                      ? t("Saved")
+                      : t("Saving…");
 
     return (
         <CanvasContext.Provider value={context}>
@@ -592,7 +636,8 @@ function Canvas({ live, host, element, t }) {
                     <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
                     {status}
                     {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
-                    {state.expired && !state.problem && <button type="button" onClick={host.signIn}>{t("Sign in")}</button>}
+                    {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
+                    {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
                 </Panel>
                 <Panel position="top-right" className="uk-people">
                     {[{ id: 0, user: host.user }, ...people].map((person) => (
@@ -604,15 +649,15 @@ function Canvas({ live, host, element, t }) {
                         {(chosen.length > 0 || cut.length > 0) && !editing && !picking && <Actions {...{ chosen, cut, live, t, stages, convert, project: host.project }} />}
                         <div className="uk-tools">
                         {picking && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setPicking(false)} />}
-                        <button type="button" onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></button>
-                        <button type="button" onClick={() => setPicking(!picking)} aria-expanded={picking}>☑️<small>{t("Task")}</small></button>
-                        <button type="button" onClick={addGroup}>▢<small>{t("Group")}</small></button>
-                        <button type="button" onClick={() => fileInput.current.click()}>🖼️<small>{t("Image")}</small></button>
+                        <Button onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></Button>
+                        <Button onClick={() => setPicking(!picking)} aria-expanded={picking}>☑️<small>{t("Task")}</small></Button>
+                        <Button onClick={addGroup}>▢<small>{t("Group")}</small></Button>
+                        <Button onClick={() => fileInput.current.click()}>🖼️<small>{t("Image")}</small></Button>
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => addFiles(event.target.files)} />
                         <i />
-                        <button type="button" onClick={() => live.undo.undo()}>↩︎<small>{t("Undo")}</small></button>
-                        <button type="button" onClick={() => live.undo.redo()}>↪︎<small>{t("Redo")}</small></button>
-                        <button type="button" onClick={() => flow.fitView({ duration: 300, padding: ROOM })}>⛶<small>{t("Fit")}</small></button>
+                        <Button onClick={() => live.undo.undo()}>↩︎<small>{t("Undo")}</small></Button>
+                        <Button onClick={() => live.undo.redo()}>↪︎<small>{t("Redo")}</small></Button>
+                        <Button onClick={() => flow.fitView({ duration: 300, padding: ROOM })}>⛶<small>{t("Fit")}</small></Button>
                         </div>
                     </Panel>
                 )}
@@ -641,9 +686,9 @@ function Actions({ chosen, cut, live, t, stages, convert, project }) {
             {chosen.length > 0 && (
                 <>
                     {Object.entries(COLORS).map(([key, color]) => (
-                        <button type="button" key={key} className="uk-swatch" style={{ background: color }} aria-label={`${t("Color")} ${key}`} onClick={() => all({ color: key })} />
+                        <Button key={key} className="uk-swatch" style={{ background: color }} aria-label={`${t("Color")} ${key}`} onClick={() => all({ color: key })} />
                     ))}
-                    <button type="button" className="uk-swatch is-none" aria-label={t("No color")} onClick={() => all({ color: undefined })} />
+                    <Button className="uk-swatch is-none" aria-label={t("No color")} onClick={() => all({ color: undefined })} />
                 </>
             )}
             {only?.type === "group" && (
@@ -661,8 +706,8 @@ function Actions({ chosen, cut, live, t, stages, convert, project }) {
                     </optgroup>
                 </select>
             )}
-            {only && kindOf(only) === "text" && only.text && <button type="button" onClick={() => convert(only)}>☑️ {t("Turn into a task")}</button>}
-            <button type="button" onClick={() => live.remove(chosen.map((node) => node.id), cut)}>🗑 {t("Delete")}</button>
+            {only && kindOf(only) === "text" && only.text && <Button onClick={() => convert(only)}>☑️ {t("Turn into a task")}</Button>}
+            <Button onClick={() => live.remove(chosen.map((node) => node.id), cut)}>🗑 {t("Delete")}</Button>
         </div>
     );
 }
