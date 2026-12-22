@@ -193,22 +193,37 @@ def content(item: dict) -> list:
     return [item.get(key) or None for key in CONTENT]
 
 
-def revive(doc: Doc, wanted) -> None:
-    """Bring deleted cards back, with the arrows that went with them."""
+def unseen(doc: Doc, deleted: dict[str, list], known=frozenset()) -> list[str]:
+    """Which deleted cards and arrows to bring back.
+
+    Those that say something else than what was read before deleting them, given
+    as lists of `content`, and the cards that hold an arrow outside `known`.
+    """
+    nodes, edges, _meta = roots(doc)
+    arrows = edges.to_py().items()
+    held = {arrow.get(end) for i, arrow in arrows if GONE not in arrow and i not in known for end in ("fromNode", "toNode")}
+
+    def said(identifier):
+        return content(plain((nodes if identifier in nodes else edges)[identifier].to_py()))
+
+    return [i for i, seen in deleted.items() if i in held or ((i in nodes or i in edges) and said(i) not in seen)]
+
+
+def revive(doc: Doc, wanted: list[str]) -> None:
+    """Bring cards back with the arrows that went with them, and arrows with their cards."""
     nodes, edges, _meta = roots(doc)
     with doc.transaction(origin="revive"):
-        for identifier in wanted:
-            token = nodes[identifier].get(GONE) if identifier in nodes else None
-            if token:
-                del nodes[identifier][GONE]
-                for edge in edges.keys():
-                    if edges[edge].get(GONE) == token:
-                        del edges[edge][GONE]
-
-
-def words(doc: Doc, identifier: str) -> list:
-    """`content` of a card of the document, deleted or not."""
-    return content(plain(roots(doc)[0][identifier].to_py()))
+        cards = list(wanted)
+        for arrow in (edges[i] for i in wanted if i in edges):
+            if GONE in arrow:
+                del arrow[GONE]
+            cards += [arrow.get("fromNode"), arrow.get("toNode")]
+        for card in (nodes[i] for i in cards if i in nodes):
+            if token := card.get(GONE):
+                del card[GONE]
+                for arrow in (edges[i] for i in edges.keys()):
+                    if arrow.get(GONE) == token:
+                        del arrow[GONE]
 
 
 def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
@@ -234,9 +249,10 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
                 meta[key] = new[key]
     with doc.transaction(origin="file"):
         doc.apply_update(fork.get_update(before))
-    # Whatever side changed it, a card that says something new is not deleted.
-    alive = {node["id"] for node in export(doc)["nodes"]}
-    revive(doc, [node["id"] for node in base["nodes"] if node["id"] not in alive and words(doc, node["id"]) != content(node)])
+    # Whatever side changed it, what says something new is not deleted.
+    alive = {item["id"] for kind in ("nodes", "edges") for item in export(doc)[kind]}
+    deleted = {item["id"]: [content(item)] for item in [*base["nodes"], *base["edges"]] if item["id"] not in alive}
+    revive(doc, unseen(doc, deleted, known={edge["id"] for edge in base["edges"]}))
 
 
 # --- Zones -----------------------------------------------------------------

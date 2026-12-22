@@ -1,6 +1,7 @@
 // What changed on cards and arrows, as plain data: { id: { was, now } }, where
 // null means "not there". It decides what to do when the server lost its
-// history or when somebody deleted what somebody else was changing.
+// history or when somebody deleted what somebody else was changing. An arrow also
+// carries its two cards, `ends`: its label means nothing without them.
 
 const CONTENT = ["text", "label", "url", "file"];
 export const content = (item) => JSON.stringify(CONTENT.map((key) => item?.[key] || null));
@@ -12,9 +13,9 @@ const digest = (text) => ([...text].reduce((sum, letter) => (Math.imul(sum, 31) 
 export function combine(changes, name) {
     const all = new Map();
     for (const change of changes) {
-        for (const [id, { was, now }] of Object.entries(change[name])) {
+        for (const [id, { was, now, ends }] of Object.entries(change[name])) {
             const first = all.get(id);
-            all.set(id, { was: first ? first.was : was, now, seen: now ? undefined : was || first?.seen });
+            all.set(id, { was: first ? first.was : was, now, seen: now ? undefined : was || first?.seen, ...(ends && { ends }) });
         }
     }
     return all;
@@ -29,6 +30,7 @@ export function carry(changes, theirs) {
     const edges = new Map(theirs.edges.map((edge) => [edge.id, edge]));
     const result = { nodes: [], edges: [], gone: [] };
     const renamed = new Map();
+    const unchanged = (current, { was, seen }) => [was, seen].some((version) => version && content(version) === content(current));
     const merge = (current, was, now) => {
         const next = { ...current };
         for (const key of new Set([...Object.keys(was || {}), ...Object.keys(now)])) {
@@ -38,10 +40,20 @@ export function carry(changes, theirs) {
         }
         return next;
     };
-    for (const [id, { was, now, seen }] of combine(changes, "nodes")) {
+    const arrows = combine(changes, "edges");
+    for (const [id, change] of arrows) {
+        if (!change.now && edges.has(id) && unchanged(edges.get(id), change)) {
+            result.gone.push(id);
+            edges.delete(id);
+        }
+    }
+    for (const [id, change] of combine(changes, "nodes")) {
+        const { was, now } = change;
         const current = nodes.get(id);
         if (!now) {
-            if (current && [was, seen].some((version) => version && content(version) === content(current))) {
+            // An arrow this person did not delete keeps its card.
+            const held = [...edges.values()].some(({ fromNode, toNode }) => id === fromNode || id === toNode);
+            if (current && !held && unchanged(current, change)) {
                 result.gone.push(id);
                 nodes.delete(id);
             }
@@ -53,8 +65,8 @@ export function carry(changes, theirs) {
         own === id || renamed.set(id, own);
         let next = current ? merge(current, was, now) : { ...now, id: own };
         const text = current?.text || "";
-        const mine = !same(was?.text, now.text) && now.text;
-        if (current && mine && text !== (was?.text || "") && !mine.includes(text)) {
+        const mine = now.text || "";
+        if (current && !same(was?.text, now.text) && text !== (was?.text || "") && !mine.includes(text)) {
             next = { ...next, text };
             // Named after its text: the same change brought twice adds one note.
             const copy = { ...now, id: `${id}-${digest(mine)}`, x: now.x + 30, y: now.y + now.height + 20 };
@@ -63,13 +75,21 @@ export function carry(changes, theirs) {
         nodes.set(own, next);
         same(next, current) || result.nodes.push(next);
     }
-    for (const [id, { was, now: then }] of combine(changes, "edges")) {
+    for (const [id, { was, now: then, ends = [] }] of arrows) {
+        if (!then) {
+            continue;
+        }
+        for (const card of ends.filter((node) => !nodes.has(node.id) && !renamed.has(node.id))) {
+            // Deleted there: it comes back with the arrow, named as above.
+            const back = { ...card, id: `${card.id}-${digest(card.text || "")}` };
+            renamed.set(card.id, back.id);
+            nodes.has(back.id) || result.nodes.push(back);
+            nodes.has(back.id) || nodes.set(back.id, back);
+        }
         const current = edges.get(id);
         const end = (node) => (nodes.has(node) ? node : renamed.get(node));
-        const now = then && { ...then, fromNode: end(then.fromNode), toNode: end(then.toNode) };
-        if (!now) {
-            current && result.gone.push(id);
-        } else if (nodes.has(now.fromNode) && nodes.has(now.toNode)) {
+        const now = { ...then, fromNode: end(then.fromNode), toNode: end(then.toNode) };
+        if (nodes.has(now.fromNode) && nodes.has(now.toNode)) {
             const next = current ? merge(current, was, now) : now;
             same(next, current) || result.edges.push(next);
         }
@@ -77,11 +97,14 @@ export function carry(changes, theirs) {
     return result;
 }
 
-/** The waiting cards as a canvas file, for someone who may no longer send them. */
-export function asCanvas(changes) {
-    const [nodes, edges] = ["nodes", "edges"].map((name) =>
-        [...combine(changes, name).values()].filter(({ now }) => now).map(({ now: { ord, ...item } }) => item)
-    );
-    const ids = new Set(nodes.map((node) => node.id));
-    return JSON.stringify({ nodes, edges: edges.filter((edge) => ids.has(edge.fromNode) && ids.has(edge.toNode)) }, null, "\t");
+/**
+ * The waiting cards and arrows as a canvas file, for someone who may no longer
+ * send them. `moved` says where the images are now.
+ */
+export function asCanvas(changes, moved = new Map()) {
+    const [nodes, edges] = ["nodes", "edges"].map((name) => [...combine(changes, name).values()].filter(({ now }) => now));
+    const cards = new Map([...edges.flatMap(({ ends = [] }) => ends), ...nodes.map(({ now }) => now)].map((node) => [node.id, node]));
+    const plain = ({ ord, ...item }) => (moved.has(item.file) ? { ...item, file: moved.get(item.file) } : item);
+    const arrows = edges.map(({ now }) => now).filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode));
+    return JSON.stringify({ nodes: [...cards.values()].map(plain), edges: arrows.map(plain) }, null, "\t");
 }

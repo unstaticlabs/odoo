@@ -8,7 +8,6 @@ Times are those of the server.
 
 from __future__ import annotations
 
-import glob
 import os
 import sys
 from datetime import datetime
@@ -17,15 +16,14 @@ from pathlib import Path
 from pycrdt import Doc
 
 import canvas_doc
-from rooms import Journal
+from rooms import journals
 
 
 def at(state_root: Path, path: str, moment: float) -> dict:
     """Return the canvas as it was at this time."""
     doc = Doc()
-    name = glob.escape(path.replace("/", "__"))
-    for file in sorted((state_root / "journal").glob(f"{name}.????-??")):
-        for when, whole, update in Journal(file).read():
+    for journal in journals(state_root, path):
+        for when, whole, update in journal.read():
             if when > moment:
                 break
             if whole:

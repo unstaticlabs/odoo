@@ -49,14 +49,14 @@ export async function waiting(prefix) {
     return [...new Set(rows.flatMap(({ result }) => result).map(({ canvas }) => canvas))];
 }
 
-/** A title being typed, so that closing the picker or the tab keeps it. */
+/** A title being typed, or moves Odoo did not receive: closing the tab keeps them. */
 export const draft = {
-    async get(canvas) {
-        return (await use(["drafts"], "readonly", (drafts) => drafts.get(canvas)).catch(() => null))?.result || "";
+    async get(key) {
+        return (await use(["drafts"], "readonly", (drafts) => drafts.get(key)).catch(() => null))?.result || "";
     },
-    set(canvas, text) {
-        // When this device keeps nothing, the field still holds it.
-        use(["drafts"], "readwrite", (drafts) => (text ? drafts.put(text, canvas) : drafts.delete(canvas))).catch(() => {});
+    set(key, value) {
+        // When this device keeps nothing, the page still holds it.
+        use(["drafts"], "readwrite", (drafts) => (value ? drafts.put(value, key) : drafts.delete(key))).catch(() => {});
     },
 };
 

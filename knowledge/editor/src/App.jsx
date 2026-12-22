@@ -275,7 +275,16 @@ function Canvas({ live, host, element, t }) {
         return [wrong, counts];
     }, [nodes, records, stages]);
 
+    // Moves Odoo has not received. This device keeps them: they also follow after
+    // the page was closed, the next time the canvas is open here.
     const late = useRef(new Set());
+    const setLate = useCallback(
+        (id, waits) => {
+            waits ? late.current.add(id) : late.current.delete(id);
+            draft.set(`${host.key}/stages`, late.current.size ? [...late.current] : null);
+        },
+        [host]
+    );
     const applyZone = useCallback(
         async (id, zone, back) => {
             const ref = live.getState().nodes.find((node) => node.id === id)?.[RECORD];
@@ -286,35 +295,43 @@ function Canvas({ live, host, element, t }) {
             setRecords((current) => ({ ...current, [key]: { ...current[key], pending: true } }));
             try {
                 const record = await host.setField({ ...ref, field: zone[ZONE].field, value: zone[ZONE].value });
-                late.current.delete(id);
+                late.current.has(id) && setLate(id, false);
                 setRecords((current) => ({ ...current, [key]: record }));
                 host.notify(t("Moved to “%s”", record.stage?.name), "success");
             } catch (error) {
                 setRecords((current) => ({ ...current, [key]: { ...current[key], pending: false } }));
                 if (error.refused) {
-                    late.current.delete(id);
+                    setLate(id, false);
                     back && live.move({ [id]: back });
                     fail(error);
                 } else if (!late.current.has(id)) {
                     // Odoo is away: the card stays where the person put it.
-                    late.current.add(id);
+                    setLate(id, true);
                     host.notify(t("Odoo does not answer. The card stays here, its stage will follow."));
                 }
             }
         },
-        [live, host]
+        [live, host, setLate]
     );
     useEffect(() => {
-        const timer = setInterval(() => {
+        if (!state.ready) {
+            return;
+        }
+        const follow = () => {
             const all = live.getState().nodes;
             for (const id of late.current) {
                 const card = all.find((node) => node.id === id);
                 const zone = card && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
-                zone ? applyZone(id, zone) : late.current.delete(id);
+                zone ? applyZone(id, zone) : setLate(id, false);
             }
-        }, 10000);
+        };
+        draft.get(`${host.key}/stages`).then((ids) => {
+            [...ids].forEach((id) => late.current.add(id));
+            follow();
+        });
+        const timer = setInterval(follow, 10000);
         return () => clearInterval(timer);
-    }, [live, applyZone]);
+    }, [live, host, applyZone, setLate, state.ready]);
     const putAway = useCallback(
         (id, home) => {
             const all = live.getState().nodes;
@@ -397,7 +414,7 @@ function Canvas({ live, host, element, t }) {
         const point = middle();
         live.addNode({ id: newId(), type: "group", label: t("Group"), x: point.x - 200, y: point.y - 200, width: 400, height: 400 });
     };
-    const cardOf = (record) => ({ text: `[${record.name.replace(/[[\]]/g, "")}](${record.url})`, [RECORD]: { model: record.model, id: record.id } });
+    const cardOf = (record) => ({ text: `[${record.label.replace(/[[\]]/g, "")}](${record.url})`, [RECORD]: { model: record.model, id: record.id } });
     const addRecord = (record) => {
         const all = live.getState().nodes;
         const home = zonesOf(all, record.model).find((zone) => zone[ZONE].value === record.stage?.id);
@@ -529,13 +546,7 @@ function Canvas({ live, host, element, t }) {
     const cut = lines.filter((line) => line.selected).map((line) => line.id);
     const fileInput = useRef();
     const stuck = !state.saved && (state.link === "denied" || (state.link === "live" && !canWrite));
-    const download = () => {
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob([live.waitingFile()]));
-        link.download = `${host.project || "canvas"}.canvas`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    };
+    const download = () => live.download(host.project || "canvas");
     const status = state.problem
         ? t("The file cannot be read. Your changes are kept, and written once it is repaired.")
         : !state.kept && !state.saved && state.link !== "live"

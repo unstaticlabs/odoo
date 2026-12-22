@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import errno
+import glob
 import json
 import logging
 import os
@@ -50,16 +52,25 @@ def write_atomic(path: Path, content: bytes) -> None:
     """Replace a file in one step, and return only once it is on the disk."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{secrets.token_hex(4)}")
-    with temporary.open("wb") as file:
-        file.write(content)
-        file.flush()
-        os.fsync(file.fileno())
-    os.replace(temporary, path)
+    try:
+        with temporary.open("wb") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
     folder = os.open(path.parent, os.O_RDONLY)
     try:
         os.fsync(folder)
     finally:
         os.close(folder)
+
+
+def state_name(path: str) -> str:
+    """Name the state files of a canvas; two canvases never share one."""
+    return path.replace("%", "%25").replace("/", "%2F")
 
 
 class Journal:
@@ -73,8 +84,15 @@ class Journal:
     def add(self, update: bytes, *, whole: bool = False) -> None:
         """Append a change, or the whole document when a file or a history starts."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("ab") as file:
-            file.write(self.HEAD.pack(time.time(), whole, len(update)) + update)
+        record, start = self.HEAD.pack(time.time(), whole, len(update)) + update, self.size()
+        with self.path.open("ab", buffering=0) as file:
+            try:
+                if file.write(record) < len(record):
+                    raise OSError(errno.ENOSPC, "Only a part of the change was written")
+            except OSError:
+                # Nothing after a half-written change could be read.
+                file.truncate(start)
+                raise
 
     def read(self, start: int = 0):
         """Yield (time, whole, update); a last record cut by a crash is left out."""
@@ -93,8 +111,24 @@ class Journal:
         if good < self.size():
             os.truncate(self.path, good)
 
+    def replay(self, doc: Doc, start: int = 0) -> None:
+        """Bring a document up to date. A damaged journal is set aside, whole."""
+        self.repair(start)
+        try:
+            for _moment, _whole, update in self.read(start):
+                doc.apply_update(update)
+        except ValueError:
+            aside = self.path.with_name(f"{self.path.name}.unreadable-{time.time_ns()}")
+            _logger.exception("A change cannot be read, its journal becomes %s", aside.name)
+            os.replace(self.path, aside)
+
     def size(self) -> int:
         return self.path.stat().st_size if self.path.exists() else 0
+
+
+def journals(state_root: Path, path: str) -> list[Journal]:
+    """Every journal of a canvas, oldest first."""
+    return [Journal(file) for file in sorted((state_root / "journal").glob(f"{glob.escape(state_name(path))}.????-??"))]
 
 
 class Client:
@@ -112,7 +146,7 @@ class Room:
     def __init__(self, store: Store, path: str) -> None:
         self.store, self.path = store, path
         self.file = store.resolve(path)
-        name = path.replace("/", "__")
+        name = state_name(path)
         self.state_file = store.state_root / f"{name}.state"
         self.journal = Journal(store.state_root / "journal" / f"{name}.{time.strftime('%Y-%m')}")
         self.doc = Doc()
@@ -128,6 +162,9 @@ class Room:
         self.problem: str | None = None
         # The file no longer says what the document says: write it in any case.
         self.rewrite = False
+        # The journal lacks something: it needs the whole document next.
+        self.gap = False
+        self.retry_at = 0.0
         self._load()
 
     # -- file ---------------------------------------------------------------
@@ -140,21 +177,28 @@ class Room:
         return stat.st_mtime_ns, stat.st_size
 
     def _load(self) -> None:
-        if self._load_state():
-            self.read_outside_edits()
-            if not self.problem:
-                self._write()
-            return
-        self.stamp = self._file_stamp()
-        data = canvas_doc.parse(self.file.read_text("utf-8") if self.stamp else "")
-        canvas_doc.fill(self.doc, data)
-        self.base, self.base_state = data, self.doc.get_update()
-        self.journal.repair()
-        self.journal.add(self.base_state, whole=True)
+        known = self._load_state()
+        if not known:
+            self.stamp = self._file_stamp()
+            data = canvas_doc.parse(self.file.read_text("utf-8") if self.stamp else "")
+            canvas_doc.fill(self.doc, data)
+            self.base, self.base_state = data, self.doc.get_update()
+            self.journal.repair()
+            self.gap = True
         self._subscription = self.doc.observe(self._on_change)
-        # From the first visit on: an editor that lost the connection merges its
-        # offline work best when it finds the same history again.
-        self._keep_state()
+        try:
+            if known:
+                self.read_outside_edits()
+            if known and not self.problem:
+                self._write()
+            else:
+                # From the first visit on: an editor that lost the connection
+                # merges its offline work best when it finds the same history again.
+                self._keep_state()
+        except OSError:
+            # A full disk: the canvas opens, and the editors keep what they write.
+            _logger.exception("Canvas %s is open but cannot be saved yet", self.path)
+            self.dirty_since = time.monotonic()
 
     def _load_state(self) -> bool:
         """Resume the history of this canvas, with what a crash left unsaved."""
@@ -164,6 +208,7 @@ class Room:
             header, _, blob = self.state_file.read_bytes().partition(b"\n")
             saved = json.loads(header)
             base_state, state = blob[: saved["split"]], blob[saved["split"] :]
+            written, offset = saved["journal"]
             Doc().apply_update(state)
         except Exception:
             # Editors replay the changes they still hold on a new history.
@@ -172,18 +217,16 @@ class Room:
             return False
         self.doc.apply_update(state)
         self.epoch, self.base, self.base_state = saved["epoch"], saved["base"], base_state
-        written, offset = saved.get("journal", [None, 0])
-        last = Journal(self.journal.path.with_name(written)) if written else self.journal
-        last.repair(offset)
-        for _moment, whole, update in last.read(offset):
-            if not whole:
-                self.doc.apply_update(update)
-        if not self.journal.size():
-            self.journal.add(self.doc.get_update(), whole=True)
-        self._subscription = self.doc.observe(self._on_change)
+        for journal in journals(self.store.state_root, self.path):
+            if journal.path.name >= written:
+                journal.replay(self.doc, offset if journal.path.name == written else 0)
+        self.gap = not self.journal.size()
         return True
 
     def _keep_state(self) -> None:
+        if self.gap:
+            self.journal.add(self.doc.get_update(), whole=True)
+            self.gap = False
         header = {
             "epoch": self.epoch,
             "base": self.base,
@@ -236,6 +279,7 @@ class Room:
             return
         canvas_doc.merge_file(self.doc, self.base_state, self.base, data)
         self.base = data
+        self.store.to_commit(self)
         # Write at once: the next outside edit is compared with a file that says
         # exactly what the document says.
         self._write()
@@ -265,7 +309,7 @@ class Room:
         if self.dirty_since is None:
             return False
         now = time.monotonic()
-        return now - self.changed_at >= SAVE_IDLE or now - self.dirty_since >= SAVE_MAX
+        return now >= self.retry_at and (now - self.changed_at >= SAVE_IDLE or now - self.dirty_since >= SAVE_MAX)
 
     # -- live ---------------------------------------------------------------
 
@@ -273,7 +317,11 @@ class Room:
         self.changed_at = time.monotonic()
         self.dirty_since = self.dirty_since or self.changed_at
         if event.update != b"\x00\x00":
-            self.journal.add(event.update)
+            try:
+                self.journal.add(event.update)
+            except OSError:
+                # Not confirmed: the editors keep it until a save succeeds.
+                self.gap = True
             self.broadcast(create_update_message(event.update))
 
     def broadcast(self, message: bytes) -> None:
@@ -319,16 +367,15 @@ class Room:
             if writes:
                 self.authors[client.user["login"]] = client.user
                 client.received += 1
-                # The person did not see what these cards say now: they stay.
-                nodes = canvas_doc.roots(self.doc)[0]
-                canvas_doc.revive(self.doc, [n for n, seen in deleting.items() if n in nodes and canvas_doc.words(self.doc, n) not in seen])
+                if deleting:
+                    canvas_doc.revive(self.doc, canvas_doc.unseen(self.doc, deleting))
                 if self.dirty_since is None:
                     # Nothing new, as after a reconnection: it is on the disk.
                     self.confirm(client)
         elif kind == MESSAGE_JSON and client.can_write:
             said = json.loads(message[1:])
             if said.get("type") == "deleting":
-                # Follows in the next message; says what each card said then.
+                # Follows in the next message; tells what the person read on each.
                 client.deleting = {card: [canvas_doc.content(version) for version in seen] for card, seen in said["cards"].items()}
         elif kind == YMessageType.AWARENESS:
             before = {i: self.awareness.meta.get(i, {}).get("clock") for i in self.awareness.meta}
@@ -378,6 +425,18 @@ class Store:
         self.root.mkdir(parents=True, exist_ok=True)
         if not (self.root / ".git").exists():
             await self.git("init", "--quiet", "--initial-branch=main")
+        # Saved, but not committed when the service stopped.
+        changed = await self.git("ls-files", "-z", "--others", "--modified", "--exclude-standard")
+        staged = await self.git("diff", "--cached", "--name-only", "-z")
+        files = {name for name in (changed + staged).split("\0") if self.shared(PurePosixPath(name))}
+        if files:
+            now = time.monotonic()
+            self.pending["canvases"] = {"since": now, "last": now, "authors": {}, "paths": files}
+
+    @staticmethod
+    def shared(file: PurePosixPath) -> bool:
+        """Whether this service writes such a file: a canvas, or an image next to one."""
+        return file.suffix == ".canvas" or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES)
 
     async def git(self, *arguments: str) -> str:
         process = await asyncio.create_subprocess_exec(
@@ -439,6 +498,7 @@ class Store:
                     if not room.clients and room.dirty_since is None and now - room.changed_at > 60:
                         del self.rooms[path]
                 except Exception:
+                    room.retry_at = now + SAVE_MAX
                     _logger.exception("Canvas %s could not be saved", path)
             for path, entry in list(self.pending.items()):
                 if now - entry["last"] >= COMMIT_IDLE or now - entry["since"] >= COMMIT_MAX:

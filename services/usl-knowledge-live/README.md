@@ -31,9 +31,16 @@ on the Odoo address, which the gateway sends here; set
   disk, also when the tab closes, the network is away or the server restarts. It
   sends the rest at the next start of Odoo or Obsidian.
 - Each change goes to a journal in `USL_KNOWLEDGE_STATE/journal` before the file
-  is written; a crash replays it. Journals are never rewritten.
-- A card deleted while someone else writes on it comes back. A deleted card keeps
-  its content in the document.
+  is written; a crash replays it. A journal is never rewritten; one
+  that is damaged is set aside.
+- A card or an arrow deleted while someone else changes it comes back, and so does
+  a card that someone else just tied to an arrow. Undo hides only what the person
+  added, never what others added to it. A deleted card keeps its content in the
+  document.
+- Someone who may no longer change a canvas gets what was not sent as files: a
+  canvas and its images.
+- On a full disk canvases still open, nothing is confirmed, and the editors keep
+  their changes until a save succeeds.
 - A file that is gone, emptied or damaged is written again, never read as "delete
   everything".
 - When two people change the same label, colour or position at once, the last one

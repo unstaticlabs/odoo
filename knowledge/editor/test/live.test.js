@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const python = process.env.USL_KNOWLEDGE_PYTHON || join(here, "../../../services/usl-knowledge-live/.venv/bin/python");
 const skip = !existsSync(python) && "no Python environment for the live service";
-const PORT = 8197;
+const PORT = Number(process.env.PORT || 8197);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 globalThis.window = new EventTarget();
@@ -91,6 +91,11 @@ class Tab {
         this.offline = true;
         this.live.socket?.close();
     }
+    /** Cut, and known to be: images are not sent either. */
+    async away() {
+        this.cut();
+        await this.until((state) => state.link === "offline", "still online");
+    }
     back() {
         this.offline = false;
         this.live.retry = 0;
@@ -127,6 +132,12 @@ class Tab {
         this.live.addNode({ id, type: "text", text, x: 0, y: 0, width: 100, height: 50 });
     }
 }
+const png = (name) => new File([name], name, { type: "image/png" });
+const warned = () => {
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    return leaving.defaultPrevented;
+};
 const written = async (canvas) => {
     const { nodes, edges } = JSON.parse(await readFile(join(folder, "files", `${canvas}.canvas`), "utf8"));
     return { nodes: Object.fromEntries(nodes.map((node) => [node.id, node])), edges };
@@ -306,15 +317,162 @@ test("undoing one's own note keeps what somebody else wrote on it", { skip }, as
     [anna, bob].forEach((tab) => tab.live.end());
 });
 
+test("undoing one's own note never hides what somebody else added to it", { skip }, async () => {
+    for (const add of [(bob) => bob.live.writeText("n", "idea, a page by Bob"), (bob) => bob.live.addEdge({ id: "e", fromNode: "n", toNode: "m" })]) {
+        const canvas = `undo${add.length}${String(add).length}`;
+        const [anna, bob] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
+        bob.note("m", "other");
+        await anna.until(() => anna.nodes.m, "missing");
+        anna.note("n", "idea");
+        // At once, so that Undo takes the words and the note together.
+        anna.live.writeText("n", "idea and more");
+        await bob.until(() => bob.nodes.n?.text === "idea and more", "missing");
+        anna.live.undo.undo();
+        assert.ok(!anna.nodes.n, "Undo no longer works");
+        anna.live.undo.redo();
+        await anna.saved();
+        await bob.until(() => bob.nodes.n?.text === "idea and more", "not back");
+        add(bob);
+        const seen = JSON.stringify(bob.live.getState().edges) + bob.nodes.n.text;
+        await anna.until((state) => JSON.stringify(state.edges) + anna.nodes.n.text === seen, "missing");
+        anna.live.undo.undo();
+        assert.ok(anna.nodes.n, "hidden");
+        await anna.saved();
+        await wait(200);
+        assert.ok((await written(canvas)).nodes.n && bob.nodes.n);
+        [anna, bob].forEach((tab) => tab.live.end());
+    }
+});
+
+test("an arrow deleted by one and labelled by another stays, in any order", { skip }, async () => {
+    for (const [canvas, what, first] of [["l1", "arrow", 0], ["l2", "arrow", 1], ["l3", "card", 0], ["l4", "card", 1], ["l5", "new", 0], ["l6", "new", 1]]) {
+        const [anna, bob] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
+        anna.note("a", "A");
+        anna.note("b", "B");
+        anna.live.addEdge({ id: "e", fromNode: "a", toNode: "b" });
+        await anna.saved();
+        await bob.until((state) => state.edges.length, "missing");
+        anna.cut();
+        bob.cut();
+        what === "new" ? bob.live.addEdge({ id: "new", fromNode: "b", toNode: "a", label: "why" }) : bob.live.patch(bob.live.edges, "e", { label: "why" });
+        what === "arrow" ? anna.live.remove([], ["e"]) : anna.live.remove(["b"], []);
+        for (const tab of first ? [bob, anna] : [anna, bob]) {
+            tab.back();
+            await tab.saved();
+        }
+        await anna.until((state) => anna.nodes.b && state.edges.some(({ label }) => label === "why"), `lost the label: ${what} ${first}`);
+        await bob.saved();
+        assert.ok((await written(canvas)).edges.some(({ label }) => label === "why"), `${what} ${first}`);
+        [anna, bob].forEach((tab) => tab.live.end());
+    }
+});
+
+test("images added together are all sent, also behind one that is refused", { skip }, async () => {
+    const tab = await new Tab("anna", "images").ready();
+    const http = tab.live._http.bind(tab.live);
+    tab.live._http = (path, options) => (path.includes("bad") ? Promise.reject(new Error("413")) : http(path, options));
+    await Promise.all(["bad.png", "one.png", "two.png"].map((name) => tab.live.addImage(png(name), 0, 0)));
+    await tab.until(() => tab.live.images.size === 1 && !tab.live.sending, "not sent");
+    assert.equal(tab.live.getState().saved, false);
+    tab.live._http = http;
+    await tab.saved();
+    for (const { file } of Object.values((await written("images")).nodes)) {
+        assert.ok(existsSync(join(folder, "files", file)), file);
+    }
+    tab.live.end();
+});
+
+test("it says so while the device refuses one thing, whatever else it keeps", { skip }, async () => {
+    const device = new Device();
+    const add = device.add.bind(device);
+    const full = { images: true, changes: false };
+    device.add = async (store, row) => (full[store] ? Promise.reject(new Error("full")) : add(store, row));
+    const tab = await new Tab("anna", "refused", device).ready();
+    await tab.away();
+    await tab.live.addImage(png("a.png"), 0, 0);
+    await wait(20);
+    assert.ok(!tab.live.getState().kept && warned());
+    tab.back();
+    await tab.saved();
+    assert.ok(tab.live.getState().kept && !warned());
+    // A change refused is kept again with the next one, which builds on it.
+    tab.cut();
+    full.changes = true;
+    tab.note("n", "one");
+    await tab.until((state) => !state.kept, "says it is kept");
+    full.changes = false;
+    tab.live.writeText("n", "one, two");
+    await tab.until((state) => state.kept, "not kept");
+    await tab.kill();
+    const again = await new Tab("anna", "refused", device).ready();
+    await again.saved();
+    assert.equal((await written("refused")).nodes.n.text, "one, two");
+    again.live.end();
+});
+
+test("a slow device does not hide what it kept", { skip }, async (t) => {
+    t.after(() => (LiveCanvas.reading = 3000));
+    LiveCanvas.reading = 50;
+    const tab = await new Tab("anna", "slow").ready();
+    tab.cut();
+    tab.note("a", "kept");
+    await tab.kill();
+    const read = tab.device.read.bind(tab.device);
+    tab.device.read = async (canvas) => (await wait(400), read(canvas));
+    const again = await new Tab("anna", "slow", tab.device).ready();
+    assert.ok(!again.nodes.a, "already there, the test proves nothing");
+    again.note("b", "new");
+    await again.until(() => again.nodes.a, "still hidden");
+    await again.saved();
+    assert.deepEqual(Object.keys((await written("slow")).nodes).sort(), ["a", "b"]);
+    assert.ok(tab.device.empty);
+    again.live.end();
+});
+
+test("a slow device does not hold back what is sent without opening the canvas", { skip }, async (t) => {
+    t.after(() => (LiveCanvas.reading = 3000));
+    LiveCanvas.reading = 50;
+    const tab = await new Tab("anna", "unseen").ready();
+    tab.cut();
+    tab.note("a", "kept");
+    await tab.kill();
+    const read = tab.device.read.bind(tab.device);
+    tab.device.read = async (canvas) => (await wait(400), read(canvas));
+    tab.offline = false;
+    await new Promise((onEnd) => new LiveCanvas({ ...tab.host, onEnd }).close());
+    await wait(20);
+    assert.ok(tab.device.empty);
+    assert.equal((await written("unseen")).nodes.a.text, "kept");
+});
+
+test("without access any more, everything is given back", { skip }, async () => {
+    const tab = await new Tab("anna", "denied").ready();
+    tab.note("a", "A");
+    tab.note("b", "B");
+    tab.live.addEdge({ id: "e", fromNode: "a", toNode: "b" });
+    await tab.saved();
+    await tab.away();
+    tab.live.patch(tab.live.edges, "e", { label: "why" });
+    await tab.live.addImage(png("photo.png"), 0, 0);
+    await tab.kill();
+    const files = await new Promise((done) => {
+        const openSession = async () => Promise.reject(Object.assign(new Error("no"), { denied: true }));
+        new LiveCanvas({ ...tab.host, openSession, onEnd: (live) => done(live.waitingFiles("mine", "Kept/")) }).close();
+    });
+    const [[name, canvas], [path, image]] = files;
+    const { nodes, edges } = JSON.parse(canvas);
+    assert.deepEqual([name, edges[0].label, nodes.map((node) => node.text || node.file).sort()], ["Kept/mine.canvas", "why", ["A", "B", path]]);
+    assert.equal(await image.text(), "photo.png");
+    assert.match(path, /^Kept\/photo-[0-9a-f]{6}\.png$/);
+});
+
 test("without a place to keep them, changes stay in the tab and it says so", { skip }, async () => {
     const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), add: async () => { throw new Error("full"); }, remove: async () => {} };
     const tab = await new Tab("anna", "nokeep", broken).ready();
     tab.cut();
     tab.note("a", "in the tab");
     await tab.until((state) => !state.kept && !state.saved, "says it is kept");
-    const leaving = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(leaving);
-    assert.ok(leaving.defaultPrevented);
+    assert.ok(warned());
     tab.back();
     await tab.saved();
     assert.equal((await written("nokeep")).nodes.a.text, "in the tab");
@@ -352,6 +510,13 @@ test("anything can break at any time: every word is still there", { skip, timeou
             }
             words.add(word);
             story.push(`${tab.person} ${tab.offline ? "(offline) " : ""}wrote ${word} on ${node && !tab.nodes[`n${count}`] ? node.id : `n${count}`}`);
+        } else if (action < 73 && canWrite && nodes.length > 1) {
+            const word = `w${who}x${count++}`;
+            const [from, to] = [nodes[random(nodes.length)], nodes[random(nodes.length)]];
+            tab.live.addEdge({ id: `e${count}`, fromNode: from.id, toNode: to.id });
+            tab.live.patch(tab.live.edges, `e${count}`, { label: word });
+            words.add(word);
+            story.push(`${tab.person} ${tab.offline ? "(offline) " : ""}wrote ${word} on an arrow from ${from.id} to ${to.id}`);
         } else if (action < 78) {
             tab.offline ? tab.back() : tab.cut();
             story.push(`${tab.person} ${tab.offline ? "cut" : "back"}`);
@@ -374,7 +539,8 @@ test("anything can break at any time: every word is still there", { skip, timeou
         } else if (action < 95 && canWrite && nodes.length > 5) {
             // Deleting a note takes the words this person saw, and no other.
             const node = nodes[random(nodes.length)];
-            node.text.split(/\s+/).forEach((word) => words.delete(word));
+            const arrows = tab.live.getState().edges.filter((edge) => edge.fromNode === node.id || edge.toNode === node.id);
+            [...node.text.split(/\s+/), ...arrows.map(({ label }) => label)].forEach((word) => words.delete(word));
             tab.live.remove([node.id], []);
             story.push(`${tab.person} deleted ${node.id} saying ${node.text}`);
         }
@@ -388,8 +554,8 @@ test("anything can break at any time: every word is still there", { skip, timeou
     await Promise.all(tabs.map((tab) => tab.saved()));
     await wait(500);
     await Promise.all(tabs.map((tab) => tab.saved()));
-    const { nodes } = await written("chaos");
-    const all = Object.values(nodes).map((node) => node.text).join(" ");
+    const { nodes, edges } = await written("chaos");
+    const all = [...Object.values(nodes).map((node) => node.text), ...edges.map(({ label }) => label)].join(" ");
     const lost = [...words].filter((word) => !new RegExp(`\\b${word}\\b`).test(all));
     assert.deepEqual(lost, [], `seed ${seed}: ${lost.length} of ${words.size} words lost\n${story.join("\n")}\n${JSON.stringify(nodes)}`);
     assert.ok(tabs.every((tab) => tab.device.empty), `seed ${seed}: something still waits`);

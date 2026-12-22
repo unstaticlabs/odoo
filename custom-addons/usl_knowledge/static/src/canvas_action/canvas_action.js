@@ -2,7 +2,6 @@
 import { Component, onMounted, onWillStart, onWillUnmount, useRef } from "@odoo/owl";
 import { loadBundle } from "@web/core/assets";
 import { _t } from "@web/core/l10n/translation";
-import { downloadFile } from "@web/core/network/download";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
@@ -24,9 +23,9 @@ function readable(error) {
 const keyOf = (canvasId) => `${session.db}/${user.userId}/${canvasId}`;
 
 // Not through useService(): changes are still sent after the page is left.
-const callCanvas = async (env, canvasId, method, ...args) => {
+const callCanvas = async (env, canvasId, method, args = [], context = {}) => {
     try {
-        return await env.services.orm.silent.call(MODEL, method, [[canvasId], ...args]);
+        return await env.services.orm.silent.call(MODEL, method, [[canvasId], ...args], { context });
     } catch (error) {
         throw readable(error);
     }
@@ -64,7 +63,7 @@ export class CanvasAction extends Component {
 
     async call(method, ...args) {
         try {
-            const result = await callCanvas(this.env, this.canvasId, method, ...args);
+            const result = await callCanvas(this.env, this.canvasId, method, args);
             this.left || this.editor?.live.setExpired(false);
             return result;
         } catch (error) {
@@ -98,12 +97,11 @@ export class CanvasAction extends Component {
 registry.category("actions").add("usl_knowledge.canvas", CanvasAction);
 
 function tellRefused(notification, live) {
-    const file = new Blob([live.waitingFile()]);
     const close = notification.add(_t("You can no longer change a canvas. What you wrote there was not sent."), {
         type: "warning",
         sticky: true,
         buttons: [
-            { name: _t("Download my changes"), primary: true, onClick: () => downloadFile(file, "canvas.canvas") },
+            { name: _t("Download my changes"), primary: true, onClick: () => live.download("canvas") },
             { name: _t("Delete them"), onClick: () => live.forgetWaiting().then(close) },
         ],
     });
@@ -137,11 +135,13 @@ async function sendUnsent(env, notification) {
         return;
     }
     await loadBundle("usl_knowledge.assets_canvas_editor");
+    // Also a canvas of a company that is not ticked now.
+    const context = { allowed_company_ids: user.allowedCompanies.map(({ id }) => id) };
     for (const key of kept) {
         USLCanvasEditor.flush({
             key,
             user: { name: user.name },
-            openSession: () => callCanvas(env, Number(key.slice(mine.length)), "open_session"),
+            openSession: () => callCanvas(env, Number(key.slice(mine.length)), "open_session", [], context),
             onEnd: (live) => live.getState().saved || tellRefused(notification, live),
         });
     }

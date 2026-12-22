@@ -98,12 +98,18 @@ export default class UslCanvas extends Plugin {
         }
     }
 
-    /** Odoo no longer takes these changes: they become a canvas of this vault. */
+    /** Odoo no longer takes these changes: they become a folder of this vault. */
     async keepAsFile(live) {
-        const path = `${t("Changes not sent")} ${new Date().toISOString().slice(0, 19).replace(/:/g, ".")}.canvas`;
-        await this.app.vault.create(path, live.waitingFile());
+        const { vault } = this.app;
+        const name = t("Changes not sent");
+        const folder = `${name} ${new Date().toISOString().replace(/:/g, ".")}`;
+        await vault.createFolder(folder);
+        for (const [path, file] of live.waitingFiles(name, `${folder}/`)) {
+            await (typeof file === "string" ? vault.create(path, file) : vault.createBinary(path, await file.arrayBuffer()));
+        }
+        // Not before: until here this device still has everything.
         await live.forgetWaiting();
-        new Notice(t("You can no longer change a shared canvas. What you wrote is in “%s”.", path), 0);
+        new Notice(t("You can no longer change a shared canvas. What you wrote is in “%s”.", folder), 0);
     }
 
     shared(path) {

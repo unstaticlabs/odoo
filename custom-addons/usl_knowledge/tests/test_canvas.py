@@ -68,6 +68,20 @@ class TestCanvas(TransactionCase):
         self.assertFalse(self.announced(lambda: self.task.write({"name": "Plan the month"})))
         self.assertEqual(Canvas.create({"name": "Vision", "project_id": self.project.id}).path, "Demo studio/Vision 3.canvas")
 
+    def test_projects_with_the_same_name_do_not_share_a_folder(self):
+        twin = self.env["project.project"].create({"name": "demo: Studio"})
+        one, two = self.env["usl.knowledge.canvas"].create([{"name": name, "project_id": twin.id} for name in ("Vision", "Plan")])
+        self.assertEqual((one.path, two.path), ("demo Studio 2/Vision.canvas", "demo Studio 2/Plan.canvas"))
+        again = self.env["usl.knowledge.canvas"].create({"name": "Plan", "project_id": self.project.id})
+        self.assertEqual(again.path, "Demo studio/Plan.canvas")
+
+    def test_the_file_names_only_what_every_reader_can_open(self):
+        partner = self.env["res.partner"].create({"name": "Demo partner"})
+        refs = [*self.refs(self.task, self.hidden), {"model": "res.partner", "id": partner.id}]
+        task, private, contact = self.canvas.read_records(refs)
+        self.assertEqual((task["label"], private["name"], contact["name"]), ("Plan the week", "Not for everyone", "Demo partner"))
+        self.assertEqual((private["label"], contact["label"]), (f"Task #{self.hidden.id}", f"Contact #{partner.id}"))
+
     def test_a_project_with_a_canvas_can_be_deleted(self):
         path = self.private_canvas.path
         self.private.unlink()
@@ -155,6 +169,10 @@ class TestCanvas(TransactionCase):
         task = self.env["project.task"].browse(card["id"])
         self.assertEqual((task.project_id, task.stage_id), (self.project, self.stages[1]))
         self.assertIn("Before &lt;noon&gt;", task.description)
+        # A name is short: a longer first line is in the description, whole.
+        note = f"{'word ' * 60}end\nsecond line"
+        card = self.canvas.with_user(self.member).create_record(note.split("\n")[0], note)
+        self.assertRegex(self.env["project.task"].browse(card["id"]).description, r"(?s)(word ){60}end.*second line")
 
     def preview(self, path, user=None):
         return self.canvas.with_user(user or self.member).preview_link(path if "://" in path else self.canvas.get_base_url() + path)

@@ -1,13 +1,15 @@
 import asyncio
 import json
 import os
+import resource
+import signal
 import subprocess
 import tempfile
 import time
 import unittest
 from pathlib import Path
 
-from pycrdt import Doc, create_update_message
+from pycrdt import Doc, Map, create_update_message
 
 import canvas_doc as c
 import history
@@ -38,7 +40,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
     def edit(self, room, client, change):
         doc = self.replica(room)
         before = doc.get_state()
-        change(c.roots(doc)[0])
+        change(*c.roots(doc)[: change.__code__.co_argcount - len(change.__defaults__ or ())])
         room.receive(client, create_update_message(doc.get_update(before)))
 
     def file(self):
@@ -57,6 +59,33 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         log = await self.store.git("log", "--format=%an|%b")
         self.assertIn("Anna|", log)
         self.assertIn("Co-authored-by: Bob", log)
+
+    async def test_every_version_of_the_file_reaches_git(self):
+        def committed(name="V.canvas"):
+            return self.store.git("show", f"HEAD:{name}")
+
+        room = self.store.room("V.canvas")
+        outside = json.loads(SAMPLE)
+        outside["nodes"][3]["text"] = "written in Obsidian"
+        (self.root / "V.canvas").write_text(json.dumps(outside), "utf-8")
+        room.read_outside_edits()
+        await self.store.commit("V.canvas")
+        self.assertIn("written in Obsidian", await committed())
+
+        self.edit(room, rooms.Client(None, ANNA, can_write=True), lambda nodes: nodes["n2"]["text"].insert(0, "just before a crash "))
+        room.save()
+        for name, content in {"Été/images/new.png": b"png", "Été/images/staged.png": b"png", "Été/private.md": b"mine"}.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_bytes(content)
+        await self.store.git("add", "Été/images/staged.png")
+        self.store = rooms.Store(self.root, self.state)
+        await self.store.prepare()
+        await self.store.commit("canvases")
+        self.assertIn("just before a crash", await committed())
+        self.assertEqual([await committed(f"Été/images/{name}.png") for name in ("new", "staged")], ["png", "png"])
+        self.assertIn("Été/private.md", await self.store.git("ls-files", "-z", "--others"))
+        await self.store.prepare()
+        self.assertFalse(self.store.pending)
 
     async def test_reader_cannot_write(self):
         room = self.store.room("V.canvas")
@@ -155,6 +184,82 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         again = rooms.Store(self.root, self.state).room("V.canvas")
         self.assertEqual((again.epoch, self.file()["n2"]["text"]), (room.epoch, "three two one Été 👋 plan"))
 
+    def full_disk(self, room=0):
+        """Refuse files that grow beyond this size, as a full disk does."""
+        previous = signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+
+        def free():
+            resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+            signal.signal(signal.SIGXFSZ, previous)
+
+        resource.setrlimit(resource.RLIMIT_FSIZE, (room, limits[1]))
+        return free
+
+    async def test_a_full_disk_loses_nothing_and_locks_no_canvas(self):
+        room = self.store.room("V.canvas")
+        anna = rooms.Client(None, ANNA, can_write=True)
+        room.join(anna)
+        self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "one "))
+        room.save()
+        self.said(anna)
+        size = room.journal.size()
+        free = self.full_disk(size + 40)
+        try:
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "two " * 100))
+            self.assertEqual(room.journal.size(), size)
+            saving = asyncio.create_task(self.store.run())
+            with self.assertLogs("usl.knowledge.live", "ERROR") as logs:
+                await asyncio.sleep(2.5)
+            saving.cancel()
+            self.assertEqual(len(logs.output), 1, "tries again and again")
+            self.assertFalse([file.name for file in (*self.root.glob(".V*"), *self.state.glob(".V*"))])
+            self.assertFalse(self.said(anna), "confirmed a change that is not on the disk")
+            with self.assertLogs("usl.knowledge.live", "ERROR"):
+                opened = rooms.Store(self.root, self.state).room("V.canvas")
+            self.assertIn("one Été", str(c.roots(opened.doc)[0]["n2"]["text"]))
+        finally:
+            free()
+        moment = time.time()
+        self.edit(room, anna, lambda nodes: nodes["n2"].update({"color": "3"}))
+        room.save()
+        self.assertEqual([said["got"] for said in self.said(anna)], [3])
+        self.assertTrue(self.file()["n2"]["text"].startswith("two two"))
+        self.assertGreater(time.time(), moment)
+        self.assertEqual(history.at(self.state, "V.canvas", time.time()), c.export(room.doc))
+        self.assertEqual(c.export(rooms.Store(self.root, self.state).room("V.canvas").doc), c.export(room.doc))
+
+    async def test_a_damaged_journal_is_set_aside(self):
+        room = self.store.room("V.canvas")
+        client = rooms.Client(None, ANNA, can_write=True)
+        self.edit(room, client, lambda nodes: nodes["n2"]["text"].insert(0, "one "))
+        room.save()
+        self.edit(room, client, lambda nodes: nodes["n2"]["text"].insert(0, "two "))
+        room.journal.add(b"\xff" * 30)
+        room.journal.add(b"\xff" * 30)
+        with self.assertLogs("usl.knowledge.live", "ERROR"):
+            again = rooms.Store(self.root, self.state).room("V.canvas")
+        self.assertEqual((again.epoch, self.file()["n2"]["text"]), (room.epoch, "two one Été 👋 plan"))
+        self.assertEqual(len(list((self.state / "journal").glob("*.unreadable-*"))), 1)
+        self.assertEqual(history.at(self.state, "V.canvas", time.time()), c.export(again.doc))
+
+    async def test_changes_of_a_new_month_are_replayed(self):
+        room = self.store.room("V.canvas")
+        client = rooms.Client(None, ANNA, can_write=True)
+        room.save()
+        room.journal.path = room.journal.path.with_name("V.canvas.9998-01")
+        self.edit(room, client, lambda nodes: nodes["n2"]["text"].insert(0, "one "))
+        rooms.Store(self.root, self.state).room("V.canvas")
+        self.assertEqual(self.file()["n2"]["text"], "one Été 👋 plan")
+
+    async def test_two_canvases_never_share_a_state(self):
+        for folder in ("Ops", "Ops_"):
+            (self.root / folder).mkdir()
+        private = self.store.room("Ops/_Plan.canvas")
+        c.fill(private.doc, json.loads(SAMPLE))
+        private.save()
+        self.assertFalse(c.export(self.store.room("Ops_/Plan.canvas").doc)["nodes"])
+
     async def test_a_damaged_state_starts_again_from_the_file(self):
         epoch = self.store.room("V.canvas").epoch
         state = self.state / "V.canvas.state"
@@ -188,7 +293,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         def delete(seen):
             deleting = {"type": "deleting", "cards": {"n2": [seen]}}
             room.receive(anna, rooms.json_message(deleting))
-            self.edit(room, anna, lambda nodes: nodes["n2"].update({c.GONE: "1"}))
+            self.edit(room, anna, lambda nodes, edges: (nodes["n2"].update({c.GONE: "1"}), edges["e1"].update({c.GONE: "1"})))
 
         self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "Bob: "))
         delete(cards["n2"])
@@ -197,6 +302,30 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.edit(room, bob, lambda nodes: nodes["n2"].update({"pos": [5, 5]}))
         delete(after["n2"])
         self.assertNotIn("n2", {node["id"] for node in c.export(room.doc)["nodes"]})
+        # An arrow this person never received holds its card.
+        self.edit(room, bob, lambda nodes: nodes["n2"].pop(c.GONE))
+        self.edit(room, bob, lambda _nodes, edges: edges.update({"new": Map({"fromNode": "n1", "toNode": "n2"})}))
+        delete(after["n2"])
+        self.assertIn("new", {edge["id"] for edge in c.export(room.doc)["edges"]})
+
+    async def test_an_arrow_deleted_in_a_file_and_labelled_live_stays(self):
+        arrow = json.loads(SAMPLE)["edges"][0]
+        both = (arrow["id"], arrow["toNode"])
+        for number, (lost, label) in enumerate([(both[:1], "because"), (both[1:], "because"), (both, "because"), (both[1:], None)]):
+            name = f"A{number}.canvas"
+            (self.root / name).write_text(SAMPLE, "utf-8")
+            room = self.store.room(name)
+            room.save()
+            if label:
+                c.roots(room.doc)[1][arrow["id"]]["label"] = label
+            outside = json.loads(SAMPLE)
+            for kind in ("nodes", "edges"):
+                outside[kind] = [item for item in outside[kind] if item["id"] not in lost]
+            (self.root / name).write_text(c.serialize(outside), "utf-8")
+            room.read_outside_edits()
+            after = json.loads((self.root / name).read_text("utf-8"))
+            # A file that lost a card and forgot its arrow did delete the card.
+            self.assertEqual([edge["label"] for edge in after["edges"]], [label] if label else [], lost)
 
     async def test_a_card_deleted_in_a_file_and_changed_live_stays(self):
         room = self.store.room("V.canvas")

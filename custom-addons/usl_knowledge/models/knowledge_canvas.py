@@ -55,26 +55,36 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _new_path(self, project, name, given):
-        """Return a file no canvas has ever used, on computers that ignore case too."""
-        stem = f"{self._file_name(project.name)}/{self._file_name(name)}"
-        used = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{stem}%")]).mapped("path")
-        used = {path.lower() for path in [*used, *given]}
-        numbered = chain([""], (f" {number}" for number in count(2)))
-        return next(path for path in (f"{stem}{number}.canvas" for number in numbered) if path.lower() not in used)
+        """Return a file no canvas has ever used, on computers that ignore case too.
+
+        A folder has one project: who opens a canvas can show the images of its folder.
+        """
+        def free(stem, end, used):
+            names = (f"{stem}{number}{end}" for number in chain([""], (f" {number}" for number in count(2))))
+            return next(name for name in names if name.lower() not in used)
+
+        folder = self._file_name(project.name)
+        canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{folder}%")])
+        used = {canvas.path.lower(): canvas.project_id for canvas in canvases} | given
+        folder = free(folder, "", {path.split("/")[0] for path, owner in used.items() if owner and owner != project})
+        return free(f"{folder}/{self._file_name(name)}", ".canvas", used)
 
     @api.model_create_multi
     def create(self, vals_list):
-        given = []
+        given = {}
         for vals in vals_list:
+            project = self.env["project.project"].browse(vals.get("project_id"))
             if not self.env.su or not vals.get("path"):
-                project = self.env["project.project"].browse(vals.get("project_id"))
                 vals["path"] = self._new_path(project, vals.get("name"), given)
-            given.append(vals["path"])
+            given[vals["path"].lower()] = project
         return super().create(vals_list)
 
     def write(self, vals):
         if "path" in vals and not self.env.su:
             raise AccessError(_("The file of a canvas cannot be changed."))
+        if not vals.get("project_id", True):
+            # Without a project nobody can open it: the same as deleting it.
+            self.check_access("unlink")
         return super().write(vals)
 
     def unlink(self):
@@ -137,10 +147,14 @@ class KnowledgeCanvas(models.Model):
     @api.model
     def _card(self, record):
         model = record._name if "." in record._name else f"m-{record._name}"
+        # The label goes in the file, for everyone on the canvas and in Git. It
+        # names only what whoever opens this canvas can open in Odoo too.
+        shared = record._name == "project.task" and record.project_id == self.project_id
         return {
             "model": record._name,
             "id": record.id,
             "name": record.display_name,
+            "label": record.name if shared else f"{self.env['ir.model']._get(record._name).name} #{record.id}",
             "url": f"{self.get_base_url()}/odoo/{model}/{record.id}",
         }
 
@@ -333,9 +347,11 @@ class KnowledgeCanvas(models.Model):
         if stage:
             self._check_stage(stage)
             vals["stage_id"] = stage
-        lines = (notes or "").split("\n")[1:]
-        if any(line.strip() for line in lines):
-            vals["description"] = plaintext2html("\n".join(lines).strip())
+        first, _newline, rest = (notes or title).partition("\n")
+        # A first line too long for a name goes whole in the description.
+        description = "\n".join([first, rest] if len(title) > 200 else [rest]).strip()
+        if description:
+            vals["description"] = plaintext2html(description)
         return self._task_cards(self.env["project.task"].create(vals))[0]
 
     def set_field(self, model, res_id, field, value):
