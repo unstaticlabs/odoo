@@ -1,7 +1,3 @@
-import base64
-import hashlib
-import hmac
-import json
 import time
 from unittest.mock import patch
 
@@ -11,8 +7,6 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from odoo.addons.usl_knowledge.models import knowledge_canvas, live_service
-
-SECRET = "a-secret-used-only-by-this-test"
 
 
 @tagged("post_install", "-at_install")
@@ -50,7 +44,7 @@ class TestCanvas(TransactionCase):
         with patch.object(live_service, "announce") as announce:
             change()
             self.env.cr.postcommit.run()
-        return [event for call in announce.call_args_list for event in call.args[0]]
+        return [event for call in announce.call_args_list for event in call.args[1]]
 
     def test_file_follows_project_and_name(self):
         self.assertEqual(self.canvas.path, "Demo studio/Vision.canvas")
@@ -59,18 +53,29 @@ class TestCanvas(TransactionCase):
                 self.env["usl.knowledge.canvas"].create({"name": "x", "project_id": self.project.id, "path": path})
 
     def test_only_the_project_audience_joins(self):
-        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_SECRET": SECRET}):
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test/", "USL_KNOWLEDGE_LIVE_PUBLIC_URL": ""}):
             session = self.canvas.with_user(self.member).open_session()
             with self.assertRaises(AccessError):
                 self.private_canvas.with_user(self.outsider).open_session()
         self.assertNotIn(self.private_canvas, self.env["usl.knowledge.canvas"].with_user(self.outsider).search([]))
+        self.assertEqual(session["http"], self.canvas.get_base_url() + "/usl_knowledge/live/")
 
-        payload, signature = session["token"].split(".")
-        digest = hmac.new(SECRET.encode(), payload.encode(), hashlib.sha256).digest()
-        self.assertEqual(base64.urlsafe_b64encode(digest).rstrip(b"=").decode(), signature)
-        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-        self.assertEqual((claims["path"], claims["write"]), (self.canvas.path, True))
+        claims = live_service.read_pass(self.env, session["token"])
+        self.assertEqual((claims["aud"], claims["path"], claims["login"], claims["write"]), ("canvas", self.canvas.path, "canvas-member", True))
         self.assertLessEqual(claims["exp"] - time.time(), live_service.PASS_SECONDS)
+
+    def test_without_a_live_service(self):
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": ""}), self.assertRaises(UserError):
+            self.canvas.with_user(self.member).open_session()
+
+    def test_a_notice_is_signed_by_odoo(self):
+        event = {"model": "project.task", "id": self.task.id, "field": "stage_id", "value": 7, "paths": [self.canvas.path], "origin": None}
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test/"}), patch.object(live_service, "_send") as send:
+            live_service.announce(self.env, [event])
+        url, [(told, token)] = send.call_args.args
+        self.assertEqual((url, told), ("http://live.test/", event))
+        claims = live_service.read_pass(self.env, token)
+        self.assertEqual({**claims, "exp": 0}, {"aud": "change", **event, "exp": 0})
 
     def test_unreadable_task_says_nothing(self):
         cards = self.canvas.with_user(self.member).read_records(self.refs(self.task, self.hidden), True)

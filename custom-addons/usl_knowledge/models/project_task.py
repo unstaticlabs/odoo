@@ -34,7 +34,8 @@ class ProjectTask(models.Model):
         postcommit = self.env.cr.postcommit
         events = postcommit.data.setdefault("usl_knowledge.events", {})
         if not events:
-            postcommit.add(lambda: live_service.announce(list(postcommit.data.pop("usl_knowledge.events", {}).values())))
+            env = self.env
+            postcommit.add(lambda: live_service.announce(env, list(postcommit.data.pop("usl_knowledge.events", {}).values())))
         origin = self.env.context.get("usl_knowledge_canvas_path")
         for task in self.sudo():
             if task.id in paths:

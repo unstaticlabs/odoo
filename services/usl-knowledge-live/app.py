@@ -1,22 +1,21 @@
 """USL Knowledge live service: shared canvases over WebSocket, files in Git.
 
-Odoo decides who may open a canvas and signs a short-lived pass. This service
-only checks the pass; it holds no account and no business data.
+Odoo decides who may open a canvas and signs a short-lived pass. This service asks
+Odoo whether a pass is genuine; it holds no key, no account and no business data.
 """
 
 from __future__ import annotations
 
 import asyncio
-import base64
 import contextlib
-import hashlib
-import hmac
 import json
 import logging
 import os
 import re
 import secrets
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path, PurePosixPath
 
 from starlette.applications import Starlette
@@ -30,36 +29,46 @@ import canvas_doc
 from rooms import IMAGE_TYPES, Client, Store, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
-SECRET = os.environ["USL_KNOWLEDGE_LIVE_SECRET"].encode()
+ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
 ORIGINS = [origin for origin in os.environ.get("USL_KNOWLEDGE_ALLOWED_ORIGINS", "").split(",") if origin]
 PROTOCOL = "usl-knowledge"
 IMAGE_LIMIT = 20 * 1024 * 1024
 
+# Passes Odoo has confirmed. Odoo is asked once per pass, not once per image.
+passes: dict[str, dict] = {}
 
-def _signature(payload: bytes) -> str:
-    return base64.urlsafe_b64encode(hmac.new(SECRET, payload, hashlib.sha256).digest()).rstrip(b"=").decode()
+
+def _ask_odoo(token: str) -> dict | None:
+    call = json.dumps({"jsonrpc": "2.0", "method": "call", "params": {"token": token}}).encode()
+    request = urllib.request.Request(f"{ODOO}/usl_knowledge/pass", call, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=10) as answer:
+        return json.load(answer).get("result")
 
 
-def read_pass(token: str) -> dict:
-    payload, _, signature = token.partition(".")
-    if not hmac.compare_digest(_signature(payload.encode()), signature):
-        raise PermissionError("Invalid pass")
-    claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    if claims.get("aud") != "canvas" or claims["exp"] <= time.time():
-        raise PermissionError("Expired pass")
+async def read_pass(token: str, audience: str = "canvas") -> dict:
+    claims = passes.get(token)
+    if claims is None and token:
+        claims = await asyncio.to_thread(_ask_odoo, token)
+        if claims:
+            for old in [known for known, said in passes.items() if said["exp"] <= time.time()]:
+                del passes[old]
+            passes[token] = claims
+    if not claims or claims.get("aud") != audience or claims["exp"] <= time.time():
+        raise PermissionError("Invalid or expired pass")
     return claims
 
 
-def _bearer(request) -> dict:
-    return read_pass(request.headers.get("authorization", "").removeprefix("Bearer "))
+async def _bearer(request) -> dict:
+    return await read_pass(request.headers.get("authorization", "").removeprefix("Bearer "))
 
 
 async def live(websocket) -> None:
     offered = websocket.scope.get("subprotocols", [])
     try:
-        claims = read_pass(offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else "")
+        claims = await read_pass(offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else "")
         room = store.room(claims["path"])
-    except (PermissionError, ValueError, KeyError):
+    except (OSError, ValueError, KeyError):
+        # Also when Odoo does not answer: the editor asks for a new pass and retries.
         await websocket.close(code=4403)
         return
     await websocket.accept(subprotocol=PROTOCOL)
@@ -91,7 +100,7 @@ async def live(websocket) -> None:
 async def image(request) -> Response:
     """Read an image a canvas shows, or store one dropped on it."""
     try:
-        claims = _bearer(request)
+        claims = await _bearer(request)
         room = store.room(claims["path"])
         if request.method == "GET":
             wanted = request.query_params.get("path", "")
@@ -122,15 +131,15 @@ async def image(request) -> Response:
         return JSONResponse({"path": path})
     except (PermissionError, ValueError):
         return Response(status_code=403)
+    except urllib.error.URLError:
+        return Response(status_code=503)
 
 
 async def record_changed(request) -> Response:
     """Odoo reports that a field shown by zones changed on a record."""
-    body = await request.body()
-    if not hmac.compare_digest(_signature(body), request.headers.get("x-usl-signature", "")):
-        return Response(status_code=403)
-    event = json.loads(body)
-    if abs(time.time() - event["at"]) > 60:
+    try:
+        event = await read_pass((await request.body()).decode(), "change")
+    except (OSError, ValueError):
         return Response(status_code=403)
     moved = {}
     for path in event["paths"]:
@@ -148,6 +157,7 @@ async def health(request) -> Response:
 
 @contextlib.asynccontextmanager
 async def lifespan(app):
+    await store.prepare()
     task = asyncio.create_task(store.run())
     yield
     task.cancel()

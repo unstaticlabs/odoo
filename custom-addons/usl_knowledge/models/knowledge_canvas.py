@@ -87,7 +87,7 @@ class KnowledgeCanvas(models.Model):
         self.check_access("read")
         self.project_id.check_access("read")
         write = self.env.user.has_group("project.group_project_user")
-        return live_service.session(self.path, self.env.user, write=write)
+        return live_service.session(self, write=write)
 
     def open_info(self):
         self.ensure_one()

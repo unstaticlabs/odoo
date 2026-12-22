@@ -236,6 +236,12 @@ class Store:
         entry["paths"].add(extra or room.path)
         room.authors = {}
 
+    async def prepare(self) -> None:
+        """Start the Git folder of a new server."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        if not (self.root / ".git").exists():
+            await self.git("init", "--quiet", "--initial-branch=main")
+
     async def git(self, *arguments: str) -> str:
         process = await asyncio.create_subprocess_exec(
             "git", "-C", str(self.root), *arguments, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
