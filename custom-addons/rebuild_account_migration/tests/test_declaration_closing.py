@@ -459,6 +459,7 @@ class TestDeclarationAndClosing(TransactionCase):
         Control = self.env["rebuild.account.closing.control"]
         control = Control._upsert(closing, "tax_declarations", closing._control_tax_declarations())
         self.assertEqual((control.status, control.record_count), ("pass", 0))
+        control.evaluated_at = "2026-10-23 12:00:00"
         current = self._declaration(company)
         foreign = self._declaration(self._company("Outside the closing"))
         (current | foreign).write({
@@ -514,12 +515,29 @@ class TestDeclarationAndClosing(TransactionCase):
              "At the last calculation, no declaration was to be handled."),
         )
         for count, dated, expected_fr, expected_en in cases:
-            control.sudo().write({"record_count": count, "summary": summary % count})
-            closing.sudo().write({"last_refreshed_at": "2026-10-23 12:00:00" if dated else False})
+            control.sudo().write({
+                "record_count": count, "summary": summary % count,
+                "evaluated_at": "2026-10-23 12:00:00" if dated else False,
+            })
             with self.subTest(count=count, dated=dated):
                 reviewed.invalidate_recordset()
                 self.assertIn(expected_fr, reviewed.with_context(lang="fr_FR").review_finding)
                 self.assertIn(expected_en, reviewed.with_context(lang="en_US").review_finding)
+
+    def test_saved_tax_count_is_dated_by_its_own_evaluation(self):
+        company = self._company("Partial tax refresh")
+        closing = self.env["rebuild.account.closing.period"].create({
+            "name": "Synthetic year-end close", "company_id": company.id, "period_type": "annual",
+            "date_from": "2025-10-01", "date_to": "2026-09-30",
+            "fiscalyear_start": "2025-10-01", "fiscalyear_end": "2026-09-30",
+            "last_refreshed_at": "2025-01-15 12:00:00",
+        })
+        # A declaration decision recalculates this one control, not the workspace.
+        control = self.env["rebuild.account.closing.control"]._upsert(
+            closing, "tax_declarations", closing._control_tax_declarations(),
+        )
+        today = format_date(self.env, fields.Datetime.context_timestamp(control, fields.Datetime.now()).date())
+        self.assertIn(f"on {today},", control.with_context(lang="en_US")._localized_saved_tax_count())
 
     def test_recorded_exclusion_removes_filing_from_calendar_and_close_until_superseded(self):
         company = self._company("Reviewed exclusion for the open year")

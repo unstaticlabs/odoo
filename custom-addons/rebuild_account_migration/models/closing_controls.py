@@ -446,6 +446,8 @@ class RebuildAccountClosingControl(models.Model):
         index=True,
     )
     record_count = fields.Integer()
+    # One control can be recalculated without the rest of the workspace.
+    evaluated_at = fields.Datetime(string="Last Evaluated", readonly=True)
     amount = fields.Monetary(currency_field="currency_id")
     summary = fields.Text(required=True)
     review_name = fields.Char(string="Control", compute="_compute_review_presentation")
@@ -461,7 +463,7 @@ class RebuildAccountClosingControl(models.Model):
     )
     accountant_visible = fields.Boolean(default=True)
 
-    @api.depends("code", "name", "status", "summary", "record_count", "closing_period_id.last_refreshed_at",
+    @api.depends("code", "name", "status", "summary", "record_count", "evaluated_at",
                   "closing_period_id.date_to", "closing_period_id.company_id.fiscalyear_lock_date")
     @api.depends_context("lang", "tz")
     def _compute_review_presentation(self):
@@ -513,7 +515,7 @@ class RebuildAccountClosingControl(models.Model):
     @api.model
     def _upsert(self, closing, code, vals):
         control = self.search([("closing_period_id", "=", closing.id), ("code", "=", code)], limit=1)
-        values = {"closing_period_id": closing.id, **vals}
+        values = {"closing_period_id": closing.id, "evaluated_at": fields.Datetime.now(), **vals}
         if control:
             control.write(values)
         else:
@@ -627,10 +629,10 @@ class RebuildAccountClosingControl(models.Model):
 
     def _localized_saved_tax_count(self):
         """Say how many filings the saved check counted, and when it was calculated."""
-        refreshed = self.closing_period_id.last_refreshed_at
+        evaluated = self.evaluated_at
         when = ""
-        if refreshed:
-            when = self.env._(" on %(date)s", date=format_date(self.env, fields.Datetime.context_timestamp(self, refreshed).date()))
+        if evaluated:
+            when = self.env._(" on %(date)s", date=format_date(self.env, fields.Datetime.context_timestamp(self, evaluated).date()))
         count = self.record_count
         if not count:
             return self.env._("At the last calculation%(when)s, no declaration was to be handled.", when=when)

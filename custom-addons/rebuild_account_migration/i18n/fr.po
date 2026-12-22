@@ -9372,6 +9372,11 @@ msgid "Reconciliation Status"
 msgstr "Statut de rapprochement"
 
 #. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_control__evaluated_at
+msgid "Last Evaluated"
+msgstr "Dernière évaluation"
+
+#. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_control__record_count
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_report_preview_line__record_count
 msgid "Record Count"
