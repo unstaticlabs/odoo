@@ -75,6 +75,7 @@ class KnowledgeCanvas(models.Model):
 
     def open_info(self):
         self.ensure_one()
+        self.check_access("read")
         user = self.env.user
         return {
             "name": self.name,

@@ -27,7 +27,9 @@ export class CanvasAction extends Component {
         this.root = useRef("root");
         this.canvasId = this.props.action.context?.active_id;
         onWillStart(async () => {
-            [this.info] = await Promise.all([this.call("open_info"), loadBundle("usl_knowledge.assets_canvas_editor")]);
+            // Not through call(): Odoo explains a missing or closed canvas itself.
+            const info = this.orm.call(MODEL, "open_info", [[this.canvasId]]);
+            [this.info] = await Promise.all([info, loadBundle("usl_knowledge.assets_canvas_editor")]);
             this.env.config.setDisplayName(this.info.name);
         });
         onMounted(() => {
