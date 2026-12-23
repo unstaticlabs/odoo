@@ -73,10 +73,12 @@ Git server every minute, and right after a commit:
   open. A canvas deleted in Git stays, and so does an image that a canvas shows. A
   canvas deleted in Odoo leaves the repository; its state and its past versions stay.
 - What was deleted before the Git server had it never goes there, not even in the
-  history, and an image goes only when a canvas shows it. For that, the first contact
-  with a Git server, and the next one after somebody rewrote the history there, sends
-  one version of what is here now. This server keeps the history before that under
-  `refs/usl/before`.
+  history, and an image goes only when a canvas shows it. For that, one version of what
+  is here now goes there at the first contact, after somebody rewrote the history
+  there, and when several versions of a canvas waited. This server keeps the history
+  before that under `refs/usl/before`.
+- Whoever takes a secret out of the history of the Git server deletes it in Odoo first:
+  what a canvas still says goes there again.
 - Other files, such as notes, are always what Git says.
 - A version of a canvas that cannot be read, for example with the marks of a
   conflict, is replaced by the one from here, and the commit names it. One that has no

@@ -59,6 +59,8 @@ envoyez-les comme d’habitude, ou laissez un plugin Git d’Obsidian le faire.
 - **Un canvas que personne ne peut plus ouvrir**, souvent après une fusion faite à la
   main, reprend la version d’Odoo. Le commit le dit, et Git garde l’autre version.
 - **Une note** est toujours celle de Git.
+- **Un mot de passe à retirer de l’historique de Git** : supprimez-le d’abord dans
+  Odoo. Ce qu’un canvas dit encore revient.
 
 ## Quand il y a quelque chose à régler
 

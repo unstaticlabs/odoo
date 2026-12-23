@@ -789,6 +789,41 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         # The history of the Git server goes on.
         self.git("merge-base", "--is-ancestor", before, "main", at=self.team)
 
+    async def test_a_card_deleted_while_git_was_away_never_leaves(self):
+        self.push({"V.canvas": canvas(note("a", "A"))})
+        await self.link()
+        room = self.store.room("Studio/V.canvas")
+        private = {"type": "text", "text": c.Text("Anna earns 100"), "pos": [0, 0], "size": [9, 9], "ord": 2}
+
+        def instead(nodes):
+            nodes["p"].update({c.GONE: "t"})
+            nodes["a"]["text"].insert(1, " live")
+
+        changes = [lambda nodes: nodes.update({"p": c.Map(private)}), instead]
+        away = self.team.with_name("away.git")
+        self.team.rename(away)
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            for change, person in zip(changes, (ANNA, {"name": "Zoe", "login": "zoe@example.com"})):
+                self.write(room, change)
+                room.save()
+                self.store.pending[room.path]["authors"] = {person["login"]: person}
+                await self.store.commit(room.path)
+                self.assertEqual((await self.link())["problem"], "address")
+        away.rename(self.team)
+        before = self.git("rev-parse", "main", at=self.team).strip()
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.sent("earns", "A live"), {"A live"})
+        # It is one version, by everybody who wrote it, and this server keeps each one.
+        said = self.git("log", "--format=%an, %(trailers:key=Co-authored-by,valueonly,separator=%x2C )", f"{before}..main", at=self.team)
+        self.assertEqual(said, f"{ANNA['name']}, Zoe <zoe@example.com>\n")
+        self.assertIn("Anna earns 100", self.git("log", "--all", "-p", at=self.root / "Studio"))
+        # What Git gets as it is written stays apart, with its author.
+        for text in ("one", "two"):
+            self.write(room, lambda nodes: nodes["a"]["text"].insert(1, f" {text}"))
+            room.save()
+            self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.git("log", "-2", "--format=%an %P", "main", at=self.team).split()[::2], [ANNA["name"]] * 2)
+
     async def test_an_image_leaves_only_when_a_canvas_shows_it(self):
         self.push({"V.canvas": canvas(note("a", "A"))})
         await self.link()

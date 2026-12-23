@@ -96,7 +96,7 @@ class MergeTest(unittest.TestCase):
     def test_two_changes_of_a_text_keep_the_words_of_both_once(self):
         cases = [
             ("The plan", "The plan for spring", "The plan for spring and summer", {"The plan for spring and summer"}),
-            ("The plan", "The plan for spring", "The plan for springtime", {"The plan for spring springtime", "The plan for springtime spring"}),
+            ("The plan", "The plan for spring", "The plan for springtime", {"The plan for spring for springtime", "The plan for springtime for spring"}),
             ("one", "live one two", "one two", {"live one two"}),
             ("one", "one two", "one three", {"one two three", "one three two"}),
             ("Meeting at noon", "Launch on Monday", "", {"Launch on Monday"}),
@@ -104,6 +104,9 @@ class MergeTest(unittest.TestCase):
             ("Budget: 1200 euros", "Budget: 1500 euros", "Budget: 1800 euros", {"Budget: 1500 1800 euros", "Budget: 1800 1500 euros"}),
             ("", "Hello", "Bye", {"Hello Bye", "Bye Hello"}),
             ("", "plan", " spring plan", {" spring plan"}),
+            ("", "Call the bank on Monday", "Send the invoice on Friday", {"Call the bank on Monday Send the invoice on Friday", "Send the invoice on Friday Call the bank on Monday"}),
+            ("Next:", "Next: call the bank", "Next: write to the bank", {"Next: call the bank write to the bank", "Next: write to the bank call the bank"}),
+            ("", "Next\ncall the bank", "Next\nsend the invoice", {"Next\ncall the bank send the invoice", "Next\nsend the invoice call the bank"}),
         ]
         for old, one, other, wanted in cases:
             for mine, theirs in ((one, other), (other, one)):

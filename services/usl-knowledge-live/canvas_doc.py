@@ -183,6 +183,9 @@ def export(doc: Doc, base: dict | None = None) -> dict:
     return result
 
 
+_LINE, _WORD = r".*\n|.+", r"\s*\S+|\s+"
+
+
 def _compare(old: str, new: str, unit: str):
     """Yield what changed from one text to another, as (start, end, new text)."""
     parts, new_parts = re.findall(unit, old), re.findall(unit, new)
@@ -207,8 +210,8 @@ def _differences(old: str, new: str) -> list[tuple[int, int, str]]:
     by chance, and putting those together would leave neither.
     """
     changes = []
-    for start, end, wanted in _compare(old, new, r".*\n|.+"):
-        for first, last, said in _compare(old[start:end], wanted, r"\s*\S+|\s+"):
+    for start, end, wanted in _compare(old, new, _LINE):
+        for first, last, said in _compare(old[start:end], wanted, _WORD):
             if changes and changes[-1][1] == start + first:
                 begin, _end, already = changes.pop()
                 changes.append((begin, start + last, already + said))
@@ -217,11 +220,11 @@ def _differences(old: str, new: str) -> list[tuple[int, int, str]]:
     return [change for change in changes if old[change[0] : change[1]] != change[2]]
 
 
-def _common(one: str, other: str) -> str:
-    """The words that both texts have, in the same order."""
-    words, others = re.findall(r"\s*\S+|\s+", one), re.findall(r"\s*\S+|\s+", other)
-    blocks = SequenceMatcher(None, [word.strip() for word in words], [word.strip() for word in others]).get_matching_blocks()
-    return "".join(word for block in blocks for word in words[block.a : block.a + block.size])
+def _common(one: str, other: str, unit: str = _WORD) -> str:
+    """The words, or the lines, that both texts have, in the same order."""
+    parts, others = re.findall(unit, one), re.findall(unit, other)
+    blocks = SequenceMatcher(None, [part.strip() for part in parts], [part.strip() for part in others]).get_matching_blocks()
+    return "".join(part for block in blocks for part in parts[block.a : block.a + block.size])
 
 
 def _joined(one: str, other: str) -> str:
@@ -255,17 +258,25 @@ def merge_texts(old: str, one: str, other: str) -> str:
                         new = new[: a - first] + words + new[b - first :]
                 wrote[side] = _joined(wrote.get(side, ""), new)
             end = last
-        new = _both(*wrote.values()) if len(wrote) == 2 else [*wrote.values()][0]
+        new = _both(*wrote.values(), old[start:end]) if len(wrote) == 2 else [*wrote.values()][0]
         result = _joined(_joined(result, old[place:start]), new)
         place = end
     return _joined(result, old[place:])
 
 
-def _both(one: str, other: str) -> str:
+def _both(one: str, other: str, old: str) -> str:
+    """Put together what two people wrote at the same place.
+
+    Two sentences that only share a few words by chance stay whole, one after the other.
+    """
     if not one.strip() or not other.strip() or one == other:
         return one if one.strip() else other
-    common = _common(one, other)
-    return merge_texts(common, one, other) if common.strip() else _joined(one, other)
+    if not (common := _common(one, other, _LINE)).strip():
+        common = _common(one, other)
+        shared, shorter, longer = len(common.split()), *sorted([len(one.split()), len(other.split())])
+        if shared < shorter and shared <= 0.7 * longer:
+            common = _common(common, old)
+    return merge_texts(common, one, other) if common.strip() and common != old else _joined(one, other)
 
 
 def _edit_text(text: Text, new: str) -> None:

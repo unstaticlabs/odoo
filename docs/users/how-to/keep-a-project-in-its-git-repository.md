@@ -57,6 +57,8 @@ Obsidian Git plugin do it.
 - **A canvas that nobody can open any more**, often after a merge made by hand, takes
   the version of Odoo again. The commit says so, and Git keeps the other version.
 - **A note** is always what Git says.
+- **A password to take out of the history of Git**: delete it from Odoo first. What a
+  canvas still says comes back.
 
 ## When something is to settle
 

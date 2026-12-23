@@ -19,7 +19,7 @@ import time
 from pathlib import Path, PurePosixPath
 
 import canvas_doc
-from rooms import IMAGE_TYPES, SERVICE, GitError, Store, json_message, write_atomic
+from rooms import IMAGE_TYPES, SERVICE, GitError, Store, identity, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
 
@@ -273,8 +273,7 @@ class Repositories:
                 # Its history went on in the shared folder until now.
                 await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
                 if await store.git("diff", "--cached", "--name-only", "--", folder):
-                    author = f"{SERVICE['name']} <{SERVICE['login']}>"
-                    await store.git("commit", "--quiet", "--author", author, "-m", f"docs: {folder} has its own repository")
+                    await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
                 await store.start_git(folder)
                 head = await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD")
                 refused = {name for name in await self._files(folder, head) if not self._fits(folder, name)}
@@ -337,9 +336,10 @@ class Repositories:
         version is written, the next one does it all again; after it, `_finish` does
         the rest.
 
-        What a person wrote and deleted before the Git server had it never goes there,
-        nor what somebody took out of the history there: that history then goes on
-        with one version of what is here now.
+        What a person wrote and deleted before the Git server had it never goes there:
+        that history then goes on with one version of what is here now. So it does
+        when somebody changed the history there, where the versions they removed stay
+        out, but not what a canvas here still says.
         """
         store = self.store
 
@@ -369,9 +369,14 @@ class Repositories:
         unused = new_images - await asyncio.to_thread(store.shown, folder, new_images, gone) if new_images else set()
         # The first time, or for another repository, or one whose history was changed.
         anew = ours and (await self._ask(folder, "config", "--get", ORIGIN) != link["url"] or (both and not (theirs and await after(both, theirs))))
-        if ours and not anew and (gone or unused):
-            unsent = await store.git("log", "-z", "--format=", "--name-only", ours, *([f"^{theirs}"] if theirs else []), at=folder)
-            anew = not (gone | unused).isdisjoint(unsent.split("\0"))
+        writers = []
+        if ours and not anew and ours != base:
+            unsent = [ours, *([f"^{theirs}"] if theirs else [])]
+            files = [name for name in (await store.git("log", "-z", "--format=", "--name-only", *unsent, at=folder)).split("\0") if name]
+            # Twice the same canvas: the first version may say what the last one no longer does.
+            if anew := not (gone | unused).isdisjoint(files) or len({*files}) < len(files):
+                people = await git("log", "--reverse", "--format=%an <%ae>%n%(trailers:key=Co-authored-by,valueonly)", *unsent)
+                writers = [person for person in dict.fromkeys(people.split("\n")) if person not in ("", identity(SERVICE))]
         if not anew and not gone & (mine.keys() | there.keys()) and (theirs in (None, ours) or (base == theirs and notes == their_notes)):
             self._deleted(folder, stay)
             return ours
@@ -422,9 +427,13 @@ class Repositories:
             if version and holds_all and content == await git("rev-parse", f"{version}^{{tree}}"):
                 break
         else:
-            author = {"GIT_AUTHOR_NAME": SERVICE["name"], "GIT_AUTHOR_EMAIL": SERVICE["login"]}
+            writer, *others = writers or [identity(SERVICE)]
+            name, _, login = writer.removesuffix(">").partition(" <")
+            author = {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": login}
             named = [part for parent in parents for part in ("-p", parent)]
-            said = ["docs: put the canvases of Odoo here" if anew else "docs: merge what came from Git", *(f"{name} could not be read. The version of Odoo replaces it." for name in refused)]
+            said = ["docs: update canvases" if writers else "docs: put the canvases of Odoo here" if anew else "docs: merge what came from Git"]
+            said += [f"{name} could not be read. The version of Odoo replaces it." for name in refused]
+            said += ["\n".join(f"Co-authored-by: {other}" for other in others)] if others else []
             named += [part for paragraph in said for part in ("-m", paragraph)]
             version = (await store.git("commit-tree", content, *named, at=folder, env=author)).strip()
         if anew and version != ours:
@@ -437,7 +446,9 @@ class Repositories:
         names = {name for name in differ if name not in lives or not self._is_here(folder, name)}
         names |= {name for name, file in notes.items() if name not in their_notes and file[0] != SUBMODULE}
         write_atomic(store.placing(folder), "\0".join([version, link["url"], *sorted(names)]).encode(errors="surrogateescape"))
-        await git("update-ref", "--stdin", "-z", lines=[f"update HEAD\0{version}\0", f"update {BOTH}\0{theirs}\0" if theirs else f"delete {BOTH}\0"])
+        # In this order: a stop in between only makes the next one send one version again.
+        await git("update-ref", "HEAD", version)
+        await git("update-ref", *([BOTH, theirs] if theirs else ["-d", BOTH]))
         await self._finish(folder)
         # Somebody may have opened one that Git has meanwhile: it goes next time.
         for name in gone - {name for name in there if self._is_open(folder, name)}:
