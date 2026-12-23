@@ -666,6 +666,26 @@ test("without access any more, everything is given back", { skip }, async () => 
     assert.match(path, /^Kept\/photo-[0-9a-f]{16}\.png$/);
 });
 
+test("with only the right to read left, everything is given back too", { skip }, async () => {
+    const tab = await new Tab("anna", "reading").ready();
+    // The canvas has the card of the image, and never the image.
+    tab.live._http = () => Promise.reject(new Error("500"));
+    await tab.live.addImage(png("photo.png"), 40, 50);
+    await tab.until(() => !tab.live.pending.length, "the card not confirmed");
+    await tab.away();
+    tab.note("a", "A");
+    tab.live.close();
+    const given = new Promise((done) => (tab.host.onEnd = (live) => done(live.waitingFiles("mine"))));
+    const { openSession } = tab.host;
+    tab.host.openSession = async () => ({ ...(await openSession()), token: "reader.reading" });
+    tab.back();
+    const [[, canvas], [path]] = await given;
+    const { nodes } = JSON.parse(canvas);
+    assert.deepEqual(nodes.map(({ text, file, x, y }) => [text || file, x, y]).sort(), [["A", 0, 0], [path, 40, 50]].sort());
+    // Nothing is forgotten until the person has it.
+    assert.ok(!tab.device.empty);
+});
+
 test("without a place to keep them, changes stay in the tab and it says so", { skip }, async () => {
     const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), add: async () => { throw new Error("full"); }, remove: async () => {}, claim: async () => () => {} };
     const tab = await new Tab("anna", "nokeep", broken).ready();

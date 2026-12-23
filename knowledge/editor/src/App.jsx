@@ -375,10 +375,12 @@ function Canvas({ live, host, element, t }) {
                 const card = cards().find((node) => node.id === id);
                 const zone = card?.[RECORD] && zonesUnder(cards(), card).find((z) => z[ZONE].field === "stage_id");
                 const known = late.current.get(id);
-                if (zone && record && known.includes(record.stage?.id ?? null)) {
+                const now = record?.stage?.id ?? null;
+                if (zone && record && now !== zone[ZONE].value && known.includes(now)) {
                     await applyZone(id, zone, known);
                 } else {
-                    // Somebody chose a stage since: it stays, and the card shows both.
+                    // Odoo has it, or somebody chose a stage since: that one stays,
+                    // and the card shows both.
                     setLate(id);
                     keep(record ? [record] : [], turn);
                 }
@@ -386,7 +388,7 @@ function Canvas({ live, host, element, t }) {
             timer = gone ? 0 : setTimeout(follow, 10000);
         };
         draft.all(`${host.key}/stages/`).then((moves) => {
-            moves.forEach(([id, { known }]) => late.current.has(id) || late.current.set(id, known));
+            moves.forEach(([id, { known = [] }]) => late.current.has(id) || late.current.set(id, known));
             follow();
         });
         return () => {
@@ -575,7 +577,15 @@ function Canvas({ live, host, element, t }) {
             !target.closest("input, textarea, [contenteditable=true]") &&
             (host.isActive?.() ?? true);
         const onKey = (event) => {
-            if (!canWrite || !ours(event)) {
+            if (!ours(event)) {
+                return;
+            }
+            const focused = event.key === "Enter" && event.target.closest(".react-flow__node, .react-flow__edge")?.dataset.id;
+            if (focused) {
+                setItems((current) => current.map((item) => ({ ...item, selected: item.id === focused })));
+                setSelectedEdges(new Set([focused]));
+            }
+            if (!canWrite) {
                 return;
             }
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
@@ -615,7 +625,7 @@ function Canvas({ live, host, element, t }) {
     const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
     const cut = lines.filter((line) => line.selected).map((line) => line.id);
     const fileInput = useRef();
-    const stuck = !state.saved && (state.link === "denied" || (state.link === "live" && !canWrite));
+    const stuck = !state.saved && live.refused;
     const download = () => live.download(host.project || "canvas");
     // A moment without a word: most devices take a few milliseconds.
     const loose = !state.kept && !state.saved && state.link !== "live";

@@ -168,6 +168,9 @@ class TestCanvas(TransactionCase):
                 self.private_canvas.with_user(self.outsider).open_session()
         self.assertNotIn(self.private_canvas, self.env["usl.knowledge.canvas"].with_user(self.outsider).search([]))
         self.assertEqual(session["http"], self.canvas.get_base_url() + "/usl_knowledge/live/")
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test/", "USL_KNOWLEDGE_LIVE_PUBLIC_URL": "https://live.test/a"}):
+            elsewhere = self.canvas.with_user(self.member).open_session()
+        self.assertEqual((elsewhere["http"], elsewhere["url"]), ("https://live.test/a/", "wss://live.test/a/live"))
 
         claims = live_service.read_pass(self.env, session["token"])
         self.assertEqual((claims["aud"], claims["path"], claims["login"], claims["write"]), ("canvas", self.canvas.path, "canvas-member", True))

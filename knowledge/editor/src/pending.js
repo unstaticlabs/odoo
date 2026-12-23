@@ -134,7 +134,7 @@ function merge(current, was, now) {
  * The waiting cards and arrows as a canvas file, for someone who may no longer
  * send them. `moved` says where the images are now.
  */
-export function asCanvas(changes, moved = new Map()) {
+export function asCanvas(changes, moved = new Map(), images = []) {
     // As if these changes came to the canvas these people had in front of them.
     const seen = { nodes: new Map(), edges: new Map() };
     const see = (name, item) => item && !seen[name].has(item.id) && seen[name].set(item.id, item);
@@ -144,6 +144,7 @@ export function asCanvas(changes, moved = new Map()) {
         }
     }
     const { nodes, edges } = carry(changes, { nodes: [...seen.nodes.values()], edges: [...seen.edges.values()] }).left;
+    nodes.push(...images.filter((image) => image && !nodes.some(({ file }) => file === image.file)));
     const plain = ({ ord, ...item }) => (moved.has(item.file) ? { ...item, file: moved.get(item.file) } : item);
     return JSON.stringify({ nodes: nodes.map(plain), edges: edges.map(plain) }, null, "\t");
 }

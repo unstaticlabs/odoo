@@ -186,7 +186,13 @@ export class LiveCanvas {
         if (saved !== this.state.saved || kept !== this.state.kept) {
             this._set({ saved, kept });
         }
-        saved && this.left && this.settled && this.end();
+        (saved || this.refused) && this.left && this.settled && this.end();
+    }
+
+    /** Odoo no longer takes what this person writes here. */
+    get refused() {
+        const { link, canWrite } = this.state;
+        return link === "denied" || (link === "live" && !canWrite);
     }
 
     _hold(change) {
@@ -329,7 +335,7 @@ export class LiveCanvas {
     waitingFiles(name, folder = "") {
         const images = [...this.images.values()];
         const moved = new Map(images.map(({ path }) => [path, folder + path.split("/").at(-1)]));
-        return [[`${folder}${name}.canvas`, asCanvas(this.pending, moved)], ...images.map(({ path, file }) => [moved.get(path), file])];
+        return [[`${folder}${name}.canvas`, asCanvas(this.pending, moved, images.map(({ node }) => node))], ...images.map(({ path, file }) => [moved.get(path), file])];
     }
 
     download(name) {
@@ -416,7 +422,7 @@ export class LiveCanvas {
             if (error.denied) {
                 // What waits stays on this device; nothing more can be written.
                 this._set({ link: "denied", canWrite: false });
-                this.left && this.end();
+                this._tell();
                 return;
             }
             return this._later();
@@ -523,6 +529,7 @@ export class LiveCanvas {
                 this._set({ ready: true, link: "live", canWrite: this.allowed, visits: this.state.visits + 1 });
                 this._carry();
                 this._sendImages();
+                this._tell();
             }
         }
     }
@@ -573,7 +580,7 @@ export class LiveCanvas {
         this.recordListeners.clear();
         this.imageListeners.clear();
         this.awareness.setLocalState(null);
-        this.state.link === "denied" ? this.end() : this._tell();
+        this._tell();
     }
 
     end() {
@@ -718,10 +725,12 @@ export class LiveCanvas {
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, 480 / bitmap.width);
         const path = `${this.imageFolder}/${name}`;
-        const image = { canvas: this.host.key, tab: this.tab, path, file };
+        const node = { id: newId(), type: "file", file: path, x, y, width: bitmap.width * scale, height: bitmap.height * scale };
+        // With its card: the canvas may have it long before the image.
+        const image = { canvas: this.host.key, tab: this.tab, path, file, node };
         this.images.set(path, image);
         this._store("images", image);
-        this.addNode({ id: newId(), type: "file", file: path, x, y, width: bitmap.width * scale, height: bitmap.height * scale });
+        this.addNode(node);
         this._sendImages();
     }
 
