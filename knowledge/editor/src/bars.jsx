@@ -302,6 +302,7 @@ export function SelectionBar({ t, chosen, cut, live, me, stages, tasks, project,
                     </optgroup>
                 </select>
             )}
+            {doing.tidy && <Tool icon="tidy" label={t("Tidy up")} onClick={doing.tidy} />}
             {chosen.length > 1 && (
                 <Menu label={t("Arrange")} face={<Icon name="tidy" />}>
                     <div className="uk-grid">{ways.map((how) => <Tool key={how} icon={how} label={t(HOW[how])} onClick={() => doing.arrange(how)} />)}</div>

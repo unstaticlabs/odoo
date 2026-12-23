@@ -66,6 +66,9 @@ enfoncée. Une barre apparaît à côté : couleur, forme, alignement, style de 
 
 - Les cartes s'alignent sur leurs voisines quand vous les déplacez. Gardez **Ctrl**
   enfoncée pour les poser librement, ou **Alt** pour laisser l'original en place.
+- Sélectionnez une zone et cliquez sur **Ranger** : ses cartes se mettent en lignes sans
+  se couvrir. S'il leur faut plus de place, la zone s'allonge et pousse vers le bas ce
+  qui se trouve dessous.
 - Une carte verrouillée ne bouge plus tant que vous ne la déverrouillez pas.
 - **Ctrl+Z** annule vos propres changements, jamais ceux des autres.
 - **Ctrl+Maj+C** copie la sélection en PNG net, pour un message ou une diapositive.

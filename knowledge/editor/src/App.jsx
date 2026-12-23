@@ -1,7 +1,7 @@
 import { Background, ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { FACING, arrange, beside, bounds } from "./arrange.js";
+import { FACING, arrange, beside, bounds, sameZones, tidied } from "./arrange.js";
 import { Finder, Help, SelectionBar, Toolbar, ZoomBar, toolOf } from "./bars.jsx";
 import { COMMENT, CommentList, Pins, placeOf, useComments } from "./comments.jsx";
 import { useDrag } from "./drag.js";
@@ -201,9 +201,25 @@ function Canvas({ live, host, element, t }) {
         live.undo.stopCapturing();
         live.remove([...cards.filter(({ id }) => gone.has(id)).map(({ id }) => id), ...loosePoints(nodes, edges, new Set(cutOff))], cutOff);
     };
-    const move = (places) => {
+    const lineUp = (how) => {
+        const places = arrange(how, nodes, chosen.filter((node) => !node[LOCK]));
+        if (how === "tidy") {
+            return tidy(sameZones(nodes, places) && { places, sizes: {} });
+        }
         live.undo.stopCapturing();
         settle(places, Object.fromEntries(Object.keys(places).map((id) => [id, [byId.get(id).x, byId.get(id).y]])));
+    };
+    /** Each card stays in its zone: nothing changes in Odoo. */
+    const tidy = (found) => {
+        if (!found) {
+            host.notify(t("Not tidied: a card would change zone, or a locked one would move."));
+            return;
+        }
+        live.undo.stopCapturing();
+        live.change(() => {
+            Object.entries(found.sizes).forEach(([id, size]) => live.patch(live.nodes, id, { size: size.map(Math.round) }));
+            live.move(found.places);
+        });
     };
     const nudge = ([dx, dy], far) => {
         const step = far ? 50 : 10;
@@ -470,10 +486,12 @@ function Canvas({ live, host, element, t }) {
         const on = !chosen.every((node) => node[LOCK]);
         live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, { [LOCK]: on || undefined })));
     };
+    const zone = chosen.length === 1 && chosen[0].type === "group" ? chosen[0] : null;
     const doing = {
         findPeople: (query) => host.searchPeople(query).catch((error) => (fail(error), [])),
         edits, convert, copyPicture, duplicate, lock, order, comment: host.discuss && comment,
-        arrange: (how) => move(arrange(how, nodes, chosen.filter((node) => !node[LOCK]))),
+        arrange: lineUp,
+        tidy: zone && carried(nodes, zone).length > 0 && (() => tidy(tidied(nodes, zone))),
         remove: () => remove(chosen, cut),
         resizeText: (cards, size) => live.change(() => cards.forEach((node) => live.patch(live.nodes, node.id, resized(node, size)))),
     };

@@ -64,6 +64,8 @@ as PNG, duplicate, delete.
 
 - Cards line up with their neighbours as you drag them. Hold **Ctrl** to place
   them freely, or **Alt** to leave a copy behind.
+- Select a zone and click **Tidy up**: its cards go in rows, clear of each other. If
+  they need more room, the zone gets longer and pushes down what lies below it.
 - A locked card does not move until you unlock it.
 - **Ctrl+Z** undoes your own changes, never those of others.
 - **Ctrl+Shift+C** copies the selection as a sharp PNG, for a message or a slide.
