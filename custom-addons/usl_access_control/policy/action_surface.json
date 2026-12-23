@@ -1432928,7 +1432928,7 @@
         "rpc:usl.knowledge.canvas.sudo",
         "rpc:usl.knowledge.repository.sudo"
       ],
-      "digest": "acd14c717105878dbbe22ff541cb9098f0a2a3bb9efb61baee32fed14fb99cba",
+      "digest": "2e7e911eae9e8443507341e19a9a4f7931ccdff330838c028aa684687d7aeca3",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.create",
       "kind": "rpc",
@@ -1432941,7 +1432941,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "a72769b6f6381b5f9036f810223fabcf0a947e6eadf35c768b0218b279ddd5fd",
+      "runtime_digest": "1fa7d5555a01fb5000968f10fae02ba9ba364fde77a67c379c22f7092c2e431c",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -1716287,7 +1716287,7 @@
       ]
     },
     {
-      "digest": "d2d73ae0c348a17d7e15348e25c7be762ede3c4f51f671da2f892b1795b5be23",
+      "digest": "c4be8e4ad46a8666983ff9c746bdd2b43bba91f1fbea67f83702f877d9acbce0",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1791210,7 +1791210,7 @@
       "manifest_sha256": "e7c266babaf67f7ce2bfacfb2564b864f930651a0e3aec6d08ec8d28a74eac93",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "f0793935231e896a3310edf52b521fa10cb682058e00be129d1108a28b5e5210",
+      "source_sha256": "df8be2a337bc7d494e374958b6eea3cf0d362238916dbb5530977d1b048841b7",
       "version": "saas~19.3.0.6.0"
     },
     {
