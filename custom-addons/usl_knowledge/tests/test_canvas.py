@@ -144,6 +144,10 @@ class TestCanvas(TransactionCase):
         task, private, contact = self.canvas.read_records(refs)
         self.assertEqual((task["label"], private["name"], contact["name"]), ("Plan the week", "Not for everyone", "Demo partner"))
         self.assertEqual((private["label"], contact["label"]), (f"Task #{self.hidden.id}", f"Contact #{partner.id}"))
+        # Whoever is not in the company of a task reads the canvas, not the task.
+        self.project.company_id = False
+        self.task.company_id = self.env.company
+        self.assertEqual(self.canvas.read_records(self.refs(self.task))[0]["label"], f"Task #{self.task.id}")
 
     def test_a_project_with_a_canvas_can_be_deleted(self):
         path = self.private_canvas.path

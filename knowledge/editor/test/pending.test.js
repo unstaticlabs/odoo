@@ -54,6 +54,8 @@ test("a deletion takes neither a label nor an arrow the person did not see", () 
     const deletion = [{ nodes: { a: { was: a, now: null } }, edges: { e: { was: arrow(), now: null } } }];
     assert.deepEqual(carry(deletion, { nodes: [a, b], edges: [arrow()] }).gone, ["e", "a"]);
     assert.deepEqual(carry(deletion, { nodes: [a, b], edges: [arrow("why")] }).gone, []);
+    const moved = [{ nodes: {}, edges: deletion[0].edges }];
+    assert.deepEqual(carry(moved, { nodes: [a, b, note("c", "C")], edges: [{ ...arrow(), toNode: "c" }] }).gone, []);
     assert.deepEqual(carry(deletion, { nodes: [a, b], edges: [arrow(), { ...arrow(), id: "new" }] }).gone, ["e"]);
 });
 

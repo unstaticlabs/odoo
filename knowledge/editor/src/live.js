@@ -7,7 +7,7 @@ import * as Y from "yjs";
 
 import { device } from "./keep.js";
 import { imageName, newId, textChange } from "./model.js";
-import { asCanvas, byTab, carry, combine, content } from "./pending.js";
+import { asCanvas, byTab, carry, combine, CONTENT, content } from "./pending.js";
 
 const SYNC = 0;
 const AWARENESS = 1;
@@ -254,7 +254,7 @@ export class LiveCanvas {
         const cards = {};
         for (const [id, { was, now, seen }] of this._combined(changes)) {
             if (!now && (was || seen)) {
-                const read = [was, seen].filter(Boolean).map(({ text, label, url, file }) => ({ text, label, url, file }));
+                const read = [was, seen].filter(Boolean).map((item) => Object.fromEntries(CONTENT.map((key) => [key, item[key]])));
                 cards[id] = (cards[id] || []).concat(read);
             }
         }

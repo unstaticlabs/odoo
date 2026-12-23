@@ -334,6 +334,16 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         delete(after["n2"])
         self.assertIn("new", {edge["id"] for edge in c.export(room.doc)["edges"]})
 
+    async def test_an_arrow_deleted_while_someone_ties_it_to_another_card_stays(self):
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        read = {"fromNode": "n2", "toNode": "n1"}
+        for seen, toward, stays in ((read, "n1", False), (read, "n3", True), ({}, "n3", False)):
+            self.edit(room, bob, lambda _nodes, edges, toward=toward: edges.update({"e1": Map({"fromNode": "n2", "toNode": toward})}))
+            room.receive(anna, rooms.json_message({"type": "deleting", "cards": {"e1": [seen]}}))
+            self.edit(room, anna, lambda _nodes, edges: edges["e1"].update({c.GONE: "1"}))
+            self.assertEqual("e1" in {edge["id"] for edge in c.export(room.doc)["edges"]}, stays, seen)
+
     async def test_an_arrow_deleted_in_a_file_and_labelled_live_stays(self):
         arrow = json.loads(SAMPLE)["edges"][0]
         both = (arrow["id"], arrow["toNode"])

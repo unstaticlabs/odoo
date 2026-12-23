@@ -20,7 +20,8 @@ ZONE_KEY = "x-odoo-zone"
 # the same for all that was deleted at once. So nothing written on a card is lost
 # when somebody deletes it at that moment: it merges, and the card can come back.
 GONE = "x-usl-gone"
-CONTENT = ("text", "label", "url", "file")
+ENDS = ("fromNode", "toNode")
+CONTENT = ("text", "label", "url", "file", *ENDS)
 _NODE_ORDER = ["id", "type", "text", "file", "subpath", "url", "x", "y", "width", "height", "color", "label"]
 _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toEnd", "color", "label"]
 
@@ -196,24 +197,27 @@ def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *
 
 
 def content(item: dict) -> list:
-    """What a person wrote or put on a card; its place and color are not."""
+    """What a person wrote or put on a card, and which cards an arrow ties; a place or a color is not."""
     return [item.get(key) or None for key in CONTENT]
 
 
-def unseen(doc: Doc, deleted: dict[str, list], known=frozenset()) -> list[str]:
+def unseen(doc: Doc, deleted: dict[str, list[dict]], known=frozenset()) -> list[str]:
     """Which deleted cards and arrows to bring back.
 
-    Those that say something else than what was read before deleting them, given
-    as lists of `content`, and the cards that hold an arrow outside `known`.
+    Those that say something else than the versions read before deleting them, and
+    the cards that hold an arrow outside `known`.
     """
     nodes, edges, _meta = roots(doc)
     arrows = edges.to_py().items()
-    held = {arrow.get(end) for i, arrow in arrows if GONE not in arrow and i not in known for end in ("fromNode", "toNode")}
+    held = {arrow.get(end) for i, arrow in arrows if GONE not in arrow and i not in known for end in ENDS}
 
-    def said(identifier):
-        return content(plain((nodes if identifier in nodes else edges)[identifier].to_py()))
+    def was_read(identifier, seen):
+        item = plain((nodes if identifier in nodes else edges)[identifier].to_py())
+        # An older Obsidian plugin does not tell which cards the arrow tied.
+        ends = {end: item.get(end) for end in ENDS}
+        return any(content(ends | version) == content(item) for version in seen)
 
-    return [i for i, seen in deleted.items() if i in held or ((i in nodes or i in edges) and said(i) not in seen)]
+    return [i for i, seen in deleted.items() if i in held or ((i in nodes or i in edges) and not was_read(i, seen))]
 
 
 def revive(doc: Doc, wanted: list[str]) -> None:
@@ -263,7 +267,7 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
         doc.apply_update(fork.get_update(before))
     # Whatever side changed it, what says something new is not deleted.
     alive = {item["id"] for kind in ("nodes", "edges") for item in export(doc)[kind]}
-    deleted = {item["id"]: [content(item)] for item in [*base["nodes"], *base["edges"]] if item["id"] not in alive}
+    deleted = {item["id"]: [item] for item in [*base["nodes"], *base["edges"]] if item["id"] not in alive}
     revive(doc, unseen(doc, deleted, known={edge["id"] for edge in base["edges"]}))
 
 
