@@ -124244,10 +124244,10 @@
         "rpc:b2c.import.issue.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:b2c.import.issue.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:b2c.import.issue.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
-        "rpc:b2c.import.row.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
+        "rpc:b2c.import.row.create": "9c3bc937b193621675b076f8ed42ac30700465c3fd6961a68309c446e502f5eb",
         "rpc:b2c.import.row.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:b2c.import.row.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
-        "rpc:b2c.import.row.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
+        "rpc:b2c.import.row.write": "b2f002ae60040895cb5e0e934b9ec0893f6876c34f9520591a76576cbfd8b335",
         "rpc:b2c.money.transfer.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:b2c.money.transfer.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:b2c.money.transfer.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -162438,6 +162438,9 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:sudo:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:sudo:2",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row._values_with_recipient:sudo:1",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.create:orm_create:1",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.write:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/lifecycle.py:b2c.import.batch._cancel_as_stated:sudo:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/mapping.py:b2c.import.batch._map_lines:orm_write:1",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/mapping.py:b2c.import.batch._map_lines:orm_write:2",
@@ -166812,6 +166815,15 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:sudo:2": {
           "reachability_proof": "This sink is inside action_supersede_duplicate, whose only ordinary entry point is rpc:b2c.import.issue.action_supersede_duplicate — classified and reviewed in its own right."
         },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row._values_with_recipient:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.create:orm_create:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:b2c.import.row.create"
+        },
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.write:orm_write:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:b2c.import.row.write"
+        },
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/lifecycle.py:b2c.import.batch._cancel_as_stated:sudo:1": {
           "reachability_proof": "This private helper has no runtime RPC, controller, UI, client, server-action or cron entry key of its own; it runs only from the reviewed public actions of b2c.import.batch, each classified separately."
         },
@@ -168340,6 +168352,9 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:orm_write:1": "3bc57367ac3cb49d5191cbc52c9e2dcf0efb420c5291e728c0a00ca128e308ea",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:sudo:1": "28b21e2f3ed9a0f7ec51ee4f69869c9651e1f4888864431002f6c871562e86e3",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_issue.py:b2c.import.issue.action_supersede_duplicate:sudo:2": "6c067cf1a305ea9242a2b0f60532db1cd5725a84eaa2b7f8135e9020b7bb3154",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row._values_with_recipient:sudo:1": "68be8f36bb527bdb3916d17f421267119d161310389e9356b4c0502577f88082",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.create:orm_create:1": "767779728f45cc1e776d1fa6d618c71a542c115114001bbcf4d30de579f47251",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.write:orm_write:1": "4c85b35e893b8dd5c01b228644c04a4454f0827f9cc164e3b926c3e686a8ec29",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/lifecycle.py:b2c.import.batch._cancel_as_stated:sudo:1": "9db2089579b91972b5b156b8c4e67f9f676724c727bde9a93fe36db6254f017f",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/mapping.py:b2c.import.batch._map_lines:orm_write:1": "6d2a7607dda6d74344a24ac252872ee0b92e61c7de05b9749472a78e52993c58",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/mapping.py:b2c.import.batch._map_lines:orm_write:2": "179b1e777370a2a498507a9f06b0831eab85af8fda411917eaac3c0a5f00e16d",
@@ -168349,7 +168364,7 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/mapping.py:b2c.import.batch.action_resolve:orm_write:1": "be1bee5a09740d60bb90e7b9455c11e0716ce6172fc529e61a2705e15e11dbab",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._assert_channels_can_sell:orm_write:1": "e71da624b7e93a453bd7e6fc8d8e1638c38dd03572f29ce5e83350df2200cf16",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._commerce_lines:orm_create:1": "411607c4d67aeb2abf1b6e9c5300d080ac6c5e08ddd3f45abc24484edcccd050",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._commerce_order:orm_create:1": "212e69af0c70a853f7685b0e9a4eb9e15c7485097eab85789e9e53d89da6429b",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._commerce_order:orm_create:1": "e9443d16a8abeefa2365ba32fc49536214926617560a7ac6e0fa3fcf753bbe28",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._commerce_source:orm_create:1": "df8a88d3e7ac386879021aea763f5b1602b04ab16639e6be1e43ac49ce719db2",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._deliver:orm_write:1": "4afb99765f5eee7eb2fe2ad648486c4a28960905279e2f7e6bcea23cdcc42c25",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._deliver:orm_write:2": "48f8f3824800893056ec0819919344117d07ea1f716192fcf996223c354b7190",
@@ -168359,8 +168374,8 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._materialise_order:orm_write:1": "4ebd0e0c1904d5a465b34b8a824767e1195ad793f163d9e5fad94efbf7685f9b",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._materialise_order:orm_write:2": "9f76400a1a91a25d1d222c0de5d60948cacb2b1e98f1d501ec0155a762d40388",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._materialise_order:orm_write:3": "a68df86d49c14d44cb0e6ab1d09fbaa1010af1d8795f6ca824947bd9843285e3",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._partner_for:orm_create:1": "021df3a5a9febd00376a1696359eaa86453ad87bc53dd5c6e66f99777a87e5a0",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._partner_for:orm_create:2": "a0a91745104fb0ec2e1f93e959ddffaa93696c461cb4b6be6fe19dee16937e44",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._partner_for:orm_create:1": "b4490af6e8151cd80fecf75095e47f25380d5a62f40ac1c546e45bbef6257adf",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._partner_for:orm_create:2": "3be573b635a7e826bd91b9d1817ab4e6e1b540534a9266da70335a83390083a7",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._pricelist:orm_create:1": "507823373d0f1ed3f0b6bd114c7c969b65d3aa7cbf68e3fb0efa0358ba547600",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._pricelist:sudo:1": "aac533a70f53794fff85d1c955ccbc29b5c632d71d073b7edb6ca3dfa3a9b019",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._pricelist:sudo:2": "343974e25492554945fcacb0e238ad61dbc637661d31d6d430146b024c91139e",
@@ -168374,7 +168389,7 @@
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch.action_apply:orm_write:3": "ddedf33f73af71856547c65ba17b29a569366dfeafb27409b1cbb60d8559bfbc",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/readiness.py:b2c.import.batch.action_check_readiness:orm_write:1": "7f1a14e0a587f25529e9311b240365695c330ea220339c543a5dd1bd559dfc31",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/readiness.py:b2c.import.batch.action_settle_catalog_taxes:orm_write:1": "ba66297c3ff6d0a3a73ead2fa397471b8815eae8121b6081ec57f27e74cb54cc",
-        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/supplier.py:b2c.import.batch._link_fulfilment:orm_write:1": "3909b75dbe163709a1a00f700c66c370ccca6035e9f10bd33ba32f36fcdf5169",
+        "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/supplier.py:b2c.import.batch._link_fulfilment:orm_write:1": "c046ff5167d1d60d48e77843ae059a2e3790d4aaed3f46d4d296640006fc3352",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/supplier.py:b2c.import.batch._printful_client:sudo:1": "330ed4fc876e18b0d752590dac96fb97364d42c1594131f778e766bf69572613",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/supplier.py:b2c.import.batch._record_fulfilment:orm_create:1": "1ee3804be94d61727fc6f8c6921bb70f790dd27be4e1dbbdf95613ec359551f2",
         "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/supplier.py:b2c.import.batch._record_fulfilment:orm_write:1": "239a737d2d8637bb8851f2b32ec42cf5e05f9c24cd89167a48ca512264cf1ffd",

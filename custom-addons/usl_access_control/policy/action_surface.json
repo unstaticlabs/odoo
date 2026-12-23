@@ -256768,7 +256768,7 @@
       "delegates": [
         "rpc:usl.agent.sudo"
       ],
-      "digest": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
+      "digest": "9c3bc937b193621675b076f8ed42ac30700465c3fd6961a68309c446e502f5eb",
       "guards": [],
       "key": "rpc:b2c.import.row.create",
       "kind": "rpc",
@@ -256776,17 +256776,22 @@
       "model": "b2c.import.row",
       "modules": [
         "base",
-        "usl_access_control"
+        "usl_access_control",
+        "usl_b2c_ingest"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5a79380d40b5dff61e79107f94d350cf0315d5a53fe951768b0def1f53b725a0",
+      "runtime_digest": "3be92ae4d6544ad62541ed0797b354c0436c188b16eb24fe1c3dd2fc771612ab",
       "sinks": [
         "orm_create",
         "orm_write",
         "sudo"
       ],
       "sources": [
+        {
+          "line": 104,
+          "path": "custom-addons/usl_b2c_ingest/models/import_row.py"
+        },
         {
           "line": 3980,
           "path": "odoo/orm/models.py"
@@ -258245,7 +258250,7 @@
       "delegates": [
         "rpc:usl.agent.sudo"
       ],
-      "digest": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
+      "digest": "b2f002ae60040895cb5e0e934b9ec0893f6876c34f9520591a76576cbfd8b335",
       "guards": [],
       "key": "rpc:b2c.import.row.write",
       "kind": "rpc",
@@ -258253,16 +258258,21 @@
       "model": "b2c.import.row",
       "modules": [
         "base",
-        "usl_access_control"
+        "usl_access_control",
+        "usl_b2c_ingest"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "8023729d4ec15a34439ea54d89d3e037ea6897df9039b6ead204c787e60e7a1f",
+      "runtime_digest": "086338dbb31bea393196308cf0c911519b8fba26381f74c4117e247dc28a3fd6",
       "sinks": [
         "orm_write",
         "sudo"
       ],
       "sources": [
+        {
+          "line": 107,
+          "path": "custom-addons/usl_b2c_ingest/models/import_row.py"
+        },
         {
           "line": 3696,
           "path": "odoo/orm/models.py"
@@ -258273,6 +258283,9 @@
         },
         {
           "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "custom-addons/usl_b2c_ingest/models/import_row.py"
         },
         {
           "path": "odoo/orm/models.py"
@@ -1691987,6 +1692000,57 @@
       ]
     },
     {
+      "digest": "68be8f36bb527bdb3916d17f421267119d161310389e9356b4c0502577f88082",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row._values_with_recipient:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 110,
+          "path": "custom-addons/usl_b2c_ingest/models/import_row.py"
+        }
+      ]
+    },
+    {
+      "digest": "767779728f45cc1e776d1fa6d618c71a542c115114001bbcf4d30de579f47251",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.create:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "parents": [
+        "rpc:b2c.import.row.create"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 104,
+          "path": "custom-addons/usl_b2c_ingest/models/import_row.py"
+        }
+      ]
+    },
+    {
+      "digest": "4c85b35e893b8dd5c01b228644c04a4454f0827f9cc164e3b926c3e686a8ec29",
+      "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/import_row.py:b2c.import.row.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_b2c_ingest"
+      ],
+      "parents": [
+        "rpc:b2c.import.row.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 107,
+          "path": "custom-addons/usl_b2c_ingest/models/import_row.py"
+        }
+      ]
+    },
+    {
       "digest": "4379098596e06aaa611c9a563e5c91a20f122cb4920a325ac00644717c54fd4e",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/invoicing.py:b2c.import.batch._hold_as_advance:orm_create:1",
       "kind": "sink",
@@ -1692323,7 +1692387,7 @@
       ]
     },
     {
-      "digest": "212e69af0c70a853f7685b0e9a4eb9e15c7485097eab85789e9e53d89da6429b",
+      "digest": "e9443d16a8abeefa2365ba32fc49536214926617560a7ac6e0fa3fcf753bbe28",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._commerce_order:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1692473,7 +1692537,7 @@
       ]
     },
     {
-      "digest": "021df3a5a9febd00376a1696359eaa86453ad87bc53dd5c6e66f99777a87e5a0",
+      "digest": "b4490af6e8151cd80fecf75095e47f25380d5a62f40ac1c546e45bbef6257adf",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._partner_for:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1692488,7 +1692552,7 @@
       ]
     },
     {
-      "digest": "a0a91745104fb0ec2e1f93e959ddffaa93696c461cb4b6be6fe19dee16937e44",
+      "digest": "3be573b635a7e826bd91b9d1817ab4e6e1b540534a9266da70335a83390083a7",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/materialise.py:b2c.import.batch._partner_for:orm_create:2",
       "kind": "sink",
       "modules": [
@@ -1692989,7 +1693053,7 @@
       ]
     },
     {
-      "digest": "3909b75dbe163709a1a00f700c66c370ccca6035e9f10bd33ba32f36fcdf5169",
+      "digest": "c046ff5167d1d60d48e77843ae059a2e3790d4aaed3f46d4d296640006fc3352",
       "key": "sink:usl_b2c_ingest:custom-addons/usl_b2c_ingest/models/supplier.py:b2c.import.batch._link_fulfilment:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1779524,11 +1779588,11 @@
       "version": "saas~19.3.1.5.3"
     },
     {
-      "manifest_sha256": "c261ea2bfaa89fb23d3461f86aac1442d9c3a8b83fc0a2e3fc96508dff16d1aa",
+      "manifest_sha256": "b69e4e299851646f8c4fb09bd455869d7194bbdb95607d5e952efe2c110f1c75",
       "name": "usl_b2c_ingest",
       "origin": "custom",
-      "source_sha256": "e7bd029b159bca772d73c134b2229e782da9b56c06b7a538a7bc2db874fde06e",
-      "version": "saas~19.3.1.3.8"
+      "source_sha256": "2afd2726e521784318b2ba44119c3051f0eb1e0a3ad94966267bbdff6f56fd00",
+      "version": "saas~19.3.1.3.9"
     },
     {
       "manifest_sha256": "e756e13b2f600132017bb524fe5676e31ce75a2475e3a439a71cda029f5544cc",

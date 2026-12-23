@@ -100,3 +100,13 @@ msgstr "L’identité Medusa conservée doit correspondre à l’identifiant nat
 #: code:addons/usl_b2c_ingest/models/import_batch.py:0
 msgid "Re-export %(held)s and %(other)s from the same current Medusa snapshot. Replace the older files and read this batch again before applying."
 msgstr "Réexportez %(held)s et %(other)s depuis le même instantané Medusa actuel. Remplacez les anciens fichiers et relisez ce lot avant de l’appliquer."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__recipient
+msgid "Recipient contact"
+msgstr "Coordonnées du destinataire"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_row__recipient
+msgid "The recipient's name, address and email, as normalised from the source."
+msgstr "Le nom, l’adresse et l’e-mail du destinataire, tels que normalisés à partir de la source."
