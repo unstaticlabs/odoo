@@ -114926,7 +114926,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
-        "rpc:project.task.write": "3b33d175affedb2f26d538e0eb63b9fed18152469f4bb5f9694ed09422069952",
+        "rpc:project.task.write": "e97dbffe5827bb96a6aaf7bc52c773d066418391a857f3fab6fbd4c869c7aec7",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -224205,7 +224205,7 @@
           "rationale": "Returns the client action that opens one canvas."
         },
         "rpc:usl.knowledge.canvas.open_info": {
-          "rationale": "Checks read access, then returns the names shown on the board and the project's stages."
+          "rationale": "Checks read access, then returns the names shown on the board and the project's stages and milestones, read with the caller's rights."
         },
         "rpc:usl.knowledge.canvas.preview_link": {
           "rationale": "Reads one Odoo record with the caller's rights, or the title and image of a public web page. Writes nothing."
@@ -224249,7 +224249,7 @@
         "rpc:usl.knowledge.canvas.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
         "rpc:usl.knowledge.canvas.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
         "rpc:usl.knowledge.canvas.name_search": "45bb51564af96e99f69f6bd58803ec683e2a7e1e5b725697943204a8fe34f09d",
-        "rpc:usl.knowledge.canvas.open_info": "c98a116e4dd1dbfe7842e289a1066b45cc4dc74fa2e5da4ab8cb191cfdda0631",
+        "rpc:usl.knowledge.canvas.open_info": "68685806aeb7ccf276942bc75bb68bdeae0ebb021873f8c95fa0ed03a831674d",
         "rpc:usl.knowledge.canvas.preview_link": "326dc3c67628d344ae8d210413543d688ce438289380371f1a03170c74a438ff",
         "rpc:usl.knowledge.canvas.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
         "rpc:usl.knowledge.canvas.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
@@ -224466,8 +224466,8 @@
       },
       "rationale": "The declared exact reversal restores the relevant state; native record identity/history and Distribution agent before/submitted-value evidence preserve how to perform and verify recovery.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.canvas.create_record": "3c0681d60116907423d805a4e317a4a18add0ef4d5e5c421b582b5561bc98969",
-        "rpc:usl.knowledge.canvas.set_field": "2249b9314091db5633002bc4818e3c02d04be63fedcb1f04568d29c00afcdbe4"
+        "rpc:usl.knowledge.canvas.create_record": "bdcacf1ec0fd3eafaa0bbf3e9b1f25977c11a2885352114fe17b503d83ff3f43",
+        "rpc:usl.knowledge.canvas.set_field": "4d01be3a85d20b58383e3689991bd33e28f89e191611ed4d50a6ba56dfc9865e"
       }
     },
     {
@@ -224587,16 +224587,16 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1": "3472d1f3414c087970fe8a950a5d40b843b1713882be7c5bb59e0c6ed57765e7",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1": "7fd14e5bc6b3430f1b6fc3fb65eda5848b68dc92e27561a152e346764d62d863",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create:orm_create:1": "147ec4dc818ac42d8e425e6ac4966cea372debc5c585a954c85ec269aa08d213",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create_record:orm_create:1": "cb47fe8ade4ebcc7efea0d826786035901cd261b9c523b26e34a46252276cee0",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.set_field:orm_write:1": "f0cbde30c6c095ce378b3849f78c77d3ceff4d279eb54c7aa9c11d1e7d4d2320",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create_record:orm_create:1": "6ccdb2d52f4fbfe20ceebf1bf526785375e35b18b43be0c3a6eef6bcb15edad5",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.set_field:orm_write:1": "5e2df699fa1b056fd2d4fc37ce5127d25ec76829390a49b6a54fbdb85bbf9ba2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.unlink:orm_write:1": "dba47e38737c64df17fda861408e6f8db64a488972292a9845c00c30b896ddb6",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.unlink:sudo:1": "1bce5b8e02dcf800b811f2370a125aa44cb309488dae48026c1385452141fe62",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.write:orm_write:1": "e73fb047ab92abc7b3aecfb2b167fe61a98ef57cbe84e5540fb947c9657a96c0",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.record._canvases:sudo:1": "32b950ebaa609a744eac0c29a4e6f16d9963be02e183bb29aee4e2c6cb17166a",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1": "bc780918337362b92d06810ca53356214320da89d768d5ce4322c951b40d69cc",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2": "240e8153aae4b2b59547d5f37b68f4b3b700b337292206ef02c8dc835ac37c30",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "a61f7be4dc3b8870ccc87f70886ce4e295e9c2ed742832c248bdf27a0a8d15b9",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "3c9050a4897a542f137c9887bfc5e258a7c65d06fdd5c7999d1407209bf871fe"
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "28490d7114be497c10c9d41822f589f81ea2afa0e95dfc9e806423e5cb35f6b8",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "1d38fb456badc14bc8903dec197818f6de480c5f8ea90ec6a32ab9d6e0fe3642"
       }
     },
     {
