@@ -10,14 +10,18 @@ export const nameOf = (record, field, t) => record[LINKS[field]]?.name ?? t("No 
 
 /** A request that never gets an answer must not hold the others: after this time, Odoo is away. */
 const LIMIT = 30000;
-const answered = (call) => {
+const answered = (call, late) => {
     let timer;
-    const late = new Promise((_, stop) => (timer = setTimeout(() => stop(new Error("Odoo does not answer")), LIMIT)));
-    return Promise.race([call, late]).finally(() => clearTimeout(timer));
+    const limit = new Promise((_, stop) => (timer = setTimeout(() => {
+        stop(new Error("Odoo does not answer"));
+        late && call.then(late, (error) => error.refused || late());
+    }, LIMIT)));
+    return Promise.race([call, limit]).finally(() => clearTimeout(timer));
 };
 
 /** The page that sends the moves of each canvas: one that was left still does, until the canvas is open again. */
 const senders = new Map();
+let writes = 0;
 
 /** `store` is where this device keeps the moves that Odoo has not received. */
 export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }) {
@@ -32,14 +36,20 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
     //   missed  Odoo did not answer
     //   due     to send now
     //   tried   when it was sent last
+    //   number  which one it was: a later choice has a higher one
     const waiting = new Map();
+    const count = (move) => {
+        sender.sent.set(moveOf(move.id, move.field), move);
+        return (move.number = ++writes);
+    };
     // The cards whose person knows that Odoo will follow.
     const told = new Set();
     // Where a card was before a move that Odoo refused.
     const refused = new Map();
     let [running, gone] = [false, false];
-    // `replaced`: another page took over the moves of this canvas, with what the device keeps.
-    const sender = { replaced: false };
+    //   replaced  another page took over the moves of this canvas, with what the device keeps
+    //   sent      the last move of each field of a card that Odoo was given, or had already
+    const sender = { replaced: false, sent: new Map() };
     let tries = 0;
     // How many choices were made here.
     let choices = 0;
@@ -118,6 +128,19 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
             home && putAway(id, home);
         }
     };
+    /** Odoo may have done this request after the limit, over what was chosen since: that goes again. */
+    sender.overtaken = (task, field, value, number) => {
+        for (const [key, move] of new Map([...sender.sent, ...waiting])) {
+            const last = move.known.at(-1);
+            const reached = find(move.id)?.[RECORD].id === task || (field === "milestone_id" && move.above.includes(task));
+            if (move.field === field && reached && last !== value && (waiting.has(key) || (move.number > number && placeOf(move) === last))) {
+                Object.assign(move, { known: [value, ...move.known], missed: true });
+                waiting.set(key, move);
+                save(move);
+            }
+        }
+        run();
+    };
     const send = async (move) => {
         const { id, field } = move;
         const ref = find(id)?.[RECORD];
@@ -127,8 +150,8 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         if (move.missed) {
             const turn = nextTurn();
             const [record] = await answered(host.readRecords([ref])).catch(() => []);
-            if (!record || move.due) {
-                // The person moved a card meanwhile: the queue starts again.
+            if (!record || move.due || sender.replaced) {
+                // The person moved a card meanwhile: the queue starts again, perhaps on another page.
                 return;
             }
             const now = valueOf(record, field);
@@ -136,7 +159,10 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
             if (value === undefined || value === now || ![...move.known, ...move.given].includes(now)) {
                 // Odoo has it, or somebody chose another since: that one stays,
                 // and the card shows both.
-                field === "milestone_id" && value === now && giveBelow(ref.id, value);
+                if (value === now) {
+                    field === "milestone_id" && giveBelow(ref.id, value);
+                    count(move);
+                }
                 end(move);
                 return keep([record], turn);
             }
@@ -150,7 +176,12 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         save(move);
         field === "milestone_id" && giveBelow(ref.id, value);
         const turn = nextTurn();
-        const [record, error] = await answered(host.setField({ ...ref, field, value })).then((one) => [one], (reason) => [null, reason]);
+        const number = count(move);
+        const late = () => senders.get(host.key).overtaken(ref.id, field, value, number);
+        const [record, error] = await answered(host.setField({ ...ref, field, value }), late).then((one) => [one], (reason) => [null, reason]);
+        if (sender.replaced) {
+            return error?.refused || late();
+        }
         keep(record ? [record] : [], turn);
         if (move.known !== known) {
             // The person chose again meanwhile, perhaps after a parent.
@@ -164,6 +195,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
             host.notify(t("Moved to “%s”", nameOf(record, field, t)), "success");
         } else if (error.refused) {
             end(move);
+            sender.sent.delete(moveOf(id, field));
             back && refused.set(id, back);
             fail(error);
         } else {
@@ -214,15 +246,20 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         save(move);
         return run();
     };
-    /** A change that moves cards without a drop, such as an undo: for a move that waits, it is a choice. */
+    /**
+     * A change that moves cards without a drop, such as an undo: for a move that waits, it is a
+     * choice. One that takes the card out of these zones ends the move, unless it is on its way.
+     */
     const choosing = (change) => {
         const before = [...waiting.values()].map((move) => [move, placeOf(move)]);
         change();
         choices++;
         for (const [move, was] of before) {
             const value = placeOf(move);
-            if (value !== undefined && value !== was) {
-                Object.assign(move, { known: [...move.known, value], chosen: [...move.chosen, value] });
+            if (value === undefined && was !== undefined && move.due && !move.missed) {
+                end(move);
+            } else if (value !== undefined && value !== was) {
+                Object.assign(move, { known: [...move.known, was ?? value, value], chosen: [...move.chosen, value] });
                 save(move);
             }
         }
@@ -238,7 +275,10 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
             let timer = 0;
             gone = false;
             const other = senders.get(host.key);
-            other && other !== sender && (other.replaced = true);
+            if (other && other !== sender) {
+                other.replaced = true;
+                sender.sent = new Map([...other.sent, ...sender.sent]);
+            }
             sender.replaced = false;
             senders.set(host.key, sender);
             const again = async () => {
