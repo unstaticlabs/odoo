@@ -66,7 +66,7 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
             {children}
             <Reactions id={id} node={node} />
             {Object.entries(SIDES).map(([side, position]) => (
-                <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite && roomy} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
+                <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite} style={roomy ? undefined : { visibility: "hidden" }} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
             ))}
         </div>
     );
@@ -248,7 +248,7 @@ export function TaskBody({ record, t, onOpen }) {
     );
 }
 
-const RecordNode = memo(function RecordNode({ id, data, selected }) {
+const RecordNode = memo(function RecordNode({ id, data, selected, width, height }) {
     const { t, records, openRecord, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
     const ref = data.node[RECORD];
     const record = records[recordKey(ref)];
@@ -258,7 +258,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     useFit(body, record && !record.hidden && JSON.stringify([record, note]));
     if (!record || record.hidden) {
         return (
-            <Frame id={id} node={{}} selected={selected} className="uk-record is-hidden">
+            <Frame id={id} node={{ width, height }} selected={selected} className="uk-record is-hidden">
                 <div className="uk-body">{record ? t("Not available to you") : "…"}</div>
             </Frame>
         );
@@ -418,7 +418,7 @@ export class Safe extends Component {
 const safe = (Card) =>
     memo(function SafeCard(props) {
         const { t } = useContext(CanvasContext);
-        const plain = <Frame id={props.id} node={{}} selected={props.selected} className="uk-text"><div className="uk-body">{t("This card cannot be shown.")}</div></Frame>;
+        const plain = <Frame id={props.id} node={{ width: props.width, height: props.height }} selected={props.selected} className="uk-text"><div className="uk-body">{t("This card cannot be shown.")}</div></Frame>;
         return <Safe of={props.data.node} otherwise={plain}><Card {...props} /></Safe>;
     });
 
