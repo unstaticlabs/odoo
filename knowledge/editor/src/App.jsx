@@ -298,39 +298,43 @@ function Canvas({ live, host, element, t }) {
     // the page was closed, the next time the canvas is open here.
     const late = useRef(new Map());
     const setLate = useCallback(
-        (id, ...from) => {
-            from.length ? late.current.set(id, from[0]) : late.current.delete(id);
+        (id, known) => {
+            known ? late.current.set(id, known) : late.current.delete(id);
             // One by one: another tab keeps its own moves of this canvas.
-            draft.set(`${host.key}/stages/${id}`, from.length ? { from: from[0] } : null);
+            draft.set(`${host.key}/stages/${id}`, known && { known });
         },
         [host]
     );
-    /** `from` is the stage this person saw when they moved the card. */
+    /**
+     * `known` is the stage this person saw when they moved the card. Those sent since
+     * join it: any other one that Odoo has is the choice of somebody else.
+     */
     const applyZone = useCallback(
-        async (id, zone, from, back) => {
+        async (id, zone, known, back) => {
             const ref = live.getState().nodes.find((node) => node.id === id)?.[RECORD];
             if (!ref) {
                 return;
             }
             if (moving.current.has(id)) {
                 // One at a time, or Odoo could receive them in another order.
-                moving.current.set(id, { zone, back });
+                moving.current.set(id, { zone, back: moving.current.get(id)?.back || back });
                 return;
             }
             const told = late.current.has(id);
             for (let move = { zone, back }, next; move; move = next) {
                 moving.current.set(id, null);
                 // Before the answer: the page may be closed until then.
-                setLate(id, from);
+                known = [known, move.zone[ZONE].value].flat();
+                setLate(id, known);
                 const turn = nextTurn();
                 let record;
                 let error;
                 try {
                     record = await host.setField({ ...ref, field: move.zone[ZONE].field, value: move.zone[ZONE].value });
-                    from = record.stage?.id ?? null;
                 } catch (reason) {
                     error = reason;
                 }
+                keep(record ? [record] : [], turn);
                 next = moving.current.get(id);
                 if (next) {
                     // Refused, the card goes back to where Odoo has it.
@@ -338,7 +342,6 @@ function Canvas({ live, host, element, t }) {
                     continue;
                 }
                 moving.current.delete(id);
-                keep(record ? [record] : [], turn);
                 if (record) {
                     setLate(id);
                     host.notify(t("Moved to “%s”", record.stage?.name), "success");
@@ -371,9 +374,9 @@ function Canvas({ live, host, element, t }) {
                 }
                 const card = cards().find((node) => node.id === id);
                 const zone = card?.[RECORD] && zonesUnder(cards(), card).find((z) => z[ZONE].field === "stage_id");
-                const from = late.current.get(id);
-                if (zone && record && (record.stage?.id ?? null) === from) {
-                    await applyZone(id, zone, from);
+                const known = late.current.get(id);
+                if (zone && record && known.includes(record.stage?.id ?? null)) {
+                    await applyZone(id, zone, known);
                 } else {
                     // Somebody chose a stage since: it stays, and the card shows both.
                     setLate(id);
@@ -383,7 +386,7 @@ function Canvas({ live, host, element, t }) {
             timer = gone ? 0 : setTimeout(follow, 10000);
         };
         draft.all(`${host.key}/stages/`).then((moves) => {
-            moves.forEach(([id, { from }]) => late.current.has(id) || late.current.set(id, from));
+            moves.forEach(([id, { known }]) => late.current.has(id) || late.current.set(id, known));
             follow();
         });
         return () => {
@@ -486,7 +489,13 @@ function Canvas({ live, host, element, t }) {
         keep([record]);
         setPicking(false);
     };
+    const converting = useRef(new Set());
     const convert = async (node) => {
+        if (converting.current.has(node.id)) {
+            // A second click, before Odoo answers the first one.
+            return;
+        }
+        converting.current.add(node.id);
         try {
             const title = (node.text || "").split("\n")[0].replace(/^[#>\-*\s]+/, "").trim();
             const under = nodes.filter((n) => isZone(n)).length ? zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }) : [];
@@ -505,6 +514,8 @@ function Canvas({ live, host, element, t }) {
             }
         } catch (error) {
             fail(error);
+        } finally {
+            converting.current.delete(node.id);
         }
     };
     const addFiles = async (files, point = middle()) => {
@@ -685,6 +696,8 @@ function Canvas({ live, host, element, t }) {
                 connectionMode={ConnectionMode.Loose}
                 connectionRadius={30}
                 deleteKeyCode={null}
+                // Its arrow keys move a card on this screen only.
+                disableKeyboardA11y
                 zIndexMode="manual"
                 elevateNodesOnSelect={false}
                 onlyRenderVisibleElements={nodes.length > 150}
@@ -730,7 +743,7 @@ function Canvas({ live, host, element, t }) {
                         <Button onClick={() => setPicking(!picking)} aria-expanded={picking}>☑️<small>{t("Task")}</small></Button>
                         <Button onClick={addGroup}>▢<small>{t("Group")}</small></Button>
                         <Button onClick={() => fileInput.current.click()}>🖼️<small>{t("Image")}</small></Button>
-                        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => addFiles(event.target.files)} />
+                        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                         <i />
                         <Button onClick={() => live.undo.undo()}>↩︎<small>{t("Undo")}</small></Button>
                         <Button onClick={() => live.undo.redo()}>↪︎<small>{t("Redo")}</small></Button>

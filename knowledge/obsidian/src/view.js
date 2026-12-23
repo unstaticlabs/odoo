@@ -75,11 +75,12 @@ export class LiveCanvasView extends FileView {
         if (!plugin.odoo.linked) {
             return this.explainUnlinked();
         }
+        const { url } = plugin.settings;
         let info;
         try {
             info = await plugin.odoo.canvas(canvas.id, "open_info");
         } catch (error) {
-            if (this.file !== file) {
+            if (this.file !== file || plugin.settings.url !== url) {
                 return;
             }
             if (error.unlinked) {
@@ -92,8 +93,8 @@ export class LiveCanvasView extends FileView {
             this.retry = window.setTimeout(() => this.start(), RETRY);
             return;
         }
-        plugin.known.uid = info.uid;
-        if (this.file === file) {
+        if (this.file === file && plugin.settings.url === url) {
+            plugin.known.uid = info.uid;
             this.editor?.unmount();
             this.contentEl.empty();
             this.editor = mount(this.contentEl.createDiv("usl-canvas-live"), this.host(canvas, info));
