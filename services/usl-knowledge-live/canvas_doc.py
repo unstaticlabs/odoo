@@ -24,8 +24,6 @@ ZONE_KEY = "x-odoo-zone"
 GONE = "x-usl-gone"
 ENDS = ("fromNode", "toNode")
 CONTENT = ("text", "label", "url", "file", *ENDS)
-# Two texts are compared letter by letter up to this many pairs of letters.
-LETTERS = 1_000_000
 _NODE_ORDER = ["id", "type", "text", "file", "subpath", "url", "x", "y", "width", "height", "color", "label"]
 _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toEnd", "color", "label"]
 
@@ -185,46 +183,95 @@ def export(doc: Doc, base: dict | None = None) -> dict:
     return result
 
 
-def _differences(old: str, new: str, start: int = 0, units: tuple = (r".*\n|.+", r"\s*\S+|\s+")):
-    """Yield what changed, as (start, end, new text).
+def _compare(old: str, new: str, unit: str):
+    """Yield what changed from one text to another, as (start, end, new text)."""
+    parts, new_parts = re.findall(unit, old), re.findall(unit, new)
+    places = [0, *accumulate(map(len, parts))]
+    # The same word with another space around it is the same word.
+    matcher = SequenceMatcher(None, [part.strip() for part in parts], [part.strip() for part in new_parts])
+    for tag, first, last, new_first, new_last in matcher.get_opcodes():
+        if tag != "equal":
+            yield places[first], places[last], "".join(new_parts[new_first:new_last])
+            continue
+        for place, part, wanted in zip(places[first:last], parts[first:last], new_parts[new_first:new_last]):
+            if part != wanted:
+                before, after = len(part) - len(part.lstrip()), len(part.rstrip())
+                yield place, place + before, wanted[: len(wanted) - len(wanted.lstrip())]
+                yield place + max(before, after), place + len(part), wanted[len(wanted.rstrip()) :] if wanted.strip() else ""
 
-    Letter by letter; a long text first by lines, then by words, which is much faster.
+
+def _differences(old: str, new: str) -> list[tuple[int, int, str]]:
+    """What changed, by lines, then by words.
+
+    Never letter by letter: two sentences that say different things share letters
+    by chance, and putting those together would leave neither.
     """
-    if len(old) * len(new) <= LETTERS:
-        for tag, first, last, new_first, new_last in SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-            if tag != "equal":
-                yield start + first, start + last, new[new_first:new_last]
-    elif not units:
-        yield start, start + len(old), new
-    else:
-        parts, new_parts = re.findall(units[0], old), re.findall(units[0], new)
-        places = [0, *accumulate(map(len, parts))]
-        for tag, first, last, new_first, new_last in SequenceMatcher(None, parts, new_parts).get_opcodes():
-            if tag != "equal":
-                yield from _differences("".join(parts[first:last]), "".join(new_parts[new_first:new_last]), start + places[first], units[1:])
+    changes = []
+    for start, end, wanted in _compare(old, new, r".*\n|.+"):
+        for first, last, said in _compare(old[start:end], wanted, r"\s*\S+|\s+"):
+            if changes and changes[-1][1] == start + first:
+                begin, _end, already = changes.pop()
+                changes.append((begin, start + last, already + said))
+            else:
+                changes.append((start + first, start + last, said))
+    return [change for change in changes if old[change[0] : change[1]] != change[2]]
 
 
 def _common(one: str, other: str) -> str:
     """The words that both texts have, in the same order."""
     words, others = re.findall(r"\s*\S+|\s+", one), re.findall(r"\s*\S+|\s+", other)
-    blocks = SequenceMatcher(None, words, others).get_matching_blocks()
+    blocks = SequenceMatcher(None, [word.strip() for word in words], [word.strip() for word in others]).get_matching_blocks()
     return "".join(word for block in blocks for word in words[block.a : block.a + block.size])
 
 
-def _agreed(old: str, one: str, other: str) -> str:
-    """The old text, with what both sides wrote at the same place in it."""
-    wrote = {(first, last): new for first, last, new in _differences(old, one)}
-    for first, last, new in reversed(list(_differences(old, other))):
-        if (first, last) in wrote:
-            short, long = sorted([wrote[first, last], new], key=len)
-            old = old[:first] + (short if long.startswith(short) else _common(short, long)) + old[last:]
-    return old
+def _joined(one: str, other: str) -> str:
+    """Two texts one after the other, and never two words in one."""
+    glued = one and other and not one[-1].isspace() and not other[0].isspace()
+    return f"{one} {other}" if glued else one + other
+
+
+def merge_texts(old: str, one: str, other: str) -> str:
+    """The text that two people made of an old one, with the words of both.
+
+    Where both changed the same words, what one wrote follows what the other wrote,
+    and what they both wrote is there once.
+    """
+    changes = sorted([(*change, 0) for change in _differences(old, one)] + [(*change, 1) for change in _differences(old, other)])
+    result, place = "", 0
+    while changes:
+        start = end = changes[0][0]
+        wrote = {}
+        while changes and changes[0][0] <= end:
+            # Words that both changed: each side as a whole. Changes that only touch: what each one wrote.
+            first, last = changes[0][:2]
+            together = [changes.pop(0)]
+            while changes and (changes[0][0] < last or changes[0][:2] == (first, last)):
+                together.append(changes.pop(0))
+                last = max(last, together[-1][1])
+            for side in {by for *_change, by in together}:
+                new = old[first:last]
+                for a, b, words, by in reversed(together):
+                    if by == side:
+                        new = new[: a - first] + words + new[b - first :]
+                wrote[side] = _joined(wrote.get(side, ""), new)
+            end = last
+        new = _both(*wrote.values()) if len(wrote) == 2 else [*wrote.values()][0]
+        result = _joined(_joined(result, old[place:start]), new)
+        place = end
+    return _joined(result, old[place:])
+
+
+def _both(one: str, other: str) -> str:
+    if not one.strip() or not other.strip() or one == other:
+        return one if one.strip() else other
+    common = _common(one, other)
+    return merge_texts(common, one, other) if common.strip() else _joined(one, other)
 
 
 def _edit_text(text: Text, new: str) -> None:
     old = str(text)
     # Shared text is indexed in UTF-8 bytes; apply changes from the end.
-    for start, end, wanted in reversed(list(_differences(old, new))):
+    for start, end, wanted in reversed(_differences(old, new)):
         first = len(old[:start].encode())
         last = len(old[:end].encode())
         if last > first:
@@ -371,15 +418,17 @@ def merge_versions(old: dict, mine: dict, theirs: dict) -> dict:
     # What both sides already agree on is not a change to merge twice.
     other = {item["id"]: item for item in [*theirs["nodes"], *theirs["edges"]]}
     known = {item["id"]: item for item in [*old["nodes"], *old["edges"]]}
-    agreed = {}
+    agreed, texts = {}, {}
     for item in [*mine["nodes"], *mine["edges"]]:
         if item["id"] in other:
-            same = {key: value for key, value in item.items() if other[item["id"]].get(key) == value}
-            if "text" in item and "text" not in same:
-                texts = [version.get("text") or "" for version in (known.get(item["id"], {}), item, other[item["id"]])]
-                # Without a version that both come from, all of both stays.
-                same["text"] = _agreed(*texts) if item["id"] in known else _common(*texts[1:])
-            agreed[item["id"]] = same
+            their = other[item["id"]]
+            if "text" in item and "text" in their:
+                texts[item["id"]] = {"text": merge_texts(known.get(item["id"], {}).get("text") or "", item["text"], their["text"])}
+            agreed[item["id"]] = {key: value for key, value in item.items() if their.get(key) == value} | texts.get(item["id"], {})
+
+    def side(data):
+        return {**data, "nodes": [{**item, **texts.get(item["id"], {})} for item in data["nodes"]]}
+
     start = dict(old)
     for kind in ("nodes", "edges"):
         start[kind] = [{**item, **agreed.get(item["id"], {})} for item in old[kind]]
@@ -387,8 +436,8 @@ def merge_versions(old: dict, mine: dict, theirs: dict) -> dict:
     doc = Doc()
     fill(doc, start)
     state = doc.get_update()
-    merge_file(doc, state, start, mine)
-    merge_file(doc, state, start, theirs)
+    merge_file(doc, state, start, side(mine))
+    merge_file(doc, state, start, side(theirs))
     return export(doc, mine)
 
 

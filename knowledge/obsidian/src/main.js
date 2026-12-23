@@ -146,8 +146,8 @@ export default class UslCanvas extends Plugin {
 
     fileOf({ path }) {
         const [folder, ...rest] = path.split("/");
-        const files = (this.folders.get(folder) ?? [folder]).map((place) => [place, ...rest].join("/"));
-        // Two submodules may end with the same name: the one that has this canvas.
+        const files = [...(this.folders.get(folder) ?? []), folder].map((place) => [place, ...rest].join("/"));
+        // Several folders may have this name: the one that has this canvas.
         return files.find((file) => this.app.vault.getAbstractFileByPath(file)) ?? files[0];
     }
 

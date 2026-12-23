@@ -51,9 +51,9 @@ envoyez-les comme d’habitude, ou laissez un plugin Git d’Obsidian le faire.
 
 - **Un canvas** fusionne carte par carte. Ceux qui l’ont ouvert voient le changement
   sans rien faire.
-- **Un canvas ou une image supprimés dans Git** reviennent : Odoo les a encore.
-  Supprimez un canvas depuis Odoo, et il quitte aussi Git et les coffres. Ses
-  versions passées restent dans Git.
+- **Un canvas supprimé dans Git** revient : Odoo l’a encore. Supprimez-le depuis
+  Odoo, et il quitte aussi Git et les coffres. Les versions que Git avait déjà y
+  restent.
 - **Un canvas renommé dans Git** s’y trouve deux fois, sous les deux noms. Supprimez
   l’ancien depuis Odoo.
 - **Un canvas que personne ne peut plus ouvrir**, souvent après une fusion faite à la

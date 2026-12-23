@@ -143,7 +143,7 @@ class TestRepository(TransactionCase):
     def test_a_canvas_in_another_folder_is_not_forgotten(self):
         Canvas = self.env["usl.knowledge.canvas"]
         Canvas.create({"name": "Vision", "project_id": self.project.id})
-        stray = Canvas.create({"name": "Plan", "project_id": self.project.id, "path": "Atelier/Plan.canvas"})
+        stray = Canvas.create({"name": "Plan", "project_id": self.project.id, "path": "Grand Studio/Plan.canvas"})
         with self.assertRaisesRegex(UserError, "Plan"):
             self.link()
         stray.unlink()

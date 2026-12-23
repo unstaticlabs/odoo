@@ -50,9 +50,8 @@ Obsidian Git plugin do it.
 
 - **A canvas** merges card by card. People who have it open see the change without
   doing anything.
-- **A canvas or an image deleted in Git** comes back: Odoo still has it. Delete a
-  canvas from Odoo, and it leaves Git and the vaults too. Its past versions stay in
-  Git.
+- **A canvas deleted in Git** comes back: Odoo still has it. Delete it from Odoo, and
+  it leaves Git and the vaults too. The versions that Git already had stay there.
 - **A canvas renamed in Git** is there twice, under both names. Delete the old one
   from Odoo.
 - **A canvas that nobody can open any more**, often after a merge made by hand, takes

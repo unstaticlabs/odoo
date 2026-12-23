@@ -84,7 +84,7 @@ class MergeTest(unittest.TestCase):
         c._edit_text(text, new)
         self.assertLess(time.perf_counter() - start, 5)
         self.assertEqual(str(text), new)
-        changes = list(c._differences(old, new))
+        changes = c._differences(old, new)
         self.assertLess(sum(end - first + len(wanted) for first, end, wanted in changes), 600)
 
     def test_two_texts_without_a_common_version_both_stay(self):
@@ -93,18 +93,23 @@ class MergeTest(unittest.TestCase):
         [merged] = c.merge_versions(c.parse(""), mine, theirs)["nodes"]
         self.assertEqual(sorted(merged["text"].split()), sorted("Affiche du studio port en bleu".split()))
 
-    def test_what_both_sides_wrote_at_the_same_place_stays_once(self):
+    def test_two_changes_of_a_text_keep_the_words_of_both_once(self):
         cases = [
-            ("The plan", "The plan for spring", "The plan for spring and summer", "The plan for spring and summer"),
-            ("The plan", "The plan for spring", "The plan for springtime", "The plan for springtime"),
-            ("one", "live one two", "one two", "live one two"),
-            ("one", "one two", "one three", "one two three"),
+            ("The plan", "The plan for spring", "The plan for spring and summer", {"The plan for spring and summer"}),
+            ("The plan", "The plan for spring", "The plan for springtime", {"The plan for spring springtime", "The plan for springtime spring"}),
+            ("one", "live one two", "one two", {"live one two"}),
+            ("one", "one two", "one three", {"one two three", "one three two"}),
+            ("Meeting at noon", "Launch on Monday", "", {"Launch on Monday"}),
+            ("Meeting at noon", "Launch on Monday", "Dinner at eight", {"Launch on Monday Dinner at eight", "Dinner at eight Launch on Monday"}),
+            ("Budget: 1200 euros", "Budget: 1500 euros", "Budget: 1800 euros", {"Budget: 1500 1800 euros", "Budget: 1800 1500 euros"}),
+            ("", "Hello", "Bye", {"Hello Bye", "Bye Hello"}),
+            ("", "plan", " spring plan", {" spring plan"}),
         ]
         for old, one, other, wanted in cases:
             for mine, theirs in ((one, other), (other, one)):
                 versions = [{"nodes": [{"id": "a", "type": "text", "text": text, "x": 0, "y": 0, "width": 9, "height": 9}], "edges": []} for text in (old, mine, theirs)]
                 [merged] = c.merge_versions(*versions)["nodes"]
-                self.assertIn(merged["text"], (wanted, "one three two") if "three" in wanted else (wanted,))
+                self.assertIn(merged["text"], wanted)
 
     def test_a_value_no_canvas_can_show_never_enters_the_document(self):
         for odd in ({"ord": "first"}, {"x": "left"}, {"width": None}):

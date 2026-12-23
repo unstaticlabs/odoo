@@ -31,6 +31,8 @@ TRANSFER = 1800.0
 # How long Odoo waits for the outcome before it shows what is known so far.
 ANSWER = 12.0
 THEIRS = "refs/usl/theirs"
+# The last version that the Git server and this folder both had.
+BOTH = "refs/usl/both"
 # The address that the history of a folder comes from.
 ORIGIN = "usl.origin"
 SUBMODULE = "160000"
@@ -252,6 +254,8 @@ class Repositories:
                 if ours and ours != theirs:
                     await self.remote(folder, "push", "--quiet", "--", link["url"], f"{ours}:refs/heads/{link['branch']}")
                     await self._came_from(folder, link["url"])
+                if ours:
+                    await self.store.git("update-ref", BOTH, ours, at=folder)
                 there = await self._files(folder, ours)
                 away = {path.removeprefix(f"{folder}/") for path in self._to_delete(folder)} - there.keys()
                 self._deleted(folder, {name for name in away if not self._is_here(folder, name)})
@@ -265,7 +269,6 @@ class Repositories:
         store = self.store
         (store.root / folder).mkdir(parents=True, exist_ok=True)
         async with store.git_lock:
-            await self._set_aside(folder)
             if folder not in self.left:
                 # Its history went on in the shared folder until now.
                 await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
@@ -277,39 +280,6 @@ class Repositories:
                 refused = {name for name in await self._files(folder, head) if not self._fits(folder, name)}
                 self.left[folder] = refused | await asyncio.to_thread(self._unreadable, folder)
             await self._finish(folder)
-
-    async def _set_aside(self, folder: str) -> None:
-        """Take out the canvases deleted before Git ever had them, with the images only they show.
-
-        Committed, they would stay in the history, for whoever reads the repository.
-        """
-        store = self.store
-        if not (deleted := {path for path in self._to_delete(folder) if (store.root / path).is_file()}):
-            return
-        try:
-            known = await self._files(folder, await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD"))
-        except GitError:
-            known = {}  # There is no repository yet.
-        files = {str(file.relative_to(store.root)): file for file in (store.root / folder).rglob("*") if file.is_file()}
-        files = {path: file for path, file in files.items() if store.shared(PurePosixPath(path))}
-        never = {path for path in files if path.removeprefix(f"{folder}/") not in known}
-        if not (deleted := deleted & never):
-            return
-        for path in deleted:
-            if room := store.rooms.pop(path, None):
-                room.save()
-                for client in list(room.clients):
-                    room.post(client, b"")
-        texts = {path: file.read_text("utf-8", "replace") for path, file in files.items() if file.suffix == ".canvas"}
-
-        def shown(image, canvases):
-            return any(PurePosixPath(image).name in texts[path] for path in canvases)
-
-        images = {path for path in never - texts.keys() if shown(path, deleted) and not shown(path, texts.keys() - deleted)}
-        aside = store.state_root / "deleted" / str(time.time_ns())
-        for path in deleted | images:
-            write_atomic(aside / path, files[path].read_bytes())
-            files[path].unlink()
 
     def _fits(self, folder: str, name: str) -> bool:
         """Whether a disk takes this name: another system may accept longer ones."""
@@ -366,6 +336,10 @@ class Repositories:
         side stays. Everything else is what Git says. After a stop before the new
         version is written, the next one does it all again; after it, `_finish` does
         the rest.
+
+        What a person wrote and deleted before the Git server had it never goes there,
+        nor what somebody took out of the history there: that history then goes on
+        with one version of what is here now.
         """
         store = self.store
 
@@ -376,24 +350,31 @@ class Repositories:
             stdin = None if lines is None else "".join(f"{line}\0" for line in lines).encode(errors="surrogateescape")
             return (await store.git(*arguments, at=folder, stdin=stdin)).strip() if lines != [] else ""
 
-        ours = await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD")
+        async def after(version, other):
+            return await self._ask(folder, "merge-base", "--is-ancestor", version, other) is not None
+
+        ours, both = [await self._ask(folder, "rev-parse", "--verify", "--quiet", version) for version in ("HEAD", BOTH)]
         base = await self._ask(folder, "merge-base", ours, theirs) if ours and theirs else None
-        origin = await self._ask(folder, "config", "--get", ORIGIN)
-        # Another repository: people's work goes there, and nothing else of the previous one.
-        anew = ours and origin not in (None, link["url"])
         here, there, then = [await self._files(folder, version) for version in (ours, theirs, base)]
         mine = {name: file for name, file in here.items() if shared(name)}
         notes, their_notes = [{name: file for name, file in side.items() if not shared(name)} for side in (here, there)]
-        deleted = {path.removeprefix(f"{folder}/") for path in self._to_delete(folder)}
+        deleted = {path.removeprefix(f"{folder}/") for path in link["deleted"]}
+        # Once it is gone, only somebody who made it again in Git brings it back, never a page left open.
+        deleted -= {path.removeprefix(f"{folder}/") for path in link["done"]} & there.keys()
         # Changed in Git since then, it stays, as a card that somebody else changes does.
         stay = {name for name in deleted if there.get(name) not in (None, then.get(name), here.get(name))}
-        gone = {name for name in deleted - stay if not self._is_open(folder, name)}
+        gone = {name for name in deleted - stay if name not in there or not self._is_open(folder, name)}
+        # An image leaves with a canvas that shows it.
+        new_images = {name for name in mine.keys() - there.keys() if not name.endswith(".canvas")}
+        unused = new_images - await asyncio.to_thread(store.shown, folder, new_images, gone) if new_images else set()
+        # The first time, or for another repository, or one whose history was changed.
+        anew = ours and (await self._ask(folder, "config", "--get", ORIGIN) != link["url"] or (both and not (theirs and await after(both, theirs))))
+        if ours and not anew and (gone or unused):
+            unsent = await store.git("log", "-z", "--format=", "--name-only", ours, *([f"^{theirs}"] if theirs else []), at=folder)
+            anew = not (gone | unused).isdisjoint(unsent.split("\0"))
         if not anew and not gone & (mine.keys() | there.keys()) and (theirs in (None, ours) or (base == theirs and notes == their_notes)):
             self._deleted(folder, stay)
             return ours
-
-        async def after(version, other):
-            return await self._ask(folder, "merge-base", "--is-ancestor", version, other) is not None
 
         brought, refused = [], []
         for name, file in there.items():
@@ -412,7 +393,12 @@ class Repositories:
                 try:
                     await room.bring(await self._text(folder, old), await self._text(folder, file), theirs)
                 except ValueError as error:
-                    _logger.warning("A version of %s/%s from Git cannot be read, the one from here replaces it: %s", folder, name, error)
+                    _logger.warning("A version of %s/%s from Git cannot be read: %s", folder, name, error)
+                    if room.problem:
+                        # Nor can the one from here.
+                        write_atomic(room.file, (await self._text(folder, file)).encode(errors="surrogateescape"))
+                        self.left[folder].add(name)
+                        continue
                     refused.append(name)
                 self.left[folder].discard(name)
                 brought.append(name)
@@ -420,26 +406,28 @@ class Repositories:
         # The version to keep: all of theirs, then what people changed here or still have.
         await git("read-tree", *(["--reset", theirs] if theirs else ["--empty"]))
         ours_only = {name: file for name, file in mine.items() if name not in there or file not in (there[name], then.get(name))}
-        kept = ours_only.keys() - gone
+        kept = ours_only.keys() - gone - unused
         if clash := (kept & folders(there)) | (folders(kept) & there.keys()):
             raise RuntimeError(f"{min(clash)} is a file on one side and a folder on the other. Rename it in Git.")
         rows = [f"{mode} {content}\t{name}" for name, (mode, content) in ours_only.items()]
-        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone])
+        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone | unused])
         there_now = [name for name in brought if (store.root / folder / name).exists()]
         await git("add", "--force", "--pathspec-from-file=-", "--pathspec-file-nul", lines=there_now)
         content = await git("write-tree")
         parents = [ours] if ours and not anew else []
         parents += [theirs] if theirs and (anew or base != theirs) else []
-        for version, holds_all in ((theirs, base == ours or anew or not ours), (ours, base == theirs and not anew)):
+        # It was made before, and the Git server did not take it yet.
+        waiting = ours and (await git("rev-parse", f"{ours}^@")).split() == parents
+        for version, holds_all in ((theirs, base == ours or anew or not ours), (ours, waiting or (base == theirs and not anew))):
             if version and holds_all and content == await git("rev-parse", f"{version}^{{tree}}"):
                 break
         else:
             author = {"GIT_AUTHOR_NAME": SERVICE["name"], "GIT_AUTHOR_EMAIL": SERVICE["login"]}
             named = [part for parent in parents for part in ("-p", parent)]
-            said = ["docs: merge what came from Git", *(f"{name} could not be read. The version of Odoo replaces it." for name in refused)]
+            said = ["docs: put the canvases of Odoo here" if anew else "docs: merge what came from Git", *(f"{name} could not be read. The version of Odoo replaces it." for name in refused)]
             named += [part for paragraph in said for part in ("-m", paragraph)]
             version = (await store.git("commit-tree", content, *named, at=folder, env=author)).strip()
-        if anew:
+        if anew and version != ours:
             # Nothing is thrown away: the previous history stays on this server.
             await git("update-ref", f"refs/usl/before/{ours}", ours)
         # What Git changed and nobody here did, or what is missing here.
@@ -449,12 +437,13 @@ class Repositories:
         names = {name for name in differ if name not in lives or not self._is_here(folder, name)}
         names |= {name for name, file in notes.items() if name not in their_notes and file[0] != SUBMODULE}
         write_atomic(store.placing(folder), "\0".join([version, link["url"], *sorted(names)]).encode(errors="surrogateescape"))
-        await git("update-ref", "HEAD", version)
+        await git("update-ref", "--stdin", "-z", lines=[f"update HEAD\0{version}\0", f"update {BOTH}\0{theirs}\0" if theirs else f"delete {BOTH}\0"])
         await self._finish(folder)
-        # Somebody may have opened one meanwhile: it goes next time.
-        gone = {name for name in gone if not self._is_open(folder, name)}
-        for name in gone:
-            store.rooms.pop(f"{folder}/{name}", None)
+        # Somebody may have opened one that Git has meanwhile: it goes next time.
+        for name in gone - {name for name in there if self._is_open(folder, name)}:
+            if room := store.rooms.pop(f"{folder}/{name}", None):
+                for client in list(room.clients):
+                    room.post(client, b"")
             self._remove(folder, name)
         self._deleted(folder, stay)
         return version

@@ -562,6 +562,13 @@ class Store:
         if files := await self._uncommitted(folder):
             await self._commit(folder, {"authors": {}, "paths": files})
 
+    def shown(self, folder: str, images: set[str], but: set[str] = frozenset()) -> set[str]:
+        """Which of these images the canvases of a folder show, `but` some of them."""
+        root = self.root / folder
+        files = [file for file in root.rglob("*.canvas") if file.is_file() and str(file.relative_to(root)) not in but]
+        texts = "\n".join(file.read_text("utf-8", "replace") for file in files)
+        return {name for name in images if PurePosixPath(name).name in texts}
+
     @staticmethod
     def shared(file: PurePosixPath) -> bool:
         """Whether people work on such a file here: a canvas, or an image next to one."""
@@ -634,6 +641,11 @@ class Store:
         # got its own repository meanwhile has its files committed there.
         files = [name for name in sorted(entry["paths"]) if self.folder_of(name) == folder and (self.root / name).exists()]
         paths = [str(PurePosixPath(name).relative_to(folder)) for name in files]
+        if folder and (images := {name for name in paths if not name.endswith(".canvas")}):
+            # A new image goes to a Git server with a canvas that shows it.
+            known = (await self.git("ls-files", "-z", "--", *images, at=folder)).split("\0")
+            unused = images.difference(known, await asyncio.to_thread(self.shown, folder, images))
+            paths = [name for name in paths if name not in unused]
         if not paths:
             return
         self._clear_stale_locks(folder)

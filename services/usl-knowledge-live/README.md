@@ -70,9 +70,13 @@ Git server every minute, and right after a commit:
   Git server with the right to write. The other half stays in
   `USL_KNOWLEDGE_STATE/repositories`.
 - A canvas changed on both sides merges card by card, live for those who have it
-  open. A canvas or an image deleted in Git stays. A canvas deleted in Odoo leaves
-  the repository; its state and its past versions stay. One deleted before Git had it
-  never goes there: it moves to `USL_KNOWLEDGE_STATE/deleted`, with its images.
+  open. A canvas deleted in Git stays, and so does an image that a canvas shows. A
+  canvas deleted in Odoo leaves the repository; its state and its past versions stay.
+- What was deleted before the Git server had it never goes there, not even in the
+  history, and an image goes only when a canvas shows it. For that, the first contact
+  with a Git server, and the next one after somebody rewrote the history there, sends
+  one version of what is here now. This server keeps the history before that under
+  `refs/usl/before`.
 - Other files, such as notes, are always what Git says.
 - A version of a canvas that cannot be read, for example with the marks of a
   conflict, is replaced by the one from here, and the commit names it. One that has no
@@ -80,6 +84,5 @@ Git server every minute, and right after a commit:
   this disk. The rest goes on, and a repaired version gets in.
 - The merge is written in one step (`_merge`): after a stop or a full disk, the next
   one starts again from the last commit.
-- Another repository at the address gets the canvases and the images only. The
-  previous history stays here, under `refs/usl/before/`.
+- Another repository at the address gets the canvases and the images only.
 - When the Git server is away, everybody goes on, and the work leaves later.

@@ -21,6 +21,10 @@ def note(identifier, text, x=0, **more):
     return {"id": identifier, "type": "text", "text": text, "x": x, "y": 0, "width": 200, "height": 100, **more}
 
 
+def picture(name, folder="Studio"):
+    return {"id": name, "type": "file", "file": f"{folder}/images/{name}.png", "x": 0, "y": 0, "width": 9, "height": 9}
+
+
 def canvas(*nodes):
     return c.serialize({"nodes": list(nodes), "edges": []})
 
@@ -253,7 +257,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
                 (self.root / folder / "images").mkdir(parents=True)
                 (self.root / folder / "images/photo.png").write_bytes(b"photo")
                 (self.root / folder / "V.canvas").write_text(canvas(note("a", "Odoo")))
-                (self.root / folder / "Plan.canvas").write_text(canvas(note("p", "Plan")))
+                (self.root / folder / "Plan.canvas").write_text(canvas(picture("photo", folder)))
                 team = self.other_team({"V.canvas": canvas(note("b", "Obsidian")), "New.canvas": canvas(note("n", "N")), "Idea.md": "x"})
                 with self.failing(command), self.assertLogs("usl.knowledge.live", "WARNING"):
                     self.assertEqual((await self.link(folder, url=team))["problem"], "other")
@@ -280,7 +284,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("A live", self.in_git("V.canvas"))
 
     async def test_an_image_the_repository_ignores_still_leaves(self):
-        self.push({".gitignore": "*.png\n", "V.canvas": canvas(note("a", "A"))})
+        self.push({".gitignore": "*.png\n", "V.canvas": canvas(note("a", "A"), picture("x"))})
         await self.link()
         room = self.store.room("Studio/V.canvas")
         rooms.write_atomic(self.root / "Studio/images/x.png", b"x")
@@ -349,7 +353,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((self.in_git("Idea.md"), (self.root / "Studio/Idea.md").read_text()), ("better", "better"))
 
     async def test_a_new_address_gets_the_canvases_and_nothing_else_of_the_old_one(self):
-        self.push({"README.md": "wrong", "Secret/s.md": "secret", "V.canvas": canvas(note("a", "A")), "images/x.png": b"x"})
+        self.push({"README.md": "wrong", "Secret/s.md": "secret", "V.canvas": canvas(note("a", "A"), picture("x")), "images/x.png": b"x"})
         await self.link()
         right = self.other_team({"README.md": "right"})
         self.assertIsNone((await self.link(url=right))["problem"])
@@ -432,7 +436,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Odoo", self.in_git("V.canvas"))
 
     async def test_an_image_follows_the_side_that_changed_it(self):
-        self.push({"images/x.png": b"1", "images/y.png": b"1", "images/z.png": b"1"})
+        self.push({"V.canvas": canvas(picture("z")), "images/x.png": b"1", "images/y.png": b"1", "images/z.png": b"1"})
         await self.link()
         self.push({"images/x.png": b"2 Git", "images/y.png": b"2 Git", "images/z.png": None})
         rooms.write_atomic(self.root / "Studio/images/y.png", b"2 Odoo")
@@ -610,7 +614,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
     async def test_what_the_repository_says_about_its_files_changes_none(self):
         crlf = b"\x89PNG\r\n\x1a\n"
         self.git("config", "core.autocrlf", "false")
-        self.push({"V.canvas": canvas(note("a", "A")), "Idea.md": "1"})
+        self.push({"V.canvas": canvas(note("a", "A"), picture("x")), "Idea.md": "1"})
         await self.link()
         (self.laptop / ".gitattributes").write_text("* text eol=lf\n*.canvas working-tree-encoding=UTF-16\n")
         self.git("add", ".gitattributes")
@@ -707,17 +711,26 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Secret", self.git("log", "--all", "--name-only", at=self.team))
         self.assertFalse((self.root / "Studio/Secret.md").exists())
 
+    def sent(self, *words, at=None):
+        """Which of these words the Git server has, in a file or its name, now or in its history."""
+        at = at or self.team
+        objects = self.git("rev-list", "--all", "--objects", at=at).splitlines()
+        everything = [line.partition(" ")[2] for line in objects] + [self.git("cat-file", "-p", line.split()[0], at=at) for line in objects]
+        return {word for word in words if any(word in text for text in everything)}
+
     async def test_what_was_deleted_before_git_had_it_never_leaves(self):
         images = self.root / "Studio/images"
         images.mkdir(parents=True)
-        for name in ("salaries", "both", "plan"):
-            (images / f"{name}.png").write_bytes(name.encode())
-
-        def picture(name):
-            return {"id": name, "type": "file", "file": f"Studio/images/{name}.png", "x": 0, "y": 0, "width": 9, "height": 9}
-
+        for name in ("salaries", "both", "plan", "removed"):
+            (images / f"{name}.png").write_bytes(f"image {name}".encode())
         (self.root / "Studio/Plan.canvas").write_text(canvas(note("a", "A"), picture("both"), picture("plan")))
         (self.root / "Studio/Salaries.canvas").write_text(canvas(note("s", "Anna earns 100"), picture("both"), picture("salaries")))
+        # Git does not answer yet, or the key is not there: it is all in the history of this server.
+        away = self.team.with_name("away.git")
+        self.team.rename(away)
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            self.assertEqual((await self.link())["problem"], "address")
+        away.rename(self.team)
         room = self.store.room("Studio/Salaries.canvas")
         client = rooms.Client(None, ANNA, can_write=True)
         room.join(client)
@@ -726,17 +739,103 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
             report = await self.link(deleted=deleted)
             self.assertEqual((report["problem"], report["canvases"]), (None, ["Studio/Plan.canvas"]))
         self.assertEqual(self.in_git(), ["Plan.canvas", "images/both.png", "images/plan.png"])
-        self.assertNotIn("alaries", self.git("log", "--all", "--name-only", at=self.team))
-        # A copy stays on this server, and whoever has it open is sent back to Odoo.
-        kept = {file.name: file for file in (self.state / "deleted").rglob("*.*")}
-        self.assertEqual(kept.keys(), {"Salaries.canvas", "salaries.png"})
-        self.assertEqual(self.texts_of(kept["Salaries.canvas"]), ["Anna earns 100"])
+        self.assertEqual(self.sent("alaries", "earns", "removed", "image plan"), {"image plan"})
+        # This server still has it, and whoever has it open is sent back to Odoo.
+        self.assertIn("Anna earns 100", self.git("log", "--all", "-p", at=self.root / "Studio"))
         sent = [client.queue.get_nowait() for _message in range(client.queue.qsize())]
         self.assertEqual(sent[-1], b"")
+        # Nor does a page left open bring it back.
+        self.write(self.store.room("Studio/Salaries.canvas"), lambda nodes: nodes["s"]["text"].insert(0, "Late: "))
+        await self.store.commit("Studio")
+        report = await self.link(deleted=deleted)
+        self.assertEqual((report["problem"], report["canvases"]), (None, ["Studio/Plan.canvas"]))
+        self.assertEqual(self.sent("alaries", "earns"), set())
+        self.assertFalse((self.root / "Studio/Salaries.canvas").exists())
         # Made again in Obsidian, it is a new one.
         self.pull()
         self.push({"Salaries.canvas": canvas(note("n", "New"))})
         self.assertEqual((await self.link(deleted=deleted))["canvases"], ["Studio/Plan.canvas", "Studio/Salaries.canvas"])
+
+    async def test_a_key_without_the_right_to_write_makes_one_version(self):
+        rooms.write_atomic(self.root / "Studio/V.canvas", canvas(note("a", "A")).encode())
+        hook = self.team / "hooks/pre-receive"
+        hook.write_text("#!/bin/sh\necho 'This key is marked as read only' >&2; exit 1\n")
+        hook.chmod(0o755)
+        versions = set()
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            for _again in range(3):
+                self.assertEqual((await self.link())["problem"], "write")
+                versions.add(self.git("for-each-ref", "refs/usl/before", at=self.root / "Studio") + self.git("rev-parse", "HEAD", at=self.root / "Studio"))
+        self.assertEqual(len(versions), 1)
+        hook.unlink()
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.git("log", "--format=%an %s", "main", at=self.team), "USL Knowledge docs: update Studio\n")
+
+    async def test_what_was_deleted_while_git_was_away_never_leaves(self):
+        self.push({"V.canvas": canvas(note("a", "A"))})
+        await self.link()
+        rooms.write_atomic(self.root / "Studio/images/salaries.png", b"image salaries")
+        rooms.write_atomic(self.root / "Studio/Salaries.canvas", canvas(note("s", "Anna earns 100"), picture("salaries")).encode())
+        self.write(self.store.room("Studio/V.canvas"), lambda nodes: nodes["a"]["text"].insert(1, " live"))
+        away = self.team.with_name("away.git")
+        self.team.rename(away)
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            await self.link()
+            await self.link(deleted=["Studio/Salaries.canvas"])
+        away.rename(self.team)
+        before = self.git("rev-parse", "main", at=self.team).strip()
+        self.assertIsNone((await self.link(deleted=["Studio/Salaries.canvas"]))["problem"])
+        self.assertEqual(self.sent("alaries", "earns", "A live"), {"A live"})
+        # The history of the Git server goes on.
+        self.git("merge-base", "--is-ancestor", before, "main", at=self.team)
+
+    async def test_an_image_leaves_only_when_a_canvas_shows_it(self):
+        self.push({"V.canvas": canvas(note("a", "A"))})
+        await self.link()
+        room = self.store.room("Studio/V.canvas")
+        rooms.write_atomic(self.root / "Studio/images/x.png", b"image x")
+        self.store.to_commit(room, "Studio/images/x.png")
+        for _again in range(2):
+            self.assertIsNone((await self.link())["problem"])
+            self.assertEqual(self.sent("image x"), set())
+        self.assertTrue((self.root / "Studio/images/x.png").exists())
+        card = {"type": "file", "file": "Studio/images/x.png", "pos": [0, 0], "size": [9, 9], "ord": 2}
+        self.write(room, lambda nodes: nodes.update({"x": c.Map(card)}))
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["V.canvas", "images/x.png"])
+
+    async def test_what_somebody_took_out_of_the_history_in_git_never_comes_back(self):
+        self.push({"V.canvas": canvas(note("a", "A"))})
+        clean = self.git("rev-parse", "HEAD").strip()
+        self.push({"Password.md": "hunter2", "V.canvas": canvas(note("a", "A"), note("b", "B"))})
+        await self.link()
+        self.write(self.store.room("Studio/V.canvas"), lambda nodes: nodes["a"]["text"].insert(1, " live"))
+        for wrote in ("", " again"):
+            # Somebody goes on from before the password, and sends that history instead.
+            self.git("reset", "-q", "--hard", clean)
+            (self.laptop / "V.canvas").write_text(canvas(note("a", "A"), note("b", "B in Git" + wrote)))
+            self.git("commit", "-qam", "without the password")
+            self.git("push", "-qf", "origin", "HEAD:main")
+            self.git("reflog", "expire", "--expire=now", "--all", at=self.team)
+            self.git("gc", "-q", "--prune=now", at=self.team)
+            self.assertEqual(self.sent("hunter2", "Password"), set())
+            self.assertIsNone((await self.link())["problem"])
+            self.assertEqual(self.sent("hunter2", "Password", "B in Git" + wrote), {"B in Git" + wrote})
+            self.assertEqual(self.texts(self.root / "Studio/V.canvas"), {"a": "A live", "b": "B in Git" + wrote})
+            self.assertEqual(self.texts(self.root / "Studio/V.canvas"), {node["id"]: node["text"] for node in json.loads(self.in_git("V.canvas"))["nodes"]})
+            self.assertFalse((self.root / "Studio/Password.md").exists())
+
+    async def test_the_last_version_of_a_file_nobody_can_read_is_the_one_of_git(self):
+        self.push({"V.canvas": "<<<<<<< one\n"})
+        self.assertEqual((await self.link())["problem"], "canvas")
+        self.push({"V.canvas": "<<<<<<< two\n"})
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            report = await self.link()
+        self.assertEqual((report["problem"], report["detail"]), ("canvas", "V.canvas"))
+        self.assertEqual((self.in_git("V.canvas"), (self.root / "Studio/V.canvas").read_text()), ("<<<<<<< two\n", "<<<<<<< two\n"))
+        self.push({"V.canvas": canvas(note("a", "repaired"))})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.texts(self.root / "Studio/V.canvas"), {"a": "repaired"})
 
     async def test_a_commit_changed_afterwards_is_not_doubled(self):
         self.push({"V.canvas": canvas(note("a", "The plan"))})

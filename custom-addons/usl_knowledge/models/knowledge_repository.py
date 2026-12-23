@@ -119,7 +119,7 @@ class KnowledgeRepository(models.Model):
             vals["folder"] = Canvas._project_folder(project, given)
             given[f"{vals['folder'].lower()}/"] = project
             # Until a project kept its folder, a canvas made after a new name went to another one.
-            elsewhere = Canvas.sudo().search([("project_id", "=", project.id), ("path", "not like", f"{vals['folder']}/")])
+            elsewhere = Canvas.sudo().search([("project_id", "=", project.id), ("path", "not =like", f"{vals['folder']}/%")])
             if elsewhere:
                 raise UserError(_(
                     "These canvases are from another name of the project, in a folder that the repository would not have: %s. "
