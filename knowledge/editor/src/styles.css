@@ -76,6 +76,8 @@
 .uk-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; padding: 5px 8px; } .uk-actions button { border: 0; border-radius: 6px; background: none; padding: 3px 7px; } .uk-actions .uk-swatch { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #0003; } .uk-actions .is-none { background: linear-gradient(135deg, #fff 45%, #d33 46% 54%, #fff 55%); } .uk-actions select { width: 190px; border: 1px solid #0002; border-radius: 6px; background: none; padding: 2px 4px; }
 /* A canvas may be narrow in a wide window: an Obsidian pane, for example. */
 @container (max-width: 900px) { .react-flow__minimap { display: none; } }
-@container (max-width: 640px) { .uk-floating button > span:not(.uk-swatch) { display: none; } .uk-tools:not(.uk-zoom) { overflow-x: auto; max-width: 96cqw; } .uk-tools > button { min-width: 38px; height: 38px; } .uk-picker { width: 92cqw; } .uk-corner { margin-bottom: 72px; } .uk-help { grid-template-columns: 1fr; max-height: 50cqh; overflow: auto; } }
+/* The two bars at the bottom no longer fit side by side. */
+@container (max-width: 1100px) { .uk-corner { margin-bottom: 72px; } }
+@container (max-width: 640px) { .uk-floating button > span:not(.uk-swatch) { display: none; } .uk-tools:not(.uk-zoom) { overflow-x: auto; max-width: 96cqw; } .uk-tools > button { min-width: 38px; height: 38px; } .uk-picker { width: 92cqw; } .uk-help { grid-template-columns: 1fr; max-height: 50cqh; overflow: auto; } }
 .uk-canvas .react-flow__resize-control.line { border-color: transparent; } .uk-canvas .react-flow__resize-control.handle { width: 8px; height: 8px; border: 1.5px solid var(--uk-accent); border-radius: 2px; background: var(--uk-paper); }
 .uk-hint { top: 40% !important; pointer-events: none !important; opacity: .55; font-size: 15px; text-align: center; }
