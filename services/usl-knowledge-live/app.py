@@ -126,11 +126,15 @@ async def image(request) -> Response:
             shown = await shown_then(claims["path"], version) if version else {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
             if wanted not in shown:
                 return Response(status_code=404)
-            target = store.resolve("/".join(parts[parts.index(project):]), tuple(IMAGE_TYPES))
-            if not target.is_file():
+            name = "/".join(parts[parts.index(project):])
+            target = store.resolve(name, tuple(IMAGE_TYPES))
+            then = await store.then(name, version) if version else None
+            # An image may arrive after the first version that shows it.
+            if then is None and not target.is_file():
                 return Response(status_code=404)
+            content = target.read_bytes() if then is None else then.encode(errors="surrogateescape")
             headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
-            return Response(target.read_bytes(), media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
+            return Response(content, media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
         if not claims.get("write"):
             raise PermissionError("Read only")
         # The editor chose the name: it already shows the image, sent or not.

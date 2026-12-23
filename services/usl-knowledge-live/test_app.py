@@ -110,6 +110,30 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(app, "_ask_odoo", return_value=None):
             self.assertEqual((await self.request("GET", "/history", token="y"))[0], 403)
 
+    async def test_a_version_shows_its_images_as_they_were(self):
+        images = {name: app.store.resolve(f"Then/images/{name}.png", (".png",)) for name in ("changed", "removed", "late")}
+        card = {"type": "file", "x": 0, "y": 0, "width": 9, "height": 9}
+        nodes = [{**card, "id": name, "file": f"Then/images/{name}.png"} for name in images]
+        first, now = b"\x89PNG\r\n\x1a\n\xff\xed\xa0\x80", b"\x89PNG now"
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Then/V.canvas"}):
+            async with app.lifespan(app.app):
+                for name in ("changed", "removed"):
+                    rooms.write_atomic(images[name], first)
+                for shown in (nodes, nodes[::-1]):
+                    rooms.write_atomic(app.store.resolve("Then/V.canvas"), json.dumps({"nodes": shown, "edges": []}).encode())
+                    await app.store.prepare()
+                    await app.store.commit("")
+                    rooms.write_atomic(images["changed"], now)
+                    rooms.write_atomic(images["late"], now)
+                images["removed"].unlink()
+                [version] = json.loads((await self.request("GET", "/history", token="x"))[1])["versions"]
+                then, today = [
+                    [await self.request("GET", f"/image?path=Then/images/{name}.png{asked}", token="x") for name in images]
+                    for asked in (f"&version={version['id']}", "")
+                ]
+        self.assertEqual(then, [(200, first), (200, first), (200, now)])
+        self.assertEqual(today, [(200, now), (404, b""), (200, now)])
+
     async def test_an_image_keeps_the_name_the_editor_shows(self):
         with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/W.canvas"}):
             for _ in range(2):

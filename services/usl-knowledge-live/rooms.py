@@ -721,12 +721,18 @@ class Store:
         return {"versions": found[skip:end], "more": len(found) > end}
 
     async def version(self, path: str, version: str) -> dict:
+        if (said := await self.then(path, version)) is None:
+            raise ValueError("No such version")
+        return canvas_doc.parse(said)
+
+    async def then(self, path: str, version: str) -> str | None:
+        """What an earlier version had in a file, or None when it did not have that file."""
         if not re.fullmatch(r"[0-9a-f]{40,64}", version):
             raise ValueError("Unexpected version")
         for folder, name in self._homes(path):
             with contextlib.suppress(RuntimeError):
-                return canvas_doc.parse(await self.git("cat-file", "blob", f"{version}:{name}", at=folder))
-        raise ValueError("No such version")
+                return await self.git("cat-file", "blob", f"{version}:{name}", at=folder)
+        return None
 
     def _homes(self, path: str) -> list[tuple[str, str]]:
         """The repositories that may know a file, as (folder, name in it).
