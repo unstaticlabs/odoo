@@ -1,7 +1,6 @@
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { expect, test } from "@odoo/hoot";
 import { press, queryOne, waitFor, waitForNone } from "@odoo/hoot-dom";
-import { animationFrame } from "@odoo/hoot-mock";
 import {
     contains,
     defineModels,
@@ -29,17 +28,22 @@ defineModels([Plan]);
 
 const DIALOG = ".o_dialog .o_form_view";
 
-async function openAndType() {
+async function open() {
     await mountWithCleanup(MainComponentsContainer);
     getService("dialog").add(RecordDialog, { resModel: "plan", resId: 1, title: "Visit" });
     await waitFor(DIALOG);
+}
+
+async function openAndType() {
+    await open();
     // Still in the field: nothing was confirmed with Enter or Tab.
     await contains("[name=name] input").edit("Visit the studio", { confirm: false });
 }
 
 const ways = {
     Escape: () => press("escape"),
-    "the cross": () => contains(".o_dialog .btn-close").click(),
+    // An arrow on a phone.
+    "the cross": () => contains(".o_dialog .modal-header :is(.btn-close, .oi-arrow-left)").click(),
 };
 
 for (const [way, close] of Object.entries(ways)) {
@@ -67,9 +71,7 @@ for (const [way, close] of Object.entries(ways)) {
 
 test("a record nobody changed closes without a save", async () => {
     onRpc("plan", "web_save", () => expect.step("save"));
-    await mountWithCleanup(MainComponentsContainer);
-    getService("dialog").add(RecordDialog, { resModel: "plan", resId: 1, title: "Visit" });
-    await waitFor(DIALOG);
+    await open();
     await press("escape");
     await waitForNone(DIALOG);
     expect.verifySteps([]);
@@ -79,6 +81,15 @@ test("discarding drops what was typed", async () => {
     onRpc("plan", "web_save", () => expect.step("save"));
     await openAndType();
     await contains(".o_dialog .o_form_button_cancel").click();
+    await waitForNone(DIALOG);
     expect.verifySteps([]);
-    expect(DIALOG).toHaveCount(0);
+});
+
+test("the discard button of the form itself drops what was typed", async () => {
+    Plan._views.form = `<form><field name="name"/><footer><button special="cancel" string="Discard"/></footer></form>`;
+    onRpc("plan", "web_save", () => expect.step("save"));
+    await openAndType();
+    await contains(".o_dialog button:contains(Discard)").click();
+    await waitForNone(DIALOG);
+    expect.verifySteps([]);
 });
