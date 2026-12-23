@@ -23,5 +23,6 @@ test("a numbered list shows its numbers", () => {
 
 test("a line may end after a slash between words, not inside an address", () => {
     assert.match(html("Teasers/Trailers"), /Teasers\/<wbr\/>Trailers/);
+    assert.match(html("**value/success**"), /<strong>value\/<wbr\/>success<\/strong>/);
     assert.doesNotMatch(html("https://example.com/some/long/path 1/2"), /<wbr/);
 });

@@ -28,13 +28,13 @@ export function inline(text) {
             const [, label, url] = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
             parts.push(link(label, url, key));
         } else if (match[4]) {
-            parts.push(<strong key={key}>{token.slice(2, -2)}</strong>);
+            parts.push(<strong key={key}>{words(token.slice(2, -2), key)}</strong>);
         } else if (match[5]) {
-            parts.push(<del key={key}>{token.slice(2, -2)}</del>);
+            parts.push(<del key={key}>{words(token.slice(2, -2), key)}</del>);
         } else if (match[6]) {
-            parts.push(<mark key={key}>{token.slice(2, -2)}</mark>);
+            parts.push(<mark key={key}>{words(token.slice(2, -2), key)}</mark>);
         } else if (match[7]) {
-            parts.push(<em key={key}>{token.slice(1, -1)}</em>);
+            parts.push(<em key={key}>{words(token.slice(1, -1), key)}</em>);
         } else {
             parts.push(link(token.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60), token, key));
         }

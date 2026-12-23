@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import {
     COLORS, LOOK, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, pictured,
-    recordKey, textSize, zonesOf, zonesUnder,
+    recordKey, textSize, touch, zonesOf, zonesUnder,
 } from "./model.js";
 import { draft } from "./keep.js";
 import { Button, CanvasContext, kindOf, nodeTypes, useZoom } from "./nodes.jsx";
@@ -17,8 +17,10 @@ const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 const COPY_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⇧⌘C" : "Ctrl+Shift+C";
 
-function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerStart, markerEnd, style, data, selected }) {
+function CanvasEdge({ id, sourceX: x1, sourceY: y1, targetX: x2, targetY: y2, sourcePosition, targetPosition, markerStart, markerEnd, style, data, selected }) {
     const { path: way, offset, dashed } = data.edge[LOOK] || {};
+    const [[dx1, dy1], [dx2, dy2]] = data.touches;
+    const [sourceX, sourceY, targetX, targetY] = [x1 + dx1, y1 + dy1, x2 + dx2, y2 + dy2];
     const route = { straight: getStraightPath, elbow: getSmoothStepPath }[way] || getBezierPath;
     const [path, middleX, middleY] = route({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, ...(way === "elbow" && { borderRadius: 24, offset: offset > 0 ? offset : 20 }) });
     const drawn = { ...style, strokeDasharray: dashed ? "16 10" : undefined };
@@ -265,11 +267,13 @@ function Canvas({ live, host, element, t }) {
         const drawn = edges
             .filter((edge) => byId.has(edge.fromNode) && byId.has(edge.toNode))
             .map((edge) => {
-                const sides = edgeSides(edge, byId.get(edge.fromNode), byId.get(edge.toNode));
-                return { edge, sides, route: [edge.fromNode + sides[0], edge.toNode + sides[1]].sort().join() };
+                const [from, to] = [byId.get(edge.fromNode), byId.get(edge.toNode)];
+                const sides = edgeSides(edge, from, to);
+                const touches = [touch(from, sides[0], edge[LOOK]?.start), touch(to, sides[1], edge[LOOK]?.end)];
+                return { edge, sides, touches, route: [edge.fromNode + sides[0] + touches[0], edge.toNode + sides[1] + touches[1]].sort().join() };
             });
         const routes = Map.groupBy(drawn, ({ route }) => route);
-        return drawn.map(({ edge, sides: [fromSide, toSide], route }) => {
+        return drawn.map(({ edge, sides: [fromSide, toSide], touches, route }) => {
             const selected = selectedEdges.has(edge.id) && !copying;
             const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
             const width = edge[LOOK]?.width > 0 ? Math.min(edge[LOOK].width, 20) : 3;
@@ -282,7 +286,7 @@ function Canvas({ live, host, element, t }) {
                 style: { stroke: color, strokeWidth: selected ? width + 2 : width },
                 selected,
                 zIndex: selected ? 1 : 0,
-                data: { edge, context: edgeContext, shared: routes.get(route).length > 1 },
+                data: { edge, touches, context: edgeContext, shared: routes.get(route).length > 1 },
             };
         });
     }, [edges, byId, selectedEdges, copying, edgeContext]);

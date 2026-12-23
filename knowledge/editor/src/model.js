@@ -6,7 +6,8 @@ export const ZONE = "x-odoo-zone";
 export const PREVIEW = "x-preview";
 // What JSON Canvas has no word for. Other apps keep both and draw a plain card or arrow.
 // A card: { shape: "ellipse" | "text" | "point", border: color, center: true, author: name }
-// An arrow: { path: "elbow" | "straight", offset: how far an elbow goes around, dashed: true, width: number }
+// An arrow: { path: "elbow" | "straight", offset: how far an elbow goes around, dashed: true, width: number,
+//   start, end: where it touches the side of each card, from 0 to 1 }
 export const LOOK = "x-look";
 
 export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
@@ -96,6 +97,12 @@ export function edgeSides(edge, from, to) {
     const axis = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? "x" : "y";
     const facing = b[axis] >= a[axis] ? OPPOSITE[axis] : [...OPPOSITE[axis]].reverse();
     return [edge.fromSide || facing[0], edge.toSide || facing[1]];
+}
+
+/** How far from the middle of a side an arrow touches it. */
+export function touch({ width, height }, side, at) {
+    const away = at >= 0 && at <= 1 ? at - 0.5 : 0;
+    return side === "left" || side === "right" ? [0, away * height] : [away * width, 0];
 }
 
 /** The half of a curve next to its arrowhead, and the middle of that half. */
