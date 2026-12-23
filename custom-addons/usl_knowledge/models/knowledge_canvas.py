@@ -133,6 +133,8 @@ class KnowledgeCanvas(models.Model):
         given = {}
         for vals in vals_list:
             project = self.env["project.project"].browse(vals.get("project_id"))
+            if not self.env.su:
+                vals.pop("deleted_from_id", None)
             if not self.env.su or not vals.get("path"):
                 vals["path"] = self._new_path(project, vals.get("name"), given)
             # Searched as written: the database does not lower every letter as Python does.
@@ -143,7 +145,7 @@ class KnowledgeCanvas(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        if vals.keys() & {"path", "folder"} and not self.env.su:
+        if vals.keys() & {"path", "folder", "deleted_from_id"} and not self.env.su:
             raise AccessError(_("The file of a canvas cannot be changed."))
         if vals.get("project_id") and not self.env.su and any(canvas.project_id.id != vals["project_id"] for canvas in self):
             # Its images stay in the folder of its project, with those of the other canvases.
@@ -151,7 +153,7 @@ class KnowledgeCanvas(models.Model):
         if not vals.get("project_id", True):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")
-            for project, canvases in self.grouped("project_id").items():
+            for project, canvases in self.filtered("project_id").grouped("project_id").items():
                 super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
         return super().write(vals)
 

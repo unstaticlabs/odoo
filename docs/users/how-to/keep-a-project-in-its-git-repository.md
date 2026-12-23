@@ -52,8 +52,9 @@ name of the folder of one project, and the names of the folders in a repository 
 all projects.
 
 If GitSync also brings this vault to a phone, do not use a submodule: GitSync erases
-what you wrote there and did not send yet. Clone the repository in a folder that the
-vault ignores, and add it to GitSync as a repository of its own.
+what you wrote there and did not send yet. Clone the repository in a folder of the
+vault, list this folder in the `.gitignore` of the vault, and add the clone to GitSync
+as a repository of its own.
 
 With the USL Canvas plugin linked to Odoo, the canvases of this folder open live.
 Other files, such as notes, travel with Git: pull and push them as usual, or let an

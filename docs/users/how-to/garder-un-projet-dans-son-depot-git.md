@@ -54,7 +54,8 @@ dépôt pour tous les projets.
 
 Si GitSync apporte aussi ce coffre sur un téléphone, n’utilisez pas de sous-module :
 GitSync y efface ce que vous avez écrit et pas encore envoyé. Clonez le dépôt dans un
-dossier que le coffre ignore, et ajoutez-le à GitSync comme un dépôt à part.
+dossier du coffre, notez ce dossier dans le `.gitignore` du coffre, et ajoutez le
+clone à GitSync comme un dépôt à part.
 
 Avec le plugin USL Canvas lié à Odoo, les canvas de ce dossier s’ouvrent en direct.
 Les autres fichiers, comme les notes, voyagent avec Git : récupérez-les et

@@ -243,6 +243,17 @@ class TestRepository(TransactionCase, CronMixinCase):
         self.link(project_id=False)
         self.assertEqual(Canvas.search([("path", "=", "Studio 2/Idea.canvas")]).project_id, self.other)
 
+    def test_nobody_chooses_the_folder_of_another_project(self):
+        Canvas = self.env["usl.knowledge.canvas"].with_user(self.member)
+        mine = Canvas.create({"name": "Vision", "project_id": self.project.id, "deleted_from_id": self.other.id})
+        with self.assertRaises(AccessError):
+            mine.deleted_from_id = self.other
+        self.assertEqual(Canvas.create({"name": "Vision", "project_id": self.other.id}).path, "Studio 2/Vision.canvas")
+        # Deleting twice forgets nothing.
+        mine.unlink()
+        mine.sudo().write({"project_id": False})
+        self.assertEqual(mine.sudo().deleted_from_id, self.project)
+
     def test_a_folder_goes_to_the_project_that_people_see_under_its_name(self):
         """Whoever starts the synchronisation, and whatever language they read."""
         Canvas = self.env["usl.knowledge.canvas"]

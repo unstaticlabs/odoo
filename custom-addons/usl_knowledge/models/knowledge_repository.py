@@ -171,7 +171,7 @@ class KnowledgeRepository(models.Model):
         """
         self.check_access("unlink")
         everything = self.filtered(lambda repository: not repository.folder)
-        for project, repositories in (self - everything).sudo().grouped("project_id").items():
+        for project, repositories in (self - everything).sudo().filtered("project_id").grouped("project_id").items():
             repositories.write({"project_id": False, "deleted_from_id": project.id})
         super(KnowledgeRepository, everything).unlink()
         self._sync()
