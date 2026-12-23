@@ -25,6 +25,7 @@ from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
 import canvas_doc
+from repositories import Repositories
 from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
@@ -104,12 +105,14 @@ async def image(request) -> Response:
         if request.method == "GET":
             wanted = request.query_params.get("path", "")
             # The first folder is the project's: a card cannot open another project's image.
-            if PurePosixPath(wanted).parts[:1] != PurePosixPath(claims["path"]).parts[:1]:
+            # A vault may keep it deeper, and Obsidian then names the folders above it.
+            project, parts = PurePosixPath(claims["path"]).parts[0], PurePosixPath(wanted).parts
+            if project not in parts:
                 return Response(status_code=404)
             shown = {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
             if wanted not in shown:
                 return Response(status_code=404)
-            target = store.resolve(wanted, tuple(IMAGE_TYPES))
+            target = store.resolve("/".join(parts[parts.index(project):]), tuple(IMAGE_TYPES))
             if not target.is_file():
                 return Response(status_code=404)
             headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
@@ -156,6 +159,15 @@ async def record_changed(request) -> Response:
     return JSONResponse({"moved": moved})
 
 
+async def follow_repositories(request) -> Response:
+    """Odoo gives its list of Git repositories, and learns how each one does."""
+    try:
+        claims = await read_pass((await request.body()).decode(), "repositories")
+        return JSONResponse(await repositories.follow(claims["repositories"]))
+    except (PermissionError, ValueError):
+        return Response(status_code=403)
+
+
 async def health(request) -> Response:
     return JSONResponse({"status": "ok"})
 
@@ -163,18 +175,22 @@ async def health(request) -> Response:
 @contextlib.asynccontextmanager
 async def lifespan(app):
     await store.prepare()
-    task = asyncio.create_task(store.run())
+    repositories.load()
+    tasks = [asyncio.create_task(store.run()), asyncio.create_task(repositories.run())]
     yield
-    task.cancel()
+    for task in tasks:
+        task.cancel()
     await store.close()
 
 
 store = Store(Path(os.environ["USL_KNOWLEDGE_ROOT"]), Path(os.environ["USL_KNOWLEDGE_STATE"]))
+repositories = Repositories(store)
 app = Starlette(
     routes=[
         WebSocketRoute("/live", live),
         Route("/image", image, methods=["GET", "POST"]),
         Route("/records/changed", record_changed, methods=["POST"]),
+        Route("/repositories", follow_repositories, methods=["POST"]),
         Route("/healthz", health),
     ],
     middleware=[Middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])],

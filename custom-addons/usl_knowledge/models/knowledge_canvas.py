@@ -66,26 +66,45 @@ class KnowledgeCanvas(models.Model):
         return name.encode()[:96].decode(errors="ignore").strip(" .") or "Canvas"
 
     @api.model
-    def _new_path(self, project, name, given):
-        """Return a file no canvas has ever used, on computers that ignore case too.
+    def _free(self, stem, end, used):
+        """The first name nobody uses, on computers that ignore case too."""
+        names = (f"{stem}{number}{end}" for number in chain([""], (f" {number}" for number in count(2))))
+        return next(name for name in names if name.lower() not in used)
+
+    @api.model
+    def _project_folder(self, project, given):
+        """Return the folder of a project.
 
         A folder has one project: who opens a canvas can show the images of its folder.
         """
-        def free(stem, end, used):
-            names = (f"{stem}{number}{end}" for number in chain([""], (f" {number}" for number in count(2))))
-            return next(name for name in names if name.lower() not in used)
-
-        folder = self._file_name(project.name)
-        used = self._used_paths(folder) | given
+        if project and (repository := self.env["usl.knowledge.repository"].sudo().search([("project_id", "=", project.id)])):
+            return repository.folder
+        # The same one after the project has another name.
+        if project and (first := self.sudo().with_context(active_test=False).search([("project_id", "=", project.id)], order="id", limit=1)):
+            return first.path.split("/")[0]
+        name = self._file_name(project.name)
+        used = self._used_paths(name) | given
         # Also after a canvas or its project is deleted: its images stay there.
         own = {path.split("/")[0] for path, owner in used.items() if owner and owner == project}
-        folder = free(folder, "", {path.split("/")[0] for path in used} - own)
-        return free(f"{folder}/{self._file_name(name)}", ".canvas", used)
+        return self._free(name, "", {path.split("/")[0] for path in used} - own)
+
+    @api.model
+    def _new_path(self, project, name, given):
+        """Return a file no canvas has ever used."""
+        folder = self._project_folder(project, given)
+        return self._free(f"{folder}/{self._file_name(name)}", ".canvas", self._used_paths(folder) | given)
+
+    @api.model
+    def _deleted_in(self, folder):
+        """The canvases deleted in Odoo whose file was in this folder."""
+        deleted = self.with_context(active_test=False).search([("project_id", "=", False), ("path", "=like", f"{folder}/%")])
+        return deleted.filtered(lambda canvas: canvas.path.startswith(f"{folder}/"))
 
     @api.model
     def _used_paths(self, start):
         canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{start}%")])
-        return {canvas.path.lower(): canvas.project_id for canvas in canvases}
+        repositories = self.env["usl.knowledge.repository"].sudo().search([("folder", "=ilike", f"{start}%")])
+        return {canvas.path.lower(): canvas.project_id for canvas in canvases} | {f"{each.folder.lower()}/": each.project_id for each in repositories}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -115,12 +134,15 @@ class KnowledgeCanvas(models.Model):
     def unlink(self):
         """Take the canvas away from everyone.
 
-        Its file stays in the shared folder. The record stays too, without a
+        Its file stays in the shared folder, or leaves the Git repository of the
+        project, which keeps its past versions. The record stays too, without a
         project and so without readers: a new canvas never opens that file.
         """
         self.check_access("unlink")
         canvases = self.sudo()
         canvases.record_ids.unlink()
+        if self.env["usl.knowledge.repository"].sudo().search_count([("project_id", "in", canvases.project_id.ids)], limit=1):
+            self.env.ref("usl_knowledge.cron_repositories")._trigger()
         return canvases.write({"active": False, "project_id": False})
 
     @api.constrains("path")

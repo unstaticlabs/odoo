@@ -1,0 +1,551 @@
+"""Git repositories that hold the folders of some projects.
+
+Odoo says which folder goes with which repository. Each one is a clone of its own
+inside the shared folder, kept up to date both ways: what people write on a canvas
+is pushed, and what comes from Git is merged into the canvas, live.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hashlib
+import json
+import logging
+import os
+import shlex
+import shutil
+import time
+from pathlib import Path, PurePosixPath
+
+import canvas_doc
+from rooms import IMAGE_TYPES, SERVICE, GitError, Store, identity, json_message, write_atomic
+
+_logger = logging.getLogger("usl.knowledge.live")
+
+EVERY = 60.0
+# How long the Git server has to answer, then to receive or send everything. One that
+# stops answering in the middle is noticed long before.
+PATIENCE = 60.0
+TRANSFER = 1800.0
+# How long Odoo waits for the outcome before it shows what is known so far.
+ANSWER = 12.0
+THEIRS = "refs/usl/theirs"
+# The last version that the Git server and this folder both had.
+BOTH = "refs/usl/both"
+# The address that the history of a folder comes from.
+ORIGIN = "usl.origin"
+SUBMODULE = "160000"
+PROBLEMS = {
+    "host": ("remote host identification has changed",),
+    "key": ("permission denied",),
+    "address": ("repository not found", "could not be found", "does not appear to be a git repository", "does not exist"),
+    "write": (
+        "read only", "read-only", "not allowed to push", "protected branch", "deny updating",
+        "does not have write access", "denied to deploy key",
+    ),
+    "network": ("could not resolve", "timed out", "not responding", "connection refused", "network is unreachable", "connection closed"),
+}
+
+
+class Refused(RuntimeError):
+    """Something a person has to settle; the message is one of the codes above."""
+
+
+def problem_of(error: BaseException) -> str:
+    if isinstance(error, Refused):
+        return str(error)
+    if isinstance(error, TimeoutError):
+        return "network"
+    said = str(error).lower()
+    return next((code for code, signs in PROBLEMS.items() if any(sign in said for sign in signs)), "other")
+
+
+def said_by(error: BaseException) -> str:
+    """The line of an answer that says what is wrong."""
+    lines = [line for line in str(error).strip().splitlines() if line.strip()] or [type(error).__name__]
+    return next((line for line in lines if line.lower().startswith(("remote: error", "fatal:", "error:"))), lines[-1])[:300]
+
+
+def same_place(link: dict | None, other: dict | None) -> bool:
+    return bool(link and other) and all(link[key] == other[key] for key in ("url", "branch"))
+
+
+class Repositories:
+    def __init__(self, store: Store) -> None:
+        self.store = store
+        self.home = store.state_root / "repositories"
+        self.links: dict[str, dict] = {}
+        self.outcome: dict[str, dict] = {}
+        self.next: dict[str, float] = {}
+        self.running: dict[str, asyncio.Task] = {}
+        # Until when a repository that is too large is left alone: it would send the same again, in vain.
+        self.later: dict[str, float] = {}
+        # Files that are of no use here as Git has them, by folder.
+        self.left: dict[str, set[str]] = {}
+        # The folders whose synchronisation is talking to the Git server.
+        self.talking: set[str] = set()
+        store.committed = self.soon
+
+    def load(self) -> None:
+        try:
+            self.links = json.loads((self.home / "links.json").read_text("utf-8"))
+        except FileNotFoundError:
+            return
+
+    async def run(self) -> None:
+        while True:
+            now = time.monotonic()
+            for folder in [folder for folder in self.links if now >= self.next.get(folder, 0)]:
+                self.start(folder)
+            await asyncio.sleep(1)
+
+    def soon(self, folder: str) -> None:
+        self.next[folder] = 0
+
+    def start(self, folder: str) -> asyncio.Task:
+        task = self.running.get(folder)
+        if task and not task.done():
+            # Something changed since it began: once more after it.
+            self.soon(folder)
+            return task
+        self.next[folder] = time.monotonic() + EVERY
+        task = self.running[folder] = asyncio.create_task(self.sync(folder))
+        return task
+
+    # -- asked by Odoo ------------------------------------------------------
+
+    async def follow(self, wanted: list[dict]) -> dict:
+        """Take the list Odoo holds, bring each repository up to date, and report."""
+        links = {}
+        for link in wanted:
+            if link.get("again"):
+                self.later.pop(link["folder"], None)
+            if self.store.resolve(f"{link['folder']}/a.canvas").parent.parent != self.store.root:
+                raise ValueError("Unexpected folder")
+            deleted = link.get("deleted", [])
+            done = [path for path in self.links.get(link["folder"], {}).get("done", []) if path in deleted]
+            links[link["folder"]] = {"url": link["url"], "branch": link["branch"], "deleted": deleted, "done": done}
+        changed = [folder for folder, link in self.links.items() if not same_place(link, links.get(folder))]
+        self.links = links
+        self._keep_links()
+        # Nothing more goes to the previous address.
+        for folder in self.talking & {*changed}:
+            self.running[folder].cancel()
+        if ending := [task for folder in changed if (task := self.running.get(folder)) and not task.done()]:
+            await asyncio.wait(ending, timeout=ANSWER)
+        for folder in changed:
+            self.later.pop(folder, None)
+            self.outcome.pop(folder, None)
+            if folder not in links:
+                # Added again, it accepts a Git server that has a new identity.
+                self.hosts_file(folder).unlink(missing_ok=True)
+        await self._complete_removed()
+        if links:
+            await asyncio.wait([self.start(folder) for folder in links], timeout=ANSWER)
+        return {folder: await self.report(folder) for folder in links}
+
+    async def _complete_removed(self) -> None:
+        """Canvases of a removed repository are committed here again, once it is complete."""
+        for marker in self.store.root.glob("*/.git/usl-placing"):
+            if (folder := marker.parent.parent.name) not in self.links:
+                try:
+                    async with self.store.git_lock:
+                        await self._finish(folder)
+                except (RuntimeError, OSError):
+                    _logger.warning("%s is not complete yet, it is tried again with the next list", folder, exc_info=True)
+
+    def _keep_links(self) -> None:
+        write_atomic(self.home / "links.json", json.dumps(self.links, ensure_ascii=False).encode())
+
+    def _to_delete(self, folder: str) -> set[str]:
+        """The canvases deleted in Odoo that are still here, once each: one made again in Git stays."""
+        link = self.links.get(folder, {})
+        return set(link.get("deleted", [])) - set(link.get("done", []))
+
+    async def report(self, folder: str) -> dict:
+        waiting = self._to_delete(folder)
+        found = (str(file.relative_to(self.store.root)) for file in (self.store.root / folder).rglob("*.canvas") if file.is_file())
+        return {
+            "key": await self.public_key(folder),
+            **self.outcome.get(folder, {"problem": "running", "detail": ""}),
+            "canvases": sorted(path for path in found if path not in waiting and self.store.shared(PurePosixPath(path))),
+        }
+
+    # -- one repository -----------------------------------------------------
+
+    def _own_file(self, folder: str, end: str) -> Path:
+        # `ssh` gives a meaning to spaces and % in a file name.
+        return self.home / f"{hashlib.sha256(folder.encode()).hexdigest()[:32]}.{end}"
+
+    def key_file(self, folder: str) -> Path:
+        return self._own_file(folder, "key")
+
+    def hosts_file(self, folder: str) -> Path:
+        return self._own_file(folder, "hosts")
+
+    async def public_key(self, folder: str) -> str:
+        """The key to accept on the Git server. The other half never leaves this service."""
+        file = self.key_file(folder)
+        public = file.with_name(f"{file.name}.pub")
+        if not public.exists():
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.unlink(missing_ok=True)
+            command = ("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "usl-knowledge", "-f", str(file))
+            made = await asyncio.create_subprocess_exec(*command, stdin=asyncio.subprocess.DEVNULL)
+            if await made.wait():
+                raise RuntimeError("No key could be made")
+        return public.read_text("utf-8").strip()
+
+    def ssh(self, folder: str) -> list[str]:
+        options = {
+            "BatchMode": "yes", "ConnectTimeout": "15", "ServerAliveInterval": "15", "IdentitiesOnly": "yes",
+            "StrictHostKeyChecking": "accept-new", "UserKnownHostsFile": f'"{self.hosts_file(folder)}"',
+        }
+        return ["ssh", "-F", "/dev/null", "-i", str(self.key_file(folder)), *(part for name, value in options.items() for part in ("-o", f"{name}={value}"))]
+
+    async def remote(self, folder: str, *arguments: str) -> str:
+        """Run a Git command that talks to the Git server."""
+        env = {"GIT_SSH_COMMAND": shlex.join(self.ssh(folder)), "GIT_ALLOW_PROTOCOL": os.environ.get("GIT_ALLOW_PROTOCOL", "ssh")}
+        asks = arguments[0] == "ls-remote"
+        self.talking.add(folder)
+        try:
+            async with asyncio.timeout(PATIENCE if asks else TRANSFER):
+                return await self.store.git(*arguments, at=folder, env=env)
+        except BaseException as error:
+            self.store.clear_transfers(folder)
+            if isinstance(error, TimeoutError):
+                raise Refused("network" if asks else "large") from None
+            raise
+        finally:
+            self.talking.discard(folder)
+
+    async def sync(self, folder: str) -> None:
+        link = self.links.get(folder)
+        if not link or time.monotonic() < self.later.get(folder, 0):
+            return
+        try:
+            await self._sync(folder, link)
+            left = ", ".join(sorted(self.left[folder]))
+            said = {"problem": "canvas" if left else None, "detail": left[:300], "synced": time.time()}
+        except Exception as error:
+            known, problem = self.outcome.get(folder, {}), problem_of(error)
+            if problem != known.get("problem"):
+                _logger.warning("The repository of %s is not up to date (%s): %s", folder, problem, error, exc_info=problem == "other")
+            said = {**known, "problem": problem, "detail": said_by(error) if problem == "other" else ""}
+            if problem == "large":
+                self.later[folder] = time.monotonic() + 2 * TRANSFER
+        if same_place(link, self.links.get(folder)):
+            self.outcome[folder] = said
+
+    async def _sync(self, folder: str, link: dict) -> None:
+        await self.public_key(folder)
+        await self._prepare(folder)
+        for attempt in (1, 2, 3):
+            theirs = await self._fetch(folder, link)
+            async with self.store.git_lock:
+                if not same_place(link, self.links.get(folder)):
+                    return
+                await self.store.commit_folder(folder)
+                ours = await self._merge(folder, link, theirs)
+            if not same_place(link, self.links.get(folder)):
+                return
+            try:
+                if ours and ours != theirs:
+                    await self.remote(folder, "push", "--quiet", "--", link["url"], f"{ours}:refs/heads/{link['branch']}")
+                    await self._came_from(folder, link["url"])
+                if ours:
+                    await self.store.git("update-ref", BOTH, ours, at=folder)
+                there = await self._files(folder, ours)
+                away = {path.removeprefix(f"{folder}/") for path in self._to_delete(folder)} - there.keys()
+                self._deleted(folder, {name for name in away if not self._is_here(folder, name)})
+                return
+            except GitError as error:
+                # Somebody else pushed in between.
+                if attempt == 3 or not any(sign in str(error) for sign in ("fetch first", "non-fast-forward")):
+                    raise
+
+    async def _prepare(self, folder: str) -> None:
+        store = self.store
+        (store.root / folder).mkdir(parents=True, exist_ok=True)
+        async with store.git_lock:
+            if folder not in self.left:
+                # Its history went on in the shared folder until now.
+                await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
+                if await store.git("diff", "--cached", "--name-only", "--", folder):
+                    await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
+                await store.start_git(folder)
+                head = await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD")
+                refused = {name for name in await self._files(folder, head) if not self._fits(folder, name)}
+                self.left[folder] = refused | await asyncio.to_thread(self._unreadable, folder)
+            await self._finish(folder)
+
+    def _fits(self, folder: str, name: str) -> bool:
+        """Whether a disk takes this name: another system may accept longer ones."""
+        path = self.store.root / folder / ".git" / "usl-incoming" / name
+        return len(os.fsencode(path)) < 4096 and all(len(os.fsencode(part)) < 256 for part in path.parts)
+
+    def _unreadable(self, folder: str) -> set[str]:
+        files = [file for file in (self.store.root / folder).rglob("*.canvas") if file.is_file()]
+        names = {str(file.relative_to(self.store.root / folder)): file for file in files}
+        return {name for name, file in names.items() if self.store.shared(PurePosixPath(folder, name)) and not readable(file)}
+
+    async def _ask(self, folder: str, *arguments: str) -> str | None:
+        """Run a Git command that says no with the code 1."""
+        try:
+            return (await self.store.git(*arguments, at=folder)).strip()
+        except GitError as error:
+            if error.code != 1:
+                raise
+            return None
+
+    async def _came_from(self, folder: str, url: str) -> None:
+        if await self._ask(folder, "config", "--get", ORIGIN) != url:
+            await self.store.git("config", ORIGIN, url, at=folder)
+
+    async def _fetch(self, folder: str, link: dict) -> str | None:
+        """Return the version of the Git server, or None when it is still empty."""
+        said = await self.remote(folder, "ls-remote", "--heads", "--", link["url"])
+        heads = {name: version for version, name in (line.split("\t") for line in said.splitlines())}
+        if not heads:
+            return None
+        theirs = heads.get(f"refs/heads/{link['branch']}")
+        if not theirs:
+            raise Refused("branch")
+        if theirs != await self._ask(folder, "rev-parse", "--verify", "--quiet", THEIRS):
+            await self.remote(folder, "fetch", "--quiet", "--no-tags", "--", link["url"], f"+refs/heads/{link['branch']}:{THEIRS}")
+        return await self._ask(folder, "rev-parse", "--verify", "--quiet", THEIRS)
+
+    async def _files(self, folder: str, version: str | None) -> dict[str, tuple[str, str]]:
+        """Every file of a version, as {name: (mode, content id)}."""
+        if not version:
+            return {}
+        said = await self.store.git("ls-tree", "-r", "-z", version, at=folder)
+        rows = (row.split("\t", 1) for row in said.split("\0") if row)
+        return {name: (about.split()[0], about.split()[2]) for about, name in rows}
+
+    async def _text(self, folder: str, file: tuple[str, str] | None) -> str:
+        """A canvas as it was in some version, or nothing."""
+        return await self.store.git("cat-file", "blob", file[1], at=folder) if file else ""
+
+    async def _merge(self, folder: str, link: dict, theirs: str | None) -> str | None:
+        """Put together what the Git server has and what people did here, and return that version.
+
+        Canvases merge card by card, never line by line, and an image added on one
+        side stays. Everything else is what Git says. After a stop before the new
+        version is written, the next one does it all again; after it, `_finish` does
+        the rest.
+
+        What a person wrote and deleted before the Git server had it never goes there:
+        that history then goes on with one version of what is here now. So it does
+        when somebody changed the history there, where the versions they removed stay
+        out, but not what a canvas here still says.
+        """
+        store = self.store
+
+        def shared(name):
+            return store.shared(PurePosixPath(folder, name))
+
+        async def git(*arguments, lines=None):
+            stdin = None if lines is None else "".join(f"{line}\0" for line in lines).encode(errors="surrogateescape")
+            return (await store.git(*arguments, at=folder, stdin=stdin)).strip() if lines != [] else ""
+
+        async def after(version, other):
+            return await self._ask(folder, "merge-base", "--is-ancestor", version, other) is not None
+
+        ours, both = [await self._ask(folder, "rev-parse", "--verify", "--quiet", version) for version in ("HEAD", BOTH)]
+        base = await self._ask(folder, "merge-base", ours, theirs) if ours and theirs else None
+        here, there, then = [await self._files(folder, version) for version in (ours, theirs, base)]
+        mine = {name: file for name, file in here.items() if shared(name)}
+        notes, their_notes = [{name: file for name, file in side.items() if not shared(name)} for side in (here, there)]
+        deleted = {path.removeprefix(f"{folder}/") for path in link["deleted"]}
+        # Once it is gone, only somebody who made it again in Git brings it back, never a page left open.
+        deleted -= {path.removeprefix(f"{folder}/") for path in link["done"]} & there.keys()
+        # Changed in Git since then, it stays, as a card that somebody else changes does.
+        stay = {name for name in deleted if there.get(name) not in (None, then.get(name), here.get(name))}
+        gone = {name for name in deleted - stay if name not in there or not self._is_open(folder, name)}
+        # An image leaves with a canvas that shows it.
+        new_images = {name for name in mine.keys() - there.keys() if not name.endswith(".canvas")}
+        unused = new_images - await asyncio.to_thread(store.shown, folder, new_images, gone) if new_images else set()
+        # The first time, or for another repository, or one whose history was changed.
+        anew = ours and (await self._ask(folder, "config", "--get", ORIGIN) != link["url"] or (both and not (theirs and await after(both, theirs))))
+        writers = []
+        if ours and not anew and ours != base:
+            unsent = [ours, *([f"^{theirs}"] if theirs else [])]
+            files = [name for name in (await store.git("log", "-z", "--format=", "--name-only", *unsent, at=folder)).split("\0") if name]
+            # Twice the same canvas: the first version may say what the last one no longer does.
+            if anew := not (gone | unused).isdisjoint(files) or len({*files}) < len(files):
+                people = await git("log", "--reverse", "--format=%an <%ae>%n%(trailers:key=Co-authored-by,valueonly)", *unsent)
+                writers = [person for person in dict.fromkeys(people.split("\n")) if person not in ("", identity(SERVICE))]
+        if not anew and not gone & (mine.keys() | there.keys()) and (theirs in (None, ours) or (base == theirs and notes == their_notes)):
+            self._deleted(folder, stay)
+            return ours
+
+        brought, refused = [], []
+        for name, file in there.items():
+            changed = file not in (then.get(name), here.get(name))
+            if changed and name not in gone and name.endswith(".canvas") and shared(name) and self._is_here(folder, name):
+                room = store.room(f"{folder}/{name}")
+                # It stays in memory until the change is in.
+                room.changed_at = time.monotonic()
+                old = then.get(name)
+                if room.brought and room.brought != theirs and await self._ask(folder, "rev-parse", "--verify", "--quiet", f"{room.brought}^{{commit}}"):
+                    if await after(room.brought, theirs) and not (ours and await after(room.brought, ours)):
+                        # A stop came after this canvas had that version, and before the end of the merge.
+                        old = (await self._files(folder, room.brought)).get(name)
+                if room.brought == theirs:
+                    continue
+                try:
+                    await room.bring(await self._text(folder, old), await self._text(folder, file), theirs)
+                except ValueError as error:
+                    _logger.warning("A version of %s/%s from Git cannot be read: %s", folder, name, error)
+                    if room.problem:
+                        # Nor can the one from here.
+                        write_atomic(room.file, (await self._text(folder, file)).encode(errors="surrogateescape"))
+                        self.left[folder].add(name)
+                        continue
+                    refused.append(name)
+                self.left[folder].discard(name)
+                brought.append(name)
+
+        # The version to keep: all of theirs, then what people changed here or still have.
+        await git("read-tree", *(["--reset", theirs] if theirs else ["--empty"]))
+        ours_only = {name: file for name, file in mine.items() if name not in there or file not in (there[name], then.get(name))}
+        kept = ours_only.keys() - gone - unused
+        if clash := (kept & folders(there)) | (folders(kept) & there.keys()):
+            raise RuntimeError(f"{min(clash)} is a file on one side and a folder on the other. Rename it in Git.")
+        rows = [f"{mode} {content}\t{name}" for name, (mode, content) in ours_only.items()]
+        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone | unused])
+        there_now = [name for name in brought if (store.root / folder / name).exists()]
+        await git("add", "--force", "--pathspec-from-file=-", "--pathspec-file-nul", lines=there_now)
+        content = await git("write-tree")
+        parents = [ours] if ours and not anew else []
+        parents += [theirs] if theirs and (anew or base != theirs) else []
+        # It was made before, and the Git server did not take it yet.
+        waiting = ours and (await git("rev-parse", f"{ours}^@")).split() == parents
+        for version, holds_all in ((theirs, base == ours or anew or not ours), (ours, waiting or (base == theirs and not anew))):
+            if version and holds_all and content == await git("rev-parse", f"{version}^{{tree}}"):
+                break
+        else:
+            writer, *others = writers or [identity(SERVICE)]
+            name, _, login = writer.removesuffix(">").partition(" <")
+            author = {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": login}
+            named = [part for parent in parents for part in ("-p", parent)]
+            said = ["docs: update canvases" if writers else "docs: put the canvases of Odoo here" if anew else "docs: merge what came from Git"]
+            said += [f"{name} could not be read. The version of Odoo replaces it." for name in refused]
+            said += ["\n".join(f"Co-authored-by: {other}" for other in others)] if others else []
+            named += [part for paragraph in said for part in ("-m", paragraph)]
+            version = (await store.git("commit-tree", content, *named, at=folder, env=author)).strip()
+        if anew and version != ours:
+            # Nothing is thrown away: the previous history stays on this server.
+            await git("update-ref", f"refs/usl/before/{ours}", ours)
+        # What Git changed and nobody here did, or what is missing here.
+        submodules = {name for name, file in there.items() if file[0] == SUBMODULE}
+        differ = {*(await store.git("ls-files", "-z", "--modified", at=folder)).split("\0")} - {"", *submodules}
+        lives = {name for name in differ if name in ours_only or (name.endswith(".canvas") and shared(name))}
+        names = {name for name in differ if name not in lives or not self._is_here(folder, name)}
+        names |= {name for name, file in notes.items() if name not in their_notes and file[0] != SUBMODULE}
+        write_atomic(store.placing(folder), "\0".join([version, link["url"], *sorted(names)]).encode(errors="surrogateescape"))
+        # In this order: a stop in between only makes the next one send one version again.
+        await git("update-ref", "HEAD", version)
+        await git("update-ref", *([BOTH, theirs] if theirs else ["-d", BOTH]))
+        await self._finish(folder)
+        # Somebody may have opened one that Git has meanwhile: it goes next time.
+        for name in gone - {name for name in there if self._is_open(folder, name)}:
+            if room := store.rooms.pop(f"{folder}/{name}", None):
+                for client in list(room.clients):
+                    room.post(client, b"")
+            self._remove(folder, name)
+        self._deleted(folder, stay)
+        return version
+
+    async def _finish(self, folder: str) -> None:
+        """Put on the disk what the last merge took from Git, also after a stop."""
+        placing = self.store.placing(folder)
+        if not placing.exists():
+            return
+        version, url, *names = placing.read_bytes().decode(errors="surrogateescape").split("\0")
+        if version == await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD"):
+            # First: another repository must never take this history for its own.
+            await self._came_from(folder, url)
+            files = await self._files(folder, version)
+            for name in names:
+                if name not in files:
+                    self._remove(folder, name)
+            taken = [name for name in names if name in files and self._fits(folder, name)]
+            self.left[folder] = self.left.get(folder, set()) | {name for name in names if name in files} - {*taken}
+            await self._place(folder, taken, version)
+        placing.unlink()
+
+    def _is_here(self, folder: str, name: str) -> bool:
+        return f"{folder}/{name}" in self.store.rooms or (self.store.root / folder / name).exists()
+
+    def _is_open(self, folder: str, name: str) -> bool:
+        room = self.store.rooms.get(f"{folder}/{name}")
+        return bool(room and room.clients)
+
+    def _deleted(self, folder: str, names: set[str]) -> None:
+        """Remember that these need no deletion any more."""
+        link = self.links.get(folder)
+        if link and names:
+            link["done"] = sorted({*link["done"], *(f"{folder}/{name}" for name in names)} & {*link["deleted"]})
+            self._keep_links()
+
+    async def _place(self, folder: str, names: list[str], version: str) -> None:
+        """Put files from Git on the disk, each one whole or not at all."""
+        if not names:
+            return
+        root = self.store.root / folder
+        ready = root / ".git" / "usl-incoming"
+
+        def check():
+            for name in names:
+                with (ready / name).open("rb") as file:
+                    os.fsync(file.fileno())
+            canvases = [name for name in names if name.endswith(".canvas") and self.store.shared(PurePosixPath(folder, name))]
+            return {name for name in canvases if not readable(ready / name)}, set(canvases)
+
+        shutil.rmtree(ready, ignore_errors=True)
+        listed = "".join(f"{name}\0" for name in names).encode(errors="surrogateescape")
+        await self.store.git("checkout-index", "-z", "--stdin", f"--prefix={ready.relative_to(root)}/", at=folder, stdin=listed)
+        unreadable, canvases = await asyncio.to_thread(check)
+        self.left[folder] = self.left.get(folder, set()) - canvases | unreadable
+        for name in names:
+            if name in canvases and self._is_here(folder, name):
+                # Somebody made one with this name a moment ago: both stay.
+                if name not in unreadable:
+                    await self.store.room(f"{folder}/{name}").bring("", (ready / name).read_text("utf-8"), version)
+                continue
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            os.replace(ready / name, root / name)
+            if PurePosixPath(name).suffix.lower() in IMAGE_TYPES:
+                self._show_image(folder, name)
+        shutil.rmtree(ready, ignore_errors=True)
+
+    def _show_image(self, folder: str, name: str) -> None:
+        """Tell the open canvases, which may have asked for it too early."""
+        for path, room in self.store.rooms.items():
+            if path.startswith(f"{folder}/"):
+                room.broadcast(json_message({"type": "image", "path": f"{folder}/{name}"}))
+
+    def _remove(self, folder: str, name: str) -> None:
+        """Take a file that Git keeps, and the folders it leaves empty, off the disk."""
+        self.left.get(folder, set()).discard(name)
+        if not self._fits(folder, name):
+            return
+        file = self.store.root / folder / name
+        file.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            os.removedirs(file.parent)
+
+
+def folders(names) -> set[str]:
+    return {str(folder) for name in names for folder in PurePosixPath(name).parents}
+
+
+def readable(file: Path) -> bool:
+    try:
+        canvas_doc.read(file.read_bytes().decode())
+    except ValueError:
+        return False
+    return True
