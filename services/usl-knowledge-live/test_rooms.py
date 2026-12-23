@@ -490,6 +490,20 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         room.awareness.states[42] = {"drag": None}
         self.assertEqual(await task, ["n1"])
 
+    async def test_a_card_dropped_in_another_zone_stays_before_odoo_answers(self):
+        room = self.store.room("V.canvas")
+        zones = c.record_zones(room.doc, "project.task", 7, "stage_id")
+        room.awareness.states[42] = {"drag": {"n1": [0, 0]}}
+        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2))
+        await asyncio.sleep(0.05)
+        c.follow_record(room.doc, "project.task", 7, "stage_id", 2)
+        dropped = c.export(room.doc)
+        self.assertNotEqual(c.record_zones(room.doc, "project.task", 7, "stage_id"), zones)
+        # The older change says the first stage; Odoo has not said yet that the drop is saved.
+        room.awareness.states[42] = {"drag": None}
+        self.assertEqual(await older, [])
+        self.assertEqual(c.export(room.doc), dropped)
+
     async def test_the_last_stage_wins_when_two_changes_wait(self):
         room = self.store.room("V.canvas")
         room.awareness.states[42] = {"drag": {"n1": [0, 0]}}

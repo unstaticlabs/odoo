@@ -66,6 +66,7 @@ export class LiveCanvas {
         // The same person may write in two tabs of a browser: what each wrote is
         // sent by one page, and by another one when that page is gone.
         this.tab = newId();
+        this.turn = 0;
         this.claims = claims || [];
         this.ending = new AbortController();
         // What each card and arrow said when this person added or deleted it.
@@ -94,7 +95,7 @@ export class LiveCanvas {
                 for (const change of Object.values(touched.edges).filter(({ now }) => now)) {
                     change.ends = this.state.nodes.filter(({ id }) => id === change.now.fromNode || id === change.now.toNode);
                 }
-                this._hold({ canvas: host.key, epoch: this.epoch, tab: this.tab, update, ...touched });
+                this._hold({ canvas: host.key, epoch: this.epoch, tab: this.tab, turn: this.turn++, update, ...touched });
             }
         });
         this.awareness.on("update", ({ added, updated, removed }, origin) => {
@@ -157,6 +158,8 @@ export class LiveCanvas {
         // Read again: the page that had them may have sent them just before.
         const kept = await this.keep.read(this.host.key);
         const [changes, images] = [kept.changes, kept.images].map((rows) => rows.filter(({ tab }) => tabs.has(tab)));
+        // One that the device refused at first came in late.
+        changes.sort((a, b) => a.turn - b.turn);
         if (this.closed) {
             return;
         }
@@ -186,7 +189,7 @@ export class LiveCanvas {
 
     _hold(change) {
         // What this device refused goes first: the new change builds on it.
-        this.pending.filter(({ loose }) => loose).forEach((refused) => this._store("changes", refused));
+        this._storeAgain(1);
         this.pending.push(change);
         this._store("changes", change);
         this._tell();
@@ -196,23 +199,32 @@ export class LiveCanvas {
     }
 
     _store(store, item) {
-        const { canvas, epoch, tab, update, nodes, edges, path, file } = item;
+        const { canvas, epoch, tab, turn, update, nodes, edges, path, file } = item;
         item.loose = true;
+        item.refused = false;
         if (!canvas) {
             return;
         }
         const offline = this.state.link !== "live";
         // Ask the browser not to clean this up when it runs short of space.
         offline && globalThis.navigator?.storage?.persist?.().catch(() => {});
-        const row = store === "images" ? { canvas, tab, path, file } : { canvas, epoch, tab, update, nodes, edges };
+        const row = store === "images" ? { canvas, tab, path, file } : { canvas, epoch, tab, turn, update, nodes, edges };
         item.row = Promise.resolve(item.row)
             .then((known) => known ?? this.keep.add(store, row, offline))
             .catch(() => undefined)
             .then((number) => {
-                item.loose = number === undefined;
+                item.loose = item.refused = number === undefined;
+                // It takes things again.
+                item.loose || this._storeAgain();
                 this._tell();
                 return number;
             });
+    }
+
+    /** Try again what this device refused, not what it is still writing. */
+    _storeAgain(count) {
+        const refused = this._held().filter((item) => item.refused);
+        refused.slice(0, count).forEach((item) => this._store(item.path ? "images" : "changes", item));
     }
 
     async _forget(store, held) {
@@ -525,10 +537,17 @@ export class LiveCanvas {
             this.epoch = payload.epoch;
             this.imageFolder = payload.images;
             this.allowed = payload.canWrite;
-            for (const change of this.pending.filter(({ stored, epoch }) => stored && epoch === this.epoch)) {
+            const found = this.pending.filter(({ stored, epoch }) => stored && epoch === this.epoch);
+            for (const change of found) {
                 change.stored = false;
                 Y.applyUpdate(this.doc, change.update, KEPT);
             }
+            // Deleted by somebody before these changes came here: it stays, as
+            // when the deletion comes after them.
+            for (const [id, { now }] of this._combined(found)) {
+                now && this.lost.push(...[id, now.fromNode, now.toNode].filter(Boolean));
+            }
+            this._putBack();
             const encoder = encoding.createEncoder();
             encoding.writeVarUint(encoder, SYNC);
             writeSyncStep1(encoder, this.doc);

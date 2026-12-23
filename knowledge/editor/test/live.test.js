@@ -498,6 +498,63 @@ test("a tab that stops leaves what it did not send to one still open", { skip },
     other.live.end();
 });
 
+test("a note deleted before the waiting text comes in stays", { skip }, async (t) => {
+    const bob = await new Tab("bob", "late").ready();
+    bob.note("n", "start");
+    await bob.saved();
+    const one = await new Tab("anna", "late").ready();
+    await one.until(() => one.nodes.n, "missing");
+    await one.away();
+    one.live.writeText("n", "start, and an hour of work");
+    await wait(5);
+    const other = await new Tab("anna", "late", one.device).ready();
+    await other.until(() => other.nodes.n, "missing");
+    bob.live.remove(["n"], []);
+    await bob.saved();
+    await other.until(() => !other.nodes.n, "still there");
+    // The tab that stops leaves its text to one that saw the note go.
+    await one.kill();
+    await other.until(() => other.nodes.n, "the text is lost");
+    await other.saved();
+    assert.equal((await written("late")).nodes.n.text, "start, and an hour of work");
+    // A slow device answers after the canvas came.
+    await other.away();
+    other.live.writeText("n", "start, and two hours of work");
+    await other.kill();
+    bob.live.remove(["n"], []);
+    await bob.saved();
+    const read = one.device.read.bind(one.device);
+    one.device.read = async (canvas) => (await wait(400), read(canvas));
+    t.after(() => (LiveCanvas.reading = reading));
+    const { reading } = LiveCanvas;
+    LiveCanvas.reading = 50;
+    const again = await new Tab("anna", "late", one.device).ready();
+    await again.until(() => again.nodes.n, "the text is lost");
+    await again.saved();
+    assert.equal((await written("late")).nodes.n.text, "start, and two hours of work");
+    [bob, again].forEach((tab) => tab.live.end());
+});
+
+test("a device that never answers costs one write for each change", { skip }, async () => {
+    const device = new Device();
+    let asked = 0;
+    device.add = () => (asked++, new Promise(() => {}));
+    const tab = await new Tab("anna", "silent", device).ready();
+    await tab.away();
+    tab.note("n", "");
+    for (let i = 1; i <= 300; i++) {
+        tab.live.writeText("n", "a".repeat(i));
+        await null;
+    }
+    await wait(5);
+    assert.equal(asked, tab.live.pending.length);
+    assert.ok(!tab.live.getState().kept && warned());
+    tab.back();
+    await tab.saved();
+    assert.equal((await written("silent")).nodes.n.text.length, 300);
+    tab.live.end();
+});
+
 test("coming back to a canvas shows at once what was still being sent", { skip }, async () => {
     const tab = await new Tab("anna", "back").ready();
     await tab.away();

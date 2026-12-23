@@ -311,6 +311,16 @@ def record_nodes(data: dict, model: str, record_id: int) -> list[dict]:
     ]
 
 
+def record_zones(doc: Doc, model: str, record_id: int, field: str) -> dict[str, str | None]:
+    """The zone of that field each card of a record is in."""
+    data = export(doc)
+    areas = zones(data, model, field)
+    return {
+        card["id"]: next((zone["id"] for zone in areas if _inside(_center(card), zone)), None)
+        for card in record_nodes(data, model, record_id)
+    }
+
+
 def follow_record(doc: Doc, model: str, record_id: int, field: str, value, *, skip=frozenset()) -> list[str]:
     """Move a record's cards to the zone of its new value.
 

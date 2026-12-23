@@ -553,15 +553,17 @@ class Store:
         if not field or still:
             room.broadcast(refresh)
             return []
-        cards = {node["id"] for node in canvas_doc.record_nodes(canvas_doc.export(room.doc), model, record_id)}
-        # Someone holding the card keeps it: their drop decides.
+        before = canvas_doc.record_zones(room.doc, model, record_id, field)
         for _ in range(50):
-            if not room.dragging(cards):
+            if not room.dragging(before.keys()):
                 break
             await asyncio.sleep(0.2)
         if room.notices[model, record_id, field] is not notice:
             # Odoo said something newer meanwhile.
             return []
-        moved = canvas_doc.follow_record(room.doc, model, record_id, field, value)
+        # Someone who held the card dropped it in another zone: their drop decides.
+        after = canvas_doc.record_zones(room.doc, model, record_id, field)
+        dropped = {card for card, zone in after.items() if zone != before.get(card, zone)}
+        moved = canvas_doc.follow_record(room.doc, model, record_id, field, value, skip=dropped)
         room.broadcast(refresh)
         return moved

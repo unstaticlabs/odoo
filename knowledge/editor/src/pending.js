@@ -29,22 +29,28 @@ export function combine(changes, name) {
 
 /**
  * Bring changes to a document that does not know them. Returns the items to
- * write and to delete; what both sides wrote differently is kept twice.
+ * write and to delete; what both sides wrote differently is kept twice. `left`
+ * holds all that these changes leave in place, also what the document has already.
  */
 export function carry(changes, theirs) {
     const nodes = new Map(theirs.nodes.map((node) => [node.id, node]));
     const edges = new Map(theirs.edges.map((edge) => [edge.id, edge]));
     const result = { nodes: new Map(), edges: new Map(), gone: new Set() };
+    const left = { nodes: new Set(), edges: new Set() };
     const renamed = new Map();
-    const place = (id) => (nodes.has(id) ? id : renamed.get(id));
+    const place = (id) => [id, renamed.get(id)].find((one) => nodes.has(one));
     const unchanged = (current, { was, seen }) => [was, seen].some((version) => version && content(version) === content(current));
     const put = (name, all, item) => {
         same(item, all.get(item.id)) || result[name].set(item.id, item);
         all.set(item.id, item);
+        left[name].add(item.id);
     };
+    /** A copy that is there already stays as it is now. */
+    const add = (card) => put("nodes", nodes, nodes.get(card.id) || card);
     const drop = (name, all, id) => {
         result.gone.add(id);
         result[name].delete(id);
+        left[name].delete(id);
         all.delete(id);
     };
     for (const tab of byTab(changes)) {
@@ -71,7 +77,7 @@ export function carry(changes, theirs) {
                 // Gone from there: only the one who created it uses its name again.
                 const own = was ? copyOf(id, now.text) : id;
                 own === id || renamed.set(id, own);
-                nodes.has(own) || put("nodes", nodes, { ...now, id: own });
+                add({ ...now, id: own });
                 continue;
             }
             const text = current.text || "";
@@ -80,7 +86,7 @@ export function carry(changes, theirs) {
             if (!same(was?.text, now.text) && text !== (was?.text || "") && !mine.includes(text)) {
                 next = { ...next, text };
                 const copy = { ...now, id: copyOf(id, mine), x: now.x + 30, y: now.y + now.height + 20 };
-                text.includes(mine) || nodes.has(copy.id) || put("nodes", nodes, copy);
+                text.includes(mine) || add(copy);
             }
             put("nodes", nodes, next);
         }
@@ -92,7 +98,7 @@ export function carry(changes, theirs) {
                 // Deleted there: it comes back with the arrow.
                 const back = { ...card, id: copyOf(card.id, card.text) };
                 renamed.set(card.id, back.id);
-                nodes.has(back.id) || put("nodes", nodes, back);
+                add(back);
             }
             const current = edges.get(id);
             const now = { ...then, fromNode: place(then.fromNode), toNode: place(then.toNode) };
@@ -101,7 +107,11 @@ export function carry(changes, theirs) {
             }
         }
     }
-    return { nodes: [...result.nodes.values()], edges: [...result.edges.values()], gone: [...result.gone] };
+    // An arrow left in place keeps its two cards.
+    const arrows = [...edges.values()].filter(({ id }) => left.edges.has(id));
+    arrows.forEach(({ fromNode, toNode }) => left.nodes.add(fromNode).add(toNode));
+    const cards = [...nodes.values()].filter(({ id }) => left.nodes.has(id));
+    return { nodes: [...result.nodes.values()], edges: [...result.edges.values()], gone: [...result.gone], left: { nodes: cards, edges: arrows } };
 }
 
 /** Put on a card or an arrow what changed between `was` and `now`. */
@@ -133,10 +143,7 @@ export function asCanvas(changes, moved = new Map()) {
             Object.values(change[name]).forEach(({ was, ends = [] }) => [was, ...ends].forEach((item) => see(item === was ? name : "nodes", item)));
         }
     }
-    const { nodes, edges } = carry(changes, { nodes: [...seen.nodes.values()], edges: [...seen.edges.values()] });
-    const cards = new Map(nodes.map((node) => [node.id, node]));
-    const ends = edges.flatMap(({ fromNode, toNode }) => [fromNode, toNode]).filter((id) => !cards.has(id));
+    const { nodes, edges } = carry(changes, { nodes: [...seen.nodes.values()], edges: [...seen.edges.values()] }).left;
     const plain = ({ ord, ...item }) => (moved.has(item.file) ? { ...item, file: moved.get(item.file) } : item);
-    const all = [...new Set(ends)].map((id) => seen.nodes.get(id)).concat(nodes);
-    return JSON.stringify({ nodes: all.map(plain), edges: edges.map(plain) }, null, "\t");
+    return JSON.stringify({ nodes: nodes.map(plain), edges: edges.map(plain) }, null, "\t");
 }
