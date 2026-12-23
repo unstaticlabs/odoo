@@ -260261,7 +260261,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 318,
+          "line": 334,
           "path": "custom-addons/usl_b2c/models/order.py"
         },
         {
@@ -1786216,11 +1786216,11 @@
       "version": "saas~19.3.2.2.26"
     },
     {
-      "manifest_sha256": "3866a6d676fe5f34345b54cc5865ac10137ac9c28376b1bf4d81089c64142cfd",
+      "manifest_sha256": "169bd770de55aa17de4d0a5141d2d38856f67640f91d73d8c0293811456024c5",
       "name": "usl_b2c",
       "origin": "custom",
-      "source_sha256": "8025abe0d6c04835bd832ec4f6042e6fb01568b7a25a6fd3989582bbef95547d",
-      "version": "saas~19.3.1.5.3"
+      "source_sha256": "e6d49a248b7c13928e17f6323d2a5aea3be23512f4b9cfffab2c51ae1cf94faf",
+      "version": "saas~19.3.1.5.4"
     },
     {
       "manifest_sha256": "b69e4e299851646f8c4fb09bd455869d7194bbdb95607d5e952efe2c110f1c75",

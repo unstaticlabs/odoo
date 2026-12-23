@@ -12,6 +12,10 @@ from .constants import (
     SOURCE_PROVIDERS,
 )
 
+#: The people who prepare shipments. Who bought an order, and where it goes, is
+#: theirs to read: B2C operators, and the administrators above them.
+CONTACT_GROUP = "usl_b2c.group_b2c_operator"
+
 
 class B2cOrder(models.Model):
     _name = "b2c.order"
@@ -82,15 +86,15 @@ class B2cOrder(models.Model):
     refund_date = fields.Datetime(index=True)
     fulfilment_date = fields.Datetime(index=True)
     customer_external_id = fields.Char(index=True, copy=False, readonly=True)
-    customer_name = fields.Char(copy=False, readonly=True)
-    customer_email = fields.Char(copy=False, readonly=True)
-    shipping_name = fields.Char(copy=False, readonly=True)
-    shipping_street = fields.Char(copy=False, readonly=True)
-    shipping_street2 = fields.Char(copy=False, readonly=True)
-    shipping_city = fields.Char(copy=False, readonly=True)
-    shipping_state = fields.Char(copy=False, readonly=True)
-    shipping_zip = fields.Char(copy=False, readonly=True)
-    shipping_address_raw = fields.Text(copy=False, readonly=True)
+    customer_name = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    customer_email = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_name = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_street = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_street2 = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_city = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_state = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_zip = fields.Char(copy=False, readonly=True, groups=CONTACT_GROUP)
+    shipping_address_raw = fields.Text(copy=False, readonly=True, groups=CONTACT_GROUP)
     country_id = fields.Many2one("res.country", ondelete="restrict", index=True)
     original_country = fields.Char(copy=False, index=True)
     currency_id = fields.Many2one(
@@ -223,6 +227,7 @@ class B2cOrder(models.Model):
         copy=False,
         index=True,
         readonly=True,
+        groups=CONTACT_GROUP,
     )
     partner_id = fields.Many2one(
         "res.partner",
@@ -231,6 +236,7 @@ class B2cOrder(models.Model):
         ondelete="restrict",
         copy=False,
         readonly=True,
+        groups=CONTACT_GROUP,
     )
     shipping_partner_id = fields.Many2one(
         "res.partner",
@@ -239,6 +245,7 @@ class B2cOrder(models.Model):
         ondelete="restrict",
         copy=False,
         readonly=True,
+        groups=CONTACT_GROUP,
     )
     supporting_attachment_id = fields.Many2one(
         "ir.attachment",
@@ -314,6 +321,15 @@ class B2cOrder(models.Model):
                 raise ValidationError(
                     self.env._("B2C refunds must be stored as negative amounts."),
                 )
+
+    def _mail_get_partner_fields(self, introspect_fields=False):
+        # The chatter reads these to suggest whom to write to. A person who may
+        # not read the customer is offered nobody, instead of an access error.
+        return [
+            name
+            for name in super()._mail_get_partner_fields(introspect_fields=introspect_fields)
+            if self.has_field_access(self._fields[name], "read")
+        ]
 
     def action_open_native_sale_order(self):
         self.ensure_one()
