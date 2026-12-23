@@ -13,8 +13,9 @@ from odoo.addons.usl_knowledge.controllers.obsidian import CANVAS_METHODS
 from odoo.addons.usl_knowledge.models import knowledge_canvas, live_service
 
 
-@tagged("post_install", "-at_install")
-class TestCanvas(TransactionCase):
+class CanvasCase(TransactionCase):
+    """Two projects, one of them private, with a canvas each."""
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -50,10 +51,14 @@ class TestCanvas(TransactionCase):
             self.env.cr.postcommit.run()
         return [event for call in announce.call_args_list for event in call.args[1]]
 
+
+@tagged("post_install", "-at_install")
+class TestCanvas(CanvasCase):
     def test_a_page_acts_only_for_who_opened_it(self):
         calls = {
             "open_info": (), "open_session": (), "read_records": ([],), "preview_link": ("https://example.com",),
             "search_records": (), "create_record": ("Mine",), "set_field": ("project.task", self.task.id, "stage_id", self.stages[1].id),
+            "read_comments": (), "add_comment": ("Here", False, 0, 0), "change_tasks": ([{"id": self.task.id, "field": "priority", "value": "1", "known": ["0"], "since": "2029-01-01 00:00:00"}],), "search_people": ("a",),
         }
         self.assertEqual(calls.keys(), CANVAS_METHODS)
         canvas = self.canvas.with_user(self.member)

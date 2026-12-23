@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="usl_knowledge.Discussion">
+        <aside class="o_usl_discussion d-flex flex-column bg-view shadow" t-on-keydown="this.onKeydown">
+            <header class="d-flex align-items-center gap-2 p-3">
+                <strong class="flex-grow-1 text-truncate" t-att-title="this.props.name" t-out="this.props.name"/>
+                <button t-if="this.props.resolve" class="btn btn-secondary btn-sm" t-on-click="this.props.resolve">
+                    <t t-if="this.props.done">Reopen</t>
+                    <t t-else="">Resolve</t>
+                </button>
+                <button class="btn-close" aria-label="Close" title="Close" t-on-click="this.props.close"/>
+            </header>
+            <div class="flex-grow-1 overflow-auto px-2" t-custom-ref="scroll">
+                <Thread thread="this.thread" scrollRef="this.scroll" showEmptyMessage="false"/>
+            </div>
+            <Composer composer="this.thread.composer" type="this.type" mode="'extended'" autofocus="1" showFullComposer="false"/>
+        </aside>
+    </t>
+</templates>

@@ -124,6 +124,12 @@ export class LiveCanvasView extends FileView {
             searchRecords: (query) => call("search_records", query),
             createRecord: ({ title, notes = "", stage = false }) => call("create_record", title, notes, stage),
             setField: ({ model, id: record, field, value }) => call("set_field", model, record, field, value),
+            choices: this.plugin.choices(),
+            searchPeople: (query) => call("search_people", query),
+            readComments: () => call("read_comments"),
+            addComment: ({ name, card, x, y }) => call("add_comment", name, card, x, y),
+            // People talk in Odoo, where the others are told.
+            discuss: async ({ url, id: comment }) => window.open(url || this.plugin.odoo.page(`odoo/${id}/canvas?comment=${comment}`)),
             openRecord: ({ url }) => window.open(url),
             openNote: (target, event) => this.openNote(target, event),
             notify: (message) => new Notice(message),

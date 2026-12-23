@@ -23,6 +23,12 @@ msgstr ""
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "A canvas cannot change this in Odoo."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid ""
 "A canvas stays in its project: its images are in the folder of this project."
 msgstr ""
@@ -30,6 +36,16 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_record_record_unique
 msgid "A record is listed once per canvas."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__name
+msgid "About"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_needaction
+msgid "Action Needed"
 msgstr ""
 
 #. module: usl_knowledge
@@ -66,6 +82,11 @@ msgid "Another canvas already uses this file."
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__branch
 msgid "Branch"
 msgstr ""
@@ -85,6 +106,7 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.actions.client,name:usl_knowledge.action_canvas
 #: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__canvas_id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__canvas_id
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
 msgid "Canvas"
@@ -97,6 +119,11 @@ msgid "Canvases"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__card
+msgid "Card"
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
@@ -104,8 +131,24 @@ msgid ""
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/discussion.xml:0
+msgid "Close"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__submodule
 msgid "Command"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__comment_ids
+msgid "Comment"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_usl_knowledge_comment
+msgid "Comment on a Canvas"
 msgstr ""
 
 #. module: usl_knowledge
@@ -127,6 +170,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__create_uid
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__create_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__create_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__create_uid
 msgid "Created by"
@@ -134,6 +178,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__create_date
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__create_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__create_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__create_date
 msgid "Created on"
@@ -155,6 +200,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__display_name
 msgid "Display Name"
@@ -183,6 +229,16 @@ msgid "Folder"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__network
 msgid "Git does not answer"
 msgstr ""
@@ -204,18 +260,40 @@ msgid "HTTP Routing"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__id
 msgid "ID"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__message_has_error
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__running
 msgid "In progress"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_is_follower
+msgid "Is Follower"
 msgstr ""
 
 #. module: usl_knowledge
@@ -275,6 +353,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__write_uid
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__write_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__write_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__write_uid
 msgid "Last Updated by"
@@ -282,6 +361,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__write_date
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__write_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__write_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__write_date
 msgid "Last Updated on"
@@ -327,8 +407,38 @@ msgid "Live canvases are not set up on this server."
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__name
 msgid "Name"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__message_has_error_counter
+msgid "Number of messages with delivery error"
 msgstr ""
 
 #. module: usl_knowledge
@@ -369,6 +479,11 @@ msgid "Project whose canvases and notes it holds"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__rating_ids
+msgid "Ratings"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__write
 msgid "Read only"
 msgstr ""
@@ -389,6 +504,12 @@ msgid "Refused"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/discussion.xml:0
+msgid "Reopen"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__res_id
 msgid "Res"
 msgstr ""
@@ -396,6 +517,22 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__res_model
 msgid "Res Model"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/discussion.xml:0
+msgid "Resolve"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__done
+msgid "Resolved"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_has_sms_error
+msgid "SMS Delivery error"
 msgstr ""
 
 #. module: usl_knowledge
@@ -457,6 +594,13 @@ msgstr ""
 msgid ""
 "The canvas service does not answer. People can go on: their work is sent "
 "later."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__card
+msgid ""
+"The card this discussion follows. Its place is then counted from the corner "
+"of the card."
 msgstr ""
 
 #. module: usl_knowledge
@@ -608,6 +752,16 @@ msgid "Vision"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_comment__website_message_ids
+msgid "Website communication history"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_repository__folder
 msgid ""
 "Where Knowledge keeps this repository. Give the submodule the same name in "
@@ -628,6 +782,16 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "Write a title first."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__x
+msgid "X"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__y
+msgid "Y"
 msgstr ""
 
 #. module: usl_knowledge

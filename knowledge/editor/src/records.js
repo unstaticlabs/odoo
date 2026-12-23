@@ -12,7 +12,8 @@ export function useRecords(live, host, nodes, { link, visits }, fail) {
     const keep = useCallback((answer, turn = ++asked.current) => {
         const fresh = answer.map((record) => [recordKey(record), record]).filter(([key]) => !(shown.current.get(key) > turn));
         fresh.forEach(([key]) => shown.current.set(key, turn));
-        setRecords((current) => ({ ...current, ...Object.fromEntries(fresh) }));
+        // An answer to a choice does not say how the file names the record.
+        setRecords((current) => ({ ...current, ...Object.fromEntries(fresh.map(([key, record]) => [key, { label: current[key]?.label, ...record }])) }));
     }, []);
     const refs = useMemo(() => {
         const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));

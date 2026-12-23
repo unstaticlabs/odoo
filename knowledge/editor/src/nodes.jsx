@@ -4,7 +4,7 @@ import { Component, createContext, memo, useContext, useEffect, useLayoutEffect,
 import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, inkOn, isRecord, recordKey, nextItem } from "./model.js";
+import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, inkOn, isRecord, react, reactions, recordKey, nextItem } from "./model.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
@@ -15,6 +15,18 @@ export function useZoom(read) {
 /** Odoo disables every other button of the page while it cannot be reached. */
 export const Button = (props) => <button type="button" data-available-offline="" {...props} />;
 const SIDES = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
+
+const Reactions = ({ id, node }) => {
+    const { live, host, canWrite } = useContext(CanvasContext);
+    const given = reactions(node);
+    return given.length > 0 && (
+        <div className="uk-reactions nodrag">
+            {given.map(([emoji, names]) => (
+                <Button key={emoji} title={names.join("\n")} disabled={!canWrite} aria-pressed={names.includes(host.user.name)} onClick={() => live.patch(live.nodes, id, react(node, host.user.name, emoji))}>{emoji} {names.length}</Button>
+            ))}
+        </div>
+    );
+};
 
 function Frame({ id, node, selected, className, children, minHeight = 40 }) {
     const { live, t, canWrite, editors, addBeside } = useContext(CanvasContext);
@@ -49,6 +61,7 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
             )}
             {editor && <span className="uk-editor">{editor.name}</span>}
             {children}
+            <Reactions id={id} node={node} />
             {Object.entries(SIDES).map(([side, position]) => (
                 <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
             ))}
@@ -210,7 +223,7 @@ const TextNode = memo(function TextNode({ id, data, selected }) {
 });
 
 const RecordNode = memo(function RecordNode({ id, data, selected }) {
-    const { t, records, host, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
+    const { t, records, openRecord, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
     const ref = data.node[RECORD];
     const record = records[recordKey(ref)];
     const mismatch = mismatches[id];
@@ -227,7 +240,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
             <div ref={body} className="uk-body" data-sizes="12 34">
-                <Button className="uk-title nodrag" onClick={() => host.openRecord(record)} title={t("Open")}>
+                <Button className="uk-title nodrag" onClick={() => openRecord(record)} title={t("Open")}>
                     {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
                     {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
                     {record.name}

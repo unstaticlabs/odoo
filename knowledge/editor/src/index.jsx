@@ -5,11 +5,16 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./App.jsx";
 import { LiveCanvas } from "./live.js";
+import { outbox } from "./outbox.js";
 import { translator } from "./words.js";
 import "@xyflow/react/dist/style.css";
 import "./styles.css";
 
 export { waiting } from "./keep.js";
+
+const boxes = {};
+/** What this person chose on the cards of tasks: one queue for all that this page shows. */
+export const choices = (host) => (boxes[host.key] ??= outbox(host));
 
 /** One canvas, also across a new history on the server: nothing waiting is lost. */
 function follow(host, show) {
