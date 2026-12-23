@@ -1,5 +1,6 @@
 import re
 from collections import defaultdict
+from datetime import timedelta
 from itertools import chain, count
 from textwrap import shorten
 from urllib.parse import parse_qs, urljoin, urlsplit
@@ -26,6 +27,8 @@ from odoo.addons.web.controllers.utils import get_action_triples
 PEOPLE_COLORS = ("#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#0e7490")
 NOTES = ("description", "comment", "note", "notes", "narration")
 PREVIEW_FIELDS = 6
+# How late the list of the records on a canvas may reach Odoo.
+LATE_LIST = timedelta(minutes=2)
 
 
 class KnowledgeCanvas(models.Model):
@@ -331,17 +334,19 @@ class KnowledgeCanvas(models.Model):
         """Keep the list of records shown here, to know which canvas to update.
 
         Only records the reader can open are added: otherwise a card pointing at
-        a hidden task would reveal its stage by moving between zones.
+        a hidden task would reveal its stage by moving between zones. The list may
+        come late, from before somebody added a card: a new one is not removed.
         """
         known = {link.res_id: link for link in self.sudo().record_ids if link.res_model == "project.task"}
-        gone = self.env["usl.knowledge.record"].sudo().union(*(link for res_id, link in known.items() if res_id not in ids))
-        gone.unlink()
+        recent = self.env.cr.now() - LATE_LIST
+        gone = [link.id for res_id, link in known.items() if res_id not in ids and link.create_date < recent]
+        self.env["usl.knowledge.record"].sudo().browse(gone).unlink()
         new = [task.id for task in tasks if task.id not in known]
         if new:
             # Everyone on the canvas reports a new card at the same time.
             self.env.cr.execute(SQL(
-                """INSERT INTO usl_knowledge_record (canvas_id, res_model, res_id)
-                   SELECT %s, 'project.task', unnest(%s) ON CONFLICT DO NOTHING""",
+                """INSERT INTO usl_knowledge_record (canvas_id, res_model, res_id, create_date)
+                   SELECT %s, 'project.task', unnest(%s), now() AT TIME ZONE 'UTC' ON CONFLICT DO NOTHING""",
                 self.id, new,
             ))
             self.sudo().invalidate_recordset(["record_ids"])

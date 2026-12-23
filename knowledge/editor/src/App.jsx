@@ -84,7 +84,7 @@ function usePeople(live) {
     return people;
 }
 
-function useRecords(live, host, nodes, ready, fail) {
+function useRecords(live, host, nodes, online, fail) {
     const [records, setRecords] = useState({});
     const refs = useMemo(() => {
         const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
@@ -93,8 +93,9 @@ function useRecords(live, host, nodes, ready, fail) {
     const signature = refs.map(recordKey).join(" ");
     const latest = useRef(refs);
     latest.current = refs;
+    const again = useRef();
     const load = useCallback(
-        async (wanted, complete = false) => {
+        async (wanted, complete = false, quiet = false) => {
             if (!wanted.length && !complete) {
                 return;
             }
@@ -103,14 +104,20 @@ function useRecords(live, host, nodes, ready, fail) {
                 setRecords((current) => ({ ...current, ...Object.fromEntries(answer.map((record) => [recordKey(record), record])) }));
             } catch (error) {
                 // Nobody asked for this one, and the status already says to sign in.
-                error.expired || fail(error);
+                error.expired || quiet || fail(error);
+                clearTimeout(again.current);
+                if (!error.expired && !live.left && live.getState().link === "live") {
+                    again.current = setTimeout(() => load(latest.current, true, true), 15000);
+                }
             }
         },
-        [host]
+        [live, host]
     );
+    // Also when the connection is back: what changed meanwhile was not said here.
     useEffect(() => {
-        ready && load(latest.current, true);
-    }, [signature, ready]);
+        online && load(latest.current, true);
+        return () => clearTimeout(again.current);
+    }, [signature, online]);
     useEffect(() => {
         const changed = (pairs) => {
             const keys = new Set(pairs.map(([model, id]) => `${model},${id}`));
@@ -186,7 +193,7 @@ function Canvas({ live, host, element, t }) {
     const { nodes, edges, canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const [records, setRecords] = useRecords(live, host, nodes, state.ready, fail);
+    const [records, setRecords] = useRecords(live, host, nodes, state.link === "live", fail);
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
     const [editing, setEditing] = useState(null);

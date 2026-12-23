@@ -208,6 +208,11 @@ class TestCanvas(TransactionCase):
         self.private_canvas.read_records(self.refs(self.task), True)
         [event] = self.announced(lambda: self.task.write({"stage_id": self.stages[0].id}))
         self.assertEqual((sorted(event["paths"]), event["still"]), (sorted([self.canvas.path, self.private_canvas.path]), [self.private_canvas.path]))
+        # A list from before the card was added comes late: the card is still followed.
+        self.private_canvas.read_records([], True)
+        self.assertEqual(self.private_canvas.record_ids.mapped("res_id"), self.task.ids)
+        self.env.cr.execute("UPDATE usl_knowledge_record SET create_date = create_date - interval '3 minutes'")
+        self.env.invalidate_all()
         self.private_canvas.read_records([], True)
         self.assertFalse(self.announced(lambda: self.task.write({"sequence": 99})))
         self.canvas.with_user(self.member).read_records([], True)
