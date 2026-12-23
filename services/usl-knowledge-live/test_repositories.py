@@ -1139,6 +1139,31 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.link("", url=everything)
         self.assertIn("A live", self.in_git("Studio/V.canvas", team=everything))
 
+    async def test_from_all_projects_to_one_and_back_without_a_restart(self):
+        self.push({"Shop/P.canvas": canvas(note("p", "P")), "Studio/V.canvas": canvas(note("a", "A"))})
+        everything, studio = self.team, self.other_team({})
+        await self.link("")
+        await self.links.follow([])
+        await self.link(url=studio)
+        self.assertEqual(self.in_git(team=studio), ["V.canvas"])
+        await self.links.follow([])
+        room = self.store.room("Studio/V.canvas")
+        self.write(room, lambda nodes: nodes["a"]["text"].insert(1, " live"))
+        report = await self.link("")
+        self.assertEqual((report["problem"], self.in_git()), (None, ["Shop/P.canvas", "Studio/V.canvas"]))
+        await self.shared_canvas("Studio/New.canvas")
+        self.write(room, lambda nodes: nodes["a"]["text"].insert(0, "still "))
+        await self.link("")
+        self.assertEqual(self.in_git(), ["Shop/P.canvas", "Studio/New.canvas", "Studio/V.canvas"])
+        self.assertIn("still A live", self.in_git("Studio/V.canvas"))
+        # And once more to its own.
+        await self.links.follow([])
+        self.write(room, lambda nodes: nodes["a"]["text"].insert(0, "is "))
+        report = await self.link(url=studio)
+        self.assertEqual((report["problem"], self.in_git(team=studio)), (None, ["New.canvas", "V.canvas"]))
+        self.assertIn("is still A live", self.in_git("V.canvas", team=studio))
+        self.assertNotIn("is still", self.in_git("Studio/V.canvas", team=everything))
+
     async def test_the_repository_of_all_projects_removed_after_a_stop_is_complete(self):
         self.push({"Studio/V.canvas": canvas(note("a", "A"))})
         with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):

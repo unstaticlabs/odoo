@@ -218,6 +218,59 @@ class TestRepository(TransactionCase, CronMixinCase):
         self.link(project_id=False)
         self.assertEqual((deleted.active, deleted.project_id), (True, self.project))
 
+    def test_a_folder_without_canvas_stays_the_one_of_its_project(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        last = Canvas.create({"name": "Vision", "project_id": self.project.id})
+        self.said[""] = {"canvases": [last.path]}
+        everything = self.link(project_id=False)
+        last.unlink()
+        self.said[""]["canvases"] = ["Studio/New.canvas"]
+        self.Repository._sync()
+        self.assertEqual(Canvas.search([("path", "=", "Studio/New.canvas")]).project_id, self.project)
+        Canvas.search([("project_id", "=", self.project.id)]).unlink()
+        # Changed in Git since then, or made again.
+        self.said[""]["canvases"] = [last.path]
+        self.Repository._sync()
+        self.assertEqual((last.active, last.project_id), (True, self.project))
+        last.unlink()
+        # Also here, and once the project has another name.
+        self.project.name = "Atelier"
+        self.assertEqual(Canvas.create({"name": "Plan", "project_id": self.project.id}).path, "Studio/Plan.canvas")
+        # The repository of a project without canvas, too.
+        everything.unlink()
+        self.link(project_id=self.other.id).unlink()
+        self.said[""]["canvases"] = ["Studio 2/Idea.canvas"]
+        self.link(project_id=False)
+        self.assertEqual(Canvas.search([("path", "=", "Studio 2/Idea.canvas")]).project_id, self.other)
+
+    def test_a_folder_goes_to_the_project_that_people_see_under_its_name(self):
+        """Whoever starts the synchronisation, and whatever language they read."""
+        Canvas = self.env["usl.knowledge.canvas"]
+        self.env["res.lang"]._activate_lang("fr_FR")
+        people = self.env["res.users"].search([("share", "=", False)])
+        Project = self.env["project.project"].with_context(lang="fr_FR")
+        renamed, ops, first, second = Project.create([{"name": name} for name in ("Direction", "Kinkajou / Ops", "Double", "Seul")])
+        renamed.with_context(lang="en_US").name = "Management"
+        self.said[""] = {"canvases": [f"{folder}/V.canvas" for folder in ("Management", "Direction", "Kinkajou Ops", "Double")]}
+        everything = self.link(project_id=False)
+
+        def found(language):
+            people.lang = language
+            Canvas.search([("path", "=like", "%/V.canvas")]).unlink()
+            self.env.cr.execute("DELETE FROM usl_knowledge_canvas WHERE path LIKE '%/V.canvas'")
+            self.env.invalidate_all()
+            self.Repository.with_context(lang=None)._sync()
+            return {canvas.path.split("/")[0]: canvas.project_id for canvas in Canvas.search([("path", "=like", "%/V.canvas")])}
+
+        self.assertEqual(found("fr_FR"), {"Direction": renamed, "Kinkajou Ops": ops, "Double": first})
+        # People who read English see another name.
+        self.assertEqual(found("en_US"), {"Management": renamed, "Kinkajou Ops": ops, "Double": first})
+        # Two projects could have it: nobody knows.
+        people.lang = "fr_FR"
+        second.name = "Double"
+        self.assertEqual(found("fr_FR"), {"Direction": renamed, "Kinkajou Ops": ops})
+        self.assertTrue(everything.exists())
+
     def test_the_repository_of_all_projects_is_the_only_one(self):
         mine = self.link()
         with self.assertRaisesRegex(ValidationError, "demo/studio"), self.cr.savepoint():

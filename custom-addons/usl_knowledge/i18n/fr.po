@@ -45,11 +45,11 @@ msgstr "Une fiche n’apparaît qu’une fois par canvas."
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"A repository for all projects goes with no other one. Remove this one "
-"first: %s."
+"A repository for all projects cannot be used together with another one. "
+"Remove first: %s."
 msgstr ""
-"Un dépôt pour tous les projets ne va avec aucun autre. Retirez d’abord "
-"celui-ci : %s."
+"Un dépôt pour tous les projets ne peut pas être utilisé avec un autre "
+"dépôt. Retirez d’abord : %s."
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__name
@@ -220,6 +220,12 @@ msgstr "Créé le"
 #: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
 msgid "Delete them"
 msgstr "Les supprimer"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__deleted_from_id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__deleted_from_id
+msgid "Deleted from"
+msgstr "Supprimé de"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__detail
@@ -717,6 +723,15 @@ msgstr ""
 msgid "The key may only read. Give it the right to write on the Git server."
 msgstr ""
 "La clé ne peut que lire. Donnez-lui le droit d’écrire sur le serveur Git."
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__deleted_from_id
+msgid ""
+"The project it was in until somebody deleted it here: the folder stays the "
+"one of this project."
+msgstr ""
+"Le projet où il était avant d’être supprimé ici : le dossier reste celui "
+"de ce projet."
 
 #. module: usl_knowledge
 #. odoo-python

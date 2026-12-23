@@ -25,7 +25,7 @@ within ten minutes. You need the right to change the settings of Odoo.
 
 Whoever can open the repository can read everything in it, whatever their rights in
 Odoo. Give a project its own repository when other people work on it. A repository
-for all projects goes with no other one.
+for all projects cannot be used together with another one.
 
 ## Add a repository
 
@@ -41,7 +41,8 @@ for all projects goes with no other one.
 The canvases of Odoo go to the repository, except the ones you deleted before. Those
 already in the repository appear in the project. In a repository for all projects,
 that is the project that has the same name as their folder. A canvas in another
-folder stays in Git and does not show in Odoo, until a project has this name.
+folder stays in Git and does not show in Odoo, until a project has this name. When
+two projects have it, create a canvas in the right one first.
 
 ## Open it in your Obsidian vault
 
@@ -49,6 +50,10 @@ Copy the **Command** shown on the same page and run it at the top of your vault.
 adds the repository as a submodule. You can put it anywhere in the vault. Keep the
 name of the folder of one project, and the names of the folders in a repository for
 all projects.
+
+If GitSync also brings this vault to a phone, do not use a submodule: GitSync erases
+what you wrote there and did not send yet. Clone the repository in a folder that the
+vault ignores, and add it to GitSync as a repository of its own.
 
 With the USL Canvas plugin linked to Odoo, the canvases of this folder open live.
 Other files, such as notes, travel with Git: pull and push them as usual, or let an
@@ -87,3 +92,8 @@ and leaves as soon as the repository answers.
 You can change the address of a repository. The canvases go to the
 new one; the notes and the history of the previous one do not. On GitHub a key opens
 one repository: remove it from the previous one before you add it to the new one.
+
+To go from one repository for each project to one for all, remove the first ones in
+Odoo, then add the new one. The canvases go to it. Copy the notes yourself, and take
+the old submodules out of your vault. The earlier versions of the canvases stay in
+the previous repositories.

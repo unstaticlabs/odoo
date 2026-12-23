@@ -26,7 +26,7 @@ minutes au plus. Il faut le droit de modifier les paramètres d’Odoo.
 
 Qui peut ouvrir le dépôt peut tout y lire, quels que soient ses droits dans Odoo.
 Donnez à un projet son propre dépôt quand d’autres personnes y travaillent. Un dépôt
-pour tous les projets ne va avec aucun autre.
+pour tous les projets ne peut pas être utilisé avec un autre dépôt.
 
 ## Ajouter un dépôt
 
@@ -43,6 +43,7 @@ Les canvas d’Odoo partent dans le dépôt, sauf ceux que vous avez supprimés 
 Ceux déjà dans le dépôt apparaissent dans le projet. Dans un dépôt pour tous les
 projets, c’est le projet qui porte le nom de leur dossier. Un canvas d’un autre
 dossier reste dans Git et n’apparaît pas dans Odoo, tant qu’aucun projet n’a ce nom.
+Quand deux projets le portent, créez d’abord un canvas dans le bon.
 
 ## L’ouvrir dans votre coffre Obsidian
 
@@ -50,6 +51,10 @@ Copiez la **Commande** affichée sur la même page et lancez-la à la racine de 
 coffre. Elle ajoute le dépôt comme sous-module. Vous pouvez le placer où vous voulez
 dans le coffre. Gardez le nom du dossier d’un projet, et ceux des dossiers dans un
 dépôt pour tous les projets.
+
+Si GitSync apporte aussi ce coffre sur un téléphone, n’utilisez pas de sous-module :
+GitSync y efface ce que vous avez écrit et pas encore envoyé. Clonez le dépôt dans un
+dossier que le coffre ignore, et ajoutez-le à GitSync comme un dépôt à part.
 
 Avec le plugin USL Canvas lié à Odoo, les canvas de ce dossier s’ouvrent en direct.
 Les autres fichiers, comme les notes, voyagent avec Git : récupérez-les et
@@ -89,3 +94,8 @@ temps, et part dès que le dépôt répond.
 Vous pouvez changer l’adresse d’un dépôt. Les canvas partent vers la
 nouvelle ; les notes et l’historique de la précédente n’y vont pas. Sur GitHub, une
 clé n’ouvre qu’un dépôt : retirez-la du précédent avant de l’ajouter au nouveau.
+
+Pour passer d’un dépôt par projet à un seul pour tous, retirez les premiers dans
+Odoo, puis ajoutez le nouveau. Les canvas y partent. Copiez les notes vous-même, et
+retirez les anciens sous-modules de votre coffre. Les versions précédentes des canvas
+restent dans les anciens dépôts.

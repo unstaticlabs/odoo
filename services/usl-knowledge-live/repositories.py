@@ -237,7 +237,7 @@ class Repositories:
             return
         try:
             await self._sync(folder, link)
-            left = ", ".join(sorted(self.left[folder]))
+            left = ", ".join(sorted(self.left.get(folder, ())))
             said = {"problem": "canvas" if left else None, "detail": left[:300], "synced": time.time()}
         except Exception as error:
             known, problem = self.outcome.get(folder, {}), problem_of(error)
@@ -282,6 +282,8 @@ class Repositories:
         async with store.git_lock:
             if folder not in self.left:
                 if folder:
+                    # The shared repository takes this folder back when it comes back.
+                    self.left.pop("", None)
                     # Its history went on in the shared folder until now.
                     await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
                     if await store.git("diff", "--cached", "--name-only", "--", folder):
@@ -302,6 +304,7 @@ class Repositories:
             aside = self.home / "removed" / f"{folder} {time.time_ns()}"
             aside.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(self.store.root / folder / ".git", aside)
+            self.left.pop(folder, None)
 
     def _fits(self, folder: str, name: str) -> bool:
         """Whether a disk takes this name: another system may accept longer ones."""

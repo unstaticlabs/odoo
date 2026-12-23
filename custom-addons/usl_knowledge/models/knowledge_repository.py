@@ -32,6 +32,7 @@ class KnowledgeRepository(models.Model):
     # Empty for all projects. Also once the repository of one, or this project, is deleted: nobody else gets
     # the folder, with what it holds.
     project_id = fields.Many2one("project.project", index=True, ondelete="set null")
+    deleted_from_id = fields.Many2one("project.project", string="Deleted from", ondelete="set null", readonly=True)
     url = fields.Char("Address", required=True, help="Copied from the page of the repository, for example git@github.com:company/knowledge.git.")
     branch = fields.Char(required=True, default="main")
     folder = fields.Char(readonly=True, help="Where Knowledge keeps this repository. Give the submodule the same name in an Obsidian vault.")
@@ -122,7 +123,7 @@ class KnowledgeRepository(models.Model):
         repositories = self.search(IN_USE)
         if len(repositories) > 1 and not all(repositories.mapped("folder")):
             others = (repositories - self) or repositories
-            raise ValidationError(_("A repository for all projects goes with no other one. Remove this one first: %s.", ", ".join(others.mapped("url"))))
+            raise ValidationError(_("A repository for all projects cannot be used together with another one. Remove first: %s.", ", ".join(others.mapped("url"))))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -170,7 +171,8 @@ class KnowledgeRepository(models.Model):
         """
         self.check_access("unlink")
         everything = self.filtered(lambda repository: not repository.folder)
-        (self - everything).sudo().write({"project_id": False})
+        for project, repositories in (self - everything).sudo().grouped("project_id").items():
+            repositories.write({"project_id": False, "deleted_from_id": project.id})
         super(KnowledgeRepository, everything).unlink()
         self._sync()
         return True

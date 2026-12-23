@@ -47,6 +47,10 @@ class KnowledgeCanvas(models.Model):
         "project.project", index=True, ondelete="set null",
         help="Whoever can open the project can open its canvases.",
     )
+    deleted_from_id = fields.Many2one(
+        "project.project", string="Deleted from", ondelete="set null", copy=False, readonly=True,
+        help="The project it was in until somebody deleted it here: the folder stays the one of this project.",
+    )
     path = fields.Char(
         string="File", required=True, copy=False, readonly=True,
         help="Path of the Obsidian file in the shared Git repository.",
@@ -82,9 +86,10 @@ class KnowledgeCanvas(models.Model):
         """
         if project and (repository := self.env["usl.knowledge.repository"].sudo().search([("project_id", "=", project.id)])):
             return repository.folder
-        # The same one after the project has another name.
-        if project and (first := self.sudo().with_context(active_test=False).search([("project_id", "=", project.id)], order="id", limit=1)):
-            return first.path.split("/")[0]
+        # The same one after the project has another name, or no canvas any more.
+        for held in ("project_id", "deleted_from_id") if project else ():
+            if first := self.sudo().with_context(active_test=False).search([(held, "=", project.id)], order="id", limit=1):
+                return first.path.split("/")[0]
         name = self._file_name(project.name)
         used = self._used_paths(name) | given
         # Also after a canvas or its project is deleted: its images stay there.
@@ -105,19 +110,23 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _folder_project(self, folder):
-        """The project of a folder that somebody made in Git: the only one of this name."""
+        """The project of a folder that somebody made in Git: the only one that people see under this name."""
         start = f"{folder.lower()}/"
         if owners := [project for path, project in self._used_paths(folder).items() if path.startswith(start)]:
-            # Also when nobody has it any more: its images are not for another project.
+            # Also when its project is gone: its images are not for another one.
             return next((project for project in owners if project), None)
-        projects = self.env["project.project"].sudo().search([("name", "=", folder)])
+        languages = {person.lang for person in self.env["res.users"].sudo().search([("share", "=", False)])}
+        projects = self.env["project.project"].sudo().search([]).filtered(lambda project: any(
+            self._file_name(project.with_context(lang=language).name).lower() == folder.lower() for language in languages
+        ))
         return projects if len(projects) == 1 else None
 
     @api.model
     def _used_paths(self, start):
         canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{start}%")])
         repositories = self.env["usl.knowledge.repository"].sudo().search([("folder", "=ilike", f"{start}%")])
-        return {canvas.path.lower(): canvas.project_id for canvas in canvases} | {f"{each.folder.lower()}/": each.project_id for each in repositories}
+        owners = {canvas.path.lower(): canvas.project_id or canvas.deleted_from_id for canvas in canvases}
+        return owners | {f"{each.folder.lower()}/": each.project_id or each.deleted_from_id for each in repositories}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -142,6 +151,8 @@ class KnowledgeCanvas(models.Model):
         if not vals.get("project_id", True):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")
+            for project, canvases in self.grouped("project_id").items():
+                super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
         return super().write(vals)
 
     def unlink(self):

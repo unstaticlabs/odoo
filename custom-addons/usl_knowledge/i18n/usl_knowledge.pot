@@ -42,8 +42,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"A repository for all projects goes with no other one. Remove this one "
-"first: %s."
+"A repository for all projects cannot be used together with another one. "
+"Remove first: %s."
 msgstr ""
 
 #. module: usl_knowledge
@@ -208,6 +208,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
 msgid "Delete them"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__deleted_from_id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__deleted_from_id
+msgid "Deleted from"
 msgstr ""
 
 #. module: usl_knowledge
@@ -684,6 +690,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid "The key may only read. Give it the right to write on the Git server."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__deleted_from_id
+msgid ""
+"The project it was in until somebody deleted it here: the folder stays the "
+"one of this project."
 msgstr ""
 
 #. module: usl_knowledge
