@@ -24,6 +24,10 @@ NOTICE_SECONDS = 60
 PUBLIC_PATH = "/usl_knowledge/live/"
 
 
+def is_set_up():
+    return bool(os.environ.get("USL_KNOWLEDGE_LIVE_URL"))
+
+
 def _sign(env, claims, seconds):
     claims = {**claims, "exp": int(time.time()) + seconds}
     return hash_sign(env(su=True), SCOPE, claims, expiration=timedelta(seconds=seconds))
@@ -49,6 +53,18 @@ def session(canvas, *, write):
         "url": http.replace("http", "ws", 1) + "live",
         "token": _sign(canvas.env, claims, PASS_SECONDS),
     }
+
+
+def repositories(env, wanted):
+    """Give the list of Git repositories, and return how each one does."""
+    url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
+    if not url:
+        raise UserError(_("Live canvases are not set up on this server."))
+    token = _sign(env, {"aud": "repositories", "repositories": wanted}, NOTICE_SECONDS)
+    # The service answers with what it knows after 12 seconds at most.
+    answer = requests.post(f"{url.rstrip('/')}/repositories", data=token, timeout=(3, 30))
+    answer.raise_for_status()
+    return answer.json()
 
 
 def _send(url, notices):

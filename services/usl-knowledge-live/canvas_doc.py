@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import secrets
 from difflib import SequenceMatcher
+from itertools import accumulate
 
 from pycrdt import Doc, Map, Text
 
@@ -22,6 +24,8 @@ ZONE_KEY = "x-odoo-zone"
 GONE = "x-usl-gone"
 ENDS = ("fromNode", "toNode")
 CONTENT = ("text", "label", "url", "file", *ENDS)
+# Two texts are compared letter by letter up to this many pairs of letters.
+LETTERS = 1_000_000
 _NODE_ORDER = ["id", "type", "text", "file", "subpath", "url", "x", "y", "width", "height", "color", "label"]
 _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toEnd", "color", "label"]
 
@@ -42,8 +46,10 @@ def parse(raw: str) -> dict:
     data = json.loads(raw) if raw.strip() else {}
     if not isinstance(data, dict):
         raise ValueError("A canvas file must contain a JSON object")
-    data.setdefault("nodes", [])
-    data.setdefault("edges", [])
+    for kind in ("nodes", "edges"):
+        data[kind] = data.get(kind) or []
+        if not isinstance(data[kind], list):
+            raise ValueError(f"The {kind} of a canvas are a list")
     seen = set()
     for item in [*data["nodes"], *data["edges"]]:
         if not isinstance(item, dict) or not isinstance(item.get("id"), str):
@@ -52,6 +58,29 @@ def parse(raw: str) -> dict:
             raise ValueError(f"Duplicate canvas id: {item['id']}")
         seen.add(item["id"])
     return data
+
+
+def read(raw: str) -> dict:
+    """Return the data of a file; raise ValueError when no canvas could show it."""
+    try:
+        # What is not UTF-8 is not a canvas either.
+        raw.encode()
+        data = parse(raw)
+        doc = Doc()
+        fill(doc, data)
+        _check(doc, data)
+    except ValueError:
+        raise
+    except Exception as error:
+        raise ValueError(f"Unexpected value: {error}") from error
+    return data
+
+
+def _check(doc: Doc, data: dict) -> None:
+    export(doc)
+    for node in data["nodes"]:
+        for key in ("x", "y", "width", "height"):
+            round(node.get(key, 0))
 
 
 def serialize(data: dict) -> str:
@@ -147,18 +176,42 @@ def export(doc: Doc, base: dict | None = None) -> dict:
     return result
 
 
+def _differences(old: str, new: str, start: int = 0, units: tuple = (r".*\n|.+", r"\s*\S+|\s+")):
+    """Yield what changed, as (start, end, new text).
+
+    Letter by letter; a long text first by lines, then by words, which is much faster.
+    """
+    if len(old) * len(new) <= LETTERS:
+        for tag, first, last, new_first, new_last in SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+            if tag != "equal":
+                yield start + first, start + last, new[new_first:new_last]
+    elif not units:
+        yield start, start + len(old), new
+    else:
+        parts, new_parts = re.findall(units[0], old), re.findall(units[0], new)
+        places = [0, *accumulate(map(len, parts))]
+        for tag, first, last, new_first, new_last in SequenceMatcher(None, parts, new_parts).get_opcodes():
+            if tag != "equal":
+                yield from _differences("".join(parts[first:last]), "".join(new_parts[new_first:new_last]), start + places[first], units[1:])
+
+
+def _common(one: str, other: str) -> str:
+    """The words that both texts have, in the same order."""
+    words, others = re.findall(r"\s*\S+|\s+", one), re.findall(r"\s*\S+|\s+", other)
+    blocks = SequenceMatcher(None, words, others).get_matching_blocks()
+    return "".join(word for block in blocks for word in words[block.a : block.a + block.size])
+
+
 def _edit_text(text: Text, new: str) -> None:
     old = str(text)
     # Shared text is indexed in UTF-8 bytes; apply changes from the end.
-    for tag, start, end, new_start, new_end in reversed(SequenceMatcher(None, old, new, autojunk=False).get_opcodes()):
-        if tag == "equal":
-            continue
+    for start, end, wanted in reversed(list(_differences(old, new))):
         first = len(old[:start].encode())
         last = len(old[:end].encode())
         if last > first:
             del text[first:last]
-        if new_end > new_start:
-            text.insert(first, new[new_start:new_end])
+        if wanted:
+            text.insert(first, wanted)
 
 
 def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *, node: bool) -> None:
@@ -245,6 +298,11 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
     neither side's text is lost. A card deleted on one side and changed on the
     other stays, with the change.
     """
+    take(doc, base, replay(base_state, base, new))
+
+
+def replay(base_state: bytes, base: dict, new: dict) -> bytes:
+    """Return the edit that leads from `base` to `new`, on a copy of the document."""
     fork = Doc()
     fork.apply_update(base_state)
     before = fork.get_state()
@@ -259,16 +317,59 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
             elif base.get(key) != new[key]:
                 meta[key] = new[key]
     # Fails here, on the copy, when the file holds a value no canvas can show.
-    export(fork)
-    for node in new["nodes"]:
-        for key in ("x", "y", "width", "height"):
-            round(node.get(key, 0))
+    _check(fork, new)
+    return fork.get_update(before)
+
+
+def take(doc: Doc, base: dict, edit: bytes) -> None:
     with doc.transaction(origin="file"):
-        doc.apply_update(fork.get_update(before))
+        doc.apply_update(edit)
     # Whatever side changed it, what says something new is not deleted.
     alive = {item["id"] for kind in ("nodes", "edges") for item in export(doc)[kind]}
     deleted = {item["id"]: [item] for item in [*base["nodes"], *base["edges"]] if item["id"] not in alive}
     revive(doc, unseen(doc, deleted, known={edge["id"] for edge in base["edges"]}))
+
+
+def replay_versions(state: bytes, mine: dict, old: str, new: str) -> bytes:
+    """Return the edit that brings what changed between two versions of a file.
+
+    Raise ValueError when the new one cannot be read. Uses no live document: it
+    can run in a thread of its own.
+    """
+    if not new.strip():
+        raise ValueError("The file is empty")
+    theirs = read(new)
+    try:
+        before = read(old)
+    except ValueError:
+        # Nobody could work on that one: all of the new version is new.
+        before = parse("")
+    return replay(state, mine, merge_versions(before, mine, theirs))
+
+
+def merge_versions(old: dict, mine: dict, theirs: dict) -> dict:
+    """Merge two versions of a file that both come from `old`, as two people would."""
+    # What both sides already agree on is not a change to merge twice.
+    other = {item["id"]: item for item in [*theirs["nodes"], *theirs["edges"]]}
+    known = {item["id"] for item in [*old["nodes"], *old["edges"]]}
+    agreed = {}
+    for item in [*mine["nodes"], *mine["edges"]]:
+        if item["id"] in other:
+            same = {key: value for key, value in item.items() if other[item["id"]].get(key) == value}
+            if item["id"] not in known and "text" in item:
+                # Two texts of one card, with no version they come from: all of both stays.
+                same["text"] = _common(item["text"], other[item["id"]].get("text") or "")
+            agreed[item["id"]] = same
+    start = dict(old)
+    for kind in ("nodes", "edges"):
+        start[kind] = [{**item, **agreed.get(item["id"], {})} for item in old[kind]]
+        start[kind] += [agreed[item["id"]] for item in mine[kind] if item["id"] in agreed and item["id"] not in known]
+    doc = Doc()
+    fill(doc, start)
+    state = doc.get_update()
+    merge_file(doc, state, start, mine)
+    merge_file(doc, state, start, theirs)
+    return export(doc, mine)
 
 
 # --- Zones -----------------------------------------------------------------

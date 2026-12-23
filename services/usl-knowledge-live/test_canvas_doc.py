@@ -1,9 +1,10 @@
 import json
 import random
 import string
+import time
 import unittest
 
-from pycrdt import Doc
+from pycrdt import Doc, Text
 
 import canvas_doc as c
 
@@ -67,6 +68,31 @@ class FileTest(unittest.TestCase):
 
 
 class MergeTest(unittest.TestCase):
+    def test_a_file_that_is_no_canvas_is_refused(self):
+        self.assertEqual(c.read('{"nodes": null, "edges": null}'), {"nodes": [], "edges": []})
+        for raw in ('{"nodes": {"a": 1}}', '{"nodes": [{"id": "a", "x": []}]}', '{"nodes": [{"id": "a", "text": "\\ud800"}]}', "[]", "<<<<<<< HEAD"):
+            with self.assertRaises(ValueError, msg=raw):
+                c.read(raw)
+
+    def test_a_long_text_changes_only_where_it_was_changed(self):
+        lines = [f"Ligne {number} : les idées de la réunion 👋\n" for number in range(4000)]
+        old = "".join(lines)
+        new = "".join([*lines[:1000], "Une ligne de plus\n", *lines[1000:3000], lines[3000].replace("idées", "décisions"), *lines[3001:3990]])
+        doc = Doc()
+        doc["text"] = text = Text(old)
+        start = time.perf_counter()
+        c._edit_text(text, new)
+        self.assertLess(time.perf_counter() - start, 5)
+        self.assertEqual(str(text), new)
+        changes = list(c._differences(old, new))
+        self.assertLess(sum(end - first + len(wanted) for first, end, wanted in changes), 600)
+
+    def test_two_texts_without_a_common_version_both_stay(self):
+        card = {"id": "a", "type": "text", "x": 0, "y": 0, "width": 200, "height": 100}
+        mine, theirs = ({"nodes": [{**card, "text": text}], "edges": []} for text in ("Affiche du studio en bleu", "Affiche du port en bleu"))
+        [merged] = c.merge_versions(c.parse(""), mine, theirs)["nodes"]
+        self.assertEqual(sorted(merged["text"].split()), sorted("Affiche du studio port en bleu".split()))
+
     def test_a_value_no_canvas_can_show_never_enters_the_document(self):
         for odd in ({"ord": "first"}, {"x": "left"}, {"width": None}):
             doc, base = load()

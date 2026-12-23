@@ -6,9 +6,8 @@ plain JSON Canvas file; the live service writes it and commits it in Git.
 - **Build:** `npm run build` in `knowledge/editor` writes `dist/`. Copy its
   `main.js`, `styles.css` and `manifest.json` to
   `<vault>/.obsidian/plugins/usl-canvas/`.
-- **Files:** a shared folder must have the same path in the vault as in the
-  shared repository, at the root of the vault. Image paths then work for
-  everyone.
+- **Files:** a shared folder keeps the name it has in Odoo. As a Git
+  submodule, it may sit deeper in the vault.
 - **Link:** the plugin opens Odoo in the browser, where the person confirms.
   Odoo returns a native API key limited to the canvas routes. The key stays in
   Obsidian's secret storage, never in the vault, and can be revoked in Odoo.

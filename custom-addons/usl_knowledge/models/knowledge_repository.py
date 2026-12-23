@@ -1,0 +1,178 @@
+import logging
+import re
+import shlex
+from datetime import UTC, datetime
+
+import requests
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+
+from . import live_service
+
+_logger = logging.getLogger(__name__)
+
+# git@host:owner/name.git, the form a deploy key works with.
+ADDRESS = re.compile(r"git@(?P<host>[\w.-]+):(?P<name>[\w.-]+(?:/[\w.-]+)+)")
+WEB = re.compile(r"(?:https://|ssh://git@)(?P<host>[\w.-]+)/(?P<name>[\w.-]+(?:/[\w.-]+)+)/?")
+
+
+class KnowledgeRepository(models.Model):
+    """The Git repository that holds the canvases and the notes of a project."""
+
+    _name = "usl.knowledge.repository"
+    _description = "Knowledge Git repository"
+    _rec_name = "project_id"
+    _order = "folder"
+
+    project_id = fields.Many2one("project.project", required=True, index=True, ondelete="cascade")
+    url = fields.Char("Address", required=True, help="Copied from the page of the repository, for example git@github.com:company/knowledge.git.")
+    branch = fields.Char(required=True, default="main")
+    folder = fields.Char(readonly=True, help="Where Knowledge keeps this repository. Give the submodule the same name in an Obsidian vault.")
+    public_key = fields.Char("Key", readonly=True)
+    problem = fields.Selection(
+        [
+            ("running", "In progress"),
+            ("key", "Key to add"),
+            ("address", "Address not found"),
+            ("write", "Read only"),
+            ("branch", "Branch not found"),
+            ("network", "Git does not answer"),
+            ("service", "Service away"),
+            ("host", "Git server changed"),
+            ("canvas", "Canvas left out"),
+            ("other", "Refused"),
+        ],
+        readonly=True,
+    )
+    detail = fields.Char(readonly=True)
+    synced_at = fields.Datetime("Last synchronisation", readonly=True)
+    advice = fields.Char(compute="_compute_advice")
+    key_page = fields.Char(compute="_compute_links")
+    submodule = fields.Char("Command", compute="_compute_links")
+
+    _project_unique = models.Constraint("UNIQUE(project_id)", "This project already has a repository.")
+    _folder_unique = models.Constraint("UNIQUE(folder)", "This folder already has a repository.")
+
+    @api.depends("problem", "detail")
+    def _compute_advice(self):
+        said = {
+            "running": _("The first synchronisation goes on. Look again in a moment."),
+            "key": _("Add the key below on the Git server, with the right to write. Then synchronise."),
+            "address": _("There is no repository at this address, or the key below may not open it."),
+            "write": _("The key may only read. Give it the right to write on the Git server."),
+            "branch": _("This repository has no branch of this name."),
+            "network": _("The Git server does not answer. People can go on: their work is sent later."),
+            "host": _("The Git server no longer shows the same identity. Check why with whoever runs it, then remove this repository here and add it again."),
+            "service": _("The canvas service does not answer. People can go on: their work is sent later."),
+        }
+        for repository in self:
+            if repository.problem == "canvas":
+                repository.advice = _("What Git has for %s cannot be read, so it is left out. Repair the file and push it again. The rest is up to date.", repository.detail)
+            else:
+                repository.advice = said.get(repository.problem) or repository.detail
+
+    @api.depends("url", "folder")
+    def _compute_links(self):
+        for repository in self:
+            found = ADDRESS.fullmatch(repository.url or "")
+            page = found and f"https://{found['host']}/{found['name'].removesuffix('.git')}"
+            github = found and found["host"] == "github.com"
+            repository.key_page = page and page + ("/settings/keys/new" if github else "/-/settings/repository")
+            repository.submodule = found and f"git submodule add {repository.url} {shlex.quote(repository.folder or '')}"
+
+    @api.model
+    def _address(self, url):
+        """Accept what the browser shows, and return what Git needs."""
+        url = (url or "").strip()
+        if found := WEB.fullmatch(url):
+            url = f"git@{found['host']}:{found['name'].removesuffix('.git')}.git"
+        return url
+
+    @api.constrains("url", "branch")
+    def _check_address(self):
+        for repository in self:
+            if not ADDRESS.fullmatch(repository.url):
+                raise ValidationError(_("“%s” is not the address of a Git repository. It looks like git@github.com:company/knowledge.git.", repository.url))
+            if not re.fullmatch(r"\w[\w./-]*", repository.branch):
+                raise ValidationError(_("“%s” is not the name of a branch.", repository.branch))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        Canvas = self.env["usl.knowledge.canvas"]
+        given = {}
+        for vals in vals_list:
+            project = self.env["project.project"].browse(vals.get("project_id"))
+            vals["url"] = self._address(vals.get("url"))
+            vals["folder"] = Canvas._project_folder(project, given)
+            given[f"{vals['folder'].lower()}/"] = project
+        repositories = super().create(vals_list)
+        repositories.flush_recordset()
+        repositories._sync()
+        return repositories
+
+    def write(self, vals):
+        if "url" in vals:
+            vals["url"] = self._address(vals["url"])
+        if vals.get("project_id") and any(repository.project_id.id != vals["project_id"] for repository in self):
+            raise UserError(_("The folder of a repository belongs to one project. Remove this one and add another."))
+        result = super().write(vals)
+        if vals.keys() & {"url", "branch"}:
+            self.flush_recordset()
+            self._sync()
+        return result
+
+    def unlink(self):
+        """Stop the synchronisation. The canvases and the repository stay as they are."""
+        result = super().unlink()
+        self._sync()
+        return result
+
+    def action_sync(self):
+        self.check_access("write")
+        self._sync()
+
+    @api.model
+    def _sync(self):
+        """Give the live service the list, and note how each repository does."""
+        repositories = self.sudo().search([])
+        Canvas = self.env["usl.knowledge.canvas"].sudo()
+        wanted = [
+            {"folder": each.folder, "url": each.url, "branch": each.branch, "deleted": Canvas._deleted_in(each.folder).mapped("path")}
+            for each in repositories
+        ]
+        try:
+            found = live_service.repositories(self.env, wanted)
+        except (requests.RequestException, UserError) as error:
+            _logger.warning("The live service did not take the list of repositories: %s", error)
+            repositories.write({"problem": "service"})
+            return
+        for repository in repositories:
+            said = found[repository.folder]
+            synced = said.get("synced")
+            repository.write({
+                "public_key": said["key"],
+                "problem": said["problem"],
+                "detail": said["detail"],
+                "synced_at": datetime.fromtimestamp(synced, UTC).replace(tzinfo=None) if synced else False,
+            })
+            repository._add_canvases(said["canvases"])
+
+    def _add_canvases(self, paths):
+        """Show in Odoo the canvases that came from Git."""
+        self.ensure_one()
+        Canvas = self.env["usl.knowledge.canvas"].sudo()
+        # Somebody made or changed these in Git after they were deleted here.
+        Canvas._deleted_in(self.folder).filtered(lambda canvas: canvas.path in paths).write({"active": True, "project_id": self.project_id.id})
+        known = Canvas._used_paths(self.folder)
+        new = {path.lower(): path for path in paths if path.lower() not in known}
+        Canvas.create([
+            {"name": path.split("/")[-1].removesuffix(".canvas"), "project_id": self.project_id.id, "path": path}
+            for path in new.values()
+        ])
+
+    @api.model
+    def _cron_sync(self):
+        # Also without any repository: the last one may have gone with its project.
+        if live_service.is_set_up():
+            self._sync()

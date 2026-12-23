@@ -1,0 +1,75 @@
+---
+title: Keep a project in its Git repository
+type: how-to
+description: Give the canvases and notes of a project their own Git repository, kept up to date in both directions with Odoo and Obsidian.
+lang: en
+persona: administrator
+app: Project
+models:
+  - usl.knowledge.repository
+actions:
+  - usl_knowledge.action_repositories
+source:
+  - custom-addons/usl_knowledge
+  - services/usl-knowledge-live
+  - knowledge/obsidian
+generated: false
+---
+
+# Keep a project in its Git repository
+
+One repository holds the folder of one project: its canvases, their images and its
+notes. Odoo and the repository follow each other in both directions, every minute.
+You need the right to change the settings of Odoo.
+
+## Add a repository
+
+1. Create the repository on GitHub or GitLab. It can be empty.
+2. In Odoo, open **Knowledge > Configuration > Git repositories** and click
+   **New**.
+3. Pick the project, paste the address of the repository, and save.
+4. Copy the **Key** that appears. Click **Keys of this repository**, add the key
+   there, and tick the right to write.
+5. Back in Odoo, click **Synchronise**. The yellow message goes away.
+
+The canvases already in the repository appear in the project. Those of the project
+go to the repository.
+
+## Open it in your Obsidian vault
+
+Copy the **Command** shown on the same page and run it at the top of your vault. It
+adds the repository as a submodule. You can move it anywhere in the vault: keep the
+name of its folder.
+
+With the USL Canvas plugin linked to Odoo, the canvases of this folder open live.
+Other files, such as notes, travel with Git: pull and push them as usual, or let an
+Obsidian Git plugin do it.
+
+## What happens when both sides change
+
+- **A canvas** merges card by card. People who have it open see the change without
+  doing anything.
+- **A canvas or an image deleted in Git** comes back: Odoo still has it. Delete a
+  canvas from Odoo, and it leaves Git and the vaults too. Its past versions stay in
+  Git.
+- **A canvas renamed in Git** is there twice, under both names. Delete the old one
+  from Odoo.
+- **A note** is always what Git says.
+
+## When something is to settle
+
+The list shows what blocks each repository. Work in Odoo goes on in the meantime,
+and leaves as soon as the repository answers.
+
+| Message | What to do |
+| --- | --- |
+| Key to add | Add the key on the Git server, then click **Synchronise** |
+| Read only | Tick the right to write for this key |
+| Address not found | Check the address of the repository |
+| Branch not found | Check the name of the branch |
+| Canvas left out | Git holds a version of this canvas that nobody can open, often after a merge made by hand. Repair the file and push it again. The rest is up to date |
+| Git does not answer | Nothing: Odoo tries again by itself |
+| Git server changed | Ask whoever runs the Git server why it shows another identity, then remove the repository in Odoo and add it again |
+
+You can change the address of a repository. The canvases of the project go to the
+new one; the notes and the history of the previous one do not.

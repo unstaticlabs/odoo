@@ -7,14 +7,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GIT_COMMITTER_NAME="USL Knowledge" \
     GIT_COMMITTER_EMAIL=knowledge@localhost
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends git \
+    && apt-get install --yes --no-install-recommends git openssh-client \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --no-create-home knowledge \
     && install -d -o knowledge -g knowledge /data
 WORKDIR /app
 COPY services/usl-knowledge-live/requirements.txt ./
 RUN python -m pip install --no-cache-dir --requirement requirements.txt
-COPY services/usl-knowledge-live/app.py services/usl-knowledge-live/canvas_doc.py services/usl-knowledge-live/rooms.py services/usl-knowledge-live/history.py ./
+COPY services/usl-knowledge-live/app.py services/usl-knowledge-live/canvas_doc.py services/usl-knowledge-live/rooms.py services/usl-knowledge-live/repositories.py services/usl-knowledge-live/history.py ./
 USER knowledge
 VOLUME /data
 EXPOSE 8190
@@ -24,7 +24,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
 CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8190", "--log-level", "warning", "--no-access-log", "--ws", "websockets"]
 
 FROM service AS test
-COPY services/usl-knowledge-live/test_app.py services/usl-knowledge-live/test_canvas_doc.py services/usl-knowledge-live/test_rooms.py ./
+COPY services/usl-knowledge-live/test_app.py services/usl-knowledge-live/test_canvas_doc.py services/usl-knowledge-live/test_rooms.py services/usl-knowledge-live/test_repositories.py ./
 RUN python -m unittest
 
 FROM service

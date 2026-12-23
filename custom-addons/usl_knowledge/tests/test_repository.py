@@ -1,0 +1,153 @@
+import re
+import time
+from unittest.mock import patch
+
+import requests
+
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools import mute_logger
+
+from odoo.addons.usl_knowledge.models import live_service
+
+LOG = "odoo.addons.usl_knowledge.models.knowledge_repository"
+
+
+@tagged("post_install", "-at_install")
+class TestRepository(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.admin = new_test_user(cls.env, "repository-admin", groups="base.group_system,project.group_project_user")
+        cls.member = new_test_user(cls.env, "repository-member", groups="project.group_project_manager")
+        cls.project, cls.other = cls.env["project.project"].create([{"name": "Studio"}, {"name": "Studio"}])
+        cls.Repository = cls.env["usl.knowledge.repository"].with_user(cls.admin)
+
+    def setUp(self):
+        super().setUp()
+        self.asked, self.said = [], {}
+        self.startPatch(live_service, "repositories", self.answer)
+
+    def startPatch(self, *arguments):
+        patcher = patch.object(*arguments)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def answer(self, env, wanted):
+        """What the live service says about each repository."""
+        self.asked.append(wanted)
+        same = {"key": "ssh-ed25519 AAAA usl-knowledge", "problem": None, "detail": "", "synced": time.time(), "canvases": []}
+        return {each["folder"]: {**same, **self.said.get(each["folder"], {})} for each in wanted}
+
+    def link(self, **values):
+        return self.Repository.create({"project_id": self.project.id, "url": "git@github.com:demo/studio.git", **values})
+
+    def test_the_address_of_the_browser_is_enough(self):
+        shown = {
+            "https://github.com/demo/studio": "git@github.com:demo/studio.git",
+            " https://github.com/demo/studio.git ": "git@github.com:demo/studio.git",
+            "https://gitlab.com/demo/group/studio/": "git@gitlab.com:demo/group/studio.git",
+            "ssh://git@example.com/demo/studio.git": "git@example.com:demo/studio.git",
+            "git@github.com:demo/studio.git": "git@github.com:demo/studio.git",
+        }
+        for given, kept in shown.items():
+            self.assertEqual(self.Repository._address(given), kept)
+        repository = self.link(url="https://github.com/demo/studio")
+        self.assertEqual(repository.key_page, "https://github.com/demo/studio/settings/keys/new")
+        self.assertEqual(repository.submodule, "git submodule add git@github.com:demo/studio.git Studio")
+        self.assertEqual(self.asked[-1], [{"folder": "Studio", "url": "git@github.com:demo/studio.git", "branch": "main", "deleted": []}])
+
+    def test_only_an_address_that_a_key_opens(self):
+        for url in ("ext::sh -c id", "--upload-pack=id", "/data/files", "file:///data", "git@host", "git@github.com:a/b c", "https://user:secret@example.com/a/b"):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                self.link(url=url)
+        for branch in ("--force", "a b", "a:b"):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                self.link(branch=branch)
+
+    def test_each_problem_says_what_to_do(self):
+        repository = self.link()
+        self.assertFalse(repository.problem or repository.advice)
+        self.assertTrue(repository.synced_at)
+        for problem, _label in repository._fields["problem"].selection:
+            self.said["Studio"] = {"problem": problem, "detail": "fatal: said Git" if problem == "other" else ""}
+            repository.action_sync()
+            self.assertTrue(repository.advice, problem)
+        self.assertEqual(repository.advice, "fatal: said Git")
+        self.said["Studio"] = {"problem": "canvas", "detail": "Vision.canvas"}
+        repository.action_sync()
+        self.assertIn("Vision.canvas", repository.advice)
+
+    def test_the_service_being_away_stops_nobody(self):
+        self.startPatch(live_service, "repositories", lambda env, wanted: (_ for _ in ()).throw(requests.ConnectionError("away")))
+        with mute_logger(LOG):
+            repository = self.link()
+        self.assertEqual((repository.problem, repository.folder), ("service", "Studio"))
+
+    def test_canvases_that_came_from_git_show_in_the_project(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        here, deleted = Canvas.create([{"name": name, "project_id": self.project.id} for name in ("Vision", "Old")])
+        deleted.unlink()
+        self.said["Studio"] = {"canvases": [here.path, "Studio/Plan.canvas", "Studio/2027/plan.canvas"]}
+        self.link()
+        self.env["usl.knowledge.repository"]._sync()
+        self.assertEqual(self.asked[-1][0]["deleted"], [deleted.path])
+        found = Canvas.search([("project_id", "=", self.project.id)])
+        self.assertEqual(sorted(found.mapped("path")), ["Studio/2027/plan.canvas", "Studio/Plan.canvas", "Studio/Vision.canvas"])
+        self.assertEqual(sorted(found.mapped("name")), ["Plan", "Vision", "plan"])
+        # Made again in Obsidian, the deleted one is back.
+        self.said["Studio"]["canvases"].append(deleted.path)
+        self.env["usl.knowledge.repository"]._sync()
+        self.assertEqual((deleted.active, deleted.project_id), (True, self.project))
+        self.env["usl.knowledge.repository"]._sync()
+        self.assertEqual(self.asked[-1][0]["deleted"], [])
+
+    def test_a_folder_keeps_one_project(self):
+        self.link()
+        other = self.env["usl.knowledge.canvas"].create({"name": "Vision", "project_id": self.other.id})
+        self.assertEqual(other.path, "Studio 2/Vision.canvas")
+        # Also once the project has another name.
+        self.project.name = "Atelier"
+        mine = self.env["usl.knowledge.canvas"].create({"name": "Vision", "project_id": self.project.id})
+        self.assertEqual(mine.path, "Studio/Vision.canvas")
+        second = self.Repository.create({"project_id": self.other.id, "url": "git@github.com:demo/second.git"})
+        self.assertEqual(second.folder, "Studio 2")
+        with self.assertRaises(UserError):
+            second.project_id = self.project
+
+    def test_a_renamed_project_keeps_its_folder(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        Canvas.create({"name": "Vision", "project_id": self.project.id})
+        self.project.name = "Atelier"
+        self.assertEqual(Canvas.create({"name": "Plan", "project_id": self.project.id}).path, "Studio/Plan.canvas")
+        self.assertEqual(self.link().folder, "Studio")
+
+    def test_the_list_follows_what_is_removed(self):
+        repository = self.link()
+        repository.branch = "team"
+        self.assertEqual(self.asked[-1][0]["branch"], "team")
+        repository.unlink()
+        self.assertEqual(self.asked[-1], [])
+
+    def test_only_an_administrator_sees_them(self):
+        repository = self.link()
+        with self.assertRaises(AccessError):
+            repository.with_user(self.member).read(["url"])
+        with self.assertRaises(AccessError):
+            repository.with_user(self.member).action_sync()
+
+    def test_the_list_is_signed(self):
+        self.doCleanups()
+        sent = {}
+
+        def post(url, data, timeout):
+            sent.update(url=url, claims=live_service.read_pass(self.env, data))
+            answer = requests.Response()
+            answer.status_code, answer._content = 200, b"{}"
+            return answer
+
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live/"}), patch.object(requests, "post", post):
+            self.assertEqual(live_service.repositories(self.env, []), {})
+        self.assertEqual(sent["url"], "http://live/repositories")
+        self.assertEqual(sent["claims"]["aud"], "repositories")
+        self.assertTrue(re.fullmatch(r"\d+", str(sent["claims"]["exp"])))

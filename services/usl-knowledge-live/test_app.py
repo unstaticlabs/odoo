@@ -79,11 +79,13 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
     async def test_an_image_stays_in_its_project(self):
         for project in ("Ours", "Theirs"):
             rooms.write_atomic(app.store.resolve(f"{project}/images/a.png", (".png",)), project.encode())
-        nodes = [{"id": p, "type": "file", "file": f"{p}/images/a.png", "x": 0, "y": 0, "width": 9, "height": 9} for p in ("Ours", "Theirs")]
+        nodes = [{"id": p, "type": "file", "file": f"{p}/images/a.png", "x": 0, "y": 0, "width": 9, "height": 9} for p in ("Ours", "Theirs", "Projects/Ours")]
         rooms.write_atomic(app.store.resolve("Ours/V.canvas"), json.dumps({"nodes": nodes, "edges": []}).encode())
         with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/V.canvas"}):
             self.assertEqual(await self.request("GET", "/image?path=Ours/images/a.png", token="x"), (200, b"Ours"))
             self.assertEqual((await self.request("GET", "/image?path=Theirs/images/a.png", token="x"))[0], 404)
+            # As Obsidian names it when the vault keeps the project in another folder.
+            self.assertEqual(await self.request("GET", "/image?path=Projects/Ours/images/a.png", token="x"), (200, b"Ours"))
 
     async def test_an_image_keeps_the_name_the_editor_shows(self):
         with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/W.canvas"}):

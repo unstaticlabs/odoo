@@ -85,7 +85,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.git("add", "Été/images/staged.png")
         self.store = rooms.Store(self.root, self.state)
         await self.store.prepare()
-        await self.store.commit("canvases")
+        await self.store.commit("")
         self.assertIn("just before a crash", await committed())
         self.assertEqual([await committed(f"Été/images/{name}.png") for name in ("new", "staged")], ["png", "png"])
         self.assertIn("Été/private.md", await self.store.git("ls-files", "-z", "--others"))
@@ -475,7 +475,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
                 (self.root / "V.canvas").write_text(f"{SAMPLE}{' ' * len(damaged)}", "utf-8")
                 store = rooms.Store(self.root, self.store.state_root)
                 await store.prepare()
-                await store.commit("canvases")
+                await store.commit("")
                 self.assertEqual(await store.git("show", "HEAD:V.canvas"), (self.root / "V.canvas").read_text("utf-8"))
         # Without Git at all, people still open their canvases.
         with patch.object(rooms.Store, "git", side_effect=RuntimeError), self.assertLogs("usl.knowledge.live"):
