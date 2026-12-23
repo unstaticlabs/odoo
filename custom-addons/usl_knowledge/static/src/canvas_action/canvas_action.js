@@ -9,6 +9,8 @@ import { session } from "@web/session";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 
+import { RecordDialog } from "../record_dialog/record_dialog";
+
 const MODEL = "usl.knowledge.canvas";
 
 function readable(error) {
@@ -44,7 +46,7 @@ export class CanvasAction extends Component {
     static props = { ...standardActionServiceProps };
 
     setup() {
-        this.action = useService("action");
+        this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.root = useRef("root");
         this.canvasId = this.props.action.context?.active_id;
@@ -100,8 +102,7 @@ export class CanvasAction extends Component {
             searchRecords: (query) => this.call("search_records", query),
             createRecord: ({ title, notes = "", stage = false }) => this.call("create_record", title, notes, stage),
             setField: ({ model, id, field, value }) => this.call("set_field", model, id, field, value),
-            openRecord: ({ model, id }) =>
-                this.action.doAction({ type: "ir.actions.act_window", res_model: model, res_id: id, views: [[false, "form"]], target: "new" }),
+            openRecord: ({ model, id, name }) => this.dialog.add(RecordDialog, { resModel: model, resId: id, title: name }),
             notify: (message, type = "danger") => this.notification.add(message, { type }),
         };
     }

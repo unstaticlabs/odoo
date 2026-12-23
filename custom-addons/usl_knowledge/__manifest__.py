@@ -17,6 +17,9 @@
         "web.assets_backend": [
             "usl_knowledge/static/src/**/*",
         ],
+        "web.assets_unit_tests": [
+            "usl_knowledge/static/tests/record_dialog.test.js",
+        ],
         # Built from knowledge/editor; loaded only when a canvas is opened.
         "usl_knowledge.assets_canvas_editor": [
             "usl_knowledge/static/lib/canvas_editor/canvas_editor.js",
