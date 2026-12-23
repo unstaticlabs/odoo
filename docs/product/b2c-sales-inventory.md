@@ -115,6 +115,10 @@ Evidence can contain customer PII and is excluded from broad analytics. B2C
 readers may inspect structured business records; only the separately scoped
 sensitive-evidence group can inspect raw payloads.
 
+On a canonical order, the customer's name, email, shipping address and linked
+contacts are read by operators and managers only, the people who prepare
+shipments. Native contacts, sales, deliveries and invoices are unchanged.
+
 Company record rules cover all B2C models. Readers are read-only. Operators may
 review mappings, links, and sessions. Managers may configure channels, unlock
 sessions, and manage access. Users outside the B2C groups have no model access.

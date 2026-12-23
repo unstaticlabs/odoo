@@ -100,6 +100,10 @@ allow arbitrary Python, SQL or JavaScript execution.
   payloads that may contain personal data. Grant it only for a documented
   investigation.
 
+Only B2C Operators and Managers, who prepare shipments, read the customer's
+name, email and shipping address on a B2C order. The contact, sales, delivery
+and invoice records keep their own access rules.
+
 All B2C roles are company-scoped. They do not grant permission to post,
 reconcile or modify the native Accounting records referenced by a B2C link.
 
