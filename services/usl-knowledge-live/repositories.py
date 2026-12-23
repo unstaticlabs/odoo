@@ -549,10 +549,11 @@ class Repositories:
         shutil.rmtree(ready, ignore_errors=True)
 
     def _show_image(self, folder: str, name: str) -> None:
-        """Tell the open canvases, which may have asked for it too early."""
+        """Tell the open canvases of its project, which may have asked for it too early."""
+        image = path_of(folder, name)
         for path, room in self.store.rooms.items():
-            if self.store.folder_of(path) == folder:
-                room.broadcast(json_message({"type": "image", "path": path_of(folder, name)}))
+            if PurePosixPath(path).parts[0] == PurePosixPath(image).parts[0]:
+                room.broadcast(json_message({"type": "image", "path": image}))
 
     def _remove(self, folder: str, name: str) -> None:
         """Take a file that Git keeps, and the folders it leaves empty, off the disk."""

@@ -1078,14 +1078,17 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         room = self.store.room("Studio/Vision.canvas")
         self.write(room, lambda nodes: nodes["s"]["text"].insert(0, "no "))
         shop = self.store.room("Shop/Plan.canvas")
-        client = rooms.Client(None, ANNA, can_write=True)
+        client, other = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, ANNA, can_write=True)
         shop.join(client)
+        room.join(other)
         report = await self.link("")
         self.assertEqual((report["problem"], report["canvases"]), (None, ["Atelier/2027/New.canvas", "Shop/Plan.canvas", "Studio/Vision.canvas"]))
         self.assertEqual(self.texts(self.root / "Studio/Vision.canvas"), {"s": "no secret", "b": "from Obsidian"})
         self.assertEqual(((self.root / "README.md").read_text(), (self.root / "Atelier/Idea.md").read_text()), ("Knowledge", "1"))
         said = [client.queue.get_nowait() for _ in range(client.queue.qsize())]
         self.assertIn(rooms.json_message({"type": "image", "path": "Shop/images/x.png"}), said)
+        # The canvases of another project do not learn the name of the image.
+        self.assertNotIn("images/x.png", str([other.queue.get_nowait() for _ in range(other.queue.qsize())]))
         self.pull()
         self.assertEqual(self.texts(self.laptop / "Studio/Vision.canvas"), {"s": "no secret", "b": "from Obsidian"})
         self.assertIn("Anna", self.git("log", "--format=%an"))
