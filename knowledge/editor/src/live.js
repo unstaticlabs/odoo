@@ -619,21 +619,26 @@ export class LiveCanvas {
     }
 
     /**
-     * Written as deleted, then shown: undoing it only hides the card again, and
-     * destroys nothing that somebody else wrote on it.
+     * Written as deleted, then shown: undoing it only hides the cards again, and
+     * destroys nothing that somebody else wrote on them.
      */
-    _add(container, id, map) {
-        map.set(GONE, newId());
-        this.doc.transact(() => container.set(id, map), BACK);
-        this.change(() => container.get(id).delete(GONE));
+    add({ nodes = [], edges = [] }) {
+        let [order, line] = [this._nextOrder(), this.edges.size];
+        const added = [
+            ...nodes.map((node) => [this.nodes, node.id, nodeMap({ ...node, ord: order++ })]),
+            ...edges.map(({ id, ...rest }) => [this.edges, id, new Y.Map(Object.entries({ ...rest, ord: ++line }))]),
+        ];
+        added.forEach(([, , map]) => map.set(GONE, newId()));
+        this.doc.transact(() => added.forEach(([container, id, map]) => container.set(id, map)), BACK);
+        this.change(() => added.forEach(([container, id]) => container.get(id).delete(GONE)));
     }
 
     addNode(node) {
-        this._add(this.nodes, node.id, nodeMap({ ...node, ord: this._nextOrder() }));
+        this.add({ nodes: [node] });
     }
 
-    addEdge({ id, ...rest }) {
-        this._add(this.edges, id, new Y.Map(Object.entries({ ...rest, ord: this.edges.size + 1 })));
+    addEdge(edge) {
+        this.add({ edges: [edge] });
     }
 
     patch(container, id, values) {

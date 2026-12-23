@@ -656,6 +656,24 @@ test("a slow device does not hold back what is sent without opening the canvas",
     assert.equal((await written("unseen")).nodes.a.text, "kept");
 });
 
+test("cards and arrows added together are one step to undo", { skip }, async () => {
+    const tab = await new Tab("anna", "together").ready();
+    tab.note("a", "A");
+    tab.live.undo.stopCapturing();
+    const cards = ["b", "c"].map((id) => ({ id, type: "text", text: id, x: 0, y: 0, width: 10, height: 10 }));
+    tab.live.add({ nodes: cards, edges: [{ id: "e", fromNode: "b", toNode: "c" }] });
+    const shown = () => [Object.keys(tab.nodes), tab.live.getState().edges.map(({ id }) => id)];
+    assert.deepEqual(shown(), [["a", "b", "c"], ["e"]]);
+    tab.live.undo.undo();
+    assert.deepEqual(shown(), [["a"], []]);
+    tab.live.undo.redo();
+    assert.deepEqual(shown(), [["a", "b", "c"], ["e"]]);
+    await tab.saved();
+    const { nodes, edges } = await written("together");
+    assert.deepEqual([Object.keys(nodes), edges.length], [["a", "b", "c"], 1]);
+    tab.live.end();
+});
+
 test("without access any more, everything is given back", { skip }, async () => {
     const tab = await new Tab("anna", "denied").ready();
     tab.note("a", "A");

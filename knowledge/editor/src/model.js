@@ -4,11 +4,20 @@ export const COLORS = { 1: "#fb464c", 2: "#e9973f", 3: "#e0de71", 4: "#44cf6e", 
 export const RECORD = "x-odoo";
 export const ZONE = "x-odoo-zone";
 export const PREVIEW = "x-preview";
+export const LOCK = "x-lock";
 // What JSON Canvas has no word for. Other apps keep both and draw a plain card or arrow.
-// A card: { shape: "ellipse" | "text" | "point", border: color, center: true, author: name }
+// A card: { shape: "ellipse" | "diamond" | "text" | "point" | "pen", border: color, center: true, author: name,
+//   size: how large its text is, for a card that grows with it,
+//   line: [x, y, x, y…] drawn by hand in a box of [width, height], width: how thick }
 // An arrow: { path: "elbow" | "straight", offset: how far an elbow goes around, dashed: true, width: number,
 //   start, end: where it touches the side of each card, from 0 to 1 }
 export const LOOK = "x-look";
+
+/** The look of a card or an arrow with these values changed; undefined takes one away. */
+export function dress(one, values) {
+    const look = Object.fromEntries(Object.entries({ ...one[LOOK], ...values }).filter(([, value]) => value !== undefined));
+    return Object.keys(look).length ? look : undefined;
+}
 
 export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
 /** Black or white, whichever reads best on a color given in full. */
@@ -66,6 +75,35 @@ export function pictured(nodes, edges, chosen) {
     const cards = new Set(all.map(({ id }) => id));
     const width = Math.max(...all.map((node) => node.x + node.width)) - Math.min(...all.map((node) => node.x));
     return { width, nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
+}
+
+/** The chosen cards as a JSON Canvas of their own: those in a chosen zone too, and the arrows between them. */
+export function pack(nodes, edges, chosen) {
+    const { nodes: cards, edges: arrows } = pictured(nodes, edges, chosen);
+    const plain = ({ ord, ...rest }) => rest;
+    return { nodes: nodes.filter(({ id }) => cards.has(id)).map(plain), edges: edges.filter(({ id }) => arrows.has(id)).map(plain) };
+}
+
+/**
+ * Copies to add, moved by `dx` and `dy`. A stage has one zone on a canvas: the
+ * copy of a zone keeps its link only where the stage has none.
+ */
+export function copies({ nodes = [], edges = [] }, dx, dy, taken = () => true) {
+    const ids = new Map(nodes.map(({ id }) => [id, newId()]));
+    return {
+        nodes: nodes.map(({ [ZONE]: zone, ...node }) => ({
+            ...node, id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
+        })),
+        edges: edges
+            .filter((edge) => ids.has(edge.fromNode) && ids.has(edge.toNode))
+            .map((edge) => ({ ...edge, id: newId(), fromNode: ids.get(edge.fromNode), toNode: ids.get(edge.toNode) })),
+    };
+}
+
+/** Free ends of arrows that go: nothing shows once their arrow is deleted. */
+export function loosePoints(nodes, edges, gone) {
+    const kept = new Set(edges.filter(({ id }) => !gone.has(id)).flatMap((edge) => [edge.fromNode, edge.toNode]));
+    return nodes.filter((node) => node[LOOK]?.shape === "point" && !kept.has(node.id)).map(({ id }) => id);
 }
 
 export function freeSlot(nodes, zone, card, gap = 20) {
@@ -157,4 +195,17 @@ export function textChange(before, after) {
         change.insert = before[change.at] + change.insert.slice(0, -1);
     }
     return change;
+}
+
+const LIST = /^(\s*)([-*+]|\d+\.)(\s+)(\[[ xX]\]\s+)?/;
+
+/** What Enter writes at the end of a line of a list: the next item, or nothing when this one is empty. */
+export function nextItem(before) {
+    const line = before.slice(before.lastIndexOf("\n") + 1);
+    const [mark, indent, bullet, space, box] = line.match(LIST) || [];
+    if (!mark) {
+        return null;
+    }
+    const next = /\d/.test(bullet) ? `${parseInt(bullet) + 1}.` : bullet;
+    return line === mark ? { remove: mark.length, insert: "" } : { remove: 0, insert: `\n${indent}${next}${space}${box ? "[ ] " : ""}` };
 }

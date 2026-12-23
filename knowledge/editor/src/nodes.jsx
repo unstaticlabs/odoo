@@ -1,9 +1,10 @@
 import { Handle, NodeResizer, Position, useViewportStore } from "@xyflow/react";
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOOK, PREVIEW, RECORD, ZONE, colorOf, inkOn, isRecord, recordKey } from "./model.js";
+import { LOCK, LOOK, PREVIEW, RECORD, ZONE, colorOf, inkOn, isRecord, recordKey, nextItem } from "./model.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
@@ -16,47 +17,71 @@ export const Button = (props) => <button type="button" data-available-offline=""
 const SIDES = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
 
 function Frame({ id, node, selected, className, children, minHeight = 40 }) {
-    const { live, canWrite, editors } = useContext(CanvasContext);
+    const { live, t, canWrite, editors, addBeside } = useContext(CanvasContext);
     const editor = editors[id];
+    const frame = useRef();
     const color = colorOf(node.color);
     const { shape, border, center } = node[LOOK] || {};
     // One of the six colors tints the card; a color given in full is the color of the card.
     const solid = color && node.type !== "group" && color === node.color;
-    const looks = [className, selected && "is-selected", color && "has-color", solid && "is-solid", colorOf(border) && "has-border", center && "is-center", /^(ellipse|text|point)$/.test(shape) && `is-${shape}`];
+    const looks = [className, selected && "is-selected", color && "has-color", solid && "is-solid", colorOf(border) && "has-border", center && "is-center", /^(ellipse|diamond|text|point|pen)$/.test(shape) && `is-${shape}`];
     return (
         <div
+            ref={frame}
             className={`uk-node ${looks.filter(Boolean).join(" ")}`}
             style={{ "--uk-color": color || undefined, "--uk-ink": solid ? inkOn(color) : undefined, "--uk-border": colorOf(border) || undefined, "--uk-editor": editor?.color, outline: editor ? "2px solid var(--uk-editor)" : undefined }}
         >
-            {canWrite && shape !== "point" && (
+            {shape === "diamond" && <svg className="uk-diamond" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0.5L99.5 50 50 99.5 0.5 50z" /></svg>}
+            {canWrite && shape !== "point" && !node[LOCK] && (
                 <NodeResizer
                     isVisible={selected}
+                    keepAspectRatio={shape === "pen"}
                     minWidth={80}
                     minHeight={minHeight}
-                    onResizeEnd={(_, size) =>
+                    onResizeEnd={(_, size) => {
                         live.patch(live.nodes, id, {
                             pos: [Math.round(size.x), Math.round(size.y)],
                             size: [Math.round(size.width), Math.round(size.height)],
-                        })
-                    }
+                        });
+                        node[LOOK]?.size && requestAnimationFrame(() => grow(live, id, frame.current?.querySelector(".uk-body")));
+                    }}
                 />
             )}
             {editor && <span className="uk-editor">{editor.name}</span>}
             {children}
             {Object.entries(SIDES).map(([side, position]) => (
-                <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite} className="uk-handle" />
+                <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
             ))}
         </div>
     );
 }
 
+/** A text with a size of its own never shrinks: its card takes the height of what it says. */
+function grow(live, id, box) {
+    if (!box) {
+        return;
+    }
+    const { height } = box.style;
+    box.style.height = "auto";
+    const needed = box.scrollHeight + 2;
+    box.style.height = height;
+    const [width, now] = live.nodes.get(id)?.get("size") || [];
+    if (width && Math.abs(now - needed) > 1) {
+        live.patch(live.nodes, id, { size: [width, needed] });
+    }
+}
+
 /** A plain text field over the shared text; the caret follows remote edits. */
-function TextEditor({ id, onDone }) {
-    const { live } = useContext(CanvasContext);
+function TextEditor({ id, node, onDone }) {
+    const { live, addBeside } = useContext(CanvasContext);
+    const size = node[LOOK]?.size;
     const field = useRef();
     const [value, setValue] = useState(() => live.text(id)?.toString() ?? "");
     const caret = useRef(null);
-    useFit(field, `${value}\n`);
+    useFit(field, !size && `${value}\n`);
+    useLayoutEffect(() => {
+        size && grow(live, id, field.current);
+    }, [value, size]);
     useEffect(() => {
         const text = live.text(id);
         if (!text) {
@@ -97,17 +122,39 @@ function TextEditor({ id, onDone }) {
             caret.current = null;
         }
     }, [value]);
+    /** Replaces what is chosen, or `remove` characters before the caret. */
+    const put = (insert, { remove = 0, around } = {}) => {
+        const { selectionStart, selectionEnd: end } = field.current;
+        const start = selectionStart - remove;
+        const text = around ? `${around}${value.slice(start, end)}${around}` : insert;
+        caret.current = around ? [start + around.length, end + around.length] : [start + text.length, start + text.length];
+        live.writeText(id, value.slice(0, start) + text + value.slice(end));
+    };
     return (
         <textarea
             ref={field}
+            style={size ? { fontSize: size } : undefined}
             className="uk-textarea nodrag nowheel nopan nokey"
             value={value}
             onChange={(event) => live.writeText(id, event.target.value)}
             onBlur={onDone}
             onKeyDown={(event) => {
                 event.stopPropagation();
-                if (event.key === "Escape") {
+                const { selectionStart, selectionEnd } = field.current;
+                const [command, key] = [event.metaKey || event.ctrlKey, event.key.toLowerCase()];
+                const item = key === "enter" && !command && !event.shiftKey && !event.nativeEvent.isComposing && selectionStart === selectionEnd && nextItem(value.slice(0, selectionStart));
+                if (key === "escape") {
                     onDone();
+                } else if (command && key === "enter") {
+                    event.preventDefault();
+                    onDone();
+                    addBeside(id, "right");
+                } else if (command && (key === "b" || key === "i")) {
+                    event.preventDefault();
+                    put("", { around: key === "b" ? "**" : "*" });
+                } else if (item) {
+                    event.preventDefault();
+                    put(item.insert, item);
                 }
             }}
         />
@@ -116,12 +163,12 @@ function TextEditor({ id, onDone }) {
 
 function Note({ node, onEdit }) {
     const { t, canWrite } = useContext(CanvasContext);
-    const { author } = node[LOOK] || {};
+    const { author, size } = node[LOOK] || {};
     const body = useRef();
-    useFit(body, node.text || " ");
+    useFit(body, !size && (node.text || " "));
     return (
         <>
-            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} onDoubleClick={onEdit}>
+            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} style={size ? { fontSize: size } : undefined} onDoubleClick={onEdit}>
                 {node.text ? <Markdown text={node.text} /> : canWrite && !node.color && <span className="uk-hint">{t("Double-click to write")}</span>}
             </div>
             {author && <small className="uk-author">{author}</small>}
@@ -131,17 +178,18 @@ function Note({ node, onEdit }) {
 
 const TextNode = memo(function TextNode({ id, data, selected }) {
     const { canWrite, editing, setEditing } = useContext(CanvasContext);
-    const isEditing = editing === id && canWrite;
-    if (data.node[LOOK]?.shape === "point") {
-        // The free end of a line.
-        return <Frame id={id} node={data.node} selected={selected} className="uk-text" />;
+    const { shape, line, box, width } = data.node[LOOK] || {};
+    const isEditing = editing === id && canWrite && !data.node[LOCK];
+    if (shape === "point" || shape === "pen") {
+        // The free end of a line, or what somebody drew by hand.
+        return <Frame id={id} node={data.node} selected={selected} className="uk-text" minHeight={10}>{shape === "pen" && <Stroke {...{ line, box, width }} />}</Frame>;
     }
     return (
         <Frame id={id} node={data.node} selected={selected} className="uk-text">
             {isEditing ? (
-                <TextEditor id={id} onDone={() => setEditing((current) => (current === id ? null : current))} />
+                <TextEditor id={id} node={data.node} onDone={() => setEditing((current) => (current === id ? null : current))} />
             ) : (
-                <Note node={data.node} onEdit={() => canWrite && setEditing(id)} />
+                <Note node={data.node} onEdit={() => canWrite && !data.node[LOCK] && setEditing(id)} />
             )}
         </Frame>
     );
@@ -218,7 +266,7 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
     };
     return (
         <Frame id={id} node={node} selected={selected} className={`uk-group ${zone ? "is-zone" : ""}`} minHeight={80}>
-            <GroupLabel width={node.width} onDoubleClick={() => canWrite && edit(true)}>
+            <GroupLabel width={node.width} onDoubleClick={() => canWrite && !node[LOCK] && edit(true)}>
                 {editing ? (
                     <input
                         className="nodrag"

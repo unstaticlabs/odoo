@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { edgeSides, freeSlot, headHalf, inkOn, insideGroup, onlyLink, pictured, textChange, textSize, touch, zonesUnder } from "../src/model.js";
+import { arrange, beside, smooth, snap } from "../src/arrange.js";
+import {
+    copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, nextItem, onlyLink, pictured, textChange, textSize, touch, zonesUnder,
+} from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
 const zone = (id, x, y, width, height, field, value) => ({
@@ -102,4 +105,63 @@ test("the ink stays readable on a color given in full", () => {
 test("several arrows between two cards touch a side at different places", () => {
     const card = { width: 200, height: 100 };
     assert.deepEqual([touch(card, "right", 0.25), touch(card, "top", 1), touch(card, "left"), touch(card, "left", 7)], [[0, -25], [100, 0], [0, 0], [0, 0]]);
+});
+
+const plain = (id, x, y, width, height) => ({ id, type: "text", x, y, width, height });
+const row = [plain("a", 0, 0, 100, 100), plain("b", 130, 30, 100, 50), plain("c", 500, 10, 100, 80)];
+
+test("cards line up, with the same space between them, and a zone takes what it holds", () => {
+    assert.deepEqual(arrange("bottom", row, row), { a: [0, 0], b: [130, 50], c: [500, 20] });
+    assert.deepEqual(arrange("across", row, row), { a: [0, 0], b: [250, 30], c: [500, 10] });
+    assert.deepEqual(arrange("tidy", row, row), { a: [0, 0], b: [120, 0], c: [240, 0] });
+    const zone = { ...plain("z", 400, 300, 300, 200), type: "group" };
+    const inside = plain("i", 420, 320, 50, 50);
+    // The card inside is chosen too: it moves once, with its zone.
+    assert.deepEqual(arrange("top", [...row, zone, inside], [row[0], zone, inside]), { a: [0, 0], z: [400, 0], i: [420, 20] });
+});
+
+test("a card that comes near another one lines up with it, and only then", () => {
+    const box = { x: 700, y: 3, width: 100, height: 60 };
+    assert.deepEqual(snap(box, row, 6), { dx: 0, dy: -3, lines: [[0, 0, 800, 0]] });
+    assert.deepEqual(snap({ ...box, y: 200 }, row, 6), { dx: 0, dy: 0, lines: [] });
+});
+
+test("another card next to one never covers a third", () => {
+    assert.deepEqual(beside(row, row[0], "right", 30), { x: 130, y: 120, width: 100, height: 100 });
+    assert.deepEqual(beside(row, row[2], "right", 30), { x: 630, y: 10, width: 100, height: 80 });
+});
+
+test("copies are tied to each other, and never make a second zone for a stage", () => {
+    const zone = { ...plain("z", 0, 0, 300, 300), type: "group", "x-odoo-zone": { value: 7 } };
+    const edges = [{ id: "e", fromNode: "z", toNode: "a" }, { id: "out", fromNode: "a", toNode: "b" }];
+    const made = copies({ nodes: [zone, row[0]], edges }, 10, 20);
+    assert.deepEqual(made.nodes.map(({ x, y }) => [x, y]), [[10, 20], [10, 20]]);
+    assert.ok(!("x-odoo-zone" in made.nodes[0]) && !["z", "a"].includes(made.nodes[0].id));
+    assert.deepEqual(made.edges.map(({ fromNode, toNode }) => [fromNode, toNode]), [made.nodes.map(({ id }) => id)]);
+    assert.deepEqual(copies({ nodes: [zone] }, 0, 0, () => false).nodes[0]["x-odoo-zone"], { value: 7 });
+});
+
+test("the free ends of an arrow go with it, unless another arrow uses them", () => {
+    const point = (id) => ({ ...plain(id, 0, 0, 12, 12), "x-look": { shape: "point" } });
+    const edges = [{ id: "e", fromNode: "p", toNode: "q" }, { id: "f", fromNode: "q", toNode: "a" }];
+    assert.deepEqual(loosePoints([point("p"), point("q"), row[0]], edges, new Set(["e"])), ["p"]);
+});
+
+test("a line drawn by hand keeps its shape with few points", () => {
+    const wave = Array.from({ length: 200 }, (_, x) => [x, 10 * Math.sin(x / 20)]);
+    const few = smooth(wave, 0.8);
+    assert.ok(few.length < 30);
+    for (const [x, y] of wave) {
+        const next = few.findIndex((point) => point[0] >= x);
+        const [[ax, ay], [bx, by]] = [few[Math.max(next - 1, 0)], few[next]];
+        assert.ok(Math.abs(y - (ay + ((by - ay) * (x - ax)) / (bx - ax || 1))) < 1);
+    }
+});
+
+test("Enter continues a list, and ends it on an empty line", () => {
+    assert.deepEqual(nextItem("- one"), { remove: 0, insert: "\n- " });
+    assert.deepEqual(nextItem("text\n  9. nine"), { remove: 0, insert: "\n  10. " });
+    assert.deepEqual(nextItem("- [x] done"), { remove: 0, insert: "\n- [ ] " });
+    assert.deepEqual(nextItem("- one\n- "), { remove: 2, insert: "" });
+    assert.equal(nextItem("just text"), null);
 });
