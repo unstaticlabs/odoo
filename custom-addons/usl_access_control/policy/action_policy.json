@@ -224473,6 +224473,7 @@
     {
       "action_keys": [
         "sink:usl_knowledge:custom-addons/usl_knowledge/controllers/obsidian.py:ObsidianLink.key:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._above:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:2",
@@ -224503,6 +224504,9 @@
       "id": "system_internal.projects.knowledge_canvas_20261222",
       "overrides": {
         "sink:usl_knowledge:custom-addons/usl_knowledge/controllers/obsidian.py:ObsidianLink.key:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._above:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1": {
@@ -224575,6 +224579,7 @@
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
         "sink:usl_knowledge:custom-addons/usl_knowledge/controllers/obsidian.py:ObsidianLink.key:sudo:1": "869eb5539c1c45f25478732d4b510a4ca12e291270b478854ef812c829928b32",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._above:sudo:1": "89a3dd7ce03c100125cc25dfeb22e7e9cc0a4ae5e1849ec1091099d0c696252d",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1": "39ba221b206202a8e4d9ca006fcbbbd9f6bb3589f94535771da97ec29b3699e5",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:1": "bb428fb1d85242098c1a4d23f2526f02484c0d613e02e720a66a39deb2e1fbfc",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:2": "1a67edc1066bf6e7d78d02c9def0cea8b303bfdc03804040d1817d88240ff67b",
