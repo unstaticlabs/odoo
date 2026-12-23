@@ -335,8 +335,11 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
     const { file } = data.node;
     const [source, setSource] = useState(null);
     const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file || "");
+    const last = useRef();
     useEffect(() => {
-        setSource(null);
+        // In another version it is most often the same image: the one on the screen stays until the answer.
+        last.current === file || setSource(null);
+        last.current = file;
         if (!isImage) {
             return;
         }
@@ -354,6 +357,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
             } else if (blob === null) {
                 setSource(false);
             } else {
+                setSource(null);
                 clearTimeout(timer);
                 timer = setTimeout(load, 10000);
             }
@@ -368,7 +372,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
             live.imageListeners.delete(arrived);
             url && URL.revokeObjectURL(url);
         };
-    }, [file]);
+    }, [file, version]);
     return (
         <Frame id={id} node={data.node} selected={selected} className={source ? "uk-image" : "uk-file"}>
             {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body" aria-busy={isImage && source === null}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}

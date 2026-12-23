@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { edited, editor } from "../src/edits.js";
+import { asks } from "../src/map.js";
 import { outbox } from "../src/outbox.js";
 
 const [ANNA, BOB] = [{ id: 5, name: "Anna" }, { id: 6, name: "Bob" }];
@@ -382,4 +383,17 @@ test("a browser that keeps nothing still sends what this page has", async (t) =>
     odoo.fail = null;
     await page.box.send();
     assert.deepEqual([odoo.tasks[1].priority, page.box.getState()], [2, []]);
+});
+
+test("a task moved in the view of projects keeps its deadline on the cards meanwhile", async (t) => {
+    const { odoo, open } = setup(t, { 1: { deadline: "2030-01-10", late: true } });
+    const page = open();
+    odoo.fail = new Error("Away");
+    const [ideas, doing] = [{ value: 7, title: "Ideas" }, { value: 8, title: "Doing" }];
+    page.box.keep(asks(page.see(1), "stage_id", ideas, doing));
+    await page.box.send();
+    assert.deepEqual([page.box.getState().length, page.see(1).deadline, page.see(1).late], [1, "2030-01-10", true]);
+    // A date chosen then goes from the deadline of the task.
+    await page.change(1, "date_deadline", "2030-02-10");
+    assert.deepEqual([page.box.getState()[1].known, page.see(1).deadline, page.see(1).late], [["2030-01-10"], "2030-02-10", false]);
 });
