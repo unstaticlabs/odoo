@@ -5,15 +5,17 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
-    COLORS, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, recordKey, textSize,
-    zonesOf, zonesUnder,
+    COLORS, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, pictured, recordKey,
+    textSize, zonesOf, zonesUnder,
 } from "./model.js";
 import { draft } from "./keep.js";
 import { Button, CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
+import { picture } from "./picture.js";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
 const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
+const COPY_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⇧⌘C" : "Ctrl+Shift+C";
 
 function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerStart, markerEnd, style, data, selected }) {
     const [path, middleX, middleY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
@@ -29,6 +31,7 @@ function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, ta
             {(label || selected) && (
                 <EdgeLabelRenderer>
                     <div
+                        data-edge={id}
                         className={`uk-edge-label nodrag nopan ${label ? "" : "is-empty"}`}
                         style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
                         onDoubleClick={() => canWrite && setEditing(true)}
@@ -209,6 +212,8 @@ function Canvas({ live, host, element, t }) {
     const [editing, setEditing] = useState(null);
     const [picking, setPicking] = useState(false);
     const [stages, setStages] = useState([]);
+    // While a picture is made: every card is drawn, and nothing looks selected.
+    const [copying, setCopying] = useState(false);
     const held = useRef(null);
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
 
@@ -258,7 +263,7 @@ function Canvas({ live, host, element, t }) {
             });
         const routes = Map.groupBy(drawn, ({ route }) => route);
         return drawn.map(({ edge, sides: [fromSide, toSide], route }) => {
-            const selected = selectedEdges.has(edge.id);
+            const selected = selectedEdges.has(edge.id) && !copying;
             const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
             const arrow = { type: MarkerType.ArrowClosed, color, width: 18, height: 18 };
             return {
@@ -271,7 +276,7 @@ function Canvas({ live, host, element, t }) {
                 data: { edge, context: edgeContext, shared: routes.get(route).length > 1 },
             };
         });
-    }, [edges, byId, selectedEdges, edgeContext]);
+    }, [edges, byId, selectedEdges, copying, edgeContext]);
 
     // -- zones --------------------------------------------------------------
     // The cards whose move is on its way to Odoo, with the move to send after it.
@@ -567,6 +572,22 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
+    const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
+    const copyPicture = async () => {
+        setCopying(true);
+        const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
+        try {
+            // The browser allows this only at once after the click or the key.
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(element.querySelector(".uk-canvas"), pictured(nodes, edges, chosen)) })]);
+            host.notify(t("Copied as PNG"), "success");
+        } catch (error) {
+            console.error(error);
+            fail(new Error(t("The picture could not be copied.")));
+        } finally {
+            setCopying(false);
+        }
+    };
+
     // -- keyboard and clipboard ---------------------------------------------
     useEffect(() => {
         // Several canvases, a dialog or a note may be open around this one: only
@@ -584,6 +605,10 @@ function Canvas({ live, host, element, t }) {
             if (focused) {
                 setItems((current) => current.map((item) => ({ ...item, selected: item.id === focused })));
                 setSelectedEdges(new Set([focused]));
+            }
+            if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "c" && chosen.length) {
+                event.preventDefault();
+                copying || copyPicture();
             }
             if (!canWrite) {
                 return;
@@ -622,7 +647,6 @@ function Canvas({ live, host, element, t }) {
         () => ({ live, host, t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway }),
         [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway]
     );
-    const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
     const cut = lines.filter((line) => line.selected).map((line) => line.id);
     const fileInput = useRef();
     const stuck = !state.saved && live.refused;
@@ -656,7 +680,7 @@ function Canvas({ live, host, element, t }) {
         <CanvasContext.Provider value={context}>
             <ReactFlow
                 className="uk-canvas"
-                nodes={items}
+                nodes={copying ? items.map((item) => (item.selected ? { ...item, selected: false } : item)) : items}
                 edges={lines}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
@@ -710,7 +734,7 @@ function Canvas({ live, host, element, t }) {
                 disableKeyboardA11y
                 zIndexMode="manual"
                 elevateNodesOnSelect={false}
-                onlyRenderVisibleElements={nodes.length > 150}
+                onlyRenderVisibleElements={nodes.length > 150 && !copying}
                 minZoom={0.05}
                 maxZoom={3}
                 panOnScroll={!TOUCH}
@@ -746,7 +770,7 @@ function Canvas({ live, host, element, t }) {
                 </Panel>
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
-                        {(chosen.length > 0 || cut.length > 0) && !editing && !picking && <Actions {...{ chosen, cut, live, t, stages, convert, project: host.project }} />}
+                        {(chosen.length > 0 || cut.length > 0) && !editing && !picking && <Actions {...{ chosen, cut, live, t, stages, convert, copying, copyPicture, project: host.project }} />}
                         <div className="uk-tools">
                         {picking && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setPicking(false)} />}
                         <Button onClick={() => addSticky()}>🟨<small>{t("Sticky note")}</small></Button>
@@ -778,7 +802,7 @@ function FirstView({ ready }) {
     return null;
 }
 
-function Actions({ chosen, cut, live, t, stages, convert, project }) {
+function Actions({ chosen, cut, live, t, stages, convert, copying, copyPicture, project }) {
     const [only] = chosen.length === 1 ? chosen : [];
     const all = (values) => live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, values)));
     return (
@@ -807,6 +831,7 @@ function Actions({ chosen, cut, live, t, stages, convert, project }) {
                 </select>
             )}
             {only && kindOf(only) === "text" && only.text && <Button onClick={() => convert(only)}>☑️ {t("Turn into a task")}</Button>}
+            {chosen.length > 0 && <Button disabled={copying} aria-busy={copying} title={COPY_KEYS} onClick={copyPicture}>📷 {t("Copy as PNG")}</Button>}
             <Button onClick={() => live.remove(chosen.map((node) => node.id), cut)}>🗑 {t("Delete")}</Button>
         </div>
     );

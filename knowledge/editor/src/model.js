@@ -49,6 +49,12 @@ export const insideGroup = (nodes, group) =>
             (n.type !== "group" || n.width * n.height < group.width * group.height)
     );
 
+/** What a picture of the chosen cards shows: those in a chosen zone too, and the arrows between them. */
+export function pictured(nodes, edges, chosen) {
+    const cards = new Set(chosen.flatMap((node) => (node.type === "group" ? [node, ...insideGroup(nodes, node)] : [node])).map(({ id }) => id));
+    return { nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
+}
+
 export function freeSlot(nodes, zone, card, gap = 20) {
     const others = nodes.filter((n) => n.id !== card.id && n.type !== "group");
     for (let y = zone.y + gap; y + card.height <= zone.y + zone.height; y += 20) {

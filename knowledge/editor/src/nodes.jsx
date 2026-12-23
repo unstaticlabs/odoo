@@ -226,7 +226,9 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
             if (blob) {
                 url = URL.createObjectURL(blob);
                 setSource(url);
-            } else if (blob === undefined) {
+            } else if (blob === null) {
+                setSource(false);
+            } else {
                 clearTimeout(timer);
                 timer = setTimeout(load, 10000);
             }
@@ -244,7 +246,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
     }, [file]);
     return (
         <Frame id={id} node={data.node} selected={selected} className={source ? "uk-image" : "uk-file"}>
-            {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body">📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}
+            {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body" aria-busy={isImage && source === null}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}
         </Frame>
     );
 });

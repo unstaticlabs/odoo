@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { edgeSides, freeSlot, headHalf, insideGroup, onlyLink, textChange, textSize, zonesUnder } from "../src/model.js";
+import { edgeSides, freeSlot, headHalf, insideGroup, onlyLink, pictured, textChange, textSize, zonesUnder } from "../src/model.js";
+import { pictureScale } from "../src/picture.js";
 
 const zone = (id, x, y, width, height, field, value) => ({
     id, type: "group", x, y, width, height, "x-odoo-zone": { model: "project.task", field, value },
@@ -74,4 +75,22 @@ test("a pasted text gets room for its lines", () => {
     assert.deepEqual(textSize("short"), [280, 60]);
     assert.ok(textSize("line\n".repeat(20))[1] > 400);
     assert.deepEqual(textSize("x".repeat(100000)), [440, 900]);
+});
+
+test("a picture of a zone shows its cards and the arrows between them", () => {
+    const zone = { id: "zone", type: "group", x: 0, y: 0, width: 400, height: 400 };
+    const card = (id, x) => ({ id, type: "text", x, y: 50, width: 100, height: 60 });
+    const nodes = [zone, card("a", 20), card("b", 200), card("out", 900)];
+    const edges = [["ab", "a", "b"], ["leaves", "b", "out"]].map(([id, fromNode, toNode]) => ({ id, fromNode, toNode }));
+    const shown = pictured(nodes, edges, [zone]);
+    assert.deepEqual([[...shown.nodes], [...shown.edges]], [["zone", "a", "b"], ["ab"]]);
+    assert.deepEqual([...pictured(nodes, edges, [nodes[1]]).nodes], ["a"]);
+});
+
+test("a picture is sharp, and never larger than a browser can draw", () => {
+    assert.equal(pictureScale(1000, 800), 4);
+    for (const [width, height] of [[6000, 3000], [40000, 200], [300, 60000], [20000, 20000]]) {
+        const scale = pictureScale(width, height);
+        assert.ok(Math.max(width, height) * scale <= 12000.5 && width * height * scale ** 2 <= 40.1e6 && scale >= 0.2);
+    }
 });
