@@ -101,7 +101,7 @@ function Canvas({ live, host, element, t }) {
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
     // Somebody else may delete the card, or turn it into a task.
     const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
-    const { links, mismatches, zoneCounts, applyZone, putAway, settle } = useStages(live, host, t, fail, state, known, held);
+    const { links, mismatches, zoneCounts, applyZone, putAway, choosing, settle } = useStages(live, host, t, fail, state, known, held);
 
     // -- what React Flow draws ----------------------------------------------
     const remoteDrag = useMemo(() => Object.assign({}, ...(past ? [] : people).map((person) => person.drag || {})), [people, past]);
@@ -492,8 +492,8 @@ function Canvas({ live, host, element, t }) {
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
-        z: (event) => (event.shiftKey ? live.undo.redo() : live.undo.undo()),
-        y: () => live.undo.redo(),
+        z: (event) => choosing(() => (event.shiftKey ? live.undo.redo() : live.undo.undo())),
+        y: () => choosing(() => live.undo.redo()),
         d: duplicate,
         a: () => choose(nodes.map(({ id }) => id)),
         l: (event) => event.shiftKey && chosen.length && lock(),
@@ -657,7 +657,7 @@ function Canvas({ live, host, element, t }) {
         }
     };
     const restore = () => {
-        live.restore(past);
+        choosing(() => live.restore(past));
         setPast(null);
         setListing(null);
     };
@@ -858,7 +858,7 @@ function Canvas({ live, host, element, t }) {
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
                         {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
-                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => live.undo.undo()} redo={() => live.undo.redo()} />
+                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => choosing(() => live.undo.undo())} redo={() => choosing(() => live.undo.redo())} />
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                     </Panel>
                 )}

@@ -41,5 +41,5 @@ export function useStages(live, host, t, fail, { nodes, ready }, { records, keep
         return [wrong, counts];
     }, [nodes, records, links, moves]);
     const settle = useCallback((places, start) => moves.settle(places, start, records), [moves, records]);
-    return { links, mismatches, zoneCounts, applyZone: moves.apply, putAway: moves.putAway, settle };
+    return { links, mismatches, zoneCounts, applyZone: moves.apply, putAway: moves.putAway, choosing: moves.choosing, settle };
 }

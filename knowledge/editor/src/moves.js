@@ -1,12 +1,20 @@
 // Cards moved between zones, on their way to Odoo: also when it answers late or not at all.
 import { draft } from "./keep.js";
-import { LINKS, RECORD, ZONE, freeSlot, homeOf, isRecord, linkedTo, recordKey, valueOf, zonesUnder } from "./model.js";
+import { LINKS, RECORD, ZONE, freeSlot, homeOf, isRecord, recordKey, valueOf, zonesUnder } from "./model.js";
 
 export const linkedZones = (nodes, card) => zonesUnder(nodes, card).filter((zone) => LINKS[zone[ZONE].field]);
 /** The name of a move: one at a time for each field of a card. */
 const moveOf = (id, field) => `${LINKS[field]}s/${id}`;
 /** What Odoo has, as people read it. */
 export const nameOf = (record, field, t) => record[LINKS[field]]?.name ?? t("No milestone");
+
+/** A request that never gets an answer must not hold the others: after this time, Odoo is away. */
+const LIMIT = 30000;
+const answered = (call) => {
+    let timer;
+    const late = new Promise((_, stop) => (timer = setTimeout(() => stop(new Error("Odoo does not answer")), LIMIT)));
+    return Promise.race([call, late]).finally(() => clearTimeout(timer));
+};
 
 /** `store` is where this device keeps the moves that Odoo has not received. */
 export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }) {
@@ -24,7 +32,9 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
     const told = new Set();
     // Where a card was before a move that Odoo refused.
     const refused = new Map();
-    let running = false;
+    let [running, gone] = [false, false];
+    // How many choices were made here.
+    let choices = 0;
     // Whether the moves kept by this device were read: nothing goes before them.
     let read = false;
     const all = () => live.getState().nodes;
@@ -47,15 +57,20 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         }
     };
     const putAway = (id, home) => live.move({ [id]: freeSlot(all(), home, find(id)) });
-    /** The zone this person wants: the one the card is in, unless it went there along with its parent. */
-    const wanted = ({ id, field, known, given }) => {
+    /** What the zone of the card says; undefined in none. */
+    const placeOf = ({ id, field }) => {
         const card = find(id);
-        const zone = card && zonesUnder(all(), card).find((one) => one[ZONE].field === field)?.[ZONE];
+        return card && zonesUnder(all(), card).find((one) => one[ZONE].field === field)?.[ZONE].value;
+    };
+    /** What this person wants: what the zone of the card says, unless it went there along with its parent. */
+    const wanted = (move) => {
+        const { id, field, known, given } = move;
+        const place = placeOf(move);
         const value = known.at(-1);
-        if (!zone || zone.value === value || !given.includes(zone.value)) {
-            return zone?.value;
+        if (place === undefined || place === value || !given.includes(place)) {
+            return place;
         }
-        const home = homeOf(all(), card, { field, value });
+        const home = homeOf(all(), find(id), { field, value });
         home && putAway(id, home);
         return value;
     };
@@ -77,7 +92,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         refused.delete(id);
         const card = find(id);
         const turn = nextTurn();
-        const [record] = card ? await host.readRecords([card[RECORD]]).catch(() => []) : [];
+        const [record] = card ? await answered(host.readRecords([card[RECORD]])).catch(() => []) : [];
         const now = find(id);
         if (!record || now?.x !== card.x || now.y !== card.y) {
             return;
@@ -101,7 +116,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         }
         if (move.missed) {
             const turn = nextTurn();
-            const [record] = await host.readRecords([ref]).catch(() => []);
+            const [record] = await answered(host.readRecords([ref])).catch(() => []);
             if (!record || move.due) {
                 // The person moved a card meanwhile: the queue starts again.
                 return;
@@ -125,7 +140,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         save(move);
         field === "milestone_id" && giveBelow(ref.id, value);
         const turn = nextTurn();
-        const [record, error] = await host.setField({ ...ref, field, value }).then((one) => [one], (reason) => [null, reason]);
+        const [record, error] = await answered(host.setField({ ...ref, field, value })).then((one) => [one], (reason) => [null, reason]);
         keep(record ? [record] : [], turn);
         if (move.known !== known) {
             // The person chose again meanwhile, perhaps after a parent.
@@ -133,6 +148,9 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         } else if (record) {
             end(move);
             wanted(move);
+            // The card may still follow its parent a moment later.
+            const then = choices;
+            move.given.length && setTimeout(() => gone || choices !== then || wanted(move), 2000);
             host.notify(t("Moved to “%s”", nameOf(record, field, t)), "success");
         } else if (error.refused) {
             end(move);
@@ -153,6 +171,8 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
             return;
         }
         running = true;
+        // All the cards of one drop first.
+        await null;
         // A task before its subtasks: what was chosen for them comes after what they inherit.
         const next = () => [...waiting.values()].filter(({ due }) => due).sort((a, b) => a.above.length - b.above.length)[0];
         for (let move = next(); move; move = next()) {
@@ -161,24 +181,47 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         }
         running = false;
     };
-    /** `record` is the task as this person saw it, `back` where the card was. */
-    const apply = (id, zone, record, back) => {
+    /**
+     * `record` is the task as this person saw it, `back` where the card was. The
+     * page may not know yet what Odoo has: `before` is what the zone said then.
+     */
+    const apply = (id, zone, record, back, before) => {
         const { field, value } = zone[ZONE];
         const key = moveOf(id, field);
         const above = record.above || [];
+        const now = valueOf(record, field);
         const move = waiting.get(key) || { id, field, known: [], above, given: parentsOf({ field, above }).flatMap(({ known }) => known.slice(1)) };
-        Object.assign(move, { known: [...move.known, valueOf(record, field), value], back: move.back || back, missed: false });
+        // Odoo seems to have it already: ask before writing it.
+        const missed = now === value && !waiting.has(key);
+        Object.assign(move, { known: [...move.known, now, before ?? now, value], back: move.back || back, missed });
         waiting.set(key, move);
+        choices++;
         save(move);
         return run();
     };
+    /** A change that moves cards without a drop, such as an undo: for a move that waits, it is a choice. */
+    const choosing = (change) => {
+        const before = [...waiting.values()].map((move) => [move, placeOf(move)]);
+        change();
+        choices++;
+        for (const [move, was] of before) {
+            const value = placeOf(move);
+            if (value !== undefined && value !== was) {
+                move.known = [...move.known, value];
+                save(move);
+            }
+        }
+        run();
+    };
     return {
         apply,
-        putAway,
+        choosing,
+        putAway: (id, home) => choosing(() => putAway(id, home)),
         isMoving,
         /** Sends what waits, now and then every ten seconds, until the returned function is called. */
         start() {
-            let [timer, gone] = [0, false];
+            let timer = 0;
+            gone = false;
             const again = async () => {
                 await run();
                 timer = gone ? 0 : setTimeout(again, 10000);
@@ -225,11 +268,9 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
                 const before = linkedZones(nodes, { ...card, x: back[0], y: back[1] });
                 for (const zone of linkedZones(nodes, card)) {
                     const { field, value } = zone[ZONE];
-                    // Nobody chooses a zone that the card was already in.
-                    const stays = before.some((one) => linkedTo(one[ZONE], zone[ZONE]));
-                    if (!stays && (!read || waiting.has(moveOf(card.id, field)) || valueOf(record, field) !== value)) {
-                        apply(card.id, zone, record, back);
-                    }
+                    // Nobody chooses a value that the card already had.
+                    const was = before.find((one) => one[ZONE].field === field)?.[ZONE].value;
+                    was === value || apply(card.id, zone, record, back, was);
                 }
             }
         },

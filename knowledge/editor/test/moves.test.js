@@ -42,6 +42,9 @@ function setup(t, tasks) {
             if (odoo.away) {
                 throw new Error("away");
             }
+            if (odoo.hangs) {
+                await new Promise(() => {});
+            }
             return action(...args);
         };
         const host = {
@@ -72,10 +75,14 @@ function setup(t, tasks) {
         return Object.assign(page, {
             stop: moves.start(),
             /** Dropped by hand. */
-            drop: (id, stage, value) => {
-                const { x, y } = page.nodes.find((node) => node.id === `t${id}`);
-                moves.settle({ [`t${id}`]: spot(stage, value) }, { [`t${id}`]: [x, y] }, page.records);
+            drop: (id, stage, value) => page.dropAll([[id, stage, value]]),
+            /** Several cards at once: [task, stage, milestone]. */
+            dropAll: (cards) => {
+                const start = Object.fromEntries(cards.map(([id]) => [`t${id}`, page.places()[id]]));
+                moves.settle(Object.fromEntries(cards.map(([id, stage, value]) => [`t${id}`, spot(stage, value)])), start, page.records);
             },
+            /** Moved without a drop, as an undo does. */
+            undo: (id, stage, value) => moves.choosing(() => page.put(id, stage, value)),
             /** The stage and the milestone of the zones the card is in. */
             at: (id) => {
                 const found = zonesUnder(page.nodes, page.nodes.find((node) => node.id === `t${id}`));
@@ -310,6 +317,85 @@ test("the move of a parent that still waits goes before a new one of its subtask
     assert.deepEqual([has(1)[1], has(2)[1], page.at(2)[1], device.size], [7, 9, 9, 0]);
 });
 
+test("a subtask and its parent dropped together keep the milestones chosen for them", async (t) => {
+    const { odoo, device, open, has, serve } = setup(t, { 1: { stage: 1, milestone: 8, parent: 2 }, 2: { stage: 1, milestone: 7 } });
+    odoo.tasks[1].milestone = 7;
+    odoo.tasks[2].milestone = 8;
+    const page = open({ 1: spot(1, 7), 2: spot(1, 8) });
+    page.records["project.task,1"].milestone = { id: 7, name: "Milestone 7" };
+    page.records["project.task,2"].milestone = { id: 8, name: "Milestone 8" };
+    await settled();
+    serve(() => page, () => null);
+    // The card of the subtask comes first.
+    page.dropAll([[1, 1, 8], [2, 1, 9]]);
+    await settled();
+    assert.deepEqual([odoo.calls.map(([id]) => id), has(1)[1], has(2)[1], page.at(1)[1], device.size], [[2, 1], 8, 9, 8, 0]);
+});
+
+for (const how of ["undo", "drop"]) {
+    test(`a move taken back before Odoo answers is not written (${how})`, async (t) => {
+        const { odoo, device, open, has, serve } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7, parent: 1 } });
+        odoo.away = true;
+        const page = open();
+        page.drop(1, 1, 9);
+        page.drop(2, 1, 8);
+        await settled();
+        page[how](2, 1, 7);
+        await settled();
+        odoo.away = false;
+        serve(() => page, () => null);
+        await later(t);
+        assert.deepEqual([has(1)[1], has(2)[1], page.at(2)[1], device.size], [9, 7, 7, 0]);
+        assert.ok(!odoo.calls.some(([, , value]) => value === 8));
+    });
+}
+
+test("undoing a late move leaves the choice of somebody else", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 } });
+    odoo.away = true;
+    const page = open();
+    page.drop(1, 1, 8);
+    await settled();
+    odoo.tasks[1].milestone = 9;
+    page.undo(1, 1, 7);
+    odoo.away = false;
+    await later(t);
+    assert.deepEqual([has(1)[1], odoo.calls, device.size], [9, [], 0]);
+});
+
+test("a drop counts also when the page does not know yet what somebody else changed", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 9 }, 2: { stage: 1, milestone: 9 } });
+    const page = open();
+    // The cards follow, but the page could not read the tasks.
+    for (const [id, stage, value] of [[1, 2, 9], [2, 1, false]]) {
+        Object.assign(odoo.tasks[id], { stage, milestone: value });
+        page.put(id, stage, value);
+    }
+    odoo.away = true;
+    page.drop(1, 1, 9);
+    page.drop(2, 1, 8);
+    await settled();
+    odoo.away = false;
+    await later(t);
+    assert.deepEqual([has(1), has(2), device.size], [[1, 9], [1, 8], 0]);
+});
+
+test("a request without an answer does not hold the others", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
+    const page = open();
+    odoo.hangs = true;
+    page.drop(1, 1, 8);
+    await settled();
+    odoo.hangs = false;
+    page.drop(2, 1, 9);
+    await settled();
+    assert.deepEqual([has(2)[1], device.size], [7, 2]);
+    for (let turn = 0; turn < 4; turn++) {
+        await later(t);
+    }
+    assert.deepEqual([has(1)[1], has(2)[1], page.told.at(0), device.size], [8, 9, "Odoo does not answer. The card stays here, Odoo will follow.", 0]);
+});
+
 test("whatever happens on the way, Odoo ends with what one person chose last", async (t) => {
     const parents = { 2: 1, 3: 2 };
     // `SEED=1000 RUNS=30000` looks further.
@@ -335,19 +421,15 @@ test("whatever happens on the way, Odoo ends with what one person chose last", a
         for (let step = 0; step < 12; step++) {
             const what = random(8);
             if (what < 4) {
-                const [id, stage, value] = [1 + random(3), 1 + random(2), some()];
-                const from = page.at(id)[1];
-                page.drop(id, stage, value);
-                story.push(`${id} from ${from} to ${value}`);
+                // One card, or several at once, in any order.
+                const cards = [3, 1, 2].filter(() => random(2)).map((id) => [id, 1 + random(2), some()]);
+                const from = Object.fromEntries(cards.map(([id]) => [id, page.at(id)[1]]));
+                cards.length && page.dropAll(cards);
+                story.push(cards.map(([id, , value]) => `${id} from ${from[id]} to ${value}`).join(" and "));
                 // Nobody chooses the zone the card is in, and a parent that moves may take its subtasks along.
-                if (from !== value) {
-                    chosen[id] = value;
-                    for (const [child, parent] of Object.entries(parents)) {
-                        if (parent === id || parents[parent] === id) {
-                            delete chosen[child];
-                        }
-                    }
-                }
+                const moved = cards.filter(([id, , value]) => from[id] !== value);
+                moved.forEach(([id]) => Object.keys(parents).forEach((child) => (parents[child] === id || parents[parents[child]] === id) && delete chosen[child]));
+                moved.forEach(([id, , value]) => (chosen[id] = value));
             } else if (what === 4) {
                 odoo.away = !odoo.away;
                 story.push(odoo.away ? "away" : "back");
