@@ -29,6 +29,8 @@ from odoo.addons.web.controllers.utils import get_action_triples
 PEOPLE_COLORS = ("#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#0e7490")
 NOTES = ("description", "comment", "note", "notes", "narration")
 PREVIEW_FIELDS = 6
+# What a zone can change on a task, and where its project keeps the choices.
+ZONE_FIELDS = {"stage_id": "type_ids", "milestone_id": "milestone_ids"}
 # How late the list of the records on a canvas may reach Odoo.
 LATE_LIST = timedelta(minutes=2)
 
@@ -201,6 +203,7 @@ class KnowledgeCanvas(models.Model):
             "uid": user.id,
             "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
             "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
+            "milestones": self.project_id.milestone_ids.sorted().read(["name", "is_reached"], load=False) if self.project_id.allow_milestones else [],
         }
 
     def get_base_url(self):
@@ -246,12 +249,15 @@ class KnowledgeCanvas(models.Model):
     @api.model
     def _task_cards(self, tasks):
         today = fields.Date.context_today(self)
+        # A person may do a task of a project they do not follow.
+        milestones = tasks.milestone_id._filtered_access("read")
         return [
             {
                 **self._card(task),
                 "name": task.name,
                 "excerpt": self._excerpt(task),
                 "stage": {"id": task.stage_id.id, "name": task.stage_id.name} if task.stage_id else False,
+                "milestone": {"id": task.milestone_id.id, "name": task.milestone_id.name if task.milestone_id in milestones else "…"} if task.milestone_id else False,
                 "closed": task.is_closed,
                 "waiting": task.state == "04_waiting_normal",
                 "priority": int(task.priority or 0),
@@ -411,18 +417,23 @@ class KnowledgeCanvas(models.Model):
             domain.append(("is_closed", "=", False))
         return self._task_cards(self.env["project.task"].search(domain, limit=30, order="priority desc, write_date desc"))
 
-    def _check_stage(self, stage_id):
-        if stage_id not in self.project_id.type_ids.ids:
-            raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
+    def _check_zone(self, field, value):
+        # A zone may hold the tasks without a milestone.
+        if value in self.project_id[ZONE_FIELDS[field]].ids or (field == "milestone_id" and value is False):
+            return
+        if field == "milestone_id":
+            raise UserError(_("This zone is linked to a milestone that no longer exists in the project."))
+        raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
 
-    def create_record(self, title, notes="", stage=False):
+    def create_record(self, title, notes="", stage=False, milestone=False):
         self._enter()
         if not title:
             raise UserError(_("Write a title first."))
         vals = {"name": title[:200], "project_id": self.project_id.id}
-        if stage:
-            self._check_stage(stage)
-            vals["stage_id"] = stage
+        for field, value in {"stage_id": stage, "milestone_id": milestone}.items():
+            if value:
+                self._check_zone(field, value)
+                vals[field] = value
         first, _newline, rest = (notes or title).partition("\n")
         # A first line too long for a name goes whole in the description.
         description = "\n".join([first, rest] if len(title) > 200 else [rest]).strip()
@@ -433,15 +444,15 @@ class KnowledgeCanvas(models.Model):
     def set_field(self, model, res_id, field, value):
         """Apply a card dropped in a zone, with the rights of whoever moved it."""
         self._enter()
-        if (model, field) != ("project.task", "stage_id"):
+        if model != "project.task" or field not in ZONE_FIELDS:
             raise UserError(_("This zone cannot change anything in Odoo."))
         task = self.env["project.task"].browse(res_id).exists()
         if not task or not task.has_access("read"):
             raise UserError(_("This task is not available to you."))
         if task.project_id != self.project_id:
-            raise UserError(_("“%(task)s” belongs to another project, so this zone cannot change its stage.", task=task.name))
-        self._check_stage(value)
-        task.with_context(usl_knowledge_canvas_path=self.path).write({"stage_id": value})
+            raise UserError(_("“%(task)s” belongs to another project, so this zone cannot change it.", task=task.name))
+        self._check_zone(field, value)
+        task.with_context(usl_knowledge_dropped=(self.path, task.id)).write({field: value})
         return self._task_cards(task)[0]
 
     @api.model

@@ -66,8 +66,8 @@
 .uk-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .uk-swatch[aria-pressed=true] { outline: 2px solid var(--uk-accent); outline-offset: 1px; }
 .uk-floating { position: absolute; top: 0; left: 0; z-index: 6; max-width: calc(100% - 16px); } .react-flow__panel:has(.uk-picker, .uk-help) { z-index: 7; }
-.uk-menu { position: relative; } .uk-menu > button { display: grid; place-items: center; min-width: 30px; height: 30px; }
-.uk-menu-list { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 1; padding: 6px; border-radius: 10px; background: var(--uk-paper); box-shadow: 0 2px 12px #0000003d; white-space: nowrap; } .uk-menu-list > button { display: flex; align-items: center; justify-content: start; gap: 8px; width: 100%; padding: 5px 8px; }
+.uk-menu { position: relative; } .uk-menu button { border: 0; border-radius: 7px; background: none; } .uk-menu > button { display: grid; place-items: center; min-width: 30px; height: 30px; } .uk-tools .uk-menu > button { min-width: 34px; height: 34px; }
+.uk-menu-list { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 1; padding: 6px; border-radius: 10px; background: var(--uk-paper); box-shadow: 0 2px 12px #0000003d; white-space: nowrap; } .uk-menu-list.is-below { top: calc(100% + 10px); bottom: auto; } .uk-menu-list > button { display: flex; align-items: center; justify-content: start; gap: 8px; width: 100%; padding: 5px 8px; }
 .uk-row { display: flex; gap: 6px; align-items: center; } .uk-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 2px; }
 .uk-swatch.is-face { display: block; border-radius: 50%; }
 .uk-corner { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; } .uk-corner .uk-picker { position: static; } .uk-percent { min-width: 56px !important; font-variant-numeric: tabular-nums; } .uk-finder button { align-items: center; } .uk-finder button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -116,6 +116,6 @@
 .uk-status.uk-path button:hover { background: #0000000d; }
 .uk-status.uk-path button + button::before { content: "›"; margin-right: 10px; opacity: .5; }
 .uk-status.uk-path button[aria-current] { font-weight: 650; }
-.uk-map-actions { display: flex; gap: 8px; } .uk-map-actions .uk-tools > button { display: flex; align-items: center; gap: 6px; }
+.uk-map-actions { display: flex; gap: 8px; } .uk-map-actions .uk-tools { overflow: visible; } .uk-map-actions .uk-menu-list { right: 0; left: auto; transform: none; } .uk-map-actions .uk-tools > button { display: flex; align-items: center; gap: 6px; }
 .uk-status.uk-failed { margin-top: 30vh; font-size: 14px; }
 @container (max-width: 640px) { .uk-map-actions.react-flow__panel { top: 40px; } .uk-map-actions .uk-tools > button span { display: none; } }

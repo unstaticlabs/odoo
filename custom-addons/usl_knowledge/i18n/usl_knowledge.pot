@@ -780,6 +780,13 @@ msgstr ""
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid ""
+"This zone is linked to a milestone that no longer exists in the project."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This zone is linked to a stage that no longer exists in the project."
 msgstr ""
 
@@ -915,8 +922,7 @@ msgstr ""
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid ""
-"“%(task)s” belongs to another project, so this zone cannot change its stage."
+msgid "“%(task)s” belongs to another project, so this zone cannot change it."
 msgstr ""
 
 #. module: usl_knowledge

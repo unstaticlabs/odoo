@@ -4,11 +4,11 @@
 import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore } from "@xyflow/react";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { ZoomBar } from "./bars.jsx";
+import { Menu, PictureChoices, ZoomBar } from "./bars.jsx";
 import { Icon } from "./icons.jsx";
 import { CARD, FURTHEST, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
 import { Button, CanvasContext, TaskBody } from "./nodes.jsx";
-import { picture } from "./picture.js";
+import { copyPicture, picture } from "./picture.js";
 
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 const STILL = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -321,22 +321,18 @@ function TheMap({ host, element, t, handle }) {
     };
 
     // -- actions --------------------------------------------------------------
-    const copy = async () => {
+    const [picturing, setPicturing] = useState(false);
+    /** `take` is what becomes of the picture of what is on the screen: copyPicture or savePicture. */
+    const takePicture = async (take) => {
         const root = element.querySelector(".uk-canvas");
         const seen = shown(flow.getViewport(), size());
         const wanted = new Set(
             items.filter((item) => overlaps({ ...item.position, width: item.width, height: item.height }, seen)).map((item) => item.id)
         );
         setItems((current) => current.map((item) => (item.selected ? { ...item, selected: false } : item)));
-        const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
-        try {
-            // The browser allows this only at once after the click or the key.
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(root, { nodes: wanted, edges: new Set() }) })]);
-            host.notify(t("Copied as PNG"), "success");
-        } catch (error) {
-            console.error(error);
-            host.notify(t("The picture could not be copied."));
-        }
+        setPicturing(true);
+        await take(picture(root, { nodes: wanted, edges: new Set() }), { host, t, element, name: steps.at(-1)?.label });
+        setPicturing(false);
     };
     const only = data.zones.length === 1 && data.zones[0].title ? data.zones[0] : null;
     const create = async () => {
@@ -383,7 +379,7 @@ function TheMap({ host, element, t, handle }) {
             }
             const run = (action) => (event.preventDefault(), action());
             if (event.metaKey || event.ctrlKey) {
-                return event.shiftKey && event.key.toLowerCase() === "c" && run(copy);
+                return event.shiftKey && event.key.toLowerCase() === "c" && run(() => picturing || takePicture(copyPicture));
             }
             if (event.key === "Enter" && !target.closest("button")) {
                 const found = items.find((item) => item.id === target.closest(".react-flow__node")?.dataset.id);
@@ -464,7 +460,7 @@ function TheMap({ host, element, t, handle }) {
                     )}
                     <div className="uk-tools">
                         {data.can_create && only && <Button aria-label={t("Create a canvas")} title={t("Create a canvas")} disabled={busy} onClick={create}><Icon name="zone" /> <span>{t("Create a canvas")}</span></Button>}
-                        <Button aria-label={t("Copy as PNG")} title={t("Copy as PNG")} onClick={copy}><Icon name="image" /></Button>
+                        <Menu label={t("More")} face="⋯" busy={picturing}><PictureChoices t={t} take={takePicture} /></Menu>
                     </div>
                 </Panel>
                 <Panel position="bottom-left" className="uk-corner">

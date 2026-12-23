@@ -151,7 +151,7 @@ test("fit shows everything, whatever the number", () => {
     assert.ok(seen.x <= 0 && seen.y <= 0 && seen.x + seen.width >= map.width && seen.y + seen.height >= map.height);
 });
 
-test("a canvas made from a zone links its columns to the stages", () => {
+test("a canvas made from a zone links its columns to the stages or the milestones", () => {
     const cards = { 10: { name: "Draw [the] plan", label: "Draw [the] plan" }, 11: { name: "Not for everyone", label: "Task #11" } };
     const source = { id: 3, title: "Studio", boards: [{ id: 1 }], columns: [{ key: "5", value: 5, title: "Ideas", count: 2 }, { key: "false", value: false, title: "No stage", count: 0 }] };
     const { nodes } = board(source, { "3:5": [10, 11] }, cards, "stage_id", (id) => `/t/${id}`);
@@ -164,5 +164,9 @@ test("a canvas made from a zone links its columns to the stages", () => {
     for (const card of [first, second]) {
         assert.ok(card.x >= ideas.x && card.y >= ideas.y && card.y + card.height <= ideas.y + ideas.height);
     }
-    assert.equal(board(source, { "3:5": [10] }, cards, "milestone_id", String).nodes[0]["x-odoo-zone"], undefined);
+    const links = (from, groupBy) => board(from, {}, cards, groupBy, String).nodes.map((node) => node["x-odoo-zone"]?.value);
+    assert.equal(board(source, { "3:5": [10] }, cards, "milestone_id", String).nodes[0]["x-odoo-zone"].field, "milestone_id");
+    assert.deepEqual(links(source, "milestone_id"), [5, false], "tasks without a milestone have a zone too");
+    assert.deepEqual(links({ ...source, columns: source.columns.slice(1) }, "milestone_id"), [undefined], "a project without milestones");
+    assert.deepEqual(links(source, "priority"), [undefined, undefined]);
 });

@@ -1,7 +1,7 @@
 {
     "name": "USL Knowledge",
     "summary": "Shared canvases kept as Obsidian files, with live Odoo cards",
-    "version": "saas~19.3.0.4.0",
+    "version": "saas~19.3.0.5.0",
     "category": "Productivity",
     "author": "Unstatic Labs",
     "license": "LGPL-3",

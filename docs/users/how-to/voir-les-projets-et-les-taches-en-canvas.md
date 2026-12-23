@@ -66,4 +66,4 @@ colonne et ses tâches. Le bouton est là quand les colonnes sont des étapes, d
 jalons, des priorités ou des dates. Les canvas partagés d'un projet sont aussi des cartes sur
 cette vue : cliquez sur l'une d'elles pour l'ouvrir.
 
-**Copier en PNG**, en haut à droite, copie ce que vous voyez.
+**⋯**, en haut à droite, copie ou télécharge ce que vous voyez en PNG.

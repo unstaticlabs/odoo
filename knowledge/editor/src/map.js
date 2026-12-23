@@ -203,8 +203,8 @@ export function moved({ zones, columns }, zoneId, id, from, to, point) {
 }
 
 /**
- * A JSON Canvas of what a zone shows: a zone a column, linked to its stage as
- * the zones of a shared canvas are, and its tasks in it. Everyone on the canvas
+ * A JSON Canvas of what a zone shows: a zone a column, linked to its stage or its
+ * milestone as the zones of a shared canvas are, and its tasks in it. Everyone on the canvas
  * reads the file: a task has there the label they may all see, not its name, and
  * Odoo offers this only for columns whose titles they may all see (`can_create`).
  */
@@ -213,10 +213,11 @@ export function board(zone, columns, cards, groupBy, url) {
     const placed = layout([{ ...read, title: false, boards: [] }]).zones[0];
     const nodes = [];
     for (const column of placed.columns) {
-        const stage = groupBy === "stage_id" && column.value;
+        // In a project with milestones, the tasks without one have a zone too.
+        const linked = column.value ? ["stage_id", "milestone_id"].includes(groupBy) : groupBy === "milestone_id" && placed.columns.some(({ value }) => value);
         nodes.push({
             id: newId(), type: "group", label: column.title, x: column.x, y: column.y, width: column.width, height: column.height,
-            ...(stage && { "x-odoo-zone": { model: "project.task", field: "stage_id", value: stage } }),
+            ...(linked && { "x-odoo-zone": { model: "project.task", field: groupBy, value: column.value } }),
         });
         (columns[`${zone.id}:${column.key}`] || []).forEach((id, at) => {
             const card = cards[id];

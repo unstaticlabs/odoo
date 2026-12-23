@@ -15,6 +15,8 @@ const FR = {
     "Next": "Suivante",
     "Stop presenting": "Arrêter la présentation",
     "Project stages": "Étapes du projet",
+    "Project milestones": "Jalons du projet",
+    "No milestone": "Sans jalon",
     "Brainstorm": "Remue-méninges",
     "What are we looking for?": "Que cherchons-nous ?",
     "Ideas": "Idées",
@@ -69,9 +71,12 @@ const FR = {
     "Delete": "Supprimer",
     "Color": "Couleur",
     "No color": "Sans couleur",
-    "Not linked to a stage": "Aucune étape liée",
-    "Linked stage": "Étape liée",
-    "Project: %s": "Projet : %s",
+    "Not linked to Odoo": "Pas liée à Odoo",
+    "Linked stage or milestone": "Étape ou jalon lié",
+    "Stages of %s": "Étapes de %s",
+    "Milestones of %s": "Jalons de %s",
+    "Stage “%s” of %s": "Étape « %s » de %s",
+    "Milestone “%s” of %s": "Jalon « %s » de %s",
     "Zones and new tasks use this Odoo project": "Les zones et les nouvelles tâches utilisent ce projet Odoo",
     "Search a task or type a new title": "Chercher une tâche ou saisir un nouveau titre",
     "Create the task “%s”": "Créer la tâche « %s »",
@@ -79,6 +84,8 @@ const FR = {
     "Turn into a task": "Transformer en tâche",
     "Copy as PNG": "Copier en PNG",
     "Copied as PNG": "Copié en PNG",
+    "Download as PNG": "Télécharger en PNG",
+    "The picture could not be made.": "L’image n’a pas pu être créée.",
     "The picture could not be copied.": "L’image n’a pas pu être copiée.",
     "Not available to you": "Fiche non accessible",
     "You do not have access to this Odoo record. The link is kept.": "Vous n’avez pas accès à cette fiche Odoo. Le lien est gardé.",
@@ -93,7 +100,7 @@ const FR = {
     "Not sent yet. Keep this tab open: this browser cannot keep your changes.": "Pas encore envoyé. Laissez cet onglet ouvert : ce navigateur ne peut pas garder vos modifications.",
     "Your Odoo session has expired. Your changes are kept on this device.": "Votre session Odoo a expiré. Vos modifications sont gardées sur cet appareil.",
     "Download my changes": "Télécharger mes modifications",
-    "Odoo does not answer. The card stays here, its stage will follow.": "Odoo ne répond pas. La carte reste ici, son étape suivra.",
+    "Odoo does not answer. The card stays here, Odoo will follow.": "Odoo ne répond pas. La carte reste ici, Odoo suivra.",
     "Odoo does not answer. Your change is kept on this device and will be sent.": "Odoo ne répond pas. Votre modification est gardée sur cet appareil et sera envoyée.",
     "Your change is kept on this device. Sign in to Odoo again to send it.": "Votre modification est gardée sur cet appareil. Reconnectez-vous à Odoo pour l’envoyer.",
     "“%s” was changed in Odoo since.": "« %s » a été modifiée dans Odoo depuis.",
@@ -112,8 +119,8 @@ const FR = {
     "Double-click to write": "Double-cliquez pour écrire",
     "Label": "Étiquette",
     "Untitled": "Sans titre",
-    "Stage linked to this zone was not found": "L’étape liée à cette zone est introuvable",
-    "Moved to “%s”": "Étape : %s",
+    "The stage or milestone of this zone was not found": "L’étape ou le jalon de cette zone est introuvable",
+    "Moved to “%s”": "Rangée dans « %s »",
     "Open": "Ouvrir",
     "Select": "Sélectionner",
     "Move the view": "Déplacer la vue",
@@ -174,7 +181,7 @@ const FR = {
     "Without lining up": "Sans aligner",
     "Double-click to write a note, paste a link or an Odoo task, or pick a tool below.": "Double-cliquez pour écrire une note, collez un lien ou une tâche Odoo, ou choisissez un outil en bas.",
 };
-export const translator = (lang) => (text, value) => {
+export const translator = (lang) => (text, ...values) => {
     const found = (lang || "").startsWith("fr") ? FR[text] || text : text;
-    return value === undefined ? found : found.replace("%s", value);
+    return values.reduce((made, value) => (value === undefined ? made : made.replace("%s", () => value)), found);
 };

@@ -463,17 +463,31 @@ def _inside(point: tuple[float, float], zone: dict) -> bool:
     return zone["x"] <= point[0] <= zone["x"] + zone["width"] and zone["y"] <= point[1] <= zone["y"] + zone["height"]
 
 
-def zones(data: dict, model: str, field: str) -> list[dict]:
-    """Zones of one field, smallest first: the smallest one a card sits in wins."""
+def zones(data: dict, model: str, field: str | None = None) -> list[dict]:
+    """Zones of one field, or of all, smallest first: the smallest one a card sits in wins."""
     found = [
         node
         for node in data["nodes"]
         if node.get("type") == "group"
         and isinstance(node.get(ZONE_KEY), dict)
         and node[ZONE_KEY].get("model") == model
-        and node[ZONE_KEY].get("field") == field
+        and field in (None, node[ZONE_KEY].get("field"))
     ]
     return sorted(found, key=lambda node: node["width"] * node["height"])
+
+
+def home(targets: list[dict], others: list[dict], card: dict) -> dict | None:
+    """The zone a card goes to, or the part of it that is also in the zones it stays in.
+
+    A stage zone may cross a milestone zone: a card that changes stage keeps its
+    milestone. The editor does the same (`homeOf` in model.js).
+    """
+    for zone in targets:
+        left, top = (max(one[side] for one in [zone, *others]) for side in ("x", "y"))
+        right, bottom = (min(one[side] + one[size] for one in [zone, *others]) for side, size in (("x", "width"), ("y", "height")))
+        if right - left >= card["width"] and bottom - top >= card["height"]:
+            return {"x": left, "y": top, "width": right - left, "height": bottom - top}
+    return targets[0] if targets else None
 
 
 def free_slot(data: dict, zone: dict, card: dict, *, gap: int = 20, header: int = 20) -> list[int]:
@@ -531,7 +545,11 @@ def follow_record(doc: Doc, model: str, record_id: int, field: str, value, *, sk
         current = next((zone for zone in candidates if _inside(_center(card), zone)), None)
         if current is None or current[ZONE_KEY].get("value") == value:
             continue
-        target = next((zone for zone in candidates if zone[ZONE_KEY].get("value") == value), None)
+        kept = {}
+        for zone in zones(data, model):
+            if zone[ZONE_KEY].get("field") != field and _inside(_center(card), zone):
+                kept.setdefault(zone[ZONE_KEY].get("field"), zone)
+        target = home([zone for zone in candidates if zone[ZONE_KEY].get("value") == value], list(kept.values()), card)
         if target is None:
             continue
         with doc.transaction(origin="odoo"):

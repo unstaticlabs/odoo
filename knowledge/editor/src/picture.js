@@ -71,6 +71,33 @@ function stylist(page) {
     };
 }
 
+/** A picture that is being made goes on the clipboard. */
+export async function copyPicture(making, { host, t, element }) {
+    const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
+    try {
+        // The browser allows this only at once after the click or the key.
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": making })]);
+        host.notify(t("Copied as PNG"), "success");
+    } catch (error) {
+        console.error(error);
+        host.notify(t("The picture could not be copied."));
+    }
+}
+
+/** Or in a file with this name. */
+export async function savePicture(making, { host, t, element, name }) {
+    try {
+        const link = element.ownerDocument.createElement("a");
+        link.href = URL.createObjectURL(await making);
+        link.download = `${(name || "").replace(/[\\/:*?"<>|\s]+/g, " ").trim() || "canvas"}.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    } catch (error) {
+        console.error(error);
+        host.notify(t("The picture could not be made."));
+    }
+}
+
 /**
  * A PNG of these cards and arrows. `root` is the canvas on the page, where all of
  * them are about to be drawn.

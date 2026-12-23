@@ -822,6 +822,14 @@ msgstr "Cette zone ne peut rien modifier dans Odoo."
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid ""
+"This zone is linked to a milestone that no longer exists in the project."
+msgstr ""
+"Cette zone est liée à un jalon qui n’existe plus dans le projet."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This zone is linked to a stage that no longer exists in the project."
 msgstr "Cette zone est liée à une étape qui n’existe plus dans le projet."
 
@@ -974,11 +982,9 @@ msgstr "ouvrira les canvas partagés en tant que"
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid ""
-"“%(task)s” belongs to another project, so this zone cannot change its stage."
+msgid "“%(task)s” belongs to another project, so this zone cannot change it."
 msgstr ""
-"« %(task)s » appartient à un autre projet : cette zone ne peut pas changer "
-"son étape."
+"« %(task)s » appartient à un autre projet : cette zone ne peut pas la modifier."
 
 #. module: usl_knowledge
 #. odoo-python
