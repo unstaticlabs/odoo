@@ -8,6 +8,11 @@ description: Design and qualify polished Odoo forms, lists, dialogs, dashboards,
 - Start from the intended user, companies, record state, entry point, action,
   and expected destination. Include empty, loading, validation, access-denied,
   and stale-record behavior when relevant.
+- Follow the owner's interface rules in `.agents/skills/designing-interfaces/SKILL.md`
+  for everything a USL add-on puts on a screen. Native Odoo keeps its own
+  controls and patterns: do not restyle a core view, a status bar or the dialog a
+  relational field opens to satisfy a rule. `DESIGN.md` keeps uppercase for print
+  metadata labels.
 - Make the primary task visually obvious. Use a consistent grid, alignment,
   spacing, type scale, and restrained color hierarchy; group related content by
   proximity. Give secondary information less weight instead of adding decoration.

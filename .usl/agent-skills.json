@@ -4,6 +4,7 @@
   "visibility": "public",
   "agents": ["codex"],
   "skills": [
+    "designing-interfaces",
     "designing-property-based-tests",
     "finding-bug-variants",
     "threat-modeling-repositories"

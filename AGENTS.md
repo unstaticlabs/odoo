@@ -143,6 +143,7 @@ friends. Nothing else depends on that, and the paths below always work.
 | reviewing an agent's work and taking its pull request out of draft | `.claude/skills/usl-lead-review/SKILL.md` |
 | changing ACLs, record rules, multi-company boundaries, `sudo` use or destructive actions | `.agents/skills/odoo-access-control-safety/SKILL.md` |
 | changing accounting data, currencies, reconciliation, taxes, reports or lock dates | `.agents/skills/odoo-accounting-integrity/SKILL.md` |
+| designing, building or reviewing anything a person sees: a screen, form, dialog, chart or user-facing text | `.agents/skills/designing-interfaces/SKILL.md`, the owner's interface rules, which govern the three skills below |
 | building or qualifying forms, lists, dialogs, dashboards, OWL components or navigation | `.agents/skills/odoo-ui-product-quality/SKILL.md` |
 | designing, critiquing or polishing any interface | `.agents/skills/impeccable/SKILL.md` |
 | writing user-facing copy, documentation, reports, comments or commit messages | `.agents/skills/writing-clearly-and-concisely/SKILL.md` |
@@ -151,7 +152,7 @@ friends. Nothing else depends on that, and the paths below always work.
 | hunting other instances of a defect whose root cause you already know | `.agents/skills/finding-bug-variants/SKILL.md` |
 | asked for trust boundaries, abuse paths or AppSec design risk | `.agents/skills/threat-modeling-repositories/SKILL.md` |
 
-`designing-property-based-tests`, `finding-bug-variants` and
+`designing-interfaces`, `designing-property-based-tests`, `finding-bug-variants` and
 `threat-modeling-repositories` are snapshots from `unstaticlabs/agent-skills`,
 selected in `.usl/agent-skills.json` and pinned in `.usl/agent-skills.lock.json`.
 Do not edit them by hand; the qualification check verifies them.
