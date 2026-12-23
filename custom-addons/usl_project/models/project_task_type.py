@@ -52,7 +52,10 @@ class ProjectTaskType(models.Model):
     def _usl_personal_inboxes(self, users):
         # Same order and active-stage scope as _populate_missing_personal_stages.
         stages = self.with_context(active_test=True).search([("user_id", "in", users.ids)])
-        return {user.id: owned[0] for user, owned in stages.grouped("user_id").items()}
+        return {
+            user.id: (owned.filtered(lambda stage: not stage.fold and stage.usl_reactivation_role != "later") or owned)[0]
+            for user, owned in stages.grouped("user_id").items()
+        }
 
     _usl_reactivation_role_unique = models.Constraint(
         "UNIQUE (user_id, usl_reactivation_role)",
@@ -65,12 +68,26 @@ class ProjectTaskType(models.Model):
                 self.env._("Create or reuse a project stage to share it. Personal stages belong to their owners.")
             )
 
-    def write(self, vals):
-        if any(
+    @api.model
+    def _usl_links_projects(self, value):
+        return any(
             command[0] in (Command.CREATE, Command.LINK)
             or (command[0] == Command.SET and command[2])
-            for command in _relation_commands(vals.get("project_ids"))
-        ):
+            for command in _relation_commands(value)
+        )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # A project stage has no owner. Native code only clears the default one
+        # after the insert, where it can already break one-role-per-person.
+        return super().create([
+            {**vals, "user_id": False}
+            if "user_id" not in vals and self._usl_links_projects(vals.get("project_ids")) else vals
+            for vals in vals_list
+        ])
+
+    def write(self, vals):
+        if self._usl_links_projects(vals.get("project_ids")):
             self._usl_check_shareable()
         return super().write(vals)
 

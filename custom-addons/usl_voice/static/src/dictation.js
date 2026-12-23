@@ -11,6 +11,7 @@ import { VoiceMeter } from "./meter";
 import {
     claimRecording, disownRecording, downloadRecording, forgetRecording, hasUnstoredRecordings, keepRecording, keptBus, keptRecordings, listenOtherTabs, newRecordingId,
     offerUndo, ownRecording, recordingTime,
+    uniqueMessage,
 } from "./recording_store";
 import { uploadVoiceNote } from "./voice_note_upload";
 
@@ -166,7 +167,7 @@ export class FieldDictation extends Component {
             close();
         };
         const close = this.notify.add(
-            _t("The recording from %s could not be kept in this browser. Download it or transcribe it again.", recordingTime(kept.at)),
+            uniqueMessage(_t("The recording from %s could not be kept in this browser. Download it or transcribe it again.", recordingTime(kept.at))),
             {
                 type: "warning",
                 sticky: true,

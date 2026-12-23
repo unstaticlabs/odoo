@@ -165,6 +165,30 @@ class MailMessage(models.Model):
                 & Domain("message_type", "not in", ("user_notification", "tracking"))
                 & ~task_event)
 
+    def _usl_pending_task_message_ids(self, domain, text, names):
+        # A pending message has no fragment yet. The raw match narrows the
+        # candidates; the readable text decides, as it will once indexed. The
+        # caller's search still applies the reader's access to these ids.
+        pending = Domain("id", "in", SQL("SELECT message_id FROM usl_task_message_search_queue"))
+        raw = Domain.OR([Domain(name, "ilike", text) for name in names])
+        messages = self.sudo().search(domain & pending & raw)
+        if not messages:
+            return []
+        sources = [
+            (message.id, " ".join((html2plaintext(message.body or "") if name == "body" else message[name] or "").split()))
+            for message in messages for name in names
+        ]
+        unaccent = self.env.registry.unaccent
+        self.env.cr.execute(SQL(
+            """
+            SELECT DISTINCT source.id FROM unnest(%s::int[], %s::text[]) AS source(id, content)
+            WHERE strpos(lower(%s), lower(%s)) > 0
+            """,
+            [message_id for message_id, _content in sources], [content for _id, content in sources],
+            unaccent(SQL("source.content")), unaccent(SQL("%s::text", " ".join(text.split()))),
+        ))
+        return [row[0] for row in self.env.cr.fetchall()]
+
     def _usl_matching_task_message_query(self, query, *, task_ids=None, source_fields=None):
         text = str(query or "").strip()
         readable = self._usl_readable_task_message_fields()
@@ -183,13 +207,12 @@ class MailMessage(models.Model):
               AND ((cardinality(query.words) > 0 AND fragment.words @> query.words)
                    OR fragment.content ILIKE ('%%' || query.text || '%%'))
         """, folded_text(self.env.registry, text), lexical_words(SQL("needle.text")), names))
-        pending = Domain("id", "in", SQL("SELECT message_id FROM usl_task_message_search_queue"))
-        live = Domain.OR([Domain(name, "ilike", text) for name in names])
         if task_ids is not None:
             domain &= Domain("res_id", "in", task_ids)
+        live = Domain("id", "in", self._usl_pending_task_message_ids(domain, text, names))
         # An explicit single model selects Odoo's native SQL mail-access path,
         # preserving its author/recipient/parent semantics without the general10k scan.
-        return self._search(domain & (indexed | (pending & live)))
+        return self._search(domain & (indexed | live))
 
 
 class ProjectTask(models.Model):

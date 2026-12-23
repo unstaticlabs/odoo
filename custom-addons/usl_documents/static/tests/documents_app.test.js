@@ -1948,6 +1948,14 @@ test("on a phone every suggestion control is at least 44px tall and nothing over
         // The hit area is a transparent pseudo-element, so the chip itself stays compact.
         expect(parseFloat(getComputedStyle(control, "::before").height)).toBeGreaterThan(43.5);
     }
+    // The chip is shorter than the touch area, so nothing may clip it: 20px above its
+    // centre is still the control.
+    const first = document.querySelector(".o_usl_tag_ghost");
+    for (const control of first.querySelectorAll(".o_usl_ghost_accept, .o_usl_ghost_reject")) {
+        control.scrollIntoView({ block: "center" });
+        const { left, top, width, height } = control.getBoundingClientRect();
+        expect(control.contains(document.elementFromPoint(left + width / 2, top + height / 2 - 20))).toBe(true);
+    }
     const ghost = document.querySelector(".o_usl_tag_ghost").getBoundingClientRect().height;
     expect(ghost).toBeLessThan(36);
     const tags = document.querySelector(".o_usl_detail_tags");

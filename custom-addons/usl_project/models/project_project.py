@@ -11,6 +11,10 @@ class ProjectProject(models.Model):
     tasks = fields.One2many(context={"usl_keep_waiting_reasons": False})
     task_ids = fields.One2many(context={"usl_keep_waiting_reasons": False})
 
+    # A stage created with its project is a project stage. It is inserted before
+    # the two are linked, so native code would first hand it to the caller.
+    type_ids = fields.Many2many(context={"default_user_id": False})
+
     usl_show_company_on_card = fields.Boolean(
         compute="_compute_usl_show_company_on_card",
     )
@@ -51,6 +55,15 @@ class ProjectProject(models.Model):
         result = super().write(vals)
         reactivated._usl_complete_task_stages()
         return result
+
+    def _get_default_task_stage(self):
+        # A Later column dragged first must not become the intake: deferred
+        # tasks would never leave it.
+        self.ensure_one()
+        return self.env["project.task.type"].search(
+            [("project_ids", "=", self.id), ("fold", "=", False), ("usl_reactivation_role", "!=", "later")],
+            order="sequence, id", limit=1,
+        ) or super()._get_default_task_stage()
 
     def _usl_complete_task_stages(self):
         # Only configure the projects the caller has just created or reactivated.
