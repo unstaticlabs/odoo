@@ -9,6 +9,8 @@ import { session } from "@web/session";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 
+import { RecordDialog } from "../record_dialog/record_dialog";
+
 const MODEL = "usl.knowledge.canvas";
 
 function readable(error) {
@@ -33,6 +35,10 @@ const callCanvas = async (env, canvasId, method, args = [], context = {}) => {
     }
 };
 
+/** The canvas on the screen, and the notices about work Odoo no longer takes. */
+const open = new Set();
+const notices = new Map();
+
 /** Gives the shared canvas editor its access to Odoo. */
 export class CanvasAction extends Component {
     static template = "usl_knowledge.CanvasAction";
@@ -40,7 +46,7 @@ export class CanvasAction extends Component {
     static props = { ...standardActionServiceProps };
 
     setup() {
-        this.action = useService("action");
+        this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.root = useRef("root");
         this.canvasId = this.props.action.context?.active_id;
@@ -51,11 +57,16 @@ export class CanvasAction extends Component {
             this.env.config.setDisplayName(this.info.name);
         });
         onMounted(() => {
+            // From now on the canvas itself tells about its work.
+            const key = keyOf(this.canvasId);
+            open.add(key);
+            notices.get(key)?.();
             this.editor = USLCanvasEditor.mount(this.root.el, this.host());
         });
         onWillUnmount(() => {
             const { live } = this.editor;
             const { saved, link } = live.getState();
+            open.delete(keyOf(this.canvasId));
             this.editor.unmount();
             this.left = true;
             if (!saved && !live.refused && link !== "live") {
@@ -91,8 +102,7 @@ export class CanvasAction extends Component {
             searchRecords: (query) => this.call("search_records", query),
             createRecord: ({ title, notes = "", stage = false }) => this.call("create_record", title, notes, stage),
             setField: ({ model, id, field, value }) => this.call("set_field", model, id, field, value),
-            openRecord: ({ model, id }) =>
-                this.action.doAction({ type: "ir.actions.act_window", res_model: model, res_id: id, views: [[false, "form"]], target: "new" }),
+            openRecord: ({ model, id, name }) => this.dialog.add(RecordDialog, { resModel: model, resId: id, title: name }),
             notify: (message, type = "danger") => this.notification.add(message, { type }),
         };
     }
@@ -100,15 +110,23 @@ export class CanvasAction extends Component {
 
 registry.category("actions").add("usl_knowledge.canvas", CanvasAction);
 
+/** One notice a canvas, gone as soon as the canvas is opened again. */
 function tellRefused(notification, live) {
+    const { key } = live.host;
+    if (open.has(key)) {
+        return;
+    }
+    notices.get(key)?.();
     const close = notification.add(_t("You can no longer change a canvas. What you wrote there was not sent."), {
         type: "warning",
         sticky: true,
+        onClose: () => notices.get(key) === close && notices.delete(key),
         buttons: [
             { name: _t("Download my changes"), primary: true, onClick: () => live.download("canvas") },
             { name: _t("Delete them"), onClick: () => live.forgetWaiting().then(close) },
         ],
     });
+    notices.set(key, close);
 }
 
 /** The canvases with changes still on this device, read without loading the editor (keep.js). */

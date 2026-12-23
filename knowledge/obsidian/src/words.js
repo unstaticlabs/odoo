@@ -20,6 +20,8 @@ const FR = {
     "Confirm in your browser, then come back here.": "Confirmez dans votre navigateur, puis revenez ici.",
     "Start linking from the USL Canvas settings.": "Lancez la liaison depuis les réglages de USL Canvas.",
     "This vault is now linked to another Odoo or another person.": "Ce coffre est maintenant relié à un autre Odoo ou à une autre personne.",
+    "Changes that %s has not received wait on this device. Link this vault to it again, as the same person, to send them.":
+        "Des modifications que %s n’a pas reçues attendent sur cet appareil. Reliez de nouveau ce coffre à cette adresse, avec la même personne, pour les envoyer.",
     "Obsidian is linked to Odoo as %s.": "Obsidian est relié à Odoo en tant que %s.",
     "“%s” is not in this vault.": "« %s » n’est pas dans ce coffre.",
     "Odoo address": "Adresse d’Odoo",

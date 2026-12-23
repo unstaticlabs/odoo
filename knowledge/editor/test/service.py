@@ -15,7 +15,8 @@ rooms.SAVE_IDLE, rooms.SAVE_MAX = 0.05, 0.2
 
 
 def ask_odoo(token):
-    person, _, path = token.partition(".")
+    # A pass cannot hold a slash.
+    person, _, path = token.replace("~", "/").partition(".")
     return {"aud": "canvas", "path": f"{path}.canvas", "name": person, "login": person, "write": person != "reader", "exp": time.time() + 900}
 
 

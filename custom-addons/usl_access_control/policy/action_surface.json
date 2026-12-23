@@ -1783943,10 +1783943,10 @@
       "version": "saas~19.3.1.0.20"
     },
     {
-      "manifest_sha256": "3ae2ded21684b721ef04ec9f9350aecb6a0d1f3cc869b09439e8ee984fc238c0",
+      "manifest_sha256": "e147881b26db932033566259eb4b8ed3d35743ebed8472ba54832d52ccd63f91",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "1177fa004237bcc2e21e71f24c72cf8f6d0c24305ed646c35aba00d9db88360b",
+      "source_sha256": "f805e94d81a69dc899ea29ac6b3a944c3c19737ff6b15301e5dd6404c983d810",
       "version": "saas~19.3.0.1.0"
     },
     {

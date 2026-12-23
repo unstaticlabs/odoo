@@ -172,6 +172,17 @@ after(async () => {
     }
 });
 
+test("a cut too short to be seen still counts as a new visit", { skip }, async () => {
+    const tab = await new Tab("Anna", "short").ready();
+    const { visits } = tab.live.getState();
+    const seen = new Set();
+    tab.live.subscribe(() => seen.add(tab.live.getState().link));
+    tab.live.socket.close();
+    await tab.until((state) => state.visits > visits, "no new visit");
+    assert.ok(!seen.has("offline"), "the page showed the cut");
+    await tab.kill();
+});
+
 test("a tab closed offline sends everything at the next visit, once", { skip }, async () => {
     let tab = await new Tab("anna", "closed").ready();
     tab.note("a", "before");
@@ -296,6 +307,26 @@ test("a new note deleted before the server confirmed it keeps what somebody else
     [anna, bob].forEach((tab) => tab.live.end());
 });
 
+test("what somebody adds offline to a note stays outside the link of its task", { skip }, async () => {
+    for (const [before, after] of [["[Client] Plan", "[Client ABC] Plan"], ["Call (Anna)", "Call (Anna ABC)"], ["[ ] ABC", "[x] ABC, today"]]) {
+        const canvas = `task${after.length}`;
+        const [anna, bob] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
+        anna.note("n", before);
+        await anna.saved();
+        await bob.until(() => bob.nodes.n, "missing");
+        bob.cut();
+        bob.live.writeText("n", after);
+        const link = "[Client Plan](https://odoo.test/odoo/project.task/9)";
+        anna.live.replaceText("n", link);
+        await anna.saved();
+        bob.back();
+        await bob.saved();
+        await anna.until(() => anna.nodes.n.text !== link, "lost what Bob wrote");
+        assert.ok(anna.nodes.n.text.includes(link), anna.nodes.n.text);
+        [anna, bob].forEach((tab) => tab.live.end());
+    }
+});
+
 test("nothing is written on a canvas received in part", { skip }, async () => {
     const [anna, bob] = await Promise.all([new Tab("anna", "part").ready(), new Tab("bob", "part").ready()]);
     anna.note("n", "one");
@@ -360,25 +391,28 @@ test("undoing one's own note never hides what somebody else added to it", { skip
     }
 });
 
-test("an arrow deleted by one and labelled by another stays, in any order", { skip }, async () => {
-    for (const [canvas, what, first] of [["l1", "arrow", 0], ["l2", "arrow", 1], ["l3", "card", 0], ["l4", "card", 1], ["l5", "new", 0], ["l6", "new", 1]]) {
+test("an arrow deleted by one and changed by another stays, in any order", { skip }, async () => {
+    for (const [canvas, what, first] of [["l1", "arrow", 0], ["l2", "arrow", 1], ["l3", "card", 0], ["l4", "card", 1], ["l5", "new", 0], ["l6", "new", 1], ["l7", "end", 0], ["l8", "end", 1]]) {
+        const changed = (edge) => (what === "end" ? edge.toNode === "c" : edge.label === "why");
         const [anna, bob] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
         anna.note("a", "A");
         anna.note("b", "B");
+        anna.note("c", "C");
         anna.live.addEdge({ id: "e", fromNode: "a", toNode: "b" });
         await anna.saved();
         await bob.until((state) => state.edges.length, "missing");
         anna.cut();
         bob.cut();
-        what === "new" ? bob.live.addEdge({ id: "new", fromNode: "b", toNode: "a", label: "why" }) : bob.live.patch(bob.live.edges, "e", { label: "why" });
-        what === "arrow" ? anna.live.remove([], ["e"]) : anna.live.remove(["b"], []);
+        const change = what === "end" ? { toNode: "c" } : { label: "why" };
+        what === "new" ? bob.live.addEdge({ id: "new", fromNode: "b", toNode: "a", label: "why" }) : bob.live.patch(bob.live.edges, "e", change);
+        ["arrow", "end"].includes(what) ? anna.live.remove([], ["e"]) : anna.live.remove(["b"], []);
         for (const tab of first ? [bob, anna] : [anna, bob]) {
             tab.back();
             await tab.saved();
         }
-        await anna.until((state) => anna.nodes.b && state.edges.some(({ label }) => label === "why"), `lost the label: ${what} ${first}`);
+        await anna.until((state) => anna.nodes.b && state.edges.some(changed), `lost the change: ${what} ${first}`);
         await bob.saved();
-        assert.ok((await written(canvas)).edges.some(({ label }) => label === "why"), `${what} ${first}`);
+        assert.ok((await written(canvas)).edges.some(changed), `${what} ${first}`);
         [anna, bob].forEach((tab) => tab.live.end());
     }
 });
@@ -643,6 +677,55 @@ test("a slow device does not hold back what is sent without opening the canvas",
     await wait(20);
     assert.ok(tab.device.empty);
     assert.equal((await written("unseen")).nodes.a.text, "kept");
+});
+
+test("cards and arrows added together are one step to undo", { skip }, async () => {
+    const tab = await new Tab("anna", "together").ready();
+    tab.note("a", "A");
+    tab.live.undo.stopCapturing();
+    const cards = ["b", "c"].map((id) => ({ id, type: "text", text: id, x: 0, y: 0, width: 10, height: 10 }));
+    tab.live.add({ nodes: cards, edges: [{ id: "e", fromNode: "b", toNode: "c" }] });
+    const shown = () => [Object.keys(tab.nodes), tab.live.getState().edges.map(({ id }) => id)];
+    assert.deepEqual(shown(), [["a", "b", "c"], ["e"]]);
+    tab.live.undo.undo();
+    assert.deepEqual(shown(), [["a"], []]);
+    tab.live.undo.redo();
+    assert.deepEqual(shown(), [["a", "b", "c"], ["e"]]);
+    await tab.saved();
+    const { nodes, edges } = await written("together");
+    assert.deepEqual([Object.keys(nodes), edges.length], [["a", "b", "c"], 1]);
+    tab.live.end();
+});
+
+test("the file holds no value that is not there, and one that is not a number stops nobody", { skip }, async () => {
+    const anna = await new Tab("anna", "values").ready();
+    const bob = await new Tab("bob", "values").ready();
+    anna.live.addNode({ id: "pen", type: "text", text: "", x: 0, y: 0, width: 10, height: 10, color: undefined });
+    anna.note("b", "B");
+    anna.live.addEdge({ id: "e", fromNode: "pen", toNode: "b", label: undefined });
+    anna.live.patch(anna.live.nodes, "b", { size: [NaN, 80] });
+    await wait(300);
+    assert.deepEqual([bob.nodes.b.width, bob.nodes.b.height], [250, 80]);
+    bob.note("c", "written after");
+    await Promise.all([anna.saved(), bob.saved()]);
+    const { nodes, edges } = await written("values");
+    assert.deepEqual(["color" in nodes.pen, "label" in edges[0], nodes.b.width, nodes.c.text], [false, false, 250, "written after"]);
+    anna.live.end();
+    bob.live.end();
+});
+
+test("a card from another project gets its own copy of the image", { skip }, async () => {
+    const tab = await new Tab("anna", "Here~copied").ready();
+    const card = { id: "i", type: "file", file: "Other/images/plan-0123456789abcdef.png", x: 0, y: 0, width: 10, height: 10 };
+    tab.live.addNode(card);
+    assert.ok(tab.live.copyImage(card, new Blob(["picture"], { type: "image/png" })));
+    const { file } = tab.nodes.i;
+    assert.match(file, /^Here\/images\/plan-[0-9a-f]{16}\.png$/);
+    await tab.saved();
+    assert.equal(await (await tab.live.image(file)).text(), "picture");
+    tab.live.undo.undo();
+    assert.deepEqual(tab.nodes, {});
+    tab.live.end();
 });
 
 test("without access any more, everything is given back", { skip }, async () => {

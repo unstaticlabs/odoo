@@ -185,7 +185,7 @@ class KnowledgeCanvas(models.Model):
         model = record._name if "." in record._name else f"m-{record._name}"
         # The label goes in the file, for everyone on the canvas and in Git. It
         # names only what whoever opens this canvas can open in Odoo too.
-        shared = record._name == "project.task" and record.project_id == self.project_id
+        shared = record._name == "project.task" and record.project_id == self.project_id and record.company_id == self.project_id.company_id
         return {
             "model": record._name,
             "id": record.id,

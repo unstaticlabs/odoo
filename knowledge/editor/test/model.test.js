@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { edgeSides, freeSlot, headHalf, insideGroup, onlyLink, textChange, textSize, zonesUnder } from "../src/model.js";
+import { arrange, beside, smooth, snap } from "../src/arrange.js";
+import {
+    besideLink, carried, copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, resized, textChange, textSize, touch, zonesUnder,
+} from "../src/model.js";
+import { pictureScale } from "../src/picture.js";
 
 const zone = (id, x, y, width, height, field, value) => ({
     id, type: "group", x, y, width, height, "x-odoo-zone": { model: "project.task", field, value },
@@ -23,6 +27,9 @@ test("a group carries what it contains, never a larger group", () => {
     const big = zone("big", -100, -100, 600, 600, "stage_id", 2);
     assert.deepEqual(insideGroup([small, big, card], small).map((n) => n.id), ["c"]);
     assert.deepEqual(insideGroup([small, big, card], big).map((n) => n.id), ["small", "c"]);
+    assert.deepEqual(carried([small, big, { ...card, "x-lock": true }], big).map((n) => n.id), ["small"]);
+    // A task stays in its column when the column is locked.
+    assert.deepEqual(carried([{ ...small, "x-lock": true }, big, card], big), []);
 });
 
 test("a free place avoids the cards already there", () => {
@@ -74,4 +81,106 @@ test("a pasted text gets room for its lines", () => {
     assert.deepEqual(textSize("short"), [280, 60]);
     assert.ok(textSize("line\n".repeat(20))[1] > 400);
     assert.deepEqual(textSize("x".repeat(100000)), [440, 900]);
+});
+
+test("a picture of a zone shows its cards and the arrows between them", () => {
+    const zone = { id: "zone", type: "group", x: 0, y: 0, width: 400, height: 400 };
+    const card = (id, x) => ({ id, type: "text", x, y: 50, width: 100, height: 60 });
+    const nodes = [zone, card("a", 20), card("b", 200), card("out", 900)];
+    const edges = [["ab", "a", "b"], ["leaves", "b", "out"]].map(([id, fromNode, toNode]) => ({ id, fromNode, toNode }));
+    const shown = pictured(nodes, edges, [zone]);
+    assert.deepEqual([[...shown.nodes], [...shown.edges]], [["zone", "a", "b"], ["ab"]]);
+    assert.deepEqual([...pictured(nodes, edges, [nodes[1]]).nodes], ["a"]);
+});
+
+test("a picture is sharp, and never larger than a browser can draw", () => {
+    assert.equal(pictureScale(1000, 800), 4);
+    for (const [width, height] of [[6000, 3000], [40000, 200], [300, 60000], [20000, 20000]]) {
+        const scale = pictureScale(width, height);
+        assert.ok(Math.max(width, height) * scale <= 12000.5 && width * height * scale ** 2 <= 40.1e6 && scale >= 0.2);
+    }
+});
+
+test("the ink stays readable on a color given in full", () => {
+    assert.deepEqual(["#ffe299", "#fff", "#1b1f3b", "#c2e5ffb3"].map(inkOn), ["#1e1e1e", "#1e1e1e", "#ffffff", "#1e1e1e"]);
+});
+
+test("several arrows between two cards touch a side at different places", () => {
+    const card = { width: 200, height: 100 };
+    assert.deepEqual([touch(card, "right", 0.25), touch(card, "top", 1), touch(card, "left"), touch(card, "left", 7)], [[0, -25], [100, 0], [0, 0], [0, 0]]);
+});
+
+const plain = (id, x, y, width, height) => ({ id, type: "text", x, y, width, height });
+const row = [plain("a", 0, 0, 100, 100), plain("b", 130, 30, 100, 50), plain("c", 500, 10, 100, 80)];
+
+test("cards line up, with the same space between them, and a zone takes what it holds", () => {
+    assert.deepEqual(arrange("bottom", row, row), { a: [0, 0], b: [130, 50], c: [500, 20] });
+    assert.deepEqual(arrange("across", row, row), { a: [0, 0], b: [250, 30], c: [500, 10] });
+    assert.deepEqual(arrange("tidy", row, row), { a: [0, 0], b: [120, 0], c: [240, 0] });
+    const zone = { ...plain("z", 400, 300, 300, 200), type: "group" };
+    const inside = plain("i", 420, 320, 50, 50);
+    // The card inside is chosen too: it moves once, with its zone.
+    assert.deepEqual(arrange("top", [...row, zone, inside], [row[0], zone, inside]), { a: [0, 0], z: [400, 0], i: [420, 20] });
+});
+
+test("a card that comes near another one lines up with it, and only then", () => {
+    const box = { x: 700, y: 3, width: 100, height: 60 };
+    assert.deepEqual(snap(box, row, 6), { dx: 0, dy: -3, lines: [[0, 0, 800, 0]] });
+    assert.deepEqual(snap({ ...box, y: 200 }, row, 6), { dx: 0, dy: 0, lines: [] });
+});
+
+test("another card next to one never covers a third", () => {
+    assert.deepEqual(beside(row, row[0], "right", 30), { x: 130, y: 120, width: 100, height: 100 });
+    assert.deepEqual(beside(row, row[2], "right", 30), { x: 630, y: 10, width: 100, height: 80 });
+});
+
+test("copies are tied to each other, and never make a second zone for a stage", () => {
+    const zone = { ...plain("z", 0, 0, 300, 300), type: "group", "x-odoo-zone": { value: 7 } };
+    const edges = [{ id: "e", fromNode: "z", toNode: "a" }, { id: "out", fromNode: "a", toNode: "b" }];
+    const made = copies({ nodes: [zone, row[0]], edges }, 10, 20);
+    assert.deepEqual(made.nodes.map(({ x, y }) => [x, y]), [[10, 20], [10, 20]]);
+    assert.ok(!("x-odoo-zone" in made.nodes[0]) && !["z", "a"].includes(made.nodes[0].id));
+    assert.deepEqual(made.edges.map(({ fromNode, toNode }) => [fromNode, toNode]), [made.nodes.map(({ id }) => id)]);
+    assert.deepEqual(copies({ nodes: [zone] }, 0, 0, () => false).nodes[0]["x-odoo-zone"], { value: 7 });
+});
+
+test("a task copied to another canvas keeps its note and not its name", () => {
+    const [ref, url] = [{ "x-odoo": { model: "project.task", id: 9 } }, "https://odoo.test/odoo/project.task/9"];
+    assert.equal(named({ ...ref, text: `[A (secret) plan](${url})\nask Anna` }), `[#9](${url})\nask Anna`);
+    assert.equal(named({ ...ref, text: "What somebody wrote" }), "[#9]()\nWhat somebody wrote");
+    assert.equal(named({ ...ref, text: `Ask [Anna](https://a.test/2) about [A secret plan](${url}), and (Bob) too` }), `Ask [Anna](https://a.test/2) about [#9](${url}), and (Bob) too`);
+    assert.equal(besideLink({ ...ref, text: `[Plan](${url}), and the plan of Bob\nask Anna` }), ", and the plan of Bob\nask Anna");
+    assert.equal(besideLink({ ...ref, text: "What somebody wrote" }), "What somebody wrote");
+    assert.equal(besideLink({ "x-odoo": { model: "website", id: 9 }, text: "[Site](https://odoo.example.com/odoo/m-website/9)" }), "");
+    assert.equal(named({ ...ref, text: `[#9](${url})\nask Anna` }, { label: "Plan [v2]", url }), `[Plan v2](${url})\nask Anna`);
+});
+
+test("a card grows as much as its letters", () => {
+    assert.deepEqual(resized({ width: 100, height: 31, "x-look": { shape: "text", size: 16 } }, 24), { "x-look": { shape: "text", size: 24 }, size: [150, 47] });
+});
+
+test("the free ends of an arrow go with it, unless another arrow uses them", () => {
+    const point = (id) => ({ ...plain(id, 0, 0, 12, 12), "x-look": { shape: "point" } });
+    const edges = [{ id: "e", fromNode: "p", toNode: "q" }, { id: "f", fromNode: "q", toNode: "a" }];
+    assert.deepEqual(loosePoints([point("p"), point("q"), row[0]], edges, new Set(["e"])), ["p"]);
+});
+
+test("a line drawn by hand keeps its shape with few points", () => {
+    const wave = Array.from({ length: 200 }, (_, x) => [x, 10 * Math.sin(x / 20)]);
+    assert.deepEqual(smooth([[0, 0], [200, 0], [100, 0]], 0.8), [[0, 0], [200, 0], [100, 0]], "drawn beyond its end");
+    const few = smooth(wave, 0.8);
+    assert.ok(few.length < 30);
+    for (const [x, y] of wave) {
+        const next = few.findIndex((point) => point[0] >= x);
+        const [[ax, ay], [bx, by]] = [few[Math.max(next - 1, 0)], few[next]];
+        assert.ok(Math.abs(y - (ay + ((by - ay) * (x - ax)) / (bx - ax || 1))) < 1);
+    }
+});
+
+test("Enter continues a list, and ends it on an empty line", () => {
+    assert.deepEqual(nextItem("- one"), { remove: 0, insert: "\n- " });
+    assert.deepEqual(nextItem("text\n  9. nine"), { remove: 0, insert: "\n  10. " });
+    assert.deepEqual(nextItem("- [x] done"), { remove: 0, insert: "\n- [ ] " });
+    assert.deepEqual(nextItem("- one\n- "), { remove: 2, insert: "" });
+    assert.equal(nextItem("just text"), null);
 });

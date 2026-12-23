@@ -8,6 +8,7 @@ edit changes one line of the Git diff.
 from __future__ import annotations
 
 import json
+import math
 import secrets
 from difflib import SequenceMatcher
 
@@ -19,15 +20,17 @@ ZONE_KEY = "x-odoo-zone"
 # the same for all that was deleted at once. So nothing written on a card is lost
 # when somebody deletes it at that moment: it merges, and the card can come back.
 GONE = "x-usl-gone"
-CONTENT = ("text", "label", "url", "file")
+ENDS = ("fromNode", "toNode")
+CONTENT = ("text", "label", "url", "file", *ENDS)
 _NODE_ORDER = ["id", "type", "text", "file", "subpath", "url", "x", "y", "width", "height", "color", "label"]
 _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toEnd", "color", "label"]
 
 
 def plain(value):
     """Return JSON data; shared documents hand integers back as floats."""
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
+    if isinstance(value, float):
+        # JSON has no word for what is not a number.
+        return int(value) if value.is_integer() else value if math.isfinite(value) else None
     if isinstance(value, dict):
         return {key: plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -109,6 +112,11 @@ def _ordered(values: dict, known: dict | None, default: list[str]) -> dict:
     return {key: known[key] if key in known and known[key] == values[key] else values[key] for key in keys}
 
 
+def _whole(value, other: int) -> int:
+    """A place or a size; one that is not a number does not stop the file from being written."""
+    return round(value) if isinstance(value, (int, float)) else other
+
+
 def export(doc: Doc, base: dict | None = None) -> dict:
     """Return the JSON Canvas data of the document."""
     nodes, edges, meta = roots(doc)
@@ -123,7 +131,7 @@ def export(doc: Doc, base: dict | None = None) -> dict:
         x, y = values.pop("pos", [0, 0])
         width, height = values.pop("size", [250, 60])
         values.pop("ord", None)
-        values.update(id=identifier, x=round(x), y=round(y), width=round(width), height=round(height))
+        values.update(id=identifier, x=_whole(x, 0), y=_whole(y, 0), width=_whole(width, 250), height=_whole(height, 60))
         result_nodes.append(_ordered(values, known.get(identifier), _NODE_ORDER))
     alive = {node["id"] for node in result_nodes}
     result_edges = []
@@ -189,24 +197,27 @@ def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *
 
 
 def content(item: dict) -> list:
-    """What a person wrote or put on a card; its place and color are not."""
+    """What a person wrote or put on a card, and which cards an arrow ties; a place or a color is not."""
     return [item.get(key) or None for key in CONTENT]
 
 
-def unseen(doc: Doc, deleted: dict[str, list], known=frozenset()) -> list[str]:
+def unseen(doc: Doc, deleted: dict[str, list[dict]], known=frozenset()) -> list[str]:
     """Which deleted cards and arrows to bring back.
 
-    Those that say something else than what was read before deleting them, given
-    as lists of `content`, and the cards that hold an arrow outside `known`.
+    Those that say something else than the versions read before deleting them, and
+    the cards that hold an arrow outside `known`.
     """
     nodes, edges, _meta = roots(doc)
     arrows = edges.to_py().items()
-    held = {arrow.get(end) for i, arrow in arrows if GONE not in arrow and i not in known for end in ("fromNode", "toNode")}
+    held = {arrow.get(end) for i, arrow in arrows if GONE not in arrow and i not in known for end in ENDS}
 
-    def said(identifier):
-        return content(plain((nodes if identifier in nodes else edges)[identifier].to_py()))
+    def was_read(identifier, seen):
+        item = plain((nodes if identifier in nodes else edges)[identifier].to_py())
+        # An older Obsidian plugin does not tell which cards the arrow tied.
+        ends = {end: item.get(end) for end in ENDS}
+        return any(content(ends | version) == content(item) for version in seen)
 
-    return [i for i, seen in deleted.items() if i in held or ((i in nodes or i in edges) and said(i) not in seen)]
+    return [i for i, seen in deleted.items() if i in held or ((i in nodes or i in edges) and not was_read(i, seen))]
 
 
 def revive(doc: Doc, wanted: list[str]) -> None:
@@ -249,11 +260,14 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
                 meta[key] = new[key]
     # Fails here, on the copy, when the file holds a value no canvas can show.
     export(fork)
+    for node in new["nodes"]:
+        for key in ("x", "y", "width", "height"):
+            round(node.get(key, 0))
     with doc.transaction(origin="file"):
         doc.apply_update(fork.get_update(before))
     # Whatever side changed it, what says something new is not deleted.
     alive = {item["id"] for kind in ("nodes", "edges") for item in export(doc)[kind]}
-    deleted = {item["id"]: [content(item)] for item in [*base["nodes"], *base["edges"]] if item["id"] not in alive}
+    deleted = {item["id"]: [item] for item in [*base["nodes"], *base["edges"]] if item["id"] not in alive}
     revive(doc, unseen(doc, deleted, known={edge["id"] for edge in base["edges"]}))
 
 

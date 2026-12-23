@@ -3,7 +3,8 @@
 // history or when somebody deleted what somebody else was changing. An arrow also
 // carries its two cards, `ends`: its label means nothing without them.
 
-const CONTENT = ["text", "label", "url", "file"];
+/** What a person wrote or put there. An arrow also says which cards it ties. */
+export const CONTENT = ["text", "label", "url", "file", "fromNode", "toNode"];
 export const content = (item) => JSON.stringify(CONTENT.map((key) => item?.[key] || null));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 

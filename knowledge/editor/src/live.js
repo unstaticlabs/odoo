@@ -7,7 +7,7 @@ import * as Y from "yjs";
 
 import { device } from "./keep.js";
 import { imageName, newId, textChange } from "./model.js";
-import { asCanvas, byTab, carry, combine, content } from "./pending.js";
+import { asCanvas, byTab, carry, combine, CONTENT, content } from "./pending.js";
 
 const SYNC = 0;
 const AWARENESS = 1;
@@ -23,10 +23,14 @@ const GONE = "x-usl-gone";
 const IMAGE_LIMIT = 20 * 1024 * 1024;
 const within = (promise, ms) => Promise.race([promise, new Promise((_, fail) => setTimeout(() => fail(new Error("timeout")), ms))]);
 const nothing = () => ({ nodes: {}, edges: {} });
+/** Without the values that are not there: in the file they would be `null`. */
+const given = (values) => Object.entries(values).filter(([, value]) => value !== undefined);
+const finite = (values, others) => others.map((other, at) => (Number.isFinite(values?.[at]) ? values[at] : other));
 
 function readNode(id, map) {
-    const { pos = [0, 0], size = [250, 60], text, ...rest } = Object.fromEntries(map.entries());
-    const node = { ...rest, id, x: pos[0], y: pos[1], width: size[0], height: size[1] };
+    const { pos, size, text, ...rest } = Object.fromEntries(map.entries());
+    const [x, y, width, height] = [...finite(pos, [0, 0]), ...finite(size, [250, 60])];
+    const node = { ...rest, id, x, y, width, height };
     if (text !== undefined) {
         node.text = String(text);
     }
@@ -39,7 +43,7 @@ const nodeValues = ({ id, x, y, width, height, text, ...rest }) => ({
     size: [Math.round(width), Math.round(height)],
 });
 const nodeMap = (node) =>
-    new Y.Map(Object.entries({ ...nodeValues(node), ...(node.text !== undefined && { text: new Y.Text(node.text) }) }));
+    new Y.Map(given({ ...nodeValues(node), ...(node.text !== undefined && { text: new Y.Text(node.text) }) }));
 
 const readEdge = (id, map) => ({ ...Object.fromEntries(map.entries()), id });
 const byOrder = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
@@ -250,7 +254,7 @@ export class LiveCanvas {
         const cards = {};
         for (const [id, { was, now, seen }] of this._combined(changes)) {
             if (!now && (was || seen)) {
-                const read = [was, seen].filter(Boolean).map(({ text, label, url, file }) => ({ text, label, url, file }));
+                const read = [was, seen].filter(Boolean).map((item) => Object.fromEntries(CONTENT.map((key) => [key, item[key]])));
                 cards[id] = (cards[id] || []).concat(read);
             }
         }
@@ -295,6 +299,11 @@ export class LiveCanvas {
         return this.awareness.getLocalState()?.editing === id || this._combined(this.pending).some(mine);
     }
 
+    /** Whether somebody else is writing on this card now. */
+    isWrittenOn(id) {
+        return [...this.awareness.getStates()].some(([who, state]) => who !== this.doc.clientID && state?.editing === id);
+    }
+
     /** Whether what undo just hid holds nothing that somebody else added. */
     _onlyOwn(id, hidden) {
         const held = [...this.edges.values()].some((edge) => !edge.has(GONE) && (edge.get("fromNode") === id || edge.get("toNode") === id));
@@ -323,7 +332,7 @@ export class LiveCanvas {
                     this.nodes.set(node.id, nodeMap(node));
                 }
             }
-            edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(Object.entries(edge))));
+            edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(given(edge))));
         }, BACK);
         // Only once they are on this device again, as changes of the new history.
         const again = [...this.pending];
@@ -619,21 +628,26 @@ export class LiveCanvas {
     }
 
     /**
-     * Written as deleted, then shown: undoing it only hides the card again, and
-     * destroys nothing that somebody else wrote on it.
+     * Written as deleted, then shown: undoing it only hides the cards again, and
+     * destroys nothing that somebody else wrote on them.
      */
-    _add(container, id, map) {
-        map.set(GONE, newId());
-        this.doc.transact(() => container.set(id, map), BACK);
-        this.change(() => container.get(id).delete(GONE));
+    add({ nodes = [], edges = [] }) {
+        let [order, line] = [this._nextOrder(), this.edges.size];
+        const added = [
+            ...nodes.map((node) => [this.nodes, node.id, nodeMap({ ...node, ord: order++ })]),
+            ...edges.map(({ id, ...rest }) => [this.edges, id, new Y.Map(given({ ...rest, ord: ++line }))]),
+        ];
+        added.forEach(([, , map]) => map.set(GONE, newId()));
+        this.doc.transact(() => added.forEach(([container, id, map]) => container.set(id, map)), BACK);
+        this.change(() => added.forEach(([container, id]) => container.get(id).delete(GONE)));
     }
 
     addNode(node) {
-        this._add(this.nodes, node.id, nodeMap({ ...node, ord: this._nextOrder() }));
+        this.add({ nodes: [node] });
     }
 
-    addEdge({ id, ...rest }) {
-        this._add(this.edges, id, new Y.Map(Object.entries({ ...rest, ord: this.edges.size + 1 })));
+    addEdge(edge) {
+        this.add({ edges: [edge] });
     }
 
     patch(container, id, values) {
@@ -653,8 +667,11 @@ export class LiveCanvas {
     complete(id, { text, ...values }) {
         this.doc.transact(() => {
             const node = this.nodes.get(id);
-            for (const [key, value] of Object.entries(node ? { ...values, ...(text && { text: new Y.Text(text) }) } : {})) {
+            for (const [key, value] of Object.entries(node ? values : {})) {
                 value === undefined ? node.delete(key) : node.set(key, value);
+            }
+            if (node && text) {
+                this.text(id) ? this._writeText(this.text(id), text) : node.set("text", new Y.Text(text));
             }
         }, COMPLETED);
     }
@@ -683,6 +700,15 @@ export class LiveCanvas {
     text(id) {
         const text = this.nodes.get(id)?.get("text");
         return text instanceof Y.Text ? text : null;
+    }
+
+    /** Another text altogether: what somebody adds to the old one at the same time stays beside it. */
+    replaceText(id, value) {
+        this.change(() => {
+            const text = this.text(id);
+            text.delete(0, text.length);
+            text.insert(0, value);
+        });
     }
 
     writeText(id, value) {
@@ -726,14 +752,28 @@ export class LiveCanvas {
         }
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, 480 / bitmap.width);
+        const card = { id: newId(), type: "file", x, y, width: bitmap.width * scale, height: bitmap.height * scale };
+        this.addNode({ ...card, file: this._keepImage(name, file, card) });
+        this._sendImages();
+    }
+
+    /** A card came with an image of another project: this one gets its own copy. */
+    copyImage(card, file) {
+        const name = imageName({ name: card.file.split("/").pop().replace(/-[0-9a-f]{16}(?=\.\w+$)/, ""), type: file.type });
+        if (name) {
+            this.complete(card.id, { file: this._keepImage(name, file, card) });
+            this._sendImages();
+        }
+        return Boolean(name);
+    }
+
+    _keepImage(name, file, card) {
         const path = `${this.imageFolder}/${name}`;
-        const node = { id: newId(), type: "file", file: path, x, y, width: bitmap.width * scale, height: bitmap.height * scale };
         // With its card: the canvas may have it long before the image.
-        const image = { canvas: this.host.key, tab: this.tab, path, file, node };
+        const image = { canvas: this.host.key, tab: this.tab, path, file, node: { ...card, file: path } };
         this.images.set(path, image);
         this._store("images", image);
-        this.addNode(node);
-        this._sendImages();
+        return path;
     }
 
     async _sendImages() {

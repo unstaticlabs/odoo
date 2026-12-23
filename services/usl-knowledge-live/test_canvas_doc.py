@@ -52,12 +52,31 @@ class FileTest(unittest.TestCase):
         del c.roots(doc)[0]["n2"]
         self.assertEqual(c.export(doc)["edges"], [])
 
+    def test_what_is_not_a_number_does_not_stop_the_file(self):
+        doc, data = load()
+        nodes, _, _ = c.roots(doc)
+        nodes["n2"]["size"] = [float("nan"), "wide"]
+        nodes["n1"]["x-look"] = {"size": float("inf")}
+        written = {node["id"]: node for node in c.parse(c.serialize(c.export(doc, data)))["nodes"]}
+        self.assertEqual((written["n2"]["width"], written["n2"]["height"]), (250, 60))
+        self.assertEqual(written["n1"]["x-look"], {"size": None})
+
     def test_duplicate_ids_are_refused(self):
         with self.assertRaises(ValueError):
             c.parse('{"nodes":[{"id":"a"},{"id":"a"}]}')
 
 
 class MergeTest(unittest.TestCase):
+    def test_a_value_no_canvas_can_show_never_enters_the_document(self):
+        for odd in ({"ord": "first"}, {"x": "left"}, {"width": None}):
+            doc, base = load()
+            before = c.export(doc)
+            new = json.loads(SAMPLE)
+            new["nodes"][0].update(odd)
+            with self.assertRaises((TypeError, ValueError)):
+                c.merge_file(doc, doc.get_update(), base, new)
+            self.assertEqual(c.export(doc), before)
+
     def merged(self, live, offline):
         doc, base = load()
         state = doc.get_update()
