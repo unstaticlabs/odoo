@@ -307,6 +307,26 @@ test("a new note deleted before the server confirmed it keeps what somebody else
     [anna, bob].forEach((tab) => tab.live.end());
 });
 
+test("what somebody adds offline to a note stays outside the link of its task", { skip }, async () => {
+    for (const [before, after] of [["[Client] Plan", "[Client ABC] Plan"], ["Call (Anna)", "Call (Anna ABC)"], ["[ ] ABC", "[x] ABC, today"]]) {
+        const canvas = `task${after.length}`;
+        const [anna, bob] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
+        anna.note("n", before);
+        await anna.saved();
+        await bob.until(() => bob.nodes.n, "missing");
+        bob.cut();
+        bob.live.writeText("n", after);
+        const link = "[Client Plan](https://odoo.test/odoo/project.task/9)";
+        anna.live.replaceText("n", link);
+        await anna.saved();
+        bob.back();
+        await bob.saved();
+        await anna.until(() => anna.nodes.n.text !== link, "lost what Bob wrote");
+        assert.ok(anna.nodes.n.text.includes(link), anna.nodes.n.text);
+        [anna, bob].forEach((tab) => tab.live.end());
+    }
+});
+
 test("nothing is written on a canvas received in part", { skip }, async () => {
     const [anna, bob] = await Promise.all([new Tab("anna", "part").ready(), new Tab("bob", "part").ready()]);
     anna.note("n", "one");

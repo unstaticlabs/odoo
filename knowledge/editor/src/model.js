@@ -42,9 +42,9 @@ export function imageName({ name = "", type }) {
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
 export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
 /** The link of a record card in its text, for apps without Odoo: [link, name, address]. */
-function linkOf({ text = "", [RECORD]: { id } }) {
+function linkOf({ text = "", [RECORD]: { model, id } }) {
     const links = [...text.matchAll(/\[([^[\]]*)\]\(([^\s()]*)\)/g)];
-    return links.find(([, name, address]) => name === `#${id}` || address.split(/[?#]/)[0].endsWith(`/${id}`));
+    return links.find(([, name, address]) => name === `#${id}` || address.split(/[?#]/)[0].endsWith(`/${model}/${id}`));
 }
 /** What somebody wrote on a record card, around its link. */
 export const besideLink = (node) => (node.text || "").replace(linkOf(node)?.[0] ?? "", "").trim();
@@ -82,7 +82,6 @@ export function zonesUnder(nodes, card) {
     return [...found.values()];
 }
 
-/** Everything that moves along when a group is dragged. */
 export const insideGroup = (nodes, group) =>
     nodes.filter(
         (n) =>
@@ -90,6 +89,8 @@ export const insideGroup = (nodes, group) =>
             contains(group, n) &&
             (n.type !== "group" || n.width * n.height < group.width * group.height)
     );
+/** What goes along when a group is moved. */
+export const carried = (nodes, group) => insideGroup(nodes, group).filter((n) => !n[LOCK]);
 
 /** What a picture of the chosen cards shows: those in a chosen zone too, and the arrows between them. */
 export function pictured(nodes, edges, chosen) {

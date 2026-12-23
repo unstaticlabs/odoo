@@ -1,7 +1,7 @@
 // Where cards go when they are lined up, tidied, drawn or put next to another.
 // Plain geometry: no React, no network.
 
-import { insideGroup } from "./model.js";
+import { carried } from "./model.js";
 
 export function bounds(nodes) {
     const [x, y] = [Math.min(...nodes.map((n) => n.x)), Math.min(...nodes.map((n) => n.y))];
@@ -10,8 +10,8 @@ export function bounds(nodes) {
 
 /** Without the chosen cards that lie in a chosen zone: they follow it. */
 export function leaders(nodes, chosen) {
-    const carried = new Set(chosen.filter((n) => n.type === "group").flatMap((group) => insideGroup(nodes, group).map(({ id }) => id)));
-    return chosen.filter(({ id }) => !carried.has(id));
+    const following = new Set(chosen.filter((n) => n.type === "group").flatMap((group) => carried(nodes, group).map(({ id }) => id)));
+    return chosen.filter(({ id }) => !following.has(id));
 }
 
 /** A row starts with the highest card left, and takes those that begin before its middle. */
@@ -68,7 +68,7 @@ export function arrange(how, nodes, chosen) {
     for (const [id, [x, y]] of WAYS[how](moved, bounds(moved))) {
         const node = moved.find((one) => one.id === id);
         places[id] = [x, y];
-        for (const inside of node.type === "group" ? insideGroup(nodes, node) : []) {
+        for (const inside of node.type === "group" ? carried(nodes, node) : []) {
             places[inside.id] = [inside.x + x - node.x, inside.y + y - node.y];
         }
     }
@@ -133,10 +133,12 @@ export function smooth(points, reach) {
         return points;
     }
     const [[ax, ay], [bx, by]] = [points[0], points.at(-1)];
-    const length = Math.hypot(bx - ax, by - ay);
+    const square = (bx - ax) ** 2 + (by - ay) ** 2;
     let [far, at] = [0, 0];
     points.forEach(([x, y], index) => {
-        const away = length ? Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / length : Math.hypot(x - ax, y - ay);
+        // The nearest point between both ends: a line may go further than its end, and come back.
+        const along = square && Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / square));
+        const away = Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay));
         if (away > far) {
             [far, at] = [away, index];
         }

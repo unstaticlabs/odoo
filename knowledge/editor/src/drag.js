@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { bounds, leaders, snap } from "./arrange.js";
-import { insideGroup } from "./model.js";
+import { carried, insideGroup } from "./model.js";
 
 const REACH = 6;
 
@@ -17,7 +17,8 @@ export function useDrag({ live, flow, nodes, held, setItems, inView, drop }) {
         for (const node of own) {
             start[node.id] = [node.x, node.y];
             if (node.type === "group") {
-                insideGroup(nodes, node).forEach((n) => (start[n.id] = [n.x, n.y]));
+                // A copy takes the locked cards too: they stay where they are.
+                (event.altKey ? insideGroup : carried)(nodes, node).forEach((n) => (start[n.id] = [n.x, n.y]));
             }
         }
         held.current = {

@@ -7,7 +7,7 @@ import { useDrag } from "./drag.js";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import {
-    LOCK, LOOK, PREVIEW, RECORD, ZONE, colorOf, copies, dress, edgeSides, freeSlot, insideGroup, isRecord, isZone, loosePoints, named, newId, onlyLink, pack, pictured,
+    LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, isRecord, isZone, loosePoints, named, newId, onlyLink, pack, pictured,
     recordKey, resized, textSize, touch, zonesOf, zonesUnder,
 } from "./model.js";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
@@ -100,7 +100,8 @@ function Canvas({ live, host, element, t }) {
                 const mine = held.current?.positions[node.id];
                 const [x, y] = mine || remoteDrag[node.id] || [node.x, node.y];
                 const type = kindOf(node);
-                if (old && old.data.node === node && old.position.x === x && old.position.y === y && old.type === type && old.draggable === (movable && !node[LOCK])) {
+                const zIndex = depth.get(node.id) ?? index + 1;
+                if (old && old.data.node === node && old.zIndex === zIndex && old.position.x === x && old.position.y === y && old.type === type && old.draggable === (movable && !node[LOCK])) {
                     return old;
                 }
                 return {
@@ -111,7 +112,7 @@ function Canvas({ live, host, element, t }) {
                     width: node.width,
                     height: node.height,
                     data: { node },
-                    zIndex: depth.has(node.id) ? depth.get(node.id) : index + 1,
+                    zIndex,
                     draggable: movable && !node[LOCK],
                     ...(!old && { selected: picked.current.has(node.id) }),
                     dragHandle: type === "area" ? ".uk-group-label" : undefined,
@@ -190,7 +191,7 @@ function Canvas({ live, host, element, t }) {
     };
     const nudge = ([dx, dy], far) => {
         const step = far ? 50 : 10;
-        const all = new Set(chosen.filter((node) => !node[LOCK]).flatMap((node) => [node, ...(node.type === "group" ? insideGroup(nodes, node) : [])]));
+        const all = new Set(chosen.filter((node) => !node[LOCK]).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
         settle(Object.fromEntries([...all].map((n) => [n.id, [n.x + dx * step, n.y + dy * step]])), Object.fromEntries([...all].map((n) => [n.id, [n.x, n.y]])));
     };
     /** Copies keep the link of a zone only for a stage without a zone here. */
@@ -302,7 +303,7 @@ function Canvas({ live, host, element, t }) {
             const size = TASK_SIZE;
             if (live.text(node.id)?.toString() === node.text && !live.isWrittenOn(node.id)) {
                 live.change(() => {
-                    live.writeText(node.id, card.text);
+                    live.replaceText(node.id, card.text);
                     live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], [LOOK]: undefined, color: undefined, size });
                 });
             } else {
@@ -623,8 +624,9 @@ function Canvas({ live, host, element, t }) {
                     pointer.current = null;
                     live.share({ cursor: null });
                 }}
-                onMove={() => people.length && share("view", seen)}
-                onMoveEnd={() => people.length && live.share({ view: seen() })}
+                // Not while following somebody: two people who follow each other would never stop.
+                onMove={() => people.length && !leader && share("view", seen)}
+                onMoveEnd={() => people.length && !leader && live.share({ view: seen() })}
                 onClick={(event) => {
                     const note = host.openNote && event.target.closest("[data-note]");
                     note && host.openNote(note.dataset.note, event);

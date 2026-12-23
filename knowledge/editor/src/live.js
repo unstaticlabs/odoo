@@ -702,6 +702,15 @@ export class LiveCanvas {
         return text instanceof Y.Text ? text : null;
     }
 
+    /** Another text altogether: what somebody adds to the old one at the same time stays beside it. */
+    replaceText(id, value) {
+        this.change(() => {
+            const text = this.text(id);
+            text.delete(0, text.length);
+            text.insert(0, value);
+        });
+    }
+
     writeText(id, value) {
         this.change(() => this._writeText(this.text(id), value));
     }

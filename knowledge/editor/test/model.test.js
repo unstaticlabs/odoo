@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { arrange, beside, smooth, snap } from "../src/arrange.js";
 import {
-    besideLink, copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, resized, textChange, textSize, touch, zonesUnder,
+    besideLink, carried, copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, resized, textChange, textSize, touch, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -27,6 +27,7 @@ test("a group carries what it contains, never a larger group", () => {
     const big = zone("big", -100, -100, 600, 600, "stage_id", 2);
     assert.deepEqual(insideGroup([small, big, card], small).map((n) => n.id), ["c"]);
     assert.deepEqual(insideGroup([small, big, card], big).map((n) => n.id), ["small", "c"]);
+    assert.deepEqual(carried([small, big, { ...card, "x-lock": true }], big).map((n) => n.id), ["small"]);
 });
 
 test("a free place avoids the cards already there", () => {
@@ -163,6 +164,7 @@ test("the free ends of an arrow go with it, unless another arrow uses them", () 
 
 test("a line drawn by hand keeps its shape with few points", () => {
     const wave = Array.from({ length: 200 }, (_, x) => [x, 10 * Math.sin(x / 20)]);
+    assert.deepEqual(smooth([[0, 0], [200, 0], [100, 0]], 0.8), [[0, 0], [200, 0], [100, 0]], "drawn beyond its end");
     const few = smooth(wave, 0.8);
     assert.ok(few.length < 30);
     for (const [x, y] of wave) {
