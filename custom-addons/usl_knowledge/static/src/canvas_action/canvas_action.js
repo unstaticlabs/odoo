@@ -19,13 +19,15 @@ function readable(error) {
     return Object.assign(new Error(error.data?.message || error.message), { denied, expired, refused });
 }
 
+/** Who this page is for: another tab may sign in as somebody else meanwhile. */
+const person = () => `${session.db}/${user.userId}`;
 /** Names this person's canvases among what the editor keeps on this device. */
-const keyOf = (canvasId) => `${session.db}/${user.userId}/${canvasId}`;
+const keyOf = (canvasId) => `${person()}/${canvasId}`;
 
 // Not through useService(): changes are still sent after the page is left.
 const callCanvas = async (env, canvasId, method, args = [], context = {}) => {
     try {
-        return await env.services.orm.silent.call(MODEL, method, [[canvasId], ...args], { context });
+        return await env.services.orm.silent.call(MODEL, method, [[canvasId], ...args], { context: { ...context, usl_knowledge_person: person() } });
     } catch (error) {
         throw readable(error);
     }

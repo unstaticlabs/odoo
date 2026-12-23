@@ -11,6 +11,7 @@ from lxml import etree
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.http import request
+from odoo.http.session import SessionExpiredException
 from odoo.tools import (
     SQL,
     format_date,
@@ -144,17 +145,28 @@ class KnowledgeCanvas(models.Model):
 
     # -- called by the editor -------------------------------------------------
 
+    def _enter(self):
+        """Check access, for the person who opened the page that calls.
+
+        Signing in as somebody else in another tab also changes the session of this
+        page. What it still has to send would become theirs, or reach the canvas
+        with the same number in another database: it waits for its author instead.
+        """
+        self.ensure_one()
+        person = self.env.context.get("usl_knowledge_person")
+        if person and person != f"{self.env.cr.dbname}/{self.env.uid}":
+            raise SessionExpiredException("This page belongs to another user")
+        self.check_access("read")
+
     def open_session(self):
         """Check access and return what the editor needs to join the canvas."""
-        self.ensure_one()
-        self.check_access("read")
+        self._enter()
         self.project_id.check_access("read")
         write = self.env.user.has_group("project.group_project_user")
         return live_service.session(self, write=write)
 
     def open_info(self):
-        self.ensure_one()
-        self.check_access("read")
+        self._enter()
         user = self.env.user
         return {
             "name": self.name,
@@ -268,8 +280,7 @@ class KnowledgeCanvas(models.Model):
 
         A record the reader cannot open is only reported as hidden.
         """
-        self.ensure_one()
-        self.check_access("read")
+        self._enter()
         wanted = defaultdict(set)
         for ref in refs:
             wanted[ref["model"]].add(ref["id"])
@@ -293,8 +304,7 @@ class KnowledgeCanvas(models.Model):
 
     def preview_link(self, url):
         """Tell what a pasted link leads to: an Odoo record, or a site."""
-        self.ensure_one()
-        self.check_access("read")
+        self._enter()
         link = urlsplit(url)
         if link.netloc in (urlsplit(self.get_base_url()).netloc, urlsplit(super().get_base_url()).netloc):
             ref = self._linked_record(link)
@@ -352,7 +362,7 @@ class KnowledgeCanvas(models.Model):
             self.sudo().invalidate_recordset(["record_ids"])
 
     def search_records(self, query=""):
-        self.ensure_one()
+        self._enter()
         domain = [("project_id", "=", self.project_id.id)]
         if query:
             domain.append(("name", "ilike", query))
@@ -365,8 +375,7 @@ class KnowledgeCanvas(models.Model):
             raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
 
     def create_record(self, title, notes="", stage=False):
-        self.ensure_one()
-        self.check_access("read")
+        self._enter()
         if not title:
             raise UserError(_("Write a title first."))
         vals = {"name": title[:200], "project_id": self.project_id.id}
@@ -382,8 +391,7 @@ class KnowledgeCanvas(models.Model):
 
     def set_field(self, model, res_id, field, value):
         """Apply a card dropped in a zone, with the rights of whoever moved it."""
-        self.ensure_one()
-        self.check_access("read")
+        self._enter()
         if (model, field) != ("project.task", "stage_id"):
             raise UserError(_("This zone cannot change anything in Odoo."))
         task = self.env["project.task"].browse(res_id).exists()

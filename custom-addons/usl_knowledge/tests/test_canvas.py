@@ -5,9 +5,11 @@ import requests
 from psycopg2 import IntegrityError
 
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.http.session import SessionExpiredException
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from odoo.addons.usl_knowledge.controllers.obsidian import CANVAS_METHODS
 from odoo.addons.usl_knowledge.models import knowledge_canvas, live_service
 
 
@@ -47,6 +49,23 @@ class TestCanvas(TransactionCase):
             change()
             self.env.cr.postcommit.run()
         return [event for call in announce.call_args_list for event in call.args[1]]
+
+    def test_a_page_acts_only_for_who_opened_it(self):
+        calls = {
+            "open_info": (), "open_session": (), "read_records": ([],), "preview_link": ("https://example.com",),
+            "search_records": (), "create_record": ("Mine",), "set_field": ("project.task", self.task.id, "stage_id", self.stages[1].id),
+        }
+        self.assertEqual(calls.keys(), CANVAS_METHODS)
+        canvas = self.canvas.with_user(self.member)
+        name = self.env.cr.dbname
+        for method, args in calls.items():
+            for person in (f"{name}/{self.outsider.id}", f"other/{self.member.id}"):
+                with self.assertRaises(SessionExpiredException, msg=method):
+                    getattr(canvas.with_context(usl_knowledge_person=person), method)(*args)
+        self.assertEqual(self.task.stage_id, self.stages[0])
+        self.assertFalse(self.env["project.task"].search([("name", "=", "Mine")]))
+        canvas.with_context(usl_knowledge_person=f"{name}/{self.member.id}").set_field(*calls["set_field"])
+        self.assertEqual(self.task.stage_id, self.stages[1])
 
     def test_file_follows_project_and_name(self):
         self.assertEqual(self.canvas.path, "Demo studio/Vision.canvas")
