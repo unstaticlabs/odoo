@@ -263,18 +263,20 @@ export function recordingTime(at, format = luxon.DateTime.TIME_SIMPLE) {
  * on screen is therefore unique, whatever the clock says.
  */
 export const UNDO_DELAY = 10_000;
-const undoMessages = new Set();
-function uniqueUndoMessage(at) {
-    const base = _t("Recording from %s discarded.", recordingTime(at, luxon.DateTime.TIME_WITH_SECONDS));
+const usedMessages = new Set();
+/** Odoo closes a notification whose text repeats another one, and its buttons with it. */
+export function uniqueMessage(base) {
     let message = base;
-    for (let n = 2; undoMessages.has(message); n++) {
+    for (let n = 2; usedMessages.has(message); n++) {
         message = `${base} (${n})`;
     }
-    undoMessages.add(message);
+    usedMessages.add(message);
     return message;
 }
 export function offerUndo(notification, at, { undo, expire }) {
-    const message = uniqueUndoMessage(at);
+    const message = uniqueMessage(
+        _t("Recording from %s discarded.", recordingTime(at, luxon.DateTime.TIME_WITH_SECONDS))
+    );
     let settled = false;
     const settle = (action) => {
         if (!settled) {
@@ -294,7 +296,7 @@ export function offerUndo(notification, at, { undo, expire }) {
             },
         }],
         onClose: () => {
-            undoMessages.delete(message);
+            usedMessages.delete(message);
             settle(expire);
         },
     });

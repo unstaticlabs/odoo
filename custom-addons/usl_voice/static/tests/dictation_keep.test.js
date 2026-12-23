@@ -704,3 +704,14 @@ test("two recordings discarded in the same minute both keep their Undo for ten s
     await waitUntil(() => !document.querySelector(".o_notification"));
     expect(await kept()).toEqual([]);
 });
+
+test("two recordings of the same minute that the browser could not store both keep their buttons", async () => {
+    const dictation = await mountDictation();
+    const at = Date.now();
+    for (const id of ["first", "second"]) {
+        dictation.spareRecording({ id, at, file: new File([id], "voice.mp3") });
+    }
+    await waitUntil(() => dictation.spares.length === 2);
+    await animationFrame();
+    expect(".o_notification button:contains('Download audio')").toHaveCount(2);
+});

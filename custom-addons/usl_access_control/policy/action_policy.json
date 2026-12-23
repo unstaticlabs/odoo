@@ -114654,7 +114654,7 @@
           "reversal_action": "rpc:project.task.write"
         },
         "rpc:project.task.type.create": {
-          "rationale": "Reviewed feedback override preserves prior native consequence and enforcement/reversal; adds maintainer checks, restricted follows/activities, or immutable per-task identity consolidation.",
+          "rationale": "Reviewed feedback override preserves prior native consequence and enforcement/reversal; adds maintainer checks, restricted follows/activities, or immutable per-task identity consolidation. usl_project 1.0.25 also files a stage that names projects as ownerless at creation, which the native compute already did right after the insert.",
           "reversal_action": "rpc:project.task.type.unlink"
         },
         "rpc:project.task.type.write": {
@@ -114684,8 +114684,8 @@
         "rpc:project.task.message_post": "25970b083c3f682f81765f5b89e6b1e380f54ddc8793af0ac24d27a15840b892",
         "rpc:project.task.message_subscribe": "a7c7f118a020eb51d3bc3b4c13bf658034895c50ad8f73b711d62848afc11036",
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
-        "rpc:project.task.type.create": "093df0b08082bbfdeee559cf4352eed4af24e679164231698a6a66ddb4428be0",
-        "rpc:project.task.type.write": "74f8669dcf77c2c8a51c6416a664e86596a3ed173589a0b2dd66597e307de8b6",
+        "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
+        "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
         "rpc:project.task.write": "acfa12e0e3d3abe740e72b578e0729b0b31fd8469c525e60bfd28795f6e50c8d",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
@@ -158360,8 +158360,8 @@
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing.py:rebuild.account.closing.period.action_request_accountant_review:orm_write:1": "900b87a79acffb2ae5fa74015d3955012c48c2c47c90faffd802f0b5240f291f",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing.py:rebuild.account.closing.period.write:orm_write:1": "135785bcfa3f5f30673d8ad8f8485a2978a4bf79ba25a83a650b3c1038d1f81b",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing.py:rebuild.account.closing.snapshot.create:orm_create:1": "b42970bc03e3538bfefeea5967e143af8ce934aa332e4a198c2b395e066ce658",
-        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control._upsert:orm_create:1": "1da92f031ec41fb20ba4b373fcf98981721dd3a366345f4fb4d963e2e7aeef62",
-        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control._upsert:orm_write:1": "0494bcfe1e37e82ae378dd69252150763484a20dace1c72905800dd55c6af8b0",
+        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control._upsert:orm_create:1": "1ed0c51d24b47118ead5c4f5975e9928d29023235e34beb04a4e94849a9dbcf0",
+        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control._upsert:orm_write:1": "55770f14ac4231b2bed5b7c17fd4331c1dfcb72bb8bb0b8499ddd7d4722c8535",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control.definition._ensure_for_company:orm_create:1": "e17ac31db380d35f65c3f5c140cb3705cb4d6e6ea718a9cc1e378de4f10b6305",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control.definition._ensure_for_company:orm_create:2": "8c7df3309ba26fdea59f73f03376beb8dea4ab1a210eff561ecd85d98a8fc505",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/closing_controls.py:rebuild.account.closing.control.definition._ensure_for_company:orm_write:1": "0fc5f736bffafb0cb26ca30ae58f2622174e5dfcb74cbf6286337530ea8c115e",
@@ -180261,6 +180261,8 @@
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._cron_usl_reactivate_later_tasks:sudo:1",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._get_default_personal_stage_create_vals:orm_write:1",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._is_projectless_todo_recipient:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._populate_missing_personal_stages:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._populate_missing_personal_stages:sudo:2",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_has_completed_direct_subtasks:sudo:1",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_is_blocked:sudo:1",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_reactivate_later_personal_stages:orm_write:1",
@@ -180324,6 +180326,12 @@
         },
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._is_projectless_todo_recipient:sudo:1": {
           "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._populate_missing_personal_stages:sudo:1": {
+          "reachability_proof": "Private hook of native task creation and writes. It only files a task's unfiled personal entries in that person's own intake column, as the native method it precedes does."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._populate_missing_personal_stages:sudo:2": {
+          "reachability_proof": "Private hook of native task creation and writes. It only files a task's unfiled personal entries in that person's own intake column, as the native method it precedes does."
         },
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_has_completed_direct_subtasks:sudo:1": {
           "reachability_proof": "Internal implementation sink with no independent RPC, controller, UI, or scheduled entry point."
@@ -180437,6 +180445,8 @@
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._cron_usl_reactivate_later_tasks:sudo:1": "bb3f7b171e30d08a0c5ea1adeb548780b6eedc38b960d95be97c9bc57871ae00",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._get_default_personal_stage_create_vals:orm_write:1": "3581c61abd6e3a1a4fa7914e9a9a43a352938a2594417e1c0ed51b9449fba078",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._is_projectless_todo_recipient:sudo:1": "64227d34d9bed192dd58288fc5c76f5a1f45d0af90fef023117a15f044ee6958",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._populate_missing_personal_stages:sudo:1": "30c56c64366e4cf3b64605b73ff2e607547aaacbdb091bb70db14cba8bc8af91",
+        "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._populate_missing_personal_stages:sudo:2": "462c8a4af89bf89f77738c93ff92067a6e423c6dcf0335ed04bcfb940242ab65",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_has_completed_direct_subtasks:sudo:1": "559c5cd77be93857fe3970518172d0e255ca364c4e516aec3698b242cc45676b",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_is_blocked:sudo:1": "4816af239321626a7f38023438b0cc745b75c939b56a59f73ffe3998ddd91d21",
         "sink:usl_project:custom-addons/usl_project/models/project_task.py:project.task._usl_reactivate_later_personal_stages:orm_write:1": "3cb3e75a531fce878900ed3f4474595c4a20e265c062660ceab28c0f07eb70b4",
@@ -222340,6 +222350,7 @@
       "action_keys": [
         "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.create:orm_create:1",
         "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.write:orm_write:1",
+        "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.create:orm_create:1",
         "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.write:orm_write:1"
       ],
       "classification": "system_internal",
@@ -222355,6 +222366,9 @@
           "evidence_id": "project-dependency-settings-task-edits-v1",
           "reachability_proof": "Each sink is reached through the separately reviewed native project or task-stage mutation and inherits its ACLs and record rules."
         },
+        "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.create:orm_create:1": {
+          "reachability_proof": "Each sink is reached through the separately reviewed native project or task-stage mutation and inherits its ACLs and record rules."
+        },
         "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.write:orm_write:1": {
           "reachability_proof": "Each sink is reached through the separately reviewed native project or task-stage mutation and inherits its ACLs and record rules."
         }
@@ -222363,7 +222377,8 @@
       "reviewed_digests": {
         "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.create:orm_create:1": "fca78ccff3d094830c4df2c8ab87e728e57106067394dd4a4df23fa7de11075f",
         "sink:usl_project:custom-addons/usl_project/models/project_project.py:project.project.write:orm_write:1": "3205c5c6df2631408c3405f8afb7efda7f7289e945170b7867bc3df4a4404991",
-        "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.write:orm_write:1": "56ccc02ee208d787ef722e3fa81ad694e04753b98a021a4f63bb3a686cabaeb0"
+        "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.create:orm_create:1": "4c350e59740c9345ca2266d8d1f89ca25e7136f46d6a21f186c594665d4626d3",
+        "sink:usl_project:custom-addons/usl_project/models/project_task_type.py:project.task.type.write:orm_write:1": "2fdc4c7acd6deadfbb5353fe2904f73d1bb23c23698c520dcae00d21791560dd"
       }
     },
     {
@@ -222812,6 +222827,7 @@
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:1",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:2",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:3",
+        "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._usl_pending_task_message_ids:sudo:1",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._usl_queue_task_messages:raw_sql_mutation:1",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message.create:orm_create:1",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message.init:raw_sql_mutation:1",
@@ -222837,6 +222853,9 @@
         },
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:3": {
           "reachability_proof": "Private literal schema and bounded publication helpers have no public RPC entry. Queue maintenance follows successful native mail.message create/write or module initialization; super calls retain existing source authority and behavior. Only rebuildable private fragments and queue rows are mutated. No new source ACL, rule, sudo readback or source business write."
+        },
+        "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._usl_pending_task_message_ids:sudo:1": {
+          "reachability_proof": "Private helper of the task-message query. It reads only queued task messages and returns ids, which the caller's search filters by the reader's own mail access. It writes nothing."
         },
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._usl_queue_task_messages:raw_sql_mutation:1": {
           "reachability_proof": "Private literal schema and bounded publication helpers have no public RPC entry. Queue maintenance follows successful native mail.message create/write or module initialization; super calls retain existing source authority and behavior. Only rebuildable private fragments and queue rows are mutated. No new source ACL, rule, sudo readback or source business write."
@@ -222874,6 +222893,7 @@
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:1": "f408b883451e4640be1924ec9e6b4b0ab02a3c4708e644a61b99aa29990ae267",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:2": "6bef82decdd3f91a81708329165126d429c2a289fea7c198d1708f38a53f734d",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._cron_usl_index_task_messages:raw_sql_mutation:3": "dcdebe3ff58b852aebcfc9335744b955ff7cfdc15569fc18dbd351b05e8803fd",
+        "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._usl_pending_task_message_ids:sudo:1": "ac0a502f3c6fd3cf9eadebabc0618add7f7869a42aa552e44aa71135907a01a6",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message._usl_queue_task_messages:raw_sql_mutation:1": "863d85323d4df2b7014678eb7080d9eb3c15f7b3dc72dc12147583549c57740e",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message.create:orm_create:1": "219f367c0f9d41e5fe88863f98a467876cfdb5189b98c0f8ba20c1dcb1985769",
         "sink:usl_home:custom-addons/usl_home/models/task_message_search.py:mail.message.init:raw_sql_mutation:1": "0a823fc17e06fc36e3ca007f26dcd8e6b3c8853c191758670cd816760a860001",

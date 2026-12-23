@@ -297,6 +297,7 @@ false
 | **Definition** (`definition_id`) | many2one → `rebuild.account.closing.control.definition` |  |  |
 | **Definition Snapshot** (`definition_snapshot`) | json |  |  |
 | **Definition Version** (`definition_version`) | char |  |  |
+| **Last Evaluated** (`evaluated_at`) | datetime |  |  |
 | **Name** (`name`) | char | yes |  |
 | **Next Action** (`next_action`) | text | yes |  |
 | **Responsible Role** (`owner`) | selection | yes | Values: **Accounting Manager**, **Accountant Reviewer**, **Finance Operator / Agent**. |

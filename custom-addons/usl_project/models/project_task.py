@@ -117,6 +117,19 @@ class ProjectTask(models.Model):
             open_stage_values[-1]["usl_reactivation_role"] = "later"
         return values
 
+    def _populate_missing_personal_stages(self):
+        # Native code files a new task in the first personal column, which is
+        # Later once someone drags it there.
+        links = self.env["project.task.stage.personal"].sudo().search(
+            [("task_id", "in", self.ids), ("stage_id", "=", False)],
+        )
+        if links:
+            inboxes = self.env["project.task.type"].sudo()._usl_personal_inboxes(links.user_id)
+            for user, batch in links.grouped("user_id").items():
+                if inbox := inboxes.get(user.id):
+                    batch.stage_id = inbox
+        super()._populate_missing_personal_stages()
+
     def _usl_has_completed_direct_subtasks(self):
         self.ensure_one()
         domain = [

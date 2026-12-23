@@ -855,9 +855,14 @@
 
 @media (max-width: 767.98px) {
     // Phone: a suggestion looks as tall as an applied chip. Its controls keep
-    // a 44px hit area through a transparent pseudo-element.
+    // a 44px hit area through a transparent pseudo-element. Where another row
+    // follows closely, that row takes the lower part of it.
     .o_usl_tag_chip.o_usl_tag_ghost {
         max-width: 100%;
+        // The chip's own clipping would cut the hit areas; its label truncates itself.
+        overflow: visible;
+        // With the row gap, keeps one row's hit areas off the chips of the next.
+        margin-block: 0.125rem;
 
         .o_usl_ghost_accept,
         .o_usl_ghost_reject {
