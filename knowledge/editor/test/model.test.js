@@ -144,6 +144,13 @@ test("tidying a zone moves what lies below it, and nothing beside it", () => {
     // A zone around them gets as much longer.
     const all = { ...area("all", -20, -20, 800, 900), "x-odoo-zone": undefined };
     assert.deepEqual(tidied([all, ...nodes], zone).sizes, { z: [340, 220], all: [800, 920] });
+    // Locked, it keeps its size, and so does the zone itself.
+    assert.equal(tidied([{ ...all, "x-lock": true }, ...nodes], zone), null);
+    const own = { ...zone, "x-lock": true };
+    assert.equal(tidied([own, ...nodes.slice(1)], own), null);
+    // With room enough, nothing of them changes: what is inside may be tidied.
+    const [wide, held] = [{ ...area("w", 0, 0, 340, 400, 1), "x-lock": true }, task(9, 40, 80)];
+    assert.deepEqual(tidied([{ ...all, "x-lock": true }, wide, held], wide).places, { 9: [10, 10] });
     // A locked card stays: nothing moves when it would have to.
     const lock = (id) => nodes.map((node) => (node.id === id ? { ...node, "x-lock": true } : node));
     assert.equal(tidied(lock(4), zone), null);
@@ -158,7 +165,7 @@ test("whatever the canvas, tidying a zone changes no stage, covers no card and m
     for (let round = 0; round < 500; round++) {
         // Stages in two lines, sometimes a little over each other, in a frame or not.
         const zones = [0, 1, 2, 3, 4, 5].map((n) => area(`z${n}`, (n % 3) * 340 + any(-15, 15), Math.floor(n / 3) * 460 + any(-15, 15), any(280, 340), any(200, 440), n));
-        const frame = round % 2 ? [{ ...plain("f", -60, -60, 1200, 1100), type: "group" }] : [];
+        const frame = round % 2 ? [{ ...plain("f", -60, -60, 1200, 1100), type: "group", ...(round % 4 === 3 && { "x-lock": true }) }] : [];
         const cards = Array.from({ length: 14 }, (_, n) => ({ ...task(n, any(-40, 1000), any(-40, 860), any(60, 300), any(40, 160)), ...(any(0, 9) ? {} : { "x-lock": true }) }));
         const nodes = [...frame, ...zones, ...cards];
         const zone = zones[any(0, 5)];
@@ -169,6 +176,10 @@ test("whatever the canvas, tidying a zone changes no stage, covers no card and m
         tidy++;
         assert.ok(sameZones(nodes, found.places, found.sizes), `round ${round}`);
         assert.ok(Object.keys(found.places).every((id) => !nodes.find((node) => String(node.id) === id)["x-lock"]));
+        assert.ok(Object.entries(found.sizes).every(([id, [width, height]]) => {
+            const node = nodes.find((one) => String(one.id) === id);
+            return !node["x-lock"] || (width === node.width && height === node.height);
+        }), `round ${round}`);
         assert.ok(!(zone.id in found.places) && found.sizes[zone.id][0] === zone.width);
         const after = nodes.map((node) => ({ ...node, x: found.places[node.id]?.[0] ?? node.x, y: found.places[node.id]?.[1] ?? node.y }));
         const ours = after.filter((node) => node["x-odoo"] && zonesUnder(nodes, cards.find(({ id }) => id === node.id)).includes(zone) && found.places[node.id]);

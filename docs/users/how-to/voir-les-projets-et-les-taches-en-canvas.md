@@ -49,8 +49,8 @@ la barre de recherche.
   tâche.
 - Faites glisser une carte vers une autre colonne de son groupe pour changer
   ce que disent les colonnes : étape, jalon, assigné ou projet. Si Odoo refuse,
-  la carte revient et Odoo dit pourquoi. Les colonnes de dates ou d'étiquettes ne
-  reçoivent pas de carte.
+  la carte revient et Odoo dit pourquoi. Les colonnes de dates, d'étiquettes ou de
+  sociétés ne reçoivent pas de carte.
 - Sans réseau, la carte reste où vous l'avez mise. Elle est déplacée dans Odoo au
   retour du réseau, même si vous avez quitté le canvas ou fermé Odoo : ouvrez
   n'importe quelle page d'Odoo dans le même navigateur. Si quelqu'un d'autre a

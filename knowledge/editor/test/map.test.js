@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CARD, asks, board, columnAt, columnView, counted, firstView, frame, layout, level, moved, numberAt, overlaps, putBack, rowsFor, shown, slot, whereAmI, zoneView } from "../src/map.js";
+import { CARD, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, numberAt, overlaps, putBack, rowsFor, shown, slot, whereAmI, zoneView } from "../src/map.js";
 
 const column = (key, count) => ({ key: String(key), value: key, title: `Column ${key}`, count });
 const zone = (id, counts, extra = {}) => ({ id, title: `Zone ${id}`, boards: [], columns: counts.map((count, at) => column(at + 1, count)), ...extra });
@@ -120,6 +120,12 @@ test("a card that changes column asks for that field, or for these assignees onl
     ]);
     assert.deepEqual(asks(card, "user_ids", from, nobody), [{ ...common, field: "user_ids", label: "Unassigned", user: lea, seen: true, value: false }]);
     assert.deepEqual(asks(card, "user_ids", nobody, to), [{ ...common, field: "user_ids", label: "Tom", user: tom, seen: false, value: true }]);
+});
+
+test("a card moved again before all is read again goes on from its last change", () => {
+    const cards = { 7: { id: 7, name: "Sand it", since: "2030-01-01 10:00:00" }, 8: { id: 8, since: "2030-01-01 10:00:00" } };
+    const after = dated(cards, [{ id: 7, since: "2030-01-01 10:00:00.5" }, { id: 8, since: "2029-12-31 10:00:00" }, { id: 9, hidden: true }]);
+    assert.deepEqual(after, { ...cards, 7: { id: 7, name: "Sand it", since: "2030-01-01 10:00:00.5" } });
 });
 
 test("a card let go far below a short column comes after its last card", () => {

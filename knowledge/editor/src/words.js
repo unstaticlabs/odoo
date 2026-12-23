@@ -156,7 +156,7 @@ const FR = {
     "Space evenly across": "Répartir en largeur",
     "Space evenly down": "Répartir en hauteur",
     "Tidy up": "Ranger",
-    "Not tidied: a card would change zone, or a locked one would move.": "Rien n’a été rangé : une carte changerait de zone, ou une carte verrouillée bougerait.",
+    "Not tidied: a card would change zone, or a locked one would change.": "Rien n’a été rangé : une carte changerait de zone, ou un élément verrouillé changerait.",
     "Turn into tasks": "Transformer en tâches",
     "Duplicate": "Dupliquer",
     "More": "Plus",

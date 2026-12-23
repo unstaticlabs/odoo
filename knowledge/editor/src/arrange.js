@@ -115,7 +115,7 @@ export function sameZones(nodes, places, sizes = {}) {
  * What a zone holds goes in rows as wide as the zone, clear of its locked cards.
  * The zone only gets longer. When something is in the way, all that lies below
  * goes down by as much, and the zones around get longer too. Null when that would
- * put a card in another zone, or move a locked one.
+ * put a card in another zone, or change a locked one.
  */
 export function tidied(nodes, zone) {
     const moved = leaders(nodes, carried(nodes, zone));
@@ -136,8 +136,9 @@ export function tidied(nodes, zone) {
 
     const places = together(nodes, moved, found);
     pushed.forEach(({ id, x, y }) => (places[id] = [x, y + more]));
-    const sizes = Object.fromEntries((blocked ? [zone, ...around] : [zone]).map(({ id, width, height }) => [id, [width, height + more]]));
-    return [...pushed].some((node) => node[LOCK]) || !sameZones(nodes, places, sizes) ? null : { places, sizes };
+    const longer = blocked ? [zone, ...around] : [zone];
+    const sizes = Object.fromEntries(longer.map(({ id, width, height }) => [id, [width, height + more]]));
+    return [...pushed, ...(more > 0 ? longer : [])].some((node) => node[LOCK]) || !sameZones(nodes, places, sizes) ? null : { places, sizes };
 }
 
 /**

@@ -200,6 +200,50 @@ class TestCanvasView(TransactionCase):
         self.assertEqual(self.choose(task, "personal_stage_type_id", other.id, first.ids), "done")
         self.assertEqual(task.with_user(self.member).personal_stage_type_id, other)
 
+    def test_a_personal_stage_chosen_last_on_another_device_stays(self):
+        task = self.tasks[0]
+        task.user_ids = self.member
+        own = task.with_user(self.member)
+        first = own.personal_stage_type_id
+        other = (self.env["project.task.type"].with_user(self.member).search([("user_id", "=", self.member.id)]) - first)[0]
+        Map, domain = self.as_user(self.member), [("id", "=", task.id)]
+
+        def since():
+            return Map.cards("project.task", domain, "personal_stage_type_id", [0])["cards"][0]["since"]
+
+        def move(stage, date):
+            """Odoo keeps no history of it: this row says when it last changed."""
+            own.personal_stage_type_id = stage
+            self.env.flush_all()
+            self.env.cr.execute("UPDATE project_task_user_rel SET write_date = %s WHERE task_id = %s AND user_id = %s", (date, task.id, self.member.id))
+            self.env.invalidate_all()
+
+        move(first, "2098-01-01 10:00:00.25")
+        # The card says so, even when the task itself did not change since.
+        shown = since()
+        self.assertEqual(shown, "2098-01-01 10:00:00.250000")
+        # The move was applied, its answer was lost, and the person put the task back elsewhere.
+        move(first, "2098-01-01 10:00:00.75")
+        choice = {"value": other.id, "known": first.ids, "since": shown}
+        self.assertEqual(self.choose(task, "personal_stage_type_id", **choice), "changed")
+        self.assertEqual(own.personal_stage_type_id, first)
+        # From the card as it is now, it moves.
+        self.assertEqual(self.choose(task, "personal_stage_type_id", **{**choice, "since": since()}), "done")
+        self.assertEqual(own.personal_stage_type_id, other)
+        # The answer dates the card, for the next move.
+        move(other, "2098-01-01 10:00:01.5")
+        [answer] = self.env["usl.knowledge.canvas"].with_user(self.member).change_tasks(
+            [{"id": task.id, "field": "personal_stage_type_id", "value": other.id, "known": first.ids, "since": shown}]
+        )
+        self.assertEqual((answer["result"], answer["card"]["since"]), ("done", "2098-01-01 10:00:01.500000"))
+
+    def test_a_card_moves_only_where_odoo_says_when_a_task_changed(self):
+        Map = self.as_user(self.member)
+        for field in ("stage_id", "milestone_id", "user_ids", "project_id", "priority", "state", "partner_id", "personal_stage_type_id"):
+            self.assertTrue(Map._movable(field), field)
+        for field in ("company_id", "color", "partner_phone", "create_date:month", "tag_ids"):
+            self.assertFalse(Map._movable(field), field)
+
     def test_a_task_that_leaves_its_project_keeps_a_reader(self):
         self.tasks[0].user_ids = False
         self.assertEqual(self.choose(self.tasks[0], "project_id", False, self.open.ids), "done")
@@ -207,7 +251,7 @@ class TestCanvasView(TransactionCase):
 
     def test_only_columns_that_take_a_card_change_a_task(self):
         task = self.tasks[0]
-        for field, value in (("description", "<p>Gone</p>"), ("tag_ids", False), ("create_uid", self.member.id), ("project_id.name", "x"), ("no_such_field", 1)):
+        for field, value in (("description", "<p>Gone</p>"), ("tag_ids", False), ("create_uid", self.member.id), ("color", 3), ("project_id.name", "x"), ("no_such_field", 1)):
             self.assertEqual(self.choose(task, field, value, [False]), "refused", field)
 
     def test_an_unknown_grouping_is_refused(self):

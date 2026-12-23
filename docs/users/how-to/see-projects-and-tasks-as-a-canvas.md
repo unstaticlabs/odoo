@@ -46,7 +46,8 @@ On tasks, the columns follow the first **Group By** of the search bar.
 - Click a card to select it, and double click it to open the task.
 - Drag a card to another column of its group to change its stage, milestone,
   assignee or project, as the columns say. If Odoo refuses, the card goes back
-  and Odoo says why. Columns of dates or tags take no card.
+  and Odoo says why. Columns of dates, tags or companies take no
+  card.
 - Without a network, the card stays where you put it. It moves in Odoo once the
   network is back, even if you left the canvas or closed Odoo: open any page of
   Odoo in the same browser. If somebody else moved the task meanwhile, it stays

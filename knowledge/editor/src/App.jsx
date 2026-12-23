@@ -212,7 +212,7 @@ function Canvas({ live, host, element, t }) {
     /** Each card stays in its zone: nothing changes in Odoo. */
     const tidy = (found) => {
         if (!found) {
-            host.notify(t("Not tidied: a card would change zone, or a locked one would move."));
+            host.notify(t("Not tidied: a card would change zone, or a locked one would change."));
             return;
         }
         live.undo.stopCapturing();

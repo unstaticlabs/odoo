@@ -87,9 +87,13 @@ class KnowledgeMap(models.AbstractModel):
 
     @api.model
     def _movable(self, group_by):
-        """Whether a card may go from one of these columns to another."""
+        """Whether a card may go from one of these columns to another.
+
+        Only where Odoo says when a task changed: a move that comes late must not undo a newer one.
+        """
         field = self._group_field(group_by)
-        return (field.type in MOVABLE_TYPES or field.name == "user_ids") and not field.readonly and not {":", "."}.intersection(group_by)
+        dated = field.name == "personal_stage_type_id" or field.name in self.env["project.task"]._track_get_fields()
+        return dated and (field.type in MOVABLE_TYPES or field.name == "user_ids") and not field.readonly and not {":", "."}.intersection(group_by)
 
     @api.model
     def _value(self, group):
@@ -245,7 +249,7 @@ class KnowledgeMap(models.AbstractModel):
                 "deadline": bool(task.date_deadline) and format_date(self.env, task.date_deadline),
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
                 "users": [{"id": user.id, "name": user.name} for user in task.user_ids],
-                "since": str(task.write_date),
+                "since": self.env["usl.knowledge.canvas"]._since(task, field.name),
             }
             for task in tasks
         ]

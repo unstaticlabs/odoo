@@ -168,6 +168,10 @@ export const putBack = (columns, before, cards) =>
         return at >= 0 && now[key]?.includes(id) ? { ...now, [key]: insert(now[key].filter((one) => one !== id), id, at) } : now;
     }, columns);
 
+/** The cards, with the date of the last change of those that Odoo just changed. */
+export const dated = (cards, changed) =>
+    changed.reduce((now, { id, since }) => (since > now[id]?.since ? { ...now, [id]: { ...now[id], since } } : now), cards);
+
 /** What a card let go in another column asks of Odoo, for outbox.js. A task leaves only the assignee of the column it was in. */
 export function asks(card, field, from, to) {
     const choice = { id: card.id, name: card.name, since: card.since, field, label: to.title };

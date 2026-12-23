@@ -6,7 +6,7 @@ import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, use
 
 import { ZoomBar } from "./bars.jsx";
 import { Icon } from "./icons.jsx";
-import { CARD, FURTHEST, asks, board, columnAt, columnView, counted, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
+import { CARD, FURTHEST, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
 import { Button, CanvasContext, TaskBody } from "./nodes.jsx";
 import { picture } from "./picture.js";
 
@@ -140,7 +140,13 @@ function TheMap({ host, element, t, handle }) {
         element.ownerDocument.addEventListener("visibilitychange", back);
         window.addEventListener("focus", back);
         // Refused, a card goes back where Odoo has it.
-        const leave = choices.follow(() => (cards) => cards.length && refresh());
+        const leave = choices.follow(() => (cards) => {
+            if (cards.length) {
+                // Moved again before all is read again, a card goes on from this change.
+                setData((now) => ({ ...now, cards: dated(now.cards, cards) }));
+                refresh();
+            }
+        });
         return () => {
             leave();
             element.ownerDocument.removeEventListener("visibilitychange", back);
@@ -336,9 +342,12 @@ function TheMap({ host, element, t, handle }) {
     const create = async () => {
         setBusy(true);
         try {
+            // As Odoo has them now: a task may have gone to a column that is not on the screen.
+            await choices.send();
+            const { zones } = await host.loadScene(data.groupBy);
             const found = await host.loadCards([only.id], data.groupBy);
             const cards = Object.fromEntries(found.cards.map((card) => [card.id, card]));
-            await host.createCanvas(only.id, board(only, found.columns, cards, data.groupBy, host.taskUrl));
+            await host.createCanvas(only.id, board(zones.find(({ id }) => id === only.id) || only, found.columns, cards, data.groupBy, host.taskUrl));
         } catch (error) {
             fail(error);
         }

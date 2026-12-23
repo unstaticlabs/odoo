@@ -470,10 +470,14 @@ class KnowledgeCanvas(models.Model):
                 changed = any(who != self.env.uid for who in later) or len(later) > choice.get("times", 1)
                 answers[at] = reader._change_task(Task.browse(choice["id"]), choice, changed)
         # This person may no longer see a task they are taken off.
-        cards = {card["id"]: card for card in reader._task_cards(Task.search(mine))}
+        left = Task.search(mine)
+        cards = {card["id"]: card for card in reader._task_cards(left)}
         for card in cards.values():
             # The name in the file depends on the canvas: its page keeps the one it has.
             del card["label"]
+        for choice in choices:
+            if choice["id"] in cards:
+                cards[choice["id"]]["since"] = max(cards[choice["id"]]["since"], reader._since(left.browse(choice["id"]), choice["field"]))
         return [
             {**answer, "card": cards.get(choice["id"]) or {"model": Task._name, "id": choice["id"], "hidden": True}}
             for answer, choice in zip(answers, choices)
@@ -496,7 +500,16 @@ class KnowledgeCanvas(models.Model):
                 names = set((change.old_value_char or "").split(", ")) ^ set((change.new_value_char or "").split(", "))
             for name in names:
                 found[change.mail_message_id.res_id, change.field_id.name, name].append((str(change.create_date), change.create_uid.id))
+        # Of the stage a person gives to their own task, Odoo only keeps when it last changed: that may be elsewhere.
+        for own in self.env["project.task.stage.personal"].sudo().search([("user_id", "=", self.env.uid), ("task_id", "in", tasks.ids), ("write_date", "!=", False)]):
+            found[own.task_id.id, "personal_stage_type_id", False].append((str(own.write_date), False))
         return found
+
+    @api.model
+    def _since(self, task, field):
+        """The date of the last change of a task that its card shows."""
+        own = field == "personal_stage_type_id" and task.sudo().personal_stage_id.write_date
+        return str(max(task.write_date, own or task.write_date))
 
     def _change_task(self, task, choice, changed):
         """Apply one choice, unless the task changed since: what somebody else chose stays."""
