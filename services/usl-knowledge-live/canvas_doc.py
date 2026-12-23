@@ -254,7 +254,8 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
                     del meta[key]
             elif base.get(key) != new[key]:
                 meta[key] = new[key]
-    # Fails here, before anything changes, when the file holds a value no canvas can show.
+    # Fails here, on the copy, when the file holds a value no canvas can show.
+    export(fork)
     for node in new["nodes"]:
         for key in ("x", "y", "width", "height"):
             round(node.get(key, 0))

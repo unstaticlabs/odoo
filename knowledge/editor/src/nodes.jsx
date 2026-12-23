@@ -4,7 +4,7 @@ import { Component, createContext, memo, useContext, useEffect, useLayoutEffect,
 import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOCK, LOOK, PREVIEW, RECORD, ZONE, colorOf, inkOn, isRecord, recordKey, nextItem } from "./model.js";
+import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, inkOn, isRecord, recordKey, nextItem } from "./model.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
@@ -214,8 +214,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     const ref = data.node[RECORD];
     const record = records[recordKey(ref)];
     const mismatch = mismatches[id];
-    // The first line is the link, for apps without Odoo. What someone wrote below it is theirs.
-    const note = (data.node.text || "").split("\n").slice(1).join("\n").trim();
+    const note = besideLink(data.node);
     const body = useRef();
     useFit(body, record && !record.hidden && JSON.stringify([record, note]));
     if (!record || record.hidden) {

@@ -67,6 +67,16 @@ class FileTest(unittest.TestCase):
 
 
 class MergeTest(unittest.TestCase):
+    def test_a_value_no_canvas_can_show_never_enters_the_document(self):
+        for odd in ({"ord": "first"}, {"x": "left"}, {"width": None}):
+            doc, base = load()
+            before = c.export(doc)
+            new = json.loads(SAMPLE)
+            new["nodes"][0].update(odd)
+            with self.assertRaises((TypeError, ValueError)):
+                c.merge_file(doc, doc.get_update(), base, new)
+            self.assertEqual(c.export(doc), before)
+
     def merged(self, live, offline):
         doc, base = load()
         state = doc.get_update()

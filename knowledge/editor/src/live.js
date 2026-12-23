@@ -332,7 +332,7 @@ export class LiveCanvas {
                     this.nodes.set(node.id, nodeMap(node));
                 }
             }
-            edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(Object.entries(edge))));
+            edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(given(edge))));
         }, BACK);
         // Only once they are on this device again, as changes of the new history.
         const again = [...this.pending];

@@ -41,14 +41,21 @@ export function imageName({ name = "", type }) {
 }
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
 export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
+/** The link of a record card in its text, for apps without Odoo: [link, name, address]. */
+function linkOf({ text = "", [RECORD]: { id } }) {
+    const links = [...text.matchAll(/\[([^[\]]*)\]\(([^\s()]*)\)/g)];
+    return links.find(([, name, address]) => name === `#${id}` || address.split(/[?#]/)[0].endsWith(`/${id}`));
+}
+/** What somebody wrote on a record card, around its link. */
+export const besideLink = (node) => (node.text || "").replace(linkOf(node)?.[0] ?? "", "").trim();
 /**
- * The text of a record card with another name in its link, and what somebody
- * wrote below it. That name is in the file, for everyone who opens the canvas.
+ * The text of a record card with another name in its link, and nothing else
+ * changed. That name is in the file, for everyone who opens the canvas.
  */
 export function named(node, { label, url } = {}) {
-    const [link, ...rest] = (node.text || "").split("\n");
-    const address = url ?? /\]\((.*)\)\s*$/.exec(link)?.[1] ?? "";
-    return [`[${(label ?? `#${node[RECORD].id}`).replace(/[[\]]/g, "")}](${address})`, ...rest].join("\n");
+    const old = linkOf(node);
+    const link = `[${(label ?? `#${node[RECORD].id}`).replace(/[[\]]/g, "")}](${url ?? old?.[2] ?? ""})`;
+    return old ? node.text.replace(old[0], () => link) : [link, node.text].filter(Boolean).join("\n");
 }
 export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.model && node[ZONE].field);
 
