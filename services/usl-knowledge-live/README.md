@@ -1,0 +1,62 @@
+# Live canvases
+
+Shares `.canvas` files between several people and writes them back to a Git
+folder that Obsidian opens as it is. Odoo decides who may open a canvas and signs
+a 15-minute pass; this service asks Odoo once whether the pass is genuine, so the
+two share no key.
+
+| Variable | Meaning |
+|---|---|
+| `USL_KNOWLEDGE_ODOO_URL` | Odoo as this service reaches it, to check passes |
+| `USL_KNOWLEDGE_ROOT` | Git folder that holds the canvases, created when it is missing |
+| `USL_KNOWLEDGE_STATE` | Editing state, so offline work can still be merged after a restart |
+| `USL_KNOWLEDGE_ALLOWED_ORIGINS` | Other origins that read images, comma separated: `app://obsidian.md` |
+
+```bash
+python -m uvicorn app:app --port 8190
+```
+
+```bash
+python -m unittest
+```
+
+Odoo reads `USL_KNOWLEDGE_LIVE_URL` (this service as the Odoo server reaches it;
+live canvases are off without it). Browsers and Obsidian use `/usl_knowledge/live/`
+on the Odoo address, which the gateway sends here; set
+`USL_KNOWLEDGE_LIVE_PUBLIC_URL` to use another address, for local development.
+
+## Nothing written is lost
+
+- An editor keeps each change on the device until this service says it is on the
+  disk, also when the tab closes, the network is away or the server restarts. It
+  sends the rest at the next start of Odoo or Obsidian. What one tab wrote is sent
+  by one page at a time; when that page is gone, another one takes it over.
+- Each change goes to a journal in `USL_KNOWLEDGE_STATE/journal` before the file
+  is written; a crash replays it. A journal is never rewritten; one
+  that is damaged is set aside.
+- A card or an arrow deleted while someone else changes it comes back, and so does
+  a card that someone else just tied to an arrow. Undo hides only what the person
+  added, never what others added to it. A deleted card keeps its content in the
+  document.
+- Someone who may no longer change a canvas gets what was not sent as files: a
+  canvas and its images.
+- On a full disk canvases still open, nothing is confirmed, and the editors keep
+  their changes until a save succeeds.
+- A file that is gone or emptied is written again, never read as "delete
+  everything". One that holds something no canvas can show is left as it is until
+  somebody repairs it.
+- A file saved by another program is merged. A program that saves a version it read
+  before others changed it takes their changes back: only the journal holds them.
+- When two people change the same label, colour or position at once, the last one
+  shows; the journal holds both.
+
+Show a canvas as it was at any moment:
+
+```bash
+python history.py "Project/Vision.canvas" "2026-12-22 21:40"
+```
+
+`.github/workflows/knowledge-live-image.yml` publishes the image. It runs outside
+the Odoo release: a release replaces its volumes, and the canvases must stay.
+
+The service commits locally. It does not pull or push yet.

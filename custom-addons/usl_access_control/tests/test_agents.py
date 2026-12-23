@@ -967,6 +967,8 @@ class TestAutonomousAgents(TransactionCase):
         )
         for model_name, method_name, kwargs in (
             ("res.partner", "write", {}),
+            # Joining a canvas returns a pass that edits it.
+            ("usl.knowledge.canvas", "open_session", {}),
             ("ir.config_parameter", "search_read", {}),
             ("res.config.settings", "read", {"fields": ["smtp_password"]}),
             (

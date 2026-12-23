@@ -1,0 +1,421 @@
+import re
+from collections import defaultdict
+from datetime import timedelta
+from itertools import chain, count
+from textwrap import shorten
+from urllib.parse import parse_qs, urljoin, urlsplit
+
+import requests
+from lxml import etree
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.http import request
+from odoo.http.session import SessionExpiredException
+from odoo.tools import (
+    SQL,
+    format_date,
+    format_datetime,
+    formatLang,
+    html2plaintext,
+    plaintext2html,
+)
+
+from . import live_service
+from odoo.addons.mail.tools.link_preview import get_link_preview_from_url
+from odoo.addons.web.controllers.utils import get_action_triples
+
+PEOPLE_COLORS = ("#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#0e7490")
+NOTES = ("description", "comment", "note", "notes", "narration")
+PREVIEW_FIELDS = 6
+# How late the list of the records on a canvas may reach Odoo.
+LATE_LIST = timedelta(minutes=2)
+
+
+class KnowledgeCanvas(models.Model):
+    _name = "usl.knowledge.canvas"
+    _description = "Shared Canvas"
+    _order = "sequence, name, id"
+
+    name = fields.Char(required=True)
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+    project_id = fields.Many2one(
+        "project.project", index=True, ondelete="set null",
+        help="Whoever can open the project can open its canvases.",
+    )
+    path = fields.Char(
+        string="File", required=True, copy=False, readonly=True,
+        help="Path of the Obsidian file in the shared Git repository.",
+    )
+    folder = fields.Char(
+        copy=False, readonly=True,
+        help="Set on the first canvas of a folder, so that two projects never take the same one at the same moment.",
+    )
+    record_ids = fields.One2many("usl.knowledge.record", "canvas_id")
+
+    _path_unique = models.Constraint("UNIQUE(path)", "Another canvas already uses this file.")
+    _folder_unique = models.Constraint("UNIQUE(folder)", "This folder was just taken. Try again.")
+
+    @api.model
+    def _file_name(self, name):
+        # Characters Obsidian or Android refuse in a file name, or that break links.
+        name = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^%\[\]\x00-\x1f]', " ", name or "")).strip(" .")
+        # A disk takes names of 255 bytes, and the live service names files after
+        # the folder and the canvas together, with a date or a number behind.
+        return name.encode()[:96].decode(errors="ignore").strip(" .") or "Canvas"
+
+    @api.model
+    def _new_path(self, project, name, given):
+        """Return a file no canvas has ever used, on computers that ignore case too.
+
+        A folder has one project: who opens a canvas can show the images of its folder.
+        """
+        def free(stem, end, used):
+            names = (f"{stem}{number}{end}" for number in chain([""], (f" {number}" for number in count(2))))
+            return next(name for name in names if name.lower() not in used)
+
+        folder = self._file_name(project.name)
+        used = self._used_paths(folder) | given
+        # Also after a canvas or its project is deleted: its images stay there.
+        own = {path.split("/")[0] for path, owner in used.items() if owner and owner == project}
+        folder = free(folder, "", {path.split("/")[0] for path in used} - own)
+        return free(f"{folder}/{self._file_name(name)}", ".canvas", used)
+
+    @api.model
+    def _used_paths(self, start):
+        canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{start}%")])
+        return {canvas.path.lower(): canvas.project_id for canvas in canvases}
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        given = {}
+        for vals in vals_list:
+            project = self.env["project.project"].browse(vals.get("project_id"))
+            if not self.env.su or not vals.get("path"):
+                vals["path"] = self._new_path(project, vals.get("name"), given)
+            # Searched as written: the database does not lower every letter as Python does.
+            folder = vals["path"].split("/")[0]
+            taken = {path.split("/")[0] for path in self._used_paths(folder) | given}
+            vals["folder"] = folder.lower() not in taken and folder.lower()
+            given[vals["path"].lower()] = project
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.keys() & {"path", "folder"} and not self.env.su:
+            raise AccessError(_("The file of a canvas cannot be changed."))
+        if vals.get("project_id") and not self.env.su and any(canvas.project_id.id != vals["project_id"] for canvas in self):
+            # Its images stay in the folder of its project, with those of the other canvases.
+            raise UserError(_("A canvas stays in its project: its images are in the folder of this project."))
+        if not vals.get("project_id", True):
+            # Without a project nobody can open it: the same as deleting it.
+            self.check_access("unlink")
+        return super().write(vals)
+
+    def unlink(self):
+        """Take the canvas away from everyone.
+
+        Its file stays in the shared folder. The record stays too, without a
+        project and so without readers: a new canvas never opens that file.
+        """
+        self.check_access("unlink")
+        canvases = self.sudo()
+        canvases.record_ids.unlink()
+        return canvases.write({"active": False, "project_id": False})
+
+    @api.constrains("path")
+    def _check_path(self):
+        for canvas in self:
+            parts = canvas.path.split("/")
+            if not canvas.path.endswith(".canvas") or any(not part or part.startswith(".") for part in parts):
+                raise ValidationError(_("“%s” is not a usable canvas file path.", canvas.path))
+
+    def action_open(self):
+        self.ensure_one()
+        action = self.env["ir.actions.actions"]._for_xml_id("usl_knowledge.action_canvas")
+        return {**action, "name": self.name, "display_name": self.name, "context": {"active_id": self.id}}
+
+    def _open_or_list(self, project=None):
+        if len(self) == 1:
+            return self.action_open()
+        action = self.env["ir.actions.actions"]._for_xml_id("usl_knowledge.action_canvases")
+        action["domain"] = [("project_id", "=", project.id)] if project else [("id", "in", self.ids)]
+        action["context"] = {"default_project_id": project.id} if project else {}
+        return action
+
+    # -- called by the editor -------------------------------------------------
+
+    def _enter(self):
+        """Check access, for the person who opened the page that calls.
+
+        Signing in as somebody else in another tab also changes the session of this
+        page. What it still has to send would become theirs, or reach the canvas
+        with the same number in another database: it waits for its author instead.
+        """
+        self.ensure_one()
+        person = self.env.context.get("usl_knowledge_person")
+        if person and person != f"{self.env.cr.dbname}/{self.env.uid}":
+            raise SessionExpiredException("This page belongs to another user")
+        self.check_access("read")
+
+    def open_session(self):
+        """Check access and return what the editor needs to join the canvas."""
+        self._enter()
+        self.project_id.check_access("read")
+        write = self.env.user.has_group("project.group_project_user")
+        return live_service.session(self, write=write)
+
+    def open_info(self):
+        self._enter()
+        user = self.env.user
+        return {
+            "name": self.name,
+            "project": self.project_id.display_name,
+            "uid": user.id,
+            "user": {"name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
+            "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
+        }
+
+    def get_base_url(self):
+        # The address this person uses: a copy of a database keeps the address of the original in its settings.
+        return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
+
+    @api.model
+    def _card(self, record):
+        model = record._name if "." in record._name else f"m-{record._name}"
+        # The label goes in the file, for everyone on the canvas and in Git. It
+        # names only what whoever opens this canvas can open in Odoo too.
+        shared = record._name == "project.task" and record.project_id == self.project_id
+        return {
+            "model": record._name,
+            "id": record.id,
+            "name": record.display_name,
+            "label": record.name if shared else f"{self.env['ir.model']._get(record._name).name} #{record.id}",
+            "url": f"{self.get_base_url()}/odoo/{model}/{record.id}",
+        }
+
+    @api.model
+    def _excerpt(self, record):
+        name = next((name for name in NOTES if name in record and record._has_field_access(record._fields[name], "read")), None)
+        value = record[name] if name else ""
+        if value and record._fields[name].type == "html":
+            # A card shows a few lines: no need to read a whole document.
+            value = html2plaintext(value[:5000], include_references=False)
+        return (value or "").strip()[:600]
+
+    @api.model
+    def _task_cards(self, tasks):
+        today = fields.Date.context_today(self)
+        return [
+            {
+                **self._card(task),
+                "name": task.name,
+                "excerpt": self._excerpt(task),
+                "stage": {"id": task.stage_id.id, "name": task.stage_id.name} if task.stage_id else False,
+                "closed": task.is_closed,
+                "waiting": task.state == "04_waiting_normal",
+                "priority": int(task.priority or 0),
+                "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
+                "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
+                "users": [{"id": user.id, "name": user.name} for user in task.user_ids],
+            }
+            for task in tasks
+        ]
+
+    @api.model
+    def _record_cards(self, records):
+        """Preview any record with the columns of its own Odoo list."""
+        kind = self.env["ir.model"]._get(records._name).name
+        cards = [{**self._card(record), "kind": kind, "fields": [], "excerpt": ""} for record in records]
+        # Business documents have a discussion; settings and keys do not, and
+        # only show their name.
+        if not isinstance(records, self.pool["mail.thread"]):
+            return cards
+        columns = [
+            node.get("name")
+            for node in etree.fromstring(records.get_view(view_type="list")["arch"]).iterchildren("field")
+            if not node.get("column_invisible") and node.get("optional") != "hide" and node.get("widget") != "handle"
+        ]
+        shown = {
+            name: records._fields[name]
+            for name in columns
+            if name not in (records._rec_name, "display_name")
+            and records._fields[name].type not in ("binary", "html", "json", "one2many", "properties", "reference")
+        }
+        labels = records.fields_get(list(shown), ["string", "selection"])
+        names = {name: {"fields": {"display_name": {}}} if field.relational else {} for name, field in shown.items()}
+        for card, record, values in zip(cards, records, records.web_read(names)):
+            texts = ((labels[name]["string"], self._field_text(record, shown[name], values[name], labels[name])) for name in shown)
+            card["fields"] = [{"label": label, "value": text} for label, text in texts if text and text != card["name"]][:PREVIEW_FIELDS]
+            card["excerpt"] = self._excerpt(record)
+        return cards
+
+    @api.model
+    def _field_text(self, record, field, value, label):
+        if not value:
+            return ""
+        match field.type:
+            case "many2one":
+                text = value["display_name"]
+            case "many2many":
+                text = ", ".join(item["display_name"] for item in value)
+            case "selection":
+                text = dict(label["selection"]).get(value, value)
+            case "boolean":
+                text = "✓"
+            case "date":
+                text = format_date(self.env, value)
+            case "datetime":
+                text = format_datetime(self.env, value, dt_format="short")
+            case "monetary":
+                text = formatLang(self.env, value, currency_obj=record[field.get_currency_field(record)])
+            case "float":
+                text = formatLang(self.env, value)
+            case _:
+                text = str(value)
+        return shorten(text or "", 120, placeholder="…")
+
+    def read_records(self, refs, complete=False):
+        """Return every card of the canvas in one call, with the reader's rights.
+
+        A record the reader cannot open is only reported as hidden.
+        """
+        self._enter()
+        wanted = defaultdict(set)
+        for ref in refs:
+            wanted[ref["model"]].add(ref["id"])
+        # What a card shows does not depend on the companies ticked in Odoo.
+        companies = self.env.companies | self.env.user.company_ids
+        reader = self.with_context(active_test=False, allowed_company_ids=companies.ids)
+        found = {}
+        tasks = self.env["project.task"]
+        for name, ids in wanted.items():
+            model = reader.env.get(name)
+            if model is None or model._abstract or model._transient or not model.has_access("read"):
+                continue
+            records = model.search([("id", "in", list(ids))])
+            if name == "project.task":
+                tasks = records
+            for card in reader._task_cards(records) if name == "project.task" else reader._record_cards(records):
+                found[name, card["id"]] = card
+        if complete:
+            self._remember(tasks, wanted["project.task"])
+        return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
+
+    def preview_link(self, url):
+        """Tell what a pasted link leads to: an Odoo record, or a site."""
+        self._enter()
+        link = urlsplit(url)
+        if link.netloc in (urlsplit(self.get_base_url()).netloc, urlsplit(super().get_base_url()).netloc):
+            ref = self._linked_record(link)
+            return {"record": self.read_records([ref])[0]} if ref else {}
+        return {"site": self._site_preview(url)}
+
+    @api.model
+    def _linked_record(self, link):
+        # Links in notifications, and those copied from older versions of Odoo.
+        query = parse_qs(link.query) | parse_qs(link.fragment)
+        model, res_id = query.get("model", [""])[0], (query.get("res_id") or query.get("id") or [""])[0]
+        if not model and link.path.startswith("/odoo/"):
+            try:
+                *_others, (_active_id, action, res_id) = get_action_triples(self.env, link.path.removeprefix("/odoo"))
+            except ValueError:
+                return None
+            model = action._name == "ir.actions.act_window" and action.sudo().res_model
+        return {"model": model, "id": int(res_id)} if model and str(res_id or "").isdigit() else None
+
+    @api.model
+    def _site_preview(self, url):
+        if not self.env["mail.link.preview"]._is_link_preview_enabled():
+            return {}
+        try:
+            found = get_link_preview_from_url(url) or {}
+        except (requests.RequestException, etree.LxmlError, ValueError):
+            found = {}
+        preview = {
+            "title": shorten(found.get("og_title") or "", 200, placeholder="…"),
+            "text": shorten(found.get("og_description") or "", 300, placeholder="…"),
+            "site": shorten(found.get("og_site_name") or "", 60, placeholder="…"),
+            "image": urljoin(url, found.get("og_image") or "") if found.get("og_image") else "",
+        }
+        return {key: value for key, value in preview.items() if value}
+
+    def _remember(self, tasks, ids):
+        """Keep the list of records shown here, to know which canvas to update.
+
+        Only records the reader can open are added: otherwise a card pointing at
+        a hidden task would reveal its stage by moving between zones. The list may
+        come late, from before somebody added a card: a new one is not removed.
+        """
+        known = {link.res_id: link for link in self.sudo().record_ids if link.res_model == "project.task"}
+        recent = self.env.cr.now() - LATE_LIST
+        gone = [link.id for res_id, link in known.items() if res_id not in ids and link.create_date < recent]
+        self.env["usl.knowledge.record"].sudo().browse(gone).unlink()
+        new = [task.id for task in tasks if task.id not in known]
+        if new:
+            # Everyone on the canvas reports a new card at the same time.
+            self.env.cr.execute(SQL(
+                """INSERT INTO usl_knowledge_record (canvas_id, res_model, res_id, create_date)
+                   SELECT %s, 'project.task', unnest(%s), now() AT TIME ZONE 'UTC' ON CONFLICT DO NOTHING""",
+                self.id, new,
+            ))
+            self.sudo().invalidate_recordset(["record_ids"])
+
+    def search_records(self, query=""):
+        self._enter()
+        domain = [("project_id", "=", self.project_id.id)]
+        if query:
+            domain.append(("name", "ilike", query))
+        else:
+            domain.append(("is_closed", "=", False))
+        return self._task_cards(self.env["project.task"].search(domain, limit=30, order="priority desc, write_date desc"))
+
+    def _check_stage(self, stage_id):
+        if stage_id not in self.project_id.type_ids.ids:
+            raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
+
+    def create_record(self, title, notes="", stage=False):
+        self._enter()
+        if not title:
+            raise UserError(_("Write a title first."))
+        vals = {"name": title[:200], "project_id": self.project_id.id}
+        if stage:
+            self._check_stage(stage)
+            vals["stage_id"] = stage
+        first, _newline, rest = (notes or title).partition("\n")
+        # A first line too long for a name goes whole in the description.
+        description = "\n".join([first, rest] if len(title) > 200 else [rest]).strip()
+        if description:
+            vals["description"] = plaintext2html(description)
+        return self._task_cards(self.env["project.task"].create(vals))[0]
+
+    def set_field(self, model, res_id, field, value):
+        """Apply a card dropped in a zone, with the rights of whoever moved it."""
+        self._enter()
+        if (model, field) != ("project.task", "stage_id"):
+            raise UserError(_("This zone cannot change anything in Odoo."))
+        task = self.env["project.task"].browse(res_id).exists()
+        if not task or not task.has_access("read"):
+            raise UserError(_("This task is not available to you."))
+        if task.project_id != self.project_id:
+            raise UserError(_("“%(task)s” belongs to another project, so this zone cannot change its stage.", task=task.name))
+        self._check_stage(value)
+        task.with_context(usl_knowledge_canvas_path=self.path).write({"stage_id": value})
+        return self._task_cards(task)[0]
+
+
+class KnowledgeRecord(models.Model):
+    _name = "usl.knowledge.record"
+    _description = "Record Shown on a Canvas"
+
+    canvas_id = fields.Many2one("usl.knowledge.canvas", required=True, index=True, ondelete="cascade")
+    res_model = fields.Char(required=True)
+    res_id = fields.Integer(required=True)
+
+    _record_unique = models.Constraint("UNIQUE(res_model, res_id, canvas_id)", "A record is listed once per canvas.")
+
+    @api.model
+    def _canvases(self, model, ids):
+        """Map each record to the canvases that show it, in one query."""
+        links = self.sudo().search_fetch([("res_model", "=", model), ("res_id", "in", ids)], ["canvas_id", "res_id"])
+        return {res_id: found.canvas_id for res_id, found in links.grouped("res_id").items()}

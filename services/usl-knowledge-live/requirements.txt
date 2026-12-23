@@ -1,0 +1,4 @@
+pycrdt==0.14.13
+starlette==1.6.0
+uvicorn==0.52.3
+websockets==17.1

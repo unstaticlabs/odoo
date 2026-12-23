@@ -1,0 +1,135 @@
+// Plain helpers over JSON Canvas data. No React, no network.
+
+export const COLORS = { 1: "#fb464c", 2: "#e9973f", 3: "#e0de71", 4: "#44cf6e", 5: "#53dfdd", 6: "#a882ff" };
+export const RECORD = "x-odoo";
+export const ZONE = "x-odoo-zone";
+export const PREVIEW = "x-preview";
+
+export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
+export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+/** A name no other image has, in letters every file system and address takes. */
+export function imageName({ name = "", type }) {
+    const suffix = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" }[type];
+    const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    return suffix && `${stem || "image"}-${newId()}.${suffix}`;
+}
+export const recordKey = (ref) => `${ref.model},${ref.id}`;
+export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
+export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.model && node[ZONE].field);
+
+export const center = (node) => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
+
+export function contains(group, node) {
+    const point = center(node);
+    return point.x >= group.x && point.x <= group.x + group.width && point.y >= group.y && point.y <= group.y + group.height;
+}
+
+/** The zones of a model, smallest first: the smallest one a card sits in wins. */
+export function zonesOf(nodes, model) {
+    return nodes.filter((n) => isZone(n) && n[ZONE].model === model).sort((a, b) => a.width * a.height - b.width * b.height);
+}
+
+/** One zone per field, because a stage zone and a priority zone may overlap. */
+export function zonesUnder(nodes, card) {
+    const found = new Map();
+    for (const zone of zonesOf(nodes, card[RECORD].model)) {
+        if (!found.has(zone[ZONE].field) && contains(zone, card)) {
+            found.set(zone[ZONE].field, zone);
+        }
+    }
+    return [...found.values()];
+}
+
+/** Everything that moves along when a group is dragged. */
+export const insideGroup = (nodes, group) =>
+    nodes.filter(
+        (n) =>
+            n.id !== group.id &&
+            contains(group, n) &&
+            (n.type !== "group" || n.width * n.height < group.width * group.height)
+    );
+
+export function freeSlot(nodes, zone, card, gap = 20) {
+    const others = nodes.filter((n) => n.id !== card.id && n.type !== "group");
+    for (let y = zone.y + gap; y + card.height <= zone.y + zone.height; y += 20) {
+        let x = zone.x + gap;
+        while (x + card.width <= zone.x + zone.width) {
+            const blocker = others.find(
+                (o) => x < o.x + o.width && o.x < x + card.width && y < o.y + o.height && o.y < y + card.height
+            );
+            if (!blocker) {
+                return [Math.round(x), Math.round(y)];
+            }
+            x = blocker.x + blocker.width + gap;
+        }
+    }
+    return [Math.round(zone.x + gap), Math.round(Math.max(zone.y + zone.height - card.height - gap, zone.y))];
+}
+
+const OPPOSITE = { x: ["right", "left"], y: ["bottom", "top"] };
+
+/** Sides are optional in JSON Canvas; pick the ones that face each other. */
+export function edgeSides(edge, from, to) {
+    if (edge.fromSide && edge.toSide) {
+        return [edge.fromSide, edge.toSide];
+    }
+    const a = center(from);
+    const b = center(to);
+    const axis = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? "x" : "y";
+    const facing = b[axis] >= a[axis] ? OPPOSITE[axis] : [...OPPOSITE[axis]].reverse();
+    return [edge.fromSide || facing[0], edge.toSide || facing[1]];
+}
+
+/** The half of a curve next to its arrowhead, and the middle of that half. */
+export function headHalf(path, atStart) {
+    const n = path.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g).map(Number);
+    const points = [0, 2, 4, 6].map((i) => [n[i], n[i + 1]]);
+    const [a, b, c, end] = atStart ? points.reverse() : points;
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const near = mid(c, end);
+    const far = mid(mid(a, b), mid(b, c));
+    const inner = mid(mid(b, c), near);
+    const start = mid(far, inner);
+    const label = [0, 1].map((i) => (start[i] + 3 * inner[i] + 3 * near[i] + end[i]) / 8);
+    return [`M${start} C${inner} ${near} ${end}`, ...label];
+}
+
+/** The address, when a pasted text is nothing but a link. */
+export const onlyLink = (text) => (/^https?:\/\/[^\s/]+\S*$/i.test(text) ? text : null);
+
+/** Room for a pasted text; longer ones get a wider card. */
+export function textSize(text) {
+    const width = text.length > 400 ? 440 : 280;
+    const perLine = (width - 24) / 7;
+    const lines = text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)), 0);
+    return [width, Math.min(900, Math.max(60, lines * 20 + 24))];
+}
+
+/** Smallest single replacement that turns `before` into `after`. */
+export function textChange(before, after) {
+    let start = 0;
+    const shortest = Math.min(before.length, after.length);
+    while (start < shortest && before[start] === after[start]) {
+        start++;
+    }
+    let end = 0;
+    while (end < shortest - start && before[before.length - 1 - end] === after[after.length - 1 - end]) {
+        end++;
+    }
+    // Never cut an emoji in half: the shared text stores whole characters.
+    const isLow = (code) => code >= 0xdc00 && code <= 0xdfff;
+    if (start > 0 && (isLow(before.charCodeAt(start)) || isLow(after.charCodeAt(start)))) {
+        start--;
+    }
+    if (end > 0 && isLow(before.charCodeAt(before.length - end))) {
+        end--;
+    }
+    const change = { at: start, remove: before.length - end - start, insert: after.slice(start, after.length - end) };
+    // "wine " typed before "water" also reads as "ine w" typed after its "w".
+    // Take the whole word: someone deleting "water" now would leave "ine w".
+    while (!change.remove && change.at && /[^\s\ud800-\udfff]/.test(before[change.at - 1]) && change.insert.endsWith(before[change.at - 1])) {
+        change.at--;
+        change.insert = before[change.at] + change.insert.slice(0, -1);
+    }
+    return change;
+}

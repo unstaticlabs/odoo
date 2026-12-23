@@ -1,0 +1,182 @@
+"""USL Knowledge live service: shared canvases over WebSocket, files in Git.
+
+Odoo decides who may open a canvas and signs a short-lived pass. This service asks
+Odoo whether a pass is genuine; it holds no key, no account and no business data.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import logging
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path, PurePosixPath
+
+from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route, WebSocketRoute
+from starlette.websockets import WebSocketDisconnect
+
+import canvas_doc
+from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
+
+_logger = logging.getLogger("usl.knowledge.live")
+ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
+ORIGINS = [origin for origin in os.environ.get("USL_KNOWLEDGE_ALLOWED_ORIGINS", "").split(",") if origin]
+PROTOCOL = "usl-knowledge"
+IMAGE_LIMIT = 20 * 1024 * 1024
+
+# Passes Odoo has confirmed. Odoo is asked once per pass, not once per image.
+passes: dict[str, dict] = {}
+
+
+def _ask_odoo(token: str) -> dict | None:
+    call = json.dumps({"jsonrpc": "2.0", "method": "call", "params": {"token": token}}).encode()
+    request = urllib.request.Request(f"{ODOO}/usl_knowledge/pass", call, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=10) as answer:
+        return json.load(answer).get("result")
+
+
+async def read_pass(token: str, audience: str = "canvas") -> dict:
+    claims = passes.get(token)
+    if claims is None and token:
+        claims = await asyncio.to_thread(_ask_odoo, token)
+        if claims:
+            for old in [known for known, said in passes.items() if said["exp"] <= time.time()]:
+                del passes[old]
+            passes[token] = claims
+    if not claims or claims.get("aud") != audience or claims["exp"] <= time.time():
+        raise PermissionError("Invalid or expired pass")
+    return claims
+
+
+async def _bearer(request) -> dict:
+    return await read_pass(request.headers.get("authorization", "").removeprefix("Bearer "))
+
+
+async def live(websocket) -> None:
+    offered = websocket.scope.get("subprotocols", [])
+    try:
+        claims = await read_pass(offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else "")
+        room = store.room(claims["path"])
+    except (OSError, ValueError, KeyError):
+        # Also when Odoo does not answer: the editor asks for a new pass and retries.
+        await websocket.close(code=4403)
+        return
+    await websocket.accept(subprotocol=PROTOCOL)
+    client = Client(websocket, {"name": claims["name"], "login": claims["login"]}, can_write=bool(claims.get("write")))
+    room.join(client)
+
+    async def push():
+        while message := await client.queue.get():
+            await websocket.send_bytes(message)
+        await websocket.close(code=4409)
+
+    sender = asyncio.create_task(push())
+    try:
+        async with asyncio.timeout(claims["exp"] - time.time()):
+            while True:
+                message = await websocket.receive_bytes()
+                if message:
+                    room.receive(client, message)
+    except TimeoutError:
+        with contextlib.suppress(RuntimeError):
+            await websocket.close(code=4401)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        sender.cancel()
+        room.leave(client)
+
+
+async def image(request) -> Response:
+    """Read an image a canvas shows, or store one dropped on it."""
+    try:
+        claims = await _bearer(request)
+        room = store.room(claims["path"])
+        if request.method == "GET":
+            wanted = request.query_params.get("path", "")
+            # The first folder is the project's: a card cannot open another project's image.
+            if PurePosixPath(wanted).parts[:1] != PurePosixPath(claims["path"]).parts[:1]:
+                return Response(status_code=404)
+            shown = {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
+            if wanted not in shown:
+                return Response(status_code=404)
+            target = store.resolve(wanted, tuple(IMAGE_TYPES))
+            if not target.is_file():
+                return Response(status_code=404)
+            headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
+            return Response(target.read_bytes(), media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
+        if not claims.get("write"):
+            raise PermissionError("Read only")
+        # The editor chose the name: it already shows the image, sent or not.
+        path = request.query_params.get("path", "")
+        folder = PurePosixPath(claims["path"]).parent / "images"
+        if not re.fullmatch(r"[\w-]{1,90}\.\w+", PurePosixPath(path).name) or PurePosixPath(path).parent != folder:
+            raise ValueError("Unexpected path")
+        target = store.resolve(path, tuple(IMAGE_TYPES))
+        content = bytearray()
+        async for chunk in request.stream():
+            content += chunk
+            if len(content) > IMAGE_LIMIT:
+                return JSONResponse({"error": "size"}, status_code=413)
+        if target.exists() and target.read_bytes() != content:
+            return Response(status_code=409)
+        write_atomic(target, bytes(content))
+        room.authors[claims["login"]] = {"name": claims["name"], "login": claims["login"]}
+        store.to_commit(room, path)
+        room.broadcast(json_message({"type": "image", "path": path}))
+        return JSONResponse({"path": path})
+    except (PermissionError, ValueError):
+        return Response(status_code=403)
+    except urllib.error.URLError:
+        return Response(status_code=503)
+
+
+async def record_changed(request) -> Response:
+    """Odoo reports that a field shown by zones changed on a record."""
+    try:
+        event = await read_pass((await request.body()).decode(), "change")
+    except (OSError, ValueError):
+        return Response(status_code=403)
+    moved = {}
+    for path in event["paths"]:
+        try:
+            still = path in event["still"]
+            moved[path] = await store.follow(path, event["model"], event["id"], event["field"], event["value"], event["at"], still=still)
+        except (ValueError, OSError):
+            _logger.exception("Canvas %s could not follow a change made in Odoo", path)
+    return JSONResponse({"moved": moved})
+
+
+async def health(request) -> Response:
+    return JSONResponse({"status": "ok"})
+
+
+@contextlib.asynccontextmanager
+async def lifespan(app):
+    await store.prepare()
+    task = asyncio.create_task(store.run())
+    yield
+    task.cancel()
+    await store.close()
+
+
+store = Store(Path(os.environ["USL_KNOWLEDGE_ROOT"]), Path(os.environ["USL_KNOWLEDGE_STATE"]))
+app = Starlette(
+    routes=[
+        WebSocketRoute("/live", live),
+        Route("/image", image, methods=["GET", "POST"]),
+        Route("/records/changed", record_changed, methods=["POST"]),
+        Route("/healthz", health),
+    ],
+    middleware=[Middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])],
+    lifespan=lifespan,
+)
