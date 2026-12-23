@@ -70,6 +70,9 @@ class TestObsidian(HttpCase):
         args = ["project.task", self.task.id, "stage_id", self.stages[1].id]
         card, _error = self.ask(f"canvas/{self.canvas.id}/set_field", key, args=args)
         self.assertEqual((card["stage"]["id"], self.task.stage_id, self.task.write_uid), (self.stages[1].id, self.stages[1], self.member))
+        # What is chosen on cards is sent for the person, not for one canvas.
+        [answer], _error = self.ask("canvas/0/change_tasks", key, args=[[{"id": self.task.id, "field": "priority", "value": "1", "known": ["0"], "since": "2029-01-01 00:00:00"}]])
+        self.assertEqual((answer["result"], self.task.priority), ("done", "1"))
         self.assertEqual(self.ask(f"canvas/{self.closed.id}/open_info", key)[1], "odoo.exceptions.AccessError")
         self.assertEqual(self.ask(f"canvas/{self.canvas.id}/unlink", key)[1], "werkzeug.exceptions.NotFound")
         # The same key opens nothing else in Odoo.

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, beside, smooth, snap } from "../src/arrange.js";
+import { arrange, beside, readingOrder, smooth, snap } from "../src/arrange.js";
+import { starts } from "../src/starts.js";
 import {
-    besideLink, carried, copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, resized, textChange, textSize, touch, zonesUnder,
+    besideLink, carried, copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -183,4 +184,52 @@ test("Enter continues a list, and ends it on an empty line", () => {
     assert.deepEqual(nextItem("- [x] done"), { remove: 0, insert: "\n- [ ] " });
     assert.deepEqual(nextItem("- one\n- "), { remove: 2, insert: "" });
     assert.equal(nextItem("just text"), null);
+});
+
+test("each person gives an emoji once, and takes it back", () => {
+    let node = { id: "n", type: "text", text: "idea", x: 0, y: 0, width: 10, height: 10 };
+    const give = (user, emoji) => (node = Object.fromEntries(Object.entries({ ...node, ...react(node, user, emoji) }).filter(([, value]) => value !== undefined)));
+    const [anna, bob] = [{ id: 5, name: "Anna" }, { id: 51, name: "Bob" }];
+    give(anna, "👍");
+    give(bob, "👍");
+    give(anna, "⭐");
+    assert.deepEqual(reactions(node), [["👍", ["Anna", "Bob"]], ["⭐", ["Anna"]]]);
+    assert.deepEqual(reactions(copies({ nodes: [node] }, 0, 0).nodes[0]), [], "a copy has votes");
+    // Another Anna, and the first one under her new name.
+    give({ id: 7, name: "Anna" }, "👍");
+    assert.deepEqual(reactions(node)[0], ["👍", ["Anna", "Bob", "Anna"]]);
+    ["👍", "⭐"].forEach((emoji) => give({ id: 5, name: "Anna B" }, emoji));
+    assert.deepEqual(reactions(node), [["👍", ["Bob", "Anna"]]]);
+    assert.deepEqual(reactions({ "x-react:Eve": "👍", "x-react:Mallory": ["<b>"] }), []);
+});
+
+test("zones are presented as one reads a page", () => {
+    const zone = (id, x, y, width = 100, height = 100) => ({ id, type: "group", x, y, width, height });
+    const zones = [zone("d", 0, 200), zone("b", 150, 20), zone("inside", 10, 10, 50, 50), zone("a", 0, 0), zone("c", 300, -10)];
+    assert.deepEqual(readingOrder([...zones, { id: "note", type: "text", x: 0, y: 0, width: 10, height: 10 }]).map(({ id }) => id), ["a", "b", "c", "d"]);
+    assert.deepEqual(readingOrder([zone("one", 0, 0), zone("same", 0, 0)]).length, 1);
+    assert.deepEqual(readingOrder([]), []);
+    // A file may hold anything: such a zone is in a row of its own.
+    for (const height of [0, -40, undefined, NaN]) {
+        const odd = (id, x, y) => ({ ...zone(id, x, y), height });
+        assert.deepEqual(readingOrder([odd("b", 50, 100), odd("a", 0, 0), zone("c", 0, 200), odd("d", 400, undefined)]).length, 4);
+        assert.deepEqual(readingOrder([odd("b", 50, 100), odd("a", 0, 0), zone("c", 0, 200)]).map(({ id }) => id), ["a", "b", "c"]);
+    }
+});
+
+test("what a canvas can start from is made of cards that stand apart", () => {
+    const made = starts((text) => text, [{ id: 3, name: "Ideas" }, { id: 4, name: "Doing" }]);
+    assert.equal(starts((text) => text, []).length, made.length - 1);
+    for (const [name, content] of made) {
+        const { nodes, edges = [] } = content();
+        const ids = new Set(nodes.map(({ id }) => id));
+        assert.equal(ids.size, nodes.length, name);
+        assert.ok(edges.every(({ fromNode, toNode }) => ids.has(fromNode) && ids.has(toNode)), name);
+        for (const [index, a] of nodes.entries()) {
+            for (const b of nodes.slice(index + 1)) {
+                assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `${name}: ${a.label || a.text} is on ${b.label || b.text}`);
+            }
+        }
+    }
+    assert.deepEqual(made[0][1]().nodes.map((node) => node["x-odoo-zone"].value), [3, 4]);
 });

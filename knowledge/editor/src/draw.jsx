@@ -7,7 +7,7 @@ import { LOOK, colorOf, newId } from "./model.js";
 /** Size of what a click puts down; a drag gives its own. */
 const SIZE = { note: [200, 200], box: [200, 120], ellipse: [200, 140], diamond: [200, 160], text: [300, 40], zone: [480, 400] };
 const POINT = 12;
-export const isDrawing = (tool) => tool in SIZE || tool === "arrow" || tool === "pen";
+export const isDrawing = (tool) => tool in SIZE || ["arrow", "pen", "comment"].includes(tool);
 /** What each tool draws with, until another color is picked. */
 export const INKS = { note: { color: "3" }, box: {}, ellipse: {}, diamond: {}, zone: {}, pen: { width: 4 } };
 
@@ -115,7 +115,7 @@ export function useDrawing({ tool, flow, finish }) {
 }
 
 export function Draft({ draft, ink }) {
-    if (!draft || draft.points.length < 2) {
+    if (!draft || draft.points.length < 2 || draft.tool === "comment") {
         return null;
     }
     const { tool, points } = draft;

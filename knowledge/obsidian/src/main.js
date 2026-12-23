@@ -1,6 +1,6 @@
 import { FuzzySuggestModal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, WorkspaceLeaf } from "obsidian";
 
-import { flush, waiting } from "../../editor/src/index.jsx";
+import { choices, flush, waiting } from "../../editor/src/index.jsx";
 import { Odoo } from "./odoo.js";
 import { LIVE_VIEW, LiveCanvasView } from "./view.js";
 import { t } from "./words.js";
@@ -96,19 +96,35 @@ export default class UslCanvas extends Plugin {
         return this.odoo.canvas(id, method, ...args);
     }
 
+    /** What this person chose on the cards of tasks, for all canvases of this vault. */
+    choices() {
+        // Those chosen now: the address or the person may change while something waits.
+        const [mine, key] = ["", 0].map((id) => this.keyOf(this.known.uid, id));
+        return choices({
+            key: mine.slice(0, -1),
+            lang: t.lang(),
+            changeTasks: (chosen) => this.canvas(key, 0, "change_tasks", chosen),
+            notify: (message, stays) => new Notice(message, stays ? 0 : undefined),
+        });
+    }
+
     /**
      * Sends what was written offline and never sent, without opening the canvas.
      * What waits for another Odoo or another person is named, not forgotten.
      */
     async sendUnsent() {
         const mine = this.odoo.linked ? this.keyOf(this.known.uid, "") : null;
-        const all = await waiting("");
+        const all = await waiting();
         const others = all.filter((key) => !mine || !key.startsWith(mine)).map((key) => key.split("/").slice(0, -2).join("/"));
         for (const url of new Set(others)) {
             new Notice(t("Changes that %s has not received wait on this device. Link this vault to it again, as the same person, to send them.", url), 0);
         }
         for (const key of all.filter((key) => mine && key.startsWith(mine))) {
             const id = Number(key.slice(mine.length));
+            if (!id) {
+                this.choices().send();
+                continue;
+            }
             flush({
                 key,
                 user: { name: this.known.user },

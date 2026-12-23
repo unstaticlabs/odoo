@@ -1,12 +1,13 @@
 import re
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from itertools import chain, count
 from textwrap import shorten
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 import requests
 from lxml import etree
+from psycopg2 import DataError, IntegrityError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -167,17 +168,21 @@ class KnowledgeCanvas(models.Model):
 
     # -- called by the editor -------------------------------------------------
 
-    def _enter(self):
-        """Check access, for the person who opened the page that calls.
+    @api.model
+    def _check_person(self):
+        """Refuse a page that somebody else opened.
 
         Signing in as somebody else in another tab also changes the session of this
         page. What it still has to send would become theirs, or reach the canvas
         with the same number in another database: it waits for its author instead.
         """
-        self.ensure_one()
         person = self.env.context.get("usl_knowledge_person")
         if person and person != f"{self.env.cr.dbname}/{self.env.uid}":
             raise SessionExpiredException("This page belongs to another user")
+
+    def _enter(self):
+        self.ensure_one()
+        self._check_person()
         self.check_access("read")
 
     def open_session(self):
@@ -194,7 +199,7 @@ class KnowledgeCanvas(models.Model):
             "name": self.name,
             "project": self.project_id.display_name,
             "uid": user.id,
-            "user": {"name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
+            "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
             "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
         }
 
@@ -218,6 +223,7 @@ class KnowledgeCanvas(models.Model):
             "name": record.display_name,
             "label": record.name if shared else f"{self.env['ir.model']._get(record._name).name} #{record.id}",
             "url": f"{self.get_base_url()}/odoo/{model}/{record.id}",
+            "discuss": isinstance(record, self.pool["mail.thread"]),
         }
 
     @api.model
@@ -244,6 +250,7 @@ class KnowledgeCanvas(models.Model):
                 "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
                 "users": [{"id": user.id, "name": user.name} for user in task.user_ids],
+                "since": str(task.write_date),
             }
             for task in tasks
         ]
@@ -428,6 +435,92 @@ class KnowledgeCanvas(models.Model):
         self._check_stage(value)
         task.with_context(usl_knowledge_canvas_path=self.path).write({"stage_id": value})
         return self._task_cards(task)[0]
+
+    @api.model
+    def change_tasks(self, choices):
+        """Apply what somebody chose on cards, and say for each choice what came of it.
+
+        A choice may come long after it was made, or twice. `known` holds what this
+        person saw there, then chose: Odoo may have received some of it without the
+        page knowing. `since` is the date of the last change of the task that the page
+        knew.
+        """
+        self._check_person()
+        # Also a task of a company that is not ticked now. The canvas it was chosen on does not matter.
+        reader = self.with_context(active_test=False, allowed_company_ids=self.env.user.company_ids.ids)
+        Task = reader.env["project.task"]
+        mine = [("id", "in", [choice["id"] for choice in choices])]
+        found = Task.search(mine)
+        others = self._changed_by_others(found, min(choice["since"] for choice in choices))
+        answers = [{"result": "missing"}] * len(choices)
+        # Taken off a task, this person may lose the right to do the rest: that comes last.
+        for at, choice in sorted(enumerate(choices), key=lambda one: one[1].get("user") == self.env.uid and not one[1]["value"]):
+            if choice["id"] in found._ids:
+                person = self.env["res.users"].sudo().browse(choice.get("user"))
+                changed = others.get((choice["id"], choice["field"], person.display_name), "") > choice["since"]
+                answers[at] = reader._change_task(Task.browse(choice["id"]), choice, changed)
+        # This person may no longer see a task they are taken off.
+        cards = {card["id"]: card for card in reader._task_cards(Task.search(mine))}
+        for card in cards.values():
+            # The name in the file depends on the canvas: its page keeps the one it has.
+            del card["label"]
+        return [
+            {**answer, "card": cards.get(choice["id"]) or {"model": Task._name, "id": choice["id"], "hidden": True}}
+            for answer, choice in zip(answers, choices)
+        ]
+
+    @api.model
+    def _changed_by_others(self, tasks, since):
+        """When somebody else last changed each field of these tasks, from the history that Odoo keeps."""
+        changes = self.env["mail.tracking.value"].sudo().search([
+            ("mail_message_id.model", "=", tasks._name),
+            ("mail_message_id.res_id", "in", tasks.ids),
+            ("create_uid", "!=", self.env.uid),
+            ("create_date", ">", datetime.fromisoformat(since)),
+        ], order="create_date")
+        last = {}
+        for change in changes:
+            names = {False}
+            if change.field_id.name == "user_ids":
+                # Only those added or taken off.
+                names = set((change.old_value_char or "").split(", ")) ^ set((change.new_value_char or "").split(", "))
+            for name in names:
+                last[change.mail_message_id.res_id, change.field_id.name, name] = str(change.create_date)
+        return last
+
+    def _change_task(self, task, choice, changed):
+        """Apply one choice, unless the task changed since: what somebody else chose stays."""
+        field, value, person = choice["field"], choice["value"], choice.get("user")
+        try:
+            if field == "user_ids":
+                now = person in task.user_ids.ids
+            elif field == "date_deadline":
+                now = fields.Date.to_string(task.date_deadline)
+            elif field == "priority":
+                now = task.priority or "0"
+            else:
+                raise UserError(_("A canvas cannot change this in Odoo."))
+            if now == value:
+                return {"result": "done"}
+            if changed or now not in choice["known"]:
+                return {"result": "changed"}
+            if field == "user_ids":
+                value = [fields.Command.link(person) if value else fields.Command.unlink(person)]
+            elif field == "date_deadline" and value:
+                # At noon, it is the same day for everyone.
+                value = f"{value} 12:00:00"
+            with self.env.cr.savepoint():
+                task.write({field: value})
+        except (UserError, ValueError) as error:
+            return {"result": "refused", "message": str(error)}
+        except (IntegrityError, DataError) as error:
+            return {"result": "refused", "message": task._sql_error_to_message(error)}
+        return {"result": "done"}
+
+    def search_people(self, query):
+        self._enter()
+        people = self.env["res.users"].search([("share", "=", False), ("name", "ilike", query)], limit=8)
+        return [{"id": person.id, "name": person.name} for person in people]
 
 
 class KnowledgeRecord(models.Model):

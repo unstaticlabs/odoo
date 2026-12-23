@@ -1,11 +1,11 @@
 {
     "name": "USL Knowledge",
     "summary": "Shared canvases kept as Obsidian files, with live Odoo cards",
-    "version": "saas~19.3.0.2.0",
+    "version": "saas~19.3.0.3.0",
     "category": "Productivity",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
-    "depends": ["project", "web"],
+    "depends": ["mail_tracking", "project", "web"],
     "data": [
         "security/ir.model.access.csv",
         "security/usl_knowledge_security.xml",
@@ -20,7 +20,7 @@
             "usl_knowledge/static/src/**/*",
         ],
         "web.assets_unit_tests": [
-            "usl_knowledge/static/tests/record_dialog.test.js",
+            "usl_knowledge/static/tests/**/*.test.js",
         ],
         # Built from knowledge/editor; loaded only when a canvas is opened.
         "usl_knowledge.assets_canvas_editor": [

@@ -45,11 +45,12 @@ async function use(names, mode, action, options) {
     return result;
 }
 
-/** The canvases of this person with changes waiting on this device. */
-export async function waiting(prefix) {
-    const mine = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
-    const rows = await use(STORES, "readonly", (...stores) => stores.map((store) => store.index("canvas").getAll(mine)));
-    return [...new Set(rows.flatMap(({ result }) => result).map(({ canvas }) => canvas))];
+/** What waits on this device: the canvases of each person, and `…/tasks` for what they chose on cards (outbox.js). */
+export async function waiting() {
+    const rows = await use(STORES, "readonly", (...stores) => stores.map((store) => store.getAll()));
+    const drafts = await use(["drafts"], "readonly", (store) => store.getAllKeys());
+    const choices = drafts.result.flatMap((key) => key.match(/^.*\/\d+\/tasks(?=\/)/) ?? []);
+    return [...new Set([...rows.flatMap(({ result }) => result).map(({ canvas }) => canvas), ...choices])];
 }
 
 /** A title being typed, or moves Odoo did not receive: closing the tab keeps them. */
@@ -62,6 +63,16 @@ export const draft = {
         const mine = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
         const [keys, values] = await use(["drafts"], "readonly", (drafts) => [drafts.getAllKeys(mine), drafts.getAll(mine)]).catch(() => [{ result: [] }, {}]);
         return keys.result.map((key, index) => [key.slice(prefix.length), values.result[index]]);
+    },
+    /** Replaces what is kept by what `action` makes of it, with no other tab in between. */
+    async change(key, action) {
+        await use(["drafts"], "readwrite", (drafts) => {
+            const was = drafts.get(key);
+            was.onsuccess = () => {
+                const value = action(was.result);
+                value ? drafts.put(value, key) : drafts.delete(key);
+            };
+        });
     },
     set(key, value) {
         // When this device keeps nothing, the page still holds it.

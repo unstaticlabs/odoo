@@ -24,8 +24,10 @@ vraies : ce que vous changez d'un côté se voit de l'autre.
 ## Ouvrir un canvas
 
 Ouvrez **Connaissances**, ou un projet puis son onglet **Canvas**. Cliquez sur un canvas
-pour l'ouvrir, ou sur **Nouveau** pour en commencer un. Le même canvas s'ouvre
-depuis Obsidian une fois votre coffre relié à Odoo.
+pour l'ouvrir, ou sur **Nouveau** pour en commencer un. Un canvas vide propose des
+points de départ : les étapes du projet, un remue-méninges, une matrice impact et
+effort, une rétrospective. Le même canvas s'ouvre depuis Obsidian une fois votre
+coffre relié à Odoo.
 
 ## Y poser quelque chose
 
@@ -42,6 +44,7 @@ canvas.
 | Zone | Z | Contient des cartes : elles se déplacent avec elle |
 | Tâche | K | Trouve une tâche du projet, ou la crée |
 | Image | I | Vous pouvez aussi déposer ou coller des fichiers |
+| Commentaire | C | Sur une carte, il la suit |
 
 Vous pouvez aussi coller un texte, un lien ou l'adresse d'une fiche Odoo. Un lien
 montre un aperçu ; une fiche montre sa carte.
@@ -59,7 +62,7 @@ Pour aller plus vite :
 
 Sélectionnez des cartes en tirant un cadre autour, ou en cliquant avec **Maj**
 enfoncée. Une barre apparaît à côté : couleur, forme, alignement, style de flèche,
-verrou, copie en PNG, duplication, suppression.
+émojis, verrou, copie en PNG, duplication, suppression.
 
 - Les cartes s'alignent sur leurs voisines quand vous les déplacez. Gardez **Ctrl**
   enfoncée pour les poser librement, ou **Alt** pour laisser l'original en place.
@@ -73,18 +76,51 @@ Tapez **?** pour voir tous les raccourcis.
 
 - **Transformer en tâche** crée une tâche du projet à partir de chaque note
   sélectionnée.
+- Sélectionnez une ou plusieurs tâches pour changer leurs responsables, leur échéance
+  et leur priorité depuis la barre.
 - Sélectionnez une zone et reliez-la à une étape. Une tâche posée dedans passe à
   cette étape, et une tâche dont l'étape change dans Odoo rejoint sa zone.
 - Une tâche dit où elle figure : le bouton **Canvas** de sa fiche ouvre le canvas
   au bon endroit.
+
+## Discuter et décider
+
+Un commentaire ouvre une discussion d'Odoo à côté du canvas. Tapez **@** pour
+prévenir quelqu'un : la notification l'amène au même endroit. **Résoudre** retire le
+commentaire du canvas ; le bouton en haut à droite les liste tous, résolus compris.
+Sur une tâche, **Commentaire** ouvre la discussion de cette tâche, en note interne.
+
+Pour voter, chacun sélectionne une carte et lui donne un émoji. La carte montre
+combien de personnes ont choisi chacun ; survolez-le pour lire leurs noms.
+
+## Présenter
+
+Quand le canvas a des zones, le bouton en forme d'écran, en bas à gauche, les montre
+l'une après l'autre en plein écran, de gauche à droite puis rangée par rangée. Les
+flèches du clavier font avancer et **Échap** arrête. Les personnes qui vous suivent
+voient la même chose.
 
 ## S'y retrouver
 
 **Ctrl+F** trouve une carte par ses mots ; sans rien taper, il liste les zones.
 Cliquez sur l'initiale d'une personne pour suivre ce qu'elle regarde.
 
+## Revenir à une version précédente
+
+L'horloge en haut à droite liste les versions précédentes, avec leur heure et leurs
+auteurs. Cliquez sur l'une d'elles pour la voir : personne d'autre ne le remarque et
+rien ne change. **Restaurer cette version** la remet sur le canvas pour tout le
+monde ; **Ctrl+Z** annule la restauration.
+
+Pour ne reprendre qu'une carte, ouvrez la version où elle se trouve, copiez la carte,
+fermez la version, puis collez.
+
 ## Sans connexion
 
 Continuez à travailler. Vos changements restent sur cet appareil, même si vous
-fermez la page, et partent quand Odoo répond de nouveau. L'état en haut à gauche
-indique quand tout est enregistré.
+fermez la page, et partent quand Odoo répond de nouveau. Si vous avez fermé la page,
+ouvrez n'importe quelle page d'Odoo dans le même navigateur pour les envoyer. L'état
+en haut à gauche indique quand tout est enregistré.
+
+Si quelqu'un a changé la même chose sur une tâche avant que votre changement ait pu
+partir, son choix reste. Un message donne le nom de la tâche et ce que vous aviez choisi.

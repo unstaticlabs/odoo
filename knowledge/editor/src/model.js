@@ -32,6 +32,31 @@ export function inkOn(color) {
     const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
     return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#1e1e1e" : "#ffffff";
 }
+/** One key a person, so that two people who react at once both count. */
+const REACT = "x-react:";
+export const EMOJIS = ["👍", "❤️", "🎉", "⭐", "🔥", "❓", "👎", "✅"];
+/** Map each emoji on a card to the names of those who put it there. */
+export function reactions(node) {
+    const given = new Map();
+    for (const [key, chosen] of Object.entries(node)) {
+        if (key.startsWith(REACT) && Array.isArray(chosen)) {
+            const name = key.slice(REACT.length).replace(/^\d+ /, "");
+            chosen.filter((emoji) => EMOJIS.includes(emoji)).forEach((emoji) => given.set(emoji, [...(given.get(emoji) || []), name]));
+        }
+    }
+    return [...given];
+}
+/** Where the card has the emojis of a person: `x-react:5 Anna`. The number says who, also under another name. */
+const keyOf = (node, { id, name }) => Object.keys(node).find((key) => key.startsWith(`${REACT}${id} `)) || `${REACT}${id} ${name}`;
+export const gave = (node, user, emoji) => Boolean(node[keyOf(node, user)]?.includes(emoji));
+/** What changes on a card when somebody gives an emoji, or takes it back. */
+export function react(node, user, emoji) {
+    const key = keyOf(node, user);
+    const now = gave(node, user, emoji) ? node[key].filter((one) => one !== emoji) : [...(node[key] || []), emoji];
+    return { [key]: now.length ? now : undefined };
+}
+const unvoted = (node) => Object.fromEntries(Object.entries(node).filter(([key]) => !key.startsWith(REACT)));
+
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 /** A name no other image has, in letters every file system and address takes. */
 export function imageName({ name = "", type }) {
@@ -115,13 +140,14 @@ export function pack(nodes, edges, chosen) {
 
 /**
  * Copies to add, moved by `dx` and `dy`. A stage has one zone on a canvas: the
- * copy of a zone keeps its link only where the stage has none.
+ * copy of a zone keeps its link only where the stage has none. Nobody voted for
+ * a copy yet.
  */
 export function copies({ nodes = [], edges = [] }, dx, dy, taken = () => true) {
     const ids = new Map(nodes.map(({ id }) => [id, newId()]));
     return {
         nodes: nodes.map(({ [ZONE]: zone, ...node }) => ({
-            ...node, id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
+            ...unvoted(node), id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
         })),
         edges: edges
             .filter((edge) => ids.has(edge.fromNode) && ids.has(edge.toNode))

@@ -10,7 +10,7 @@ two share no key.
 | `USL_KNOWLEDGE_ODOO_URL` | Odoo as this service reaches it, to check passes |
 | `USL_KNOWLEDGE_ROOT` | Git folder that holds the canvases, created when it is missing |
 | `USL_KNOWLEDGE_STATE` | Editing state, so offline work can still be merged after a restart |
-| `USL_KNOWLEDGE_ALLOWED_ORIGINS` | Other origins that read images, comma separated: `app://obsidian.md` |
+| `USL_KNOWLEDGE_ALLOWED_ORIGINS` | Other origins that read images and earlier versions, comma separated: `app://obsidian.md` |
 
 ```bash
 python -m uvicorn app:app --port 8190
@@ -50,7 +50,8 @@ on the Odoo address, which the gateway sends here; set
 - When two people change the same label, colour or position at once, the last one
   shows; the journal holds both.
 
-Show a canvas as it was at any moment:
+The editor lists the versions Git keeps of a canvas and restores one as an ordinary
+change. The journal is finer: show a canvas as it was at any moment with
 
 ```bash
 python history.py "Project/Vision.canvas" "2026-12-22 21:40"

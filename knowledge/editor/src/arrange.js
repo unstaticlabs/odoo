@@ -157,3 +157,18 @@ export function stroke(points) {
     });
     return `M${points[0]} ${middles.join(" ") || `L${points[1]}`}`;
 }
+
+/** The zones as one reads a page: a row, then the one below. Zones inside another one are part of it. */
+export function readingOrder(nodes) {
+    const zones = nodes.filter(({ type }) => type === "group");
+    const within = (a, b) => a !== b && a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
+    const left = zones.filter((zone) => !zones.some((other) => within(zone, other) && !(within(other, zone) && zones.indexOf(other) > zones.indexOf(zone)))).sort((a, b) => a.y - b.y);
+    const read = [];
+    while (left.length) {
+        const middle = left[0].y + left[0].height / 2;
+        // The first one is always in its own row, also a zone without a height.
+        const below = left.findIndex(({ y }, index) => index > 0 && !(y < middle));
+        read.push(...left.splice(0, below < 0 ? left.length : below).sort((a, b) => a.x - b.x));
+    }
+    return read;
+}

@@ -92,6 +92,75 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.prepare()
         self.assertFalse(self.store.pending)
 
+    async def test_the_earlier_versions_of_a_canvas(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.assertEqual(await self.store.versions("V.canvas"), {"versions": [], "more": False}, "it only says what it says now")
+        self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "first "))
+        room.receive(bob, rooms.create_update_message(self.replica(room).get_update()))
+        await self.store.versions("V.canvas")
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "second "))
+        self.edit(room, anna, lambda nodes: nodes["n2"].update({"color": "3"}))
+        await self.store.versions("V.canvas")
+        self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "third, not saved yet "))
+        found = (await self.store.versions("V.canvas"))["versions"]
+        with patch.object(rooms, "VERSIONS", 1):
+            pages = [await self.store.versions("V.canvas", skip) for skip in range(3)]
+        self.assertEqual([version for page in pages for version in page["versions"]], found)
+        self.assertEqual([page["more"] for page in pages], [True, True, False])
+        self.assertEqual([version["by"] for version in found], [["Bob", "Anna"], ["Anna"], []])
+        texts = []
+        for version in found:
+            said = await self.store.version("V.canvas", version["id"])
+            texts.append(next(node["text"] for node in said["nodes"] if node["id"] == "n2"))
+        self.assertEqual(texts, ["second first Été 👋 plan", "first Été 👋 plan", "Été 👋 plan"])
+        self.assertAlmostEqual(found[0]["at"], time.time(), delta=60)
+        for path, version in (("W.canvas", found[0]["id"]), ("V.canvas", "HEAD"), ("V.canvas", "0" * 40)):
+            with self.assertRaises(ValueError):
+                await self.store.version(path, version)
+
+    async def test_what_a_restored_version_replaces_is_a_version_too(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "Bob wrote this a moment ago. "))
+        async with self.store.git_lock:
+            # A commit takes its time meanwhile, and people go on.
+            room.receive(anna, rooms.json_message({"type": "replacing"}))
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].clear())
+            self.assertFalse(room.save())
+            self.assertIn("a moment ago", room.file.read_text("utf-8"))
+            self.assertIsNotNone(room.dirty_since, "nothing is confirmed before it is on the disk")
+        [version, _] = (await self.store.versions("V.canvas"))["versions"]
+        self.assertEqual(version["by"], ["Bob"])
+        self.assertIn("a moment ago", json.dumps(await self.store.version("V.canvas", version["id"])))
+        self.assertNotIn("a moment ago", room.file.read_text("utf-8"))
+
+    async def test_what_a_restored_version_replaces_survives_a_failure_of_git(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "Bob wrote this a moment ago. "))
+        git, fails = self.store.git, [True]
+
+        async def failing(*arguments, **options):
+            if arguments[0] == "commit" and fails.pop(0):
+                fails.append(False)
+                raise rooms.GitError(128, "no space left")
+            return await git(*arguments, **options)
+
+        with patch.object(self.store, "git", failing), self.assertLogs("usl.knowledge.live"):
+            room.receive(anna, rooms.json_message({"type": "replacing"}))
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].clear())
+            await room.keeping
+        self.assertTrue(room.save())
+        [version, _] = (await self.store.versions("V.canvas"))["versions"]
+        self.assertIn("a moment ago", json.dumps(await self.store.version("V.canvas", version["id"])))
+
     async def test_reader_cannot_write(self):
         room = self.store.room("V.canvas")
         self.edit(room, rooms.Client(None, BOB, can_write=False), lambda nodes: nodes["n2"].update({"color": "3"}))
