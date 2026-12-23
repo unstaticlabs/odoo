@@ -82,6 +82,8 @@ export class LiveCanvas {
         this.imageListeners = new Set();
         this.state = {
             nodes: [], edges: [], link: "connecting", saved: true, kept: true, canWrite: false, problem: null, ready: false, expired: false,
+            // How many times the server sent the whole canvas.
+            visits: 0,
         };
         this.retry = 0;
         this.closed = false;
@@ -518,7 +520,7 @@ export class LiveCanvas {
                 // Not before: a canvas received in part hides changes that wait
                 // here, and what is written then would replace them.
                 this.retry = 0;
-                this._set({ ready: true, link: "live", canWrite: this.allowed });
+                this._set({ ready: true, link: "live", canWrite: this.allowed, visits: this.state.visits + 1 });
                 this._carry();
                 this._sendImages();
             }

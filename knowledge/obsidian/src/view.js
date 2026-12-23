@@ -92,6 +92,7 @@ export class LiveCanvasView extends FileView {
             this.retry = window.setTimeout(() => this.start(), RETRY);
             return;
         }
+        plugin.known.uid = info.uid;
         if (this.file === file) {
             this.editor?.unmount();
             this.contentEl.empty();
@@ -100,10 +101,10 @@ export class LiveCanvasView extends FileView {
     }
 
     host({ id }, info) {
-        const { odoo } = this.plugin;
-        const call = (method, ...args) => odoo.canvas(id, method, ...args);
+        const key = this.plugin.keyOf(info.uid, id);
+        const call = (method, ...args) => this.plugin.canvas(key, id, method, ...args);
         return {
-            key: this.plugin.keyOf(info.uid, id),
+            key,
             lang: t.lang(),
             user: info.user,
             project: info.project,

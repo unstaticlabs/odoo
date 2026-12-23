@@ -84,6 +84,17 @@ export default class UslCanvas extends Plugin {
         return `${this.settings.url}/${uid}/${id}`;
     }
 
+    /**
+     * Speaks for the person and the Odoo that `key` names. What still waits for
+     * one Odoo never goes to another one: it waits until the vault is linked back.
+     */
+    async canvas(key, id, method, ...args) {
+        if (this.keyOf(this.known.uid, id) !== key) {
+            throw new Error(t("This vault is now linked to another Odoo or another person."));
+        }
+        return this.odoo.canvas(id, method, ...args);
+    }
+
     /** Sends what was written offline and never sent, without opening the canvas. */
     async sendUnsent() {
         const mine = this.keyOf(this.known.uid, "");
@@ -92,7 +103,7 @@ export default class UslCanvas extends Plugin {
             flush({
                 key,
                 user: { name: this.known.user },
-                openSession: () => this.odoo.canvas(id, "open_session"),
+                openSession: () => this.canvas(key, id, "open_session"),
                 onEnd: (live) => live.getState().saved || this.keepAsFile(live),
             });
         }
@@ -184,6 +195,8 @@ export default class UslCanvas extends Plugin {
         } catch (error) {
             return new Notice(error.message);
         }
+        // Not known yet for the new key.
+        this.known.uid = null;
         await this.refresh();
         // Shared canvases opened before linking are still in Obsidian's own editor.
         for (const { view } of this.app.workspace.getLeavesOfType("canvas")) {
@@ -200,6 +213,7 @@ export default class UslCanvas extends Plugin {
 
     async setUrl(url) {
         this.settings.url = url.trim().replace(/\/+$/, "");
+        this.known.uid = null;
         await this.saveData(this.settings);
         this.unlink();
     }

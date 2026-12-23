@@ -19,6 +19,7 @@ const FR = {
     "This canvas is no longer shared in Odoo.": "Ce canvas n’est plus partagé dans Odoo.",
     "Confirm in your browser, then come back here.": "Confirmez dans votre navigateur, puis revenez ici.",
     "Start linking from the USL Canvas settings.": "Lancez la liaison depuis les réglages de USL Canvas.",
+    "This vault is now linked to another Odoo or another person.": "Ce coffre est maintenant relié à un autre Odoo ou à une autre personne.",
     "Obsidian is linked to Odoo as %s.": "Obsidian est relié à Odoo en tant que %s.",
     "“%s” is not in this vault.": "« %s » n’est pas dans ce coffre.",
     "Odoo address": "Adresse d’Odoo",

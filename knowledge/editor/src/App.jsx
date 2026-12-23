@@ -84,7 +84,7 @@ function usePeople(live) {
     return people;
 }
 
-function useRecords(live, host, nodes, online, fail) {
+function useRecords(live, host, nodes, { link, visits }, fail) {
     const [records, setRecords] = useState({});
     const refs = useMemo(() => {
         const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
@@ -113,11 +113,12 @@ function useRecords(live, host, nodes, online, fail) {
         },
         [live, host]
     );
-    // Also when the connection is back: what changed meanwhile was not said here.
+    // Also after each connection: what changed before it was not said here.
+    const online = link === "live";
     useEffect(() => {
         online && load(latest.current, true);
         return () => clearTimeout(again.current);
-    }, [signature, online]);
+    }, [signature, online, visits]);
     useEffect(() => {
         const changed = (pairs) => {
             const keys = new Set(pairs.map(([model, id]) => `${model},${id}`));
@@ -193,7 +194,7 @@ function Canvas({ live, host, element, t }) {
     const { nodes, edges, canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const [records, setRecords] = useRecords(live, host, nodes, state.link === "live", fail);
+    const [records, setRecords] = useRecords(live, host, nodes, state, fail);
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
     const [editing, setEditing] = useState(null);
@@ -288,7 +289,8 @@ function Canvas({ live, host, element, t }) {
     const setLate = useCallback(
         (id, ...from) => {
             from.length ? late.current.set(id, from[0]) : late.current.delete(id);
-            draft.set(`${host.key}/stages`, late.current.size ? [...late.current] : null);
+            // One by one: another tab keeps its own moves of this canvas.
+            draft.set(`${host.key}/stages/${id}`, from.length ? { from: from[0] } : null);
         },
         [host]
     );
@@ -346,8 +348,8 @@ function Canvas({ live, host, element, t }) {
             }
             timer = gone ? 0 : setTimeout(follow, 10000);
         };
-        draft.get(`${host.key}/stages`).then((moves) => {
-            [...moves].forEach(([id, from]) => late.current.has(id) || late.current.set(id, from));
+        draft.all(`${host.key}/stages/`).then((moves) => {
+            moves.forEach(([id, { from }]) => late.current.has(id) || late.current.set(id, from));
             follow();
         });
         return () => {

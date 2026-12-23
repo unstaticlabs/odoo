@@ -54,6 +54,12 @@ export const draft = {
     async get(key) {
         return (await use(["drafts"], "readonly", (drafts) => drafts.get(key)).catch(() => null))?.result || "";
     },
+    /** Those whose key begins with `prefix`, as [rest of the key, value]. */
+    async all(prefix) {
+        const mine = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+        const [keys, values] = await use(["drafts"], "readonly", (drafts) => [drafts.getAllKeys(mine), drafts.getAll(mine)]).catch(() => [{ result: [] }, {}]);
+        return keys.result.map((key, index) => [key.slice(prefix.length), values.result[index]]);
+    },
     set(key, value) {
         // When this device keeps nothing, the page still holds it.
         use(["drafts"], "readwrite", (drafts) => (value ? drafts.put(value, key) : drafts.delete(key))).catch(() => {});
