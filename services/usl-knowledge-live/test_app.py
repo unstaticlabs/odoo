@@ -131,6 +131,10 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                     [await self.request("GET", f"/image?path=Then/images/{name}.png{asked}", token="x") for name in images]
                     for asked in (f"&version={version['id']}", "")
                 ]
+                # A Git that fails does not pass for a version without the image.
+                with patch.object(app.store, "git", side_effect=rooms.GitError(-9, "killed")), self.assertLogs(app._logger):
+                    failed = await self.request("GET", f"/image?path=Then/images/changed.png&version={version['id']}", token="x")
+        self.assertEqual(failed[0], 503)
         self.assertEqual(then, [(200, first), (200, first), (200, now)])
         self.assertEqual(today, [(200, now), (404, b""), (200, now)])
 

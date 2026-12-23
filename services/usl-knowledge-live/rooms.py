@@ -618,7 +618,7 @@ class Store:
         # The files that keep the state of a canvas are named after it.
         return len(name) < 230 and (file.suffix == ".canvas" or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES))
 
-    async def git(self, *arguments: str, at: str = "", stdin: bytes | None = None, env: dict | None = None) -> str:
+    async def git(self, *arguments: str, at: str = "", stdin: bytes | None = None, env: dict | None = None, raw: bool = False) -> str | bytes:
         # What a repository holds never runs a program, nor points outside of it.
         settings = [part for setting in ("core.symlinks=false", "core.hooksPath=/dev/null", "gc.auto=200") for part in ("-c", setting)]
         # The repository of this very folder: one that is damaged is never replaced by the one above.
@@ -640,7 +640,7 @@ class Store:
         if process.returncode:
             raise GitError(process.returncode, error.decode(errors="replace")[-1000:])
         # A file name may be anything.
-        return out.decode(errors="surrogateescape")
+        return out if raw else out.decode(errors="surrogateescape")
 
     async def commit(self, path: str) -> None:
         try:
@@ -723,15 +723,18 @@ class Store:
     async def version(self, path: str, version: str) -> dict:
         if (said := await self.then(path, version)) is None:
             raise ValueError("No such version")
-        return canvas_doc.parse(said)
+        return canvas_doc.parse(said.decode(errors="surrogateescape"))
 
-    async def then(self, path: str, version: str) -> str | None:
+    async def then(self, path: str, version: str) -> bytes | None:
         """What an earlier version had in a file, or None when it did not have that file."""
         if not re.fullmatch(r"[0-9a-f]{40,64}", version):
             raise ValueError("Unexpected version")
         for folder, name in self._homes(path):
-            with contextlib.suppress(RuntimeError):
-                return await self.git("cat-file", "blob", f"{version}:{name}", at=folder)
+            # Unlike a plain read, this tells a file that is not there from a failure.
+            asked = f"{version}:{name}\0".encode(errors="surrogateescape")
+            said = await self.git("cat-file", "--batch", "-z", at=folder, stdin=asked, raw=True)
+            if found := re.match(rb"[0-9a-f]+ blob (\d+)\n", said):
+                return said[found.end():found.end() + int(found[1])]
         return None
 
     def _homes(self, path: str) -> list[tuple[str, str]]:

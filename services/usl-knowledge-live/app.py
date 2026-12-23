@@ -128,11 +128,16 @@ async def image(request) -> Response:
                 return Response(status_code=404)
             name = "/".join(parts[parts.index(project):])
             target = store.resolve(name, tuple(IMAGE_TYPES))
-            then = await store.then(name, version) if version else None
-            # An image may arrive after the first version that shows it.
-            if then is None and not target.is_file():
-                return Response(status_code=404)
-            content = target.read_bytes() if then is None else then.encode(errors="surrogateescape")
+            content = None
+            if version:
+                # One after the other: a page asks for all of them at once.
+                async with reading_versions:
+                    content = await store.then(name, version)
+            if content is None:
+                # An image may arrive after the first version that shows it.
+                if not target.is_file():
+                    return Response(status_code=404)
+                content = target.read_bytes()
             headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
             return Response(content, media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
         if not claims.get("write"):
@@ -158,6 +163,9 @@ async def image(request) -> Response:
     except (PermissionError, ValueError):
         return Response(status_code=403)
     except urllib.error.URLError:
+        return Response(status_code=503)
+    except (RuntimeError, OSError):
+        _logger.exception("An image cannot be read or stored")
         return Response(status_code=503)
 
 
