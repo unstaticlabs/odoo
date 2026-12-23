@@ -881287,7 +881287,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 56,
+          "line": 59,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
@@ -896528,7 +896528,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 19,
+          "line": 21,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
@@ -909159,12 +909159,12 @@
           "path": "addons/project_sms/models/project_task.py"
         },
         {
-          "line": 24,
-          "path": "custom-addons/usl_knowledge/models/project_task.py"
-        },
-        {
           "line": 245,
           "path": "custom-addons/usl_documents/models/business_record.py"
+        },
+        {
+          "line": 26,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
           "line": 271,
@@ -1709756,7 +1709756,7 @@
       ]
     },
     {
-      "digest": "c5a555fc2907ec193e26b50279512e653d8618b7c4166fad3974942cc9cd54d5",
+      "digest": "540c58488428763b287d37407bc00df59dac14f030adad42e65e3f04e9c7fe98",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1709765,7 +1709765,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 30,
+          "line": 32,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         }
       ]
@@ -1709783,7 +1709783,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 24,
+          "line": 26,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         }
       ]
@@ -1783880,7 +1783880,7 @@
       "manifest_sha256": "3ae2ded21684b721ef04ec9f9350aecb6a0d1f3cc869b09439e8ee984fc238c0",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "915b4d173a8af152f952ba19d3eeaa1045e44c76569f72371dfb71ad835d656b",
+      "source_sha256": "ec80f77a6f29ac650b56ce455855f9d5f15e110066808b667a37351b1ca08708",
       "version": "saas~19.3.0.1.0"
     },
     {
