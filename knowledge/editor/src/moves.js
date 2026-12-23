@@ -148,9 +148,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         if (!ref) {
             return end(move);
         }
-        const place = placeOf(move);
-        // Odoo did not answer, or the card followed somebody else while it waited: ask before writing.
-        if (move.missed || (place !== undefined && place !== move.known.at(-1))) {
+        if (move.missed) {
             const turn = nextTurn();
             const [record] = await answered(host.readRecords([ref])).catch(() => []);
             if (move.due || sender.replaced) {
