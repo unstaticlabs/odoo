@@ -23,8 +23,8 @@ vraies : ce que vous changez d'un côté se voit de l'autre.
 
 ## Ouvrir un canvas
 
-Ouvrez **Connaissances**, ou un projet puis son onglet **Canvas**. Cliquez sur un canvas
-pour l'ouvrir, ou sur **Nouveau** pour en commencer un. Un canvas vide propose des
+Ouvrez **Connaissances**, ou un projet puis son onglet **Canvas partagés**. Cliquez
+sur un canvas pour l'ouvrir, ou sur **Nouveau** pour en commencer un. Un canvas vide propose des
 points de départ : les étapes du projet, un remue-méninges, une matrice impact et
 effort, une rétrospective. Le même canvas s'ouvre depuis Obsidian une fois votre
 coffre relié à Odoo.
@@ -66,6 +66,9 @@ enfoncée. Une barre apparaît à côté : couleur, forme, alignement, style de 
 
 - Les cartes s'alignent sur leurs voisines quand vous les déplacez. Gardez **Ctrl**
   enfoncée pour les poser librement, ou **Alt** pour laisser l'original en place.
+- Sélectionnez une zone et cliquez sur **Ranger** : ses cartes se mettent en lignes sans
+  se couvrir. S'il leur faut plus de place, la zone s'allonge et pousse vers le bas ce
+  qui se trouve dessous.
 - Une carte verrouillée ne bouge plus tant que vous ne la déverrouillez pas.
 - **Ctrl+Z** annule vos propres changements, jamais ceux des autres.
 - **Ctrl+Maj+C** copie la sélection en PNG net, pour un message ou une diapositive.
@@ -80,7 +83,7 @@ Tapez **?** pour voir tous les raccourcis.
   et leur priorité depuis la barre.
 - Sélectionnez une zone et reliez-la à une étape. Une tâche posée dedans passe à
   cette étape, et une tâche dont l'étape change dans Odoo rejoint sa zone.
-- Une tâche dit où elle figure : le bouton **Canvas** de sa fiche ouvre le canvas
+- Une tâche dit où elle figure : le bouton **Canvas partagés** de sa fiche ouvre le canvas
   au bon endroit.
 
 ## Discuter et décider

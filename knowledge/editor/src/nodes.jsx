@@ -222,6 +222,29 @@ const TextNode = memo(function TextNode({ id, data, selected }) {
     );
 });
 
+/** What a task card says: its title, then where it stands. Without `onOpen` the title is not a button. */
+export function TaskBody({ record, t, onOpen }) {
+    const Title = onOpen ? Button : "div";
+    return (
+        <>
+            <Title className={`uk-title ${onOpen ? "nodrag" : ""}`} onClick={onOpen} title={onOpen ? t("Open") : record.name}>
+                {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
+                {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
+                {record.name}
+            </Title>
+            {record.kind ? (
+                <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
+            ) : (
+                <div className="uk-meta">
+                    {record.stage && <span className="uk-stage">{record.stage.name}</span>}
+                    {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
+                    <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
+                </div>
+            )}
+        </>
+    );
+}
+
 const RecordNode = memo(function RecordNode({ id, data, selected }) {
     const { t, records, openRecord, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
     const ref = data.node[RECORD];
@@ -240,20 +263,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
             <div ref={body} className="uk-body" data-sizes="12 34">
-                <Button className="uk-title nodrag" onClick={() => openRecord(record)} title={t("Open")}>
-                    {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
-                    {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
-                    {record.name}
-                </Button>
-                {record.kind ? (
-                    <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
-                ) : (
-                    <div className="uk-meta">
-                        <span className="uk-stage">{record.stage?.name}</span>
-                        {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
-                        <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
-                    </div>
-                )}
+                <TaskBody record={record} t={t} onOpen={() => openRecord(record)} />
                 {note && <div className="uk-note"><Markdown text={note} /></div>}
                 {record.fields?.length > 0 && (
                     <dl className="uk-fields">

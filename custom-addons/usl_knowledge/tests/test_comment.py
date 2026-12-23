@@ -161,6 +161,15 @@ class TestTasksFromTheirCards(CanvasCase):
         self.assertEqual(self.choose(self.task, "priority", "2", ["0", "1"], since="2030-01-01 11:00:00")["result"], "done")
         self.assertEqual(self.task.priority, "2")
 
+    def test_what_the_same_person_chose_last_elsewhere_stays(self):
+        # Odoo got the choice and the page closed before the answer. They then took it back from another device.
+        self.write_as(self.member, self.task, {"priority": "1"}, "2030-01-01 10:00:00")
+        self.write_as(self.member, self.task, {"priority": "0"}, "2030-01-01 11:00:00")
+        self.assertEqual(self.choose(self.task, "priority", "1", ["0"], since="2030-01-01 09:00:00", times=1)["result"], "changed")
+        self.assertEqual(self.task.priority, "0")
+        # Both came from this page, whose answers were lost: the third choice goes over them.
+        self.assertEqual(self.choose(self.task, "priority", "1", ["0", "1"], since="2030-01-01 09:00:00", times=3)["result"], "done")
+
     def test_only_a_change_of_the_same_field_stands_in_the_way(self):
         self.write_as(self.other, self.task, {"tag_ids": [(0, 0, {"name": "Later"})], "name": "Renamed", "user_ids": [(4, self.other.id)]}, "2030-01-01 10:00:00")
         self.write_as(self.other, self.task, {"date_deadline": "2030-02-02 12:00:00"}, "2030-01-01 11:00:00.5")
@@ -170,12 +179,13 @@ class TestTasksFromTheirCards(CanvasCase):
             for choice in (
                 {"field": "priority", "value": "1", "known": ["0"]},
                 {"field": "date_deadline", "value": "2030-01-15", "known": [False]},
+                {"field": "date_deadline", "value": "2030-01-15", "known": [False], "since": "2030-01-01 12:00:00.200000"},
                 {"field": "date_deadline", "value": "2030-01-15", "known": [False], "since": "2030-01-01 12:00:00.500000"},
                 {"field": "user_ids", "user": self.member.id, "value": True, "known": [False]},
                 {"field": "user_ids", "user": self.other.id, "value": True, "known": [False]},
             )
         ])
-        self.assertEqual([answer["result"] for answer in answers], ["done", "changed", "done", "done", "changed"])
+        self.assertEqual([answer["result"] for answer in answers], ["done", "changed", "changed", "done", "done", "changed"])
 
     def test_with_the_rights_of_whoever_does_it(self):
         answer = self.choose(self.hidden, "priority", "1", ["0"])

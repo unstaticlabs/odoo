@@ -16,7 +16,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 globalThis.window = new EventTarget();
 globalThis.createImageBitmap = async () => ({ width: 100, height: 50 });
-const { LiveCanvas } = await import("../src/live.js");
+const { LiveCanvas, seed } = await import("../src/live.js");
 LiveCanvas.patience = 1500;
 
 /** What a device keeps, without a browser. A closed tab leaves it as it is. */
@@ -170,6 +170,23 @@ after(async () => {
         await crash();
         await rm(folder, { recursive: true, force: true });
     }
+});
+
+test("what is written on a canvas just made reaches the server", { skip }, async () => {
+    const device = new Device();
+    const nodes = [1, 2].map((at) => ({ id: `n${at}`, type: "text", text: `card ${at}`, x: at * 300, y: 0, width: 260, height: 90 }));
+    await (await seed({ nodes }, device))("anna/seeded");
+    // The live service is away at first, and the page is closed meanwhile.
+    const early = new Tab("anna", "seeded", device);
+    await early.away();
+    await early.kill();
+    const tab = await new Tab("anna", "seeded", device).ready();
+    await tab.saved();
+    assert.deepEqual(Object.values(tab.nodes).map(({ text, x, width }) => [text, x, width]), [["card 1", 300, 260], ["card 2", 600, 260]]);
+    const reader = await new Tab("bob", "seeded").ready();
+    assert.deepEqual(Object.keys(reader.nodes).sort(), ["n1", "n2"]);
+    assert.ok(device.empty);
+    [tab, reader].forEach(({ live }) => live.end());
 });
 
 test("a cut too short to be seen still counts as a new visit", { skip }, async () => {

@@ -207,21 +207,29 @@ class KnowledgeCanvas(models.Model):
         # The address this person uses: a copy of a database keeps the address of the original in its settings.
         return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
 
-    def _known_to_readers(self, task):
-        """Whoever opens this canvas can open this task in Odoo too."""
-        return task.project_id == self.project_id and task.company_id in (self.project_id.company_id, self.env["res.company"])
+    @api.model
+    def _known_to_readers(self, task, project):
+        """Whoever opens a canvas of this project can open this task in Odoo too."""
+        return task.project_id == project and task.company_id in (project.company_id, self.env["res.company"])
+
+    @api.model
+    def _label(self, record, project):
+        """The name of a record in the file, for everyone on the canvas and in Git.
+
+        It names only what whoever opens this canvas can open in Odoo too.
+        """
+        if record._name == "project.task" and self._known_to_readers(record, project):
+            return record.name
+        return f"{self.env['ir.model']._get(record._name).name} #{record.id}"
 
     @api.model
     def _card(self, record):
         model = record._name if "." in record._name else f"m-{record._name}"
-        # The label goes in the file, for everyone on the canvas and in Git. It
-        # names only what whoever opens this canvas can open in Odoo too.
-        shared = record._name == "project.task" and self._known_to_readers(record)
         return {
             "model": record._name,
             "id": record.id,
             "name": record.display_name,
-            "label": record.name if shared else f"{self.env['ir.model']._get(record._name).name} #{record.id}",
+            "label": self._label(record, self.project_id),
             "url": f"{self.get_base_url()}/odoo/{model}/{record.id}",
             "discuss": isinstance(record, self.pool["mail.thread"]),
         }
@@ -443,7 +451,7 @@ class KnowledgeCanvas(models.Model):
         A choice may come long after it was made, or twice. `known` holds what this
         person saw there, then chose: Odoo may have received some of it without the
         page knowing. `since` is the date of the last change of the task that the page
-        knew.
+        knew, and `times` how often this person chose there after it.
         """
         self._check_person()
         # Also a task of a company that is not ticked now. The canvas it was chosen on does not matter.
@@ -451,42 +459,57 @@ class KnowledgeCanvas(models.Model):
         Task = reader.env["project.task"]
         mine = [("id", "in", [choice["id"] for choice in choices])]
         found = Task.search(mine)
-        others = self._changed_by_others(found, min(choice["since"] for choice in choices))
+        changes = self._changes(found, min(choice["since"] for choice in choices))
         answers = [{"result": "missing"}] * len(choices)
         # Taken off a task, this person may lose the right to do the rest: that comes last.
         for at, choice in sorted(enumerate(choices), key=lambda one: one[1].get("user") == self.env.uid and not one[1]["value"]):
             if choice["id"] in found._ids:
                 person = self.env["res.users"].sudo().browse(choice.get("user"))
-                changed = others.get((choice["id"], choice["field"], person.display_name), "") > choice["since"]
+                later = [who for date, who in changes[choice["id"], choice["field"], person.display_name] if date > choice["since"]]
+                # By somebody else, or by this person elsewhere: more often than they chose here.
+                changed = any(who != self.env.uid for who in later) or len(later) > choice.get("times", 1)
                 answers[at] = reader._change_task(Task.browse(choice["id"]), choice, changed)
         # This person may no longer see a task they are taken off.
-        cards = {card["id"]: card for card in reader._task_cards(Task.search(mine))}
+        left = Task.search(mine)
+        cards = {card["id"]: card for card in reader._task_cards(left)}
         for card in cards.values():
             # The name in the file depends on the canvas: its page keeps the one it has.
             del card["label"]
+        for choice in choices:
+            if choice["id"] in cards:
+                cards[choice["id"]]["since"] = max(cards[choice["id"]]["since"], reader._since(left.browse(choice["id"]), choice["field"]))
         return [
             {**answer, "card": cards.get(choice["id"]) or {"model": Task._name, "id": choice["id"], "hidden": True}}
             for answer, choice in zip(answers, choices)
         ]
 
     @api.model
-    def _changed_by_others(self, tasks, since):
-        """When somebody else last changed each field of these tasks, from the history that Odoo keeps."""
+    def _changes(self, tasks, since):
+        """When each field of these tasks changed, and by whom, from the history that Odoo keeps."""
         changes = self.env["mail.tracking.value"].sudo().search([
             ("mail_message_id.model", "=", tasks._name),
             ("mail_message_id.res_id", "in", tasks.ids),
-            ("create_uid", "!=", self.env.uid),
-            ("create_date", ">", datetime.fromisoformat(since)),
-        ], order="create_date")
-        last = {}
+            # A search goes by whole seconds.
+            ("create_date", ">", datetime.fromisoformat(since) - timedelta(seconds=1)),
+        ])
+        found = defaultdict(list)
         for change in changes:
             names = {False}
             if change.field_id.name == "user_ids":
                 # Only those added or taken off.
                 names = set((change.old_value_char or "").split(", ")) ^ set((change.new_value_char or "").split(", "))
             for name in names:
-                last[change.mail_message_id.res_id, change.field_id.name, name] = str(change.create_date)
-        return last
+                found[change.mail_message_id.res_id, change.field_id.name, name].append((str(change.create_date), change.create_uid.id))
+        # Of the stage a person gives to their own task, Odoo only keeps when it last changed: that may be elsewhere.
+        for own in self.env["project.task.stage.personal"].sudo().search([("user_id", "=", self.env.uid), ("task_id", "in", tasks.ids), ("write_date", "!=", False)]):
+            found[own.task_id.id, "personal_stage_type_id", False].append((str(own.write_date), False))
+        return found
+
+    @api.model
+    def _since(self, task, field):
+        """The date of the last change of a task that its card shows."""
+        own = field == "personal_stage_type_id" and task.sudo().personal_stage_id.write_date
+        return str(max(task.write_date, own or task.write_date))
 
     def _change_task(self, task, choice, changed):
         """Apply one choice, unless the task changed since: what somebody else chose stays."""
@@ -498,6 +521,8 @@ class KnowledgeCanvas(models.Model):
                 now = fields.Date.to_string(task.date_deadline)
             elif field == "priority":
                 now = task.priority or "0"
+            elif self.env["usl.knowledge.map"]._movable(field):
+                now = task.read([field], load="")[0][field] or False
             else:
                 raise UserError(_("A canvas cannot change this in Odoo."))
             if now == value:
@@ -509,8 +534,12 @@ class KnowledgeCanvas(models.Model):
             elif field == "date_deadline" and value:
                 # At noon, it is the same day for everyone.
                 value = f"{value} 12:00:00"
+            values = {field: value}
+            if field == "project_id" and not value and not task.user_ids:
+                # Only its assignees see a task without a project: as in Kanban, it gets one.
+                values["user_ids"] = [fields.Command.link(self.env.uid)]
             with self.env.cr.savepoint():
-                task.write({field: value})
+                task.write(values)
         except (UserError, ValueError) as error:
             return {"result": "refused", "message": str(error)}
         except (IntegrityError, DataError) as error:

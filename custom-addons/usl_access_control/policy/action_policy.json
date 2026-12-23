@@ -2358,6 +2358,7 @@
         "rpc:usl.document.quick.filter.unlink",
         "rpc:usl.document.smart.view.unlink",
         "rpc:usl.knowledge.comment.unlink",
+        "rpc:usl.knowledge.map.unlink",
         "rpc:usl.paperless.correspondent.unlink",
         "rpc:usl.paperless.document.type.unlink",
         "rpc:usl.paperless.metadata.mixin.unlink",
@@ -2401,6 +2402,7 @@
         "rpc:usl.document.quick.filter.unlink": "b874d563dd9c6352c84b1bbc33aa36ba2705250a615c6f37ed1568ab5f705233",
         "rpc:usl.document.smart.view.unlink": "fc520224226667294fb38e95ebdd1aca8be94806973f66c26f31d17de241e304",
         "rpc:usl.knowledge.comment.unlink": "dfcb679122b765fd10a3d3ade09fc672c37dd00add17bad0d1f8c74b75ea2af5",
+        "rpc:usl.knowledge.map.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:usl.paperless.correspondent.unlink": "b74df489229ea473f99d3734b1023eda6db894412c80233e6fd4006215ecd6f7",
         "rpc:usl.paperless.document.type.unlink": "b74df489229ea473f99d3734b1023eda6db894412c80233e6fd4006215ecd6f7",
         "rpc:usl.paperless.metadata.mixin.unlink": "b74df489229ea473f99d3734b1023eda6db894412c80233e6fd4006215ecd6f7",
@@ -34530,6 +34532,9 @@
         "rpc:usl.knowledge.comment.mail_allowed_qweb_expressions",
         "rpc:usl.knowledge.comment.mail_get_partner_fields",
         "rpc:usl.knowledge.comment.message_get_followers",
+        "rpc:usl.knowledge.map.get_empty_list_help",
+        "rpc:usl.knowledge.map.mail_allowed_qweb_expressions",
+        "rpc:usl.knowledge.map.mail_get_partner_fields",
         "rpc:usl.oidc.audit.event.mail_allowed_qweb_expressions",
         "rpc:usl.oidc.audit.event.mail_get_partner_fields",
         "rpc:usl.oidc.identity.get_empty_list_help",
@@ -38663,6 +38668,9 @@
         "rpc:usl.knowledge.comment.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
         "rpc:usl.knowledge.comment.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
         "rpc:usl.knowledge.comment.message_get_followers": "485d5a0893a9f9abb3d517b4b09eefc2d37c4a934af9e774768f79fb6b6736a5",
+        "rpc:usl.knowledge.map.get_empty_list_help": "5f8fc95a65668aa83e7f32e886398bdfe784fe770f88d56f2b7eca8addd16b7c",
+        "rpc:usl.knowledge.map.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
+        "rpc:usl.knowledge.map.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
         "rpc:usl.oidc.audit.event.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
         "rpc:usl.oidc.audit.event.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
         "rpc:usl.oidc.identity.get_empty_list_help": "4a45ae42c1905489f0e9be28813ed82287d8b540e4927b5f22dc4bbed6ddb486",
@@ -57817,6 +57825,37 @@
         "rpc:usl.knowledge.comment.view_header_get",
         "rpc:usl.knowledge.comment.web_name_search",
         "rpc:usl.knowledge.comment.web_read",
+        "rpc:usl.knowledge.map.action_archive",
+        "rpc:usl.knowledge.map.action_unarchive",
+        "rpc:usl.knowledge.map.check_field_access",
+        "rpc:usl.knowledge.map.copy_translations",
+        "rpc:usl.knowledge.map.default_get",
+        "rpc:usl.knowledge.map.export_data",
+        "rpc:usl.knowledge.map.fields_get",
+        "rpc:usl.knowledge.map.formatted_read_group",
+        "rpc:usl.knowledge.map.get_base_url",
+        "rpc:usl.knowledge.map.get_external_id",
+        "rpc:usl.knowledge.map.get_field_translations",
+        "rpc:usl.knowledge.map.get_formview_action",
+        "rpc:usl.knowledge.map.get_formview_id",
+        "rpc:usl.knowledge.map.get_import_templates",
+        "rpc:usl.knowledge.map.get_metadata",
+        "rpc:usl.knowledge.map.get_property_definition",
+        "rpc:usl.knowledge.map.has_access",
+        "rpc:usl.knowledge.map.has_field_access",
+        "rpc:usl.knowledge.map.hierarchy_read",
+        "rpc:usl.knowledge.map.load",
+        "rpc:usl.knowledge.map.name_search",
+        "rpc:usl.knowledge.map.read",
+        "rpc:usl.knowledge.map.read_progress_bar",
+        "rpc:usl.knowledge.map.search",
+        "rpc:usl.knowledge.map.search_count",
+        "rpc:usl.knowledge.map.search_panel_select_multi_range",
+        "rpc:usl.knowledge.map.search_panel_select_range",
+        "rpc:usl.knowledge.map.search_read",
+        "rpc:usl.knowledge.map.view_header_get",
+        "rpc:usl.knowledge.map.web_name_search",
+        "rpc:usl.knowledge.map.web_read",
         "rpc:usl.oidc.audit.event.action_archive",
         "rpc:usl.oidc.audit.event.action_unarchive",
         "rpc:usl.oidc.audit.event.check_field_access",
@@ -60486,6 +60525,10 @@
           "rationale": "The native hierarchy read bounds the record count while keeping the existing access-checked search, grouping and read operations."
         },
         "rpc:usl.knowledge.comment.hierarchy_read": {
+          "evidence_id": "upstream-sync-20261125",
+          "rationale": "The native hierarchy read bounds the record count while keeping the existing access-checked search, grouping and read operations."
+        },
+        "rpc:usl.knowledge.map.hierarchy_read": {
           "evidence_id": "upstream-sync-20261125",
           "rationale": "The native hierarchy read bounds the record count while keeping the existing access-checked search, grouping and read operations."
         },
@@ -69414,6 +69457,37 @@
         "rpc:usl.knowledge.comment.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
         "rpc:usl.knowledge.comment.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:usl.knowledge.comment.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
+        "rpc:usl.knowledge.map.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
+        "rpc:usl.knowledge.map.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
+        "rpc:usl.knowledge.map.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
+        "rpc:usl.knowledge.map.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
+        "rpc:usl.knowledge.map.default_get": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
+        "rpc:usl.knowledge.map.export_data": "9abc57bb2c47a63840dfa9a722c4daec180f005d22dcd7ad5c701e6981a0019f",
+        "rpc:usl.knowledge.map.fields_get": "efb5dde15660aa5eed8239e5cee1d2a277af0dec938b02e2cd509100b5b318d3",
+        "rpc:usl.knowledge.map.formatted_read_group": "5e366291664c123166cc706747707594ce10a60cd1bd20d5135d54f22f257ff7",
+        "rpc:usl.knowledge.map.get_base_url": "30feae162db0fdc1a09b87dbadabc453433fe2946c9bc2f452cab842286eacf8",
+        "rpc:usl.knowledge.map.get_external_id": "9ef72cf1ed9c2017f3027d8de27801a8ee01f2ee90d4034f6604a6d1aba98212",
+        "rpc:usl.knowledge.map.get_field_translations": "f1a46242576d48609f2fddb92bb627bb9e05f306f0763b4c35591114da9f2e69",
+        "rpc:usl.knowledge.map.get_formview_action": "a43eb21e096fc618ec305f5d0f70e332b378d10a1c9285869099694f92e0e381",
+        "rpc:usl.knowledge.map.get_formview_id": "9be387a6b3e3dfaef21595076eb8ae4edab96deadf73339cfe7a50047f6d68f9",
+        "rpc:usl.knowledge.map.get_import_templates": "350858848df8934f16dd8c57b72bd8f6dbc3e08b7f92eac4a56193bc69f7c369",
+        "rpc:usl.knowledge.map.get_metadata": "8017c0f88eb2ef7bdaa81d85cda7543a4df68410c6d82d3e0690a938cc17facd",
+        "rpc:usl.knowledge.map.get_property_definition": "8279fb0db3b1137467a3500ae04e03a6167a532769103eed32adc91cd2019bd4",
+        "rpc:usl.knowledge.map.has_access": "efe582802f138d583aced1b67b3e4b4affb19f8f91ee130e5a89e89fe99f3846",
+        "rpc:usl.knowledge.map.has_field_access": "a930bb2c4e7a933add051d85fc56fa0233558e77fb0071e51e8e8cce92780e2e",
+        "rpc:usl.knowledge.map.hierarchy_read": "72a3f0d4a041c8269c06bce5116e0b80bf8647d3160cb90263e4ebf32708e53d",
+        "rpc:usl.knowledge.map.load": "1cb60f15bd8725efd98a7849ce72775f98d570530ad819f4a88f695cbbf05451",
+        "rpc:usl.knowledge.map.name_search": "45bb51564af96e99f69f6bd58803ec683e2a7e1e5b725697943204a8fe34f09d",
+        "rpc:usl.knowledge.map.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
+        "rpc:usl.knowledge.map.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
+        "rpc:usl.knowledge.map.search": "72cd2aa7b6f194e929852ac4af13fc378736e443896c4d349cb7d923890bbce2",
+        "rpc:usl.knowledge.map.search_count": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+        "rpc:usl.knowledge.map.search_panel_select_multi_range": "77bf0512f04440aa993a082b6e084fd8dfc1486df3ae0aa6865a135c1c8cbd5a",
+        "rpc:usl.knowledge.map.search_panel_select_range": "23487bc4cdee6a3adc6d0fa47b5c3830fbc62d87b41303390053ef47ba4882f2",
+        "rpc:usl.knowledge.map.search_read": "9035afb34d7c59ab7196870c16cf74830c5a08ed59a4e5020c1f798c5499f866",
+        "rpc:usl.knowledge.map.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
+        "rpc:usl.knowledge.map.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
+        "rpc:usl.knowledge.map.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
         "rpc:usl.oidc.audit.event.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
         "rpc:usl.oidc.audit.event.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:usl.oidc.audit.event.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
@@ -101013,6 +101087,7 @@
         "rpc:usl.knowledge.comment.message_update",
         "rpc:usl.knowledge.comment.notify_cancel_by_type",
         "rpc:usl.knowledge.comment.set_message_pin",
+        "rpc:usl.knowledge.map.get_views",
         "rpc:usl.oidc.identity.get_views",
         "rpc:usl.oidc.identity.message_change_thread",
         "rpc:usl.oidc.identity.message_mail_with_source",
@@ -106739,6 +106814,9 @@
         "rpc:usl.knowledge.comment.set_message_pin": {
           "reversal_action": "rpc:usl.knowledge.comment.write"
         },
+        "rpc:usl.knowledge.map.get_views": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
         "rpc:usl.oidc.identity.get_views": {
           "reversal_action": "rpc:usl.oidc.identity.write"
         },
@@ -109318,6 +109396,7 @@
         "rpc:usl.knowledge.comment.message_update": "828521b3aad47bbb3c2c0086f0aad67cb493ed0980bf2021775b50695eac29f1",
         "rpc:usl.knowledge.comment.notify_cancel_by_type": "528b72e8f6bbf60f288ae1e017b5c7e4733a9765520f12bb1a5a51379da903f8",
         "rpc:usl.knowledge.comment.set_message_pin": "9baf99f91a0aaa874eac4b4dc5ca89e14716a1d917f369e29ab0155ff18cd0a8",
+        "rpc:usl.knowledge.map.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:usl.oidc.identity.get_views": "b9c336cd83d7ad7897897eb2051f041dee2c0b88c6700048eb29dac3681cddb3",
         "rpc:usl.oidc.identity.message_change_thread": "137cabe06b00b1e4b877e5692c132cbe9f3639d0e43993cdf80e2344dbca0943",
         "rpc:usl.oidc.identity.message_mail_with_source": "1875a51fe3cadd1205e37e9c808f00880c2c0dd342ffa5d5320c22295de8f347",
@@ -117072,6 +117151,9 @@
         "rpc:usl.knowledge.comment.create",
         "rpc:usl.knowledge.comment.get_view",
         "rpc:usl.knowledge.comment.write",
+        "rpc:usl.knowledge.map.create",
+        "rpc:usl.knowledge.map.get_view",
+        "rpc:usl.knowledge.map.write",
         "rpc:usl.oidc.audit.event.create",
         "rpc:usl.oidc.audit.event.get_view",
         "rpc:usl.oidc.audit.event.unlink",
@@ -123905,6 +123987,15 @@
         "rpc:usl.knowledge.comment.write": {
           "reversal_action": "rpc:usl.knowledge.comment.write"
         },
+        "rpc:usl.knowledge.map.create": {
+          "reversal_action": "rpc:usl.knowledge.map.unlink"
+        },
+        "rpc:usl.knowledge.map.get_view": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.write": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
         "rpc:usl.oidc.audit.event.create": {
           "reversal_action": "rpc:usl.oidc.audit.event.unlink"
         },
@@ -126539,6 +126630,9 @@
         "rpc:usl.knowledge.comment.create": "f9cdc05693c7d6df47b128850cc28b46e16fa347476ed0f7706aff56e499e990",
         "rpc:usl.knowledge.comment.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.knowledge.comment.write": "80ca2f36595e1bfab80cef994b67718a6bba1ff7f1f53601c430cb7d555890f0",
+        "rpc:usl.knowledge.map.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
+        "rpc:usl.knowledge.map.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
+        "rpc:usl.knowledge.map.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
         "rpc:usl.oidc.audit.event.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:usl.oidc.audit.event.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.oidc.audit.event.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -130487,6 +130581,18 @@
         "rpc:usl.knowledge.comment.web_save",
         "rpc:usl.knowledge.comment.web_save_multi",
         "rpc:usl.knowledge.comment.web_search_read",
+        "rpc:usl.knowledge.map.copy",
+        "rpc:usl.knowledge.map.copy_data",
+        "rpc:usl.knowledge.map.name_create",
+        "rpc:usl.knowledge.map.onchange",
+        "rpc:usl.knowledge.map.onchange_batch",
+        "rpc:usl.knowledge.map.update_field_translations",
+        "rpc:usl.knowledge.map.web_override_translations",
+        "rpc:usl.knowledge.map.web_read_group",
+        "rpc:usl.knowledge.map.web_resequence",
+        "rpc:usl.knowledge.map.web_save",
+        "rpc:usl.knowledge.map.web_save_multi",
+        "rpc:usl.knowledge.map.web_search_read",
         "rpc:usl.oidc.audit.event.copy",
         "rpc:usl.oidc.audit.event.copy_data",
         "rpc:usl.oidc.audit.event.get_views",
@@ -141799,6 +141905,43 @@
         "rpc:usl.knowledge.comment.web_search_read": {
           "reversal_action": "rpc:usl.knowledge.comment.write"
         },
+        "rpc:usl.knowledge.map.copy": {
+          "reversal_action": "rpc:usl.knowledge.map.unlink"
+        },
+        "rpc:usl.knowledge.map.copy_data": {
+          "reversal_action": "rpc:usl.knowledge.map.unlink"
+        },
+        "rpc:usl.knowledge.map.name_create": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.onchange": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.onchange_batch": {
+          "rationale": "Upstream f19b0477d200 adds the @api.model onchange_batch helper on the base model. It asserts an empty recordset and loops the exact same model's onchange over each value dictionary; it persists nothing of its own. Classified identically to that model's reviewed onchange action, whose access check and reversal it inherits unchanged.",
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.update_field_translations": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.web_override_translations": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.web_read_group": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.web_resequence": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.web_save": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.web_save_multi": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
+        "rpc:usl.knowledge.map.web_search_read": {
+          "reversal_action": "rpc:usl.knowledge.map.write"
+        },
         "rpc:usl.oidc.audit.event.copy": {
           "reversal_action": "rpc:usl.oidc.audit.event.unlink"
         },
@@ -147197,6 +147340,18 @@
         "rpc:usl.knowledge.comment.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:usl.knowledge.comment.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:usl.knowledge.comment.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
+        "rpc:usl.knowledge.map.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
+        "rpc:usl.knowledge.map.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
+        "rpc:usl.knowledge.map.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
+        "rpc:usl.knowledge.map.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
+        "rpc:usl.knowledge.map.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
+        "rpc:usl.knowledge.map.update_field_translations": "ce6e0d0ead281fa9476ee00889ec0a771fa5d325be6b10b5baf6c36a8bf79382",
+        "rpc:usl.knowledge.map.web_override_translations": "5aaf1f75da0fa8582cce83724b382834112d4f74abe8fedbd7b78bd0afa67942",
+        "rpc:usl.knowledge.map.web_read_group": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
+        "rpc:usl.knowledge.map.web_resequence": "b4d515daa6436f99940f53284033b12aa4e95c3f7c0f8522a4946768ef9f8c2c",
+        "rpc:usl.knowledge.map.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
+        "rpc:usl.knowledge.map.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
+        "rpc:usl.knowledge.map.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
         "rpc:usl.oidc.audit.event.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:usl.oidc.audit.event.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
         "rpc:usl.oidc.audit.event.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
@@ -207115,6 +207270,7 @@
         "rpc:usl.home.service.formatted_read_grouping_sets",
         "rpc:usl.knowledge.canvas.formatted_read_grouping_sets",
         "rpc:usl.knowledge.comment.formatted_read_grouping_sets",
+        "rpc:usl.knowledge.map.formatted_read_grouping_sets",
         "rpc:usl.knowledge.record.formatted_read_grouping_sets",
         "rpc:usl.knowledge.repository.formatted_read_grouping_sets",
         "rpc:usl.mail.pdf.candidate.wizard.formatted_read_grouping_sets",
@@ -207922,6 +208078,7 @@
         "rpc:usl.home.service.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.knowledge.canvas.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.knowledge.comment.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+        "rpc:usl.knowledge.map.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.knowledge.record.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.knowledge.repository.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:usl.mail.pdf.candidate.wizard.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
@@ -215281,6 +215438,7 @@
         "rpc:usl.home.service.web_save_offline",
         "rpc:usl.knowledge.canvas.web_save_offline",
         "rpc:usl.knowledge.comment.web_save_offline",
+        "rpc:usl.knowledge.map.web_save_offline",
         "rpc:usl.knowledge.record.web_save_offline",
         "rpc:usl.knowledge.repository.web_save_offline",
         "rpc:usl.mail.pdf.candidate.wizard.line.web_save_offline",
@@ -220528,6 +220686,13 @@
             "rpc:usl.knowledge.comment.web_save"
           ]
         },
+        "rpc:usl.knowledge.map.web_save_offline": {
+          "domain": "system_framework",
+          "targets": [
+            "rpc:usl.knowledge.map.onchange",
+            "rpc:usl.knowledge.map.web_save"
+          ]
+        },
         "rpc:usl.knowledge.record.web_save_offline": {
           "domain": "projects",
           "targets": [
@@ -221794,6 +221959,7 @@
         "rpc:usl.home.service.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.knowledge.canvas.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.knowledge.comment.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
+        "rpc:usl.knowledge.map.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.knowledge.record.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.knowledge.repository.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "rpc:usl.mail.pdf.candidate.wizard.line.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
@@ -224162,7 +224328,7 @@
       "rationale": "The entry point is a UI, client, or controller transport; every statically resolved target is listed exactly and owns its own risk classification and guard.",
       "reviewed_digests": {
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/canvas/<int:canvas_id>/<string:method>": "a3142f45a7285f8a0b73fbfa1961176bc0d28816a7a168cb4b5451bf03d5d765",
-        "ui:usl_knowledge.view_task_form:button:object:action_usl_open_canvases:1": "c4ad0c0c8c3f0d60008da88e6e2cc03a2fa710ee24b01bf8000f43f10b7b45fc"
+        "ui:usl_knowledge.view_task_form:button:object:action_usl_open_canvases:1": "9a9c9aa3231263aab601e353595701e7c13b106803320cf8fe7a18b6bcff8a6d"
       }
     },
     {
@@ -224308,12 +224474,14 @@
       "action_keys": [
         "sink:usl_knowledge:custom-addons/usl_knowledge/controllers/obsidian.py:ObsidianLink.key:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changed_by_others:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._linked_record:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:orm_unlink:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create:orm_create:1",
@@ -224340,7 +224508,10 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changed_by_others:sudo:1": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:2": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._linked_record:sudo:1": {
@@ -224356,6 +224527,9 @@
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1": {
@@ -224401,15 +224575,17 @@
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
         "sink:usl_knowledge:custom-addons/usl_knowledge/controllers/obsidian.py:ObsidianLink.key:sudo:1": "869eb5539c1c45f25478732d4b510a4ca12e291270b478854ef812c829928b32",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1": "77a22ba91f3162c074912f69f0ca627d1870c6150766870ca3d95aad500237bd",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changed_by_others:sudo:1": "1aa4b403eed60c75188b948a079004ab339de47faa574455c787c879a5154399",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._change_task:orm_write:1": "39ba221b206202a8e4d9ca006fcbbbd9f6bb3589f94535771da97ec29b3699e5",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:1": "bb428fb1d85242098c1a4d23f2526f02484c0d613e02e720a66a39deb2e1fbfc",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._changes:sudo:2": "1a67edc1066bf6e7d78d02c9def0cea8b303bfdc03804040d1817d88240ff67b",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._linked_record:sudo:1": "084cb089a47b2f1f1b69662c19fa890541e05d464393d0e855c250085ca7cdb9",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:orm_unlink:1": "19e29d19b3e488ee9e69eead02d598f6aba604c0ba493b2f875ab9206298698a",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:1": "e6b6e4293584635810868c3c7fec96b826a4e32f594daac666d1e7b968795043",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2": "68746a9a9a4c554fbf5217937b02d8777938dc835c93e0cb6e2e8201c3b198de",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3": "193aa0051ad8b8825398d94642e6fada623b7276a5d17821712fc7ea71216674",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1": "26f2f73c8494c81b71f75265295923b6dd6a2f902b44dbc2fbf41306cb9c09d5",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1": "3472d1f3414c087970fe8a950a5d40b843b1713882be7c5bb59e0c6ed57765e7",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1": "ff426c4351dcfc7cff2c48cee247c12333b0fb7328ba772e2e8f4bde46b8103b",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1": "7fd14e5bc6b3430f1b6fc3fb65eda5848b68dc92e27561a152e346764d62d863",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create:orm_create:1": "147ec4dc818ac42d8e425e6ac4966cea372debc5c585a954c85ec269aa08d213",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create_record:orm_create:1": "cb47fe8ade4ebcc7efea0d826786035901cd261b9c523b26e34a46252276cee0",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.set_field:orm_write:1": "f0cbde30c6c095ce378b3849f78c77d3ceff4d279eb54c7aa9c11d1e7d4d2320",
@@ -224419,7 +224595,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.record._canvases:sudo:1": "32b950ebaa609a744eac0c29a4e6f16d9963be02e183bb29aee4e2c6cb17166a",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1": "bc780918337362b92d06810ca53356214320da89d768d5ce4322c951b40d69cc",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2": "240e8153aae4b2b59547d5f37b68f4b3b700b337292206ef02c8dc835ac37c30",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "79e4b34f3059384190895c27770e64f39318a5fca337dc1a882f9dc0cab36d76",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "a61f7be4dc3b8870ccc87f70886ce4e295e9c2ed742832c248bdf27a0a8d15b9",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "3c9050a4897a542f137c9887bfc5e258a7c65d06fdd5c7999d1407209bf871fe"
       }
     },
@@ -224793,7 +224969,7 @@
       "rationale": "The declared exact reversal restores the relevant state; native record identity/history and Distribution agent before/submitted-value evidence preserve how to perform and verify recovery.",
       "reviewed_digests": {
         "rpc:usl.knowledge.canvas.add_comment": "349edd080150ce4c874c1f3b3d463ab65062a02d6ccf0bb92d2b67da650cd921",
-        "rpc:usl.knowledge.canvas.change_tasks": "5d2c479a8da9bc636d5ab88684dd1f1406fb087f200068971ef0718514f77c75"
+        "rpc:usl.knowledge.canvas.change_tasks": "223cf37330c0884882287daaf96eee0cae6ed3d1670ac35127f86ce22724b41d"
       }
     },
     {
@@ -224891,6 +225067,69 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._notify_get_recipients:sudo:2": "2daf80585b9d872f3688ab29424f0656d76125fb2167584448c6d535a50d4d8f",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.discard:sudo:1": "dabcc1ef06a7bf593a026656b51acd4a60a53a929fbbe3bcc4cd4dcc28f79674",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:orm_write:1": "f836c6e59aa5d0367d75e88a811ea2f4c4e2f5be80d75b6391b0e25d148b1823"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:usl.knowledge.map.cards",
+        "rpc:usl.knowledge.map.scene"
+      ],
+      "classification": "read_only",
+      "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
+      "domain": "projects",
+      "evidence_id": "knowledge-project-view-20261223",
+      "id": "read_only.projects.knowledge_project_view_20261223",
+      "overrides": {
+        "rpc:usl.knowledge.map.cards": {
+          "rationale": "What the cards of the caller's own search show, read with the caller's rights."
+        },
+        "rpc:usl.knowledge.map.scene": {
+          "rationale": "Counts, columns and names of the projects and tasks of the caller's own search, read with the caller's rights."
+        }
+      },
+      "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.map.cards": "1cf71b9c57f220b3e49184a87db27ddc58a4d92d8596ada4484c4793ae77ba1c",
+        "rpc:usl.knowledge.map.scene": "a97a1d5b88b4d513353094de1c336f6dab300b14845cb21ee351b3e06f48b94f"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:usl.knowledge.map.new_canvas"
+      ],
+      "classification": "recoverable",
+      "consequence": "Changes ordinary business or transient state through a supported Odoo/OCA workflow.",
+      "domain": "projects",
+      "evidence_id": "knowledge-project-view-20261223",
+      "id": "recoverable.projects.knowledge_project_view_20261223",
+      "overrides": {
+        "rpc:usl.knowledge.map.new_canvas": {
+          "rationale": "Creates an empty shared canvas in a project the caller may read, with the caller's rights.",
+          "reversal_action": "rpc:usl.knowledge.canvas.unlink"
+        }
+      },
+      "rationale": "The declared exact reversal restores the relevant state; native record identity/history and Distribution agent before/submitted-value evidence preserve how to perform and verify recovery.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.map.new_canvas": "80b0cb24e0c24bd4bca02c187ac7ff56afc33de051024d4d0630f4c835454c79"
+      }
+    },
+    {
+      "action_keys": [
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/canvas_view.py:usl.knowledge.map.new_canvas:orm_create:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Runs only as an internal helper, detected sink, or scheduler-owned job rather than an ordinary actor entry point.",
+      "domain": "projects",
+      "evidence_id": "knowledge-project-view-20261223",
+      "id": "system_internal.projects.knowledge_project_view_20261223",
+      "overrides": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/canvas_view.py:usl.knowledge.map.new_canvas:orm_create:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        }
+      },
+      "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
+      "reviewed_digests": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/canvas_view.py:usl.knowledge.map.new_canvas:orm_create:1": "21ae823755e644e689072e22395bcdd77bcac3dad903aa27363fb12c3ef46519"
       }
     }
   ],
@@ -225287,6 +225526,16 @@
         "custom-addons/usl_knowledge/tests/test_comment.py::TestComment.test_only_an_empty_comment_of_mine_can_be_discarded",
         "custom-addons/usl_knowledge/tests/test_comment.py::TestTasksFromTheirCards.test_with_the_rights_of_whoever_does_it",
         "custom-addons/usl_knowledge/tests/test_comment.py::TestTasksFromTheirCards.test_people_to_assign_are_colleagues"
+      ]
+    },
+    "knowledge-project-view-20261223": {
+      "contract": "The Canvas view of projects and tasks. It is computed from the caller's search with the caller's rights and companies, and stores nothing. A card moved on it is an ordinary write of the task. Turning a project into a shared canvas needs the right to create canvases and to read the project.",
+      "tests": [
+        "custom-addons/usl_knowledge/tests/test_canvas_view.py::TestCanvasView.test_the_scene_shows_what_the_reader_may_see",
+        "custom-addons/usl_knowledge/tests/test_canvas_view.py::TestCanvasView.test_the_tasks_of_a_hidden_project_stay_hidden",
+        "custom-addons/usl_knowledge/tests/test_canvas_view.py::TestCanvasView.test_a_portal_user_sees_no_more_than_in_kanban",
+        "custom-addons/usl_knowledge/tests/test_canvas_view.py::TestCanvasView.test_a_canvas_is_created_by_a_project_user_who_sees_the_project",
+        "custom-addons/usl_knowledge/tests/test_canvas_view.py::TestCanvasView.test_an_unknown_grouping_is_refused"
       ]
     },
     "knowledge-repositories-20261223": {

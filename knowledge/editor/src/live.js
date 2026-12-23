@@ -876,3 +876,19 @@ export class LiveCanvas {
         this.left || this.awareness.setLocalState({ ...this.awareness.getLocalState(), ...values });
     }
 }
+
+/**
+ * Write on a canvas about to be made: on this device first, like any change, as a
+ * browser may refuse. Gives a function that takes the key of the canvas, once
+ * made; without one, nothing stays. It is sent when the canvas opens.
+ */
+export async function seed({ nodes }, keep = device) {
+    const made = nodes.map((node, at) => [node.id, { was: null, now: { ...node, ord: at + 1 } }]);
+    // No server wrote with this history: `_carry` puts it on the one of the canvas.
+    const change = { epoch: "", tab: newId(), turn: 0, update: new Uint8Array(), nodes: Object.fromEntries(made), edges: {} };
+    const held = await keep.add("changes", { ...change, canvas: "" }, true);
+    return async (canvas) => {
+        canvas && (await keep.add("changes", { ...change, canvas }, true));
+        await keep.remove("changes", [held]);
+    };
+}

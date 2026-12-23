@@ -52,6 +52,11 @@ msgid "Action Needed"
 msgstr "Action requise"
 
 #. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_ir_actions_act_window_view
+msgid "Action Window View"
+msgstr "Vue de la fenêtre d'action"
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__active
 msgid "Active"
 msgstr "Actif"
@@ -80,6 +85,12 @@ msgstr "Adresse introuvable"
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__advice
 msgid "Advice"
 msgstr "À faire"
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
+msgid "All projects"
+msgstr "Tous les projets"
 
 #. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_path_unique
@@ -112,12 +123,17 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.actions.client,name:usl_knowledge.action_canvas
-#: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__canvas_id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__canvas_id
-#: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_actions_act_window_view__view_mode__canvas
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__canvas
 msgid "Canvas"
 msgstr "Canvas"
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_usl_knowledge_map
+msgid "Canvas View of Projects and Tasks"
+msgstr "Vue « Canvas » des projets et des tâches"
 
 #. module: usl_knowledge
 #: model:ir.actions.act_window,name:usl_knowledge.action_canvases
@@ -206,11 +222,14 @@ msgid "Detail"
 msgstr "Détail"
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_actions_act_window_view__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_ui_view__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_map__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__display_name
 msgid "Display Name"
@@ -267,7 +286,7 @@ msgstr "Serveur Git changé"
 #. module: usl_knowledge
 #: model:ir.model,name:usl_knowledge.model_ir_http
 msgid "HTTP Routing"
-msgstr ""
+msgstr "Routage HTTP"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__has_message
@@ -275,11 +294,14 @@ msgid "Has Message"
 msgstr "A un message"
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_actions_act_window_view__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_ui_view__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_map__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__id
 msgid "ID"
@@ -441,6 +463,30 @@ msgid "Name"
 msgstr "Nom"
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "No"
+msgstr "Non"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "No milestone"
+msgstr "Sans jalon"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "No stage"
+msgstr "Sans étape"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "None"
+msgstr "Aucun"
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__message_needaction_counter
 msgid "Number of Actions"
 msgstr "Nombre d’actions"
@@ -464,6 +510,12 @@ msgstr "Nombre de messages avec une erreur d’envoi"
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "Obsidian is linked"
 msgstr "Obsidian est relié"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "Only project users can create a canvas."
+msgstr "Seuls les utilisateurs de Projet peuvent créer un canvas."
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
@@ -579,6 +631,12 @@ msgid "Shared Canvas"
 msgstr "Canvas partagé"
 
 #. module: usl_knowledge
+#: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
+msgid "Shared canvases"
+msgstr "Canvas partagés"
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/controllers/obsidian.py:0
 msgid "Start again from Obsidian."
@@ -593,6 +651,12 @@ msgstr "Synchroniser"
 #: model:ir.model,name:usl_knowledge.model_project_task
 msgid "Task"
 msgstr "Tâche"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "Tasks cannot be grouped by “%s”."
+msgstr "Les tâches ne peuvent pas être groupées par « %s »."
 
 #. module: usl_knowledge
 #. odoo-python
@@ -707,6 +771,16 @@ msgstr ""
 "supprimez-les, puis ajoutez le dépôt."
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
+msgid ""
+"This browser refuses to keep the tasks on this device. The canvas was not "
+"created."
+msgstr ""
+"Ce navigateur refuse de garder les tâches sur cet appareil. Le canvas n’a "
+"pas été créé."
+
+#. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_repository_folder_unique
 msgid "This folder already has a repository."
 msgstr "Ce dossier a déjà un dépôt."
@@ -775,6 +849,17 @@ msgid ""
 "            Make sure to use the right format and order e.g. Improve the "
 "configuration screen #feature #v16 @Mitchell !"
 msgstr ""
+"Utilisez ces mots-clés dans le titre pour créer de nouvelles tâches :\n"
+"\n"
+"    30h Allouer 30 heures à la tâche  \n"
+"    #tags Ajouter des tags à la tâche  \n"
+"    @user Assigner la tâche à un utilisateur  \n"
+"    ! Définir la tâche comme priorité moyenne  \n"
+"    !! Définir la tâche comme priorité élevée  \n"
+"    !!! Définir la tâche comme priorité urgente  \n"
+"\n"
+"    Veillez à utiliser le bon format et l’ordre correct, par exemple : "
+"Améliorer l’écran de configuration 5h #feature #v16 @Mitchell !"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__usl_canvas_ids
@@ -785,6 +870,17 @@ msgstr ""
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__usl_canvas_count
 msgid "Usl Canvas Count"
 msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_ir_ui_view
+msgid "View"
+msgstr "Vue"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_actions_act_window_view__view_mode
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_ui_view__type
+msgid "View Type"
+msgstr "Type de vue"
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_form
@@ -835,6 +931,12 @@ msgstr "X"
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__y
 msgid "Y"
 msgstr "Y"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/canvas_view.py:0
+msgid "Yes"
+msgstr "Oui"
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link

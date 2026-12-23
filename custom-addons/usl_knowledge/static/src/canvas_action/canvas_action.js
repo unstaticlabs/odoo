@@ -26,9 +26,9 @@ function readable(error) {
 }
 
 /** Who this page is for: another tab may sign in as somebody else meanwhile. */
-const person = () => `${session.db}/${user.userId}`;
+export const person = () => `${session.db}/${user.userId}`;
 /** Names this person's canvases among what the editor keeps on this device. */
-const keyOf = (canvasId) => `${person()}/${canvasId}`;
+export const keyOf = (canvasId) => `${person()}/${canvasId}`;
 
 /** The editor of the canvas on the screen, and the notices about work Odoo no longer takes. */
 const open = new Map();
@@ -50,7 +50,7 @@ const callOdoo = async (env, method, args, context = {}) => {
 const callCanvas = (env, canvasId, method, args = [], context) => callOdoo(env, method, [[canvasId], ...args], context);
 
 /** What this person chose on the cards of tasks, for all pages of Odoo. */
-const choicesOf = (env) =>
+export const choicesOf = (env) =>
     USLCanvasEditor.choices({
         key: person(),
         lang: user.lang,
