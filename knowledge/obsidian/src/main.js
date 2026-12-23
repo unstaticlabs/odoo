@@ -64,7 +64,6 @@ export default class UslCanvas extends Plugin {
         this.odoo = new Odoo(this.app, this.settings);
         // Kept on this device, not in the vault: which files open live.
         this.known = this.app.loadLocalStorage(KNOWN) || { user: null, canvases: [] };
-        await this.findFolders();
         this.nativeButtons = new WeakMap();
 
         this.registerView(LIVE_VIEW, (leaf) => new LiveCanvasView(leaf, this));
@@ -148,23 +147,29 @@ export default class UslCanvas extends Plugin {
         new Notice(t("You can no longer change a shared canvas. What you wrote is in “%s”.", folder), 0);
     }
 
-    /** A submodule may bring a folder of Knowledge deeper in this vault. */
-    async findFolders() {
-        const modules = await this.app.vault.adapter.read(".gitmodules").catch(() => "");
-        // Git puts a path that holds ";" or "#" between quotes.
-        const paths = [...modules.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)].map(([, path]) => path.replace(/^"(.*)"$/, "$1").replace(/\\(.)/g, "$1"));
-        this.folders = new Map();
-        for (const path of paths) {
-            const name = path.split("/").pop();
-            this.folders.set(name, [...(this.folders.get(name) ?? []), path]);
+    /**
+     * Where the canvases are in this vault, when it is not where Odoo has them: a
+     * Git repository may bring one project, or the folders of all, deeper in it.
+     */
+    async findFiles(canvases) {
+        const { vault } = this.app;
+        const here = vault.getFiles().filter(({ extension }) => extension === "canvas").map((file) => file.path);
+        const asked = {};
+        const isRepository = (place) => (asked[place] ??= vault.adapter.exists(`${place}/.git`));
+        const files = {};
+        for (const { path } of canvases) {
+            for (const file of here.filter((file) => file.endsWith(`/${path}`))) {
+                const place = file.slice(0, -path.length - 1);
+                if ((await isRepository(place)) || (await isRepository(`${place}/${path.split("/")[0]}`))) {
+                    files[path] ??= file;
+                }
+            }
         }
+        return files;
     }
 
     fileOf({ path }) {
-        const [folder, ...rest] = path.split("/");
-        const files = [...(this.folders.get(folder) ?? []), folder].map((place) => [place, ...rest].join("/"));
-        // Several folders may have this name: the one that has this canvas.
-        return files.find((file) => this.app.vault.getAbstractFileByPath(file)) ?? files[0];
+        return this.known.files?.[path] ?? path;
     }
 
     shared(path) {
@@ -207,15 +212,16 @@ export default class UslCanvas extends Plugin {
         if (!this.odoo.linked) {
             return;
         }
+        let known = this.known;
         try {
-            await this.findFolders();
-            this.known = await this.odoo.call("canvases");
-            this.app.saveLocalStorage(KNOWN, this.known);
-            this.offerLive();
+            known = await this.odoo.call("canvases");
         } catch (error) {
             // Odoo is away: the canvases known last time stay usable as files.
             error.unlinked && new Notice(t("Link this vault to Odoo to open the canvas with the others."));
         }
+        this.known = { ...known, files: await this.findFiles(known.canvases) };
+        this.app.saveLocalStorage(KNOWN, this.known);
+        this.offerLive();
     }
 
     async pick() {

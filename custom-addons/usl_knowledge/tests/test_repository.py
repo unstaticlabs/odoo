@@ -8,13 +8,14 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from odoo.addons.base.tests.test_ir_cron import CronMixinCase
 from odoo.addons.usl_knowledge.models import live_service
 
 LOG = "odoo.addons.usl_knowledge.models.knowledge_repository"
 
 
 @tagged("post_install", "-at_install")
-class TestRepository(TransactionCase):
+class TestRepository(TransactionCase, CronMixinCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -174,8 +175,67 @@ class TestRepository(TransactionCase):
         first.unlink()
         again = self.link(project_id=third.id)
         self.assertEqual((again.folder, first.exists()), ("Studio 3", self.Repository))
-        with self.assertRaises(ValidationError), self.cr.savepoint():
-            self.link(project_id=False)
+
+    def test_one_repository_holds_all_projects(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        here, gone = Canvas.create([{"name": name, "project_id": self.project.id} for name in ("Vision", "Old")])
+        gone.unlink()
+        club, twin, _twin = self.env["project.project"].create([{"name": name} for name in ("Club", "Twin", "Twin")])
+        self.said[""] = {"canvases": [
+            here.path, "Studio/Plan.canvas", "Club/2027/First.canvas", "Twin/Whose.canvas", "Nobody/Idea.canvas", "Loose.canvas",
+        ]}
+        everything = self.link(project_id=False, url="git@github.com:demo/knowledge.git")
+        self.assertEqual((everything.with_context(lang="en_US").display_name, everything.folder), ("All projects", False))
+        self.assertEqual(everything.submodule, "git submodule add -b main git@github.com:demo/knowledge.git Knowledge")
+        [sent] = self.asked[-1]
+        self.assertEqual((sent["folder"], sent["url"], sent["again"]), ("", "git@github.com:demo/knowledge.git", True))
+        self.assertIn(gone.path, sent["deleted"])
+        self.assertEqual(sorted(Canvas.search([("project_id", "=", self.project.id)]).mapped("name")), ["Plan", "Vision"])
+        self.assertEqual(Canvas.search([("project_id", "=", club.id)]).path, "Club/2027/First.canvas")
+        self.assertFalse(Canvas.search([("path", "in", ["Twin/Whose.canvas", "Nobody/Idea.canvas", "Loose.canvas"])]), "nobody knows whose they are")
+        # A project of this name takes them later.
+        nobody = self.env["project.project"].create({"name": "Nobody"})
+        twin.name = "Only one"
+        self.Repository._sync()
+        self.assertEqual(Canvas.search([("project_id", "=", nobody.id)]).path, "Nobody/Idea.canvas")
+        self.assertEqual(Canvas.search([("path", "=", "Twin/Whose.canvas")]).project_id.name, "Twin")
+        # The folder of a project that is gone is for nobody else.
+        nobody.unlink()
+        again = self.env["project.project"].create({"name": "Nobody"})
+        self.said[""]["canvases"].append("Nobody/New.canvas")
+        self.Repository._sync()
+        self.assertFalse(Canvas.search([("project_id", "=", again.id)]))
+        self.assertLess({gone.path, "Nobody/Idea.canvas"}, {*self.asked[-1][0]["deleted"], ""})
+        everything.unlink()
+        self.assertFalse(everything.exists())
+        self.assertEqual(self.asked[-1], [])
+
+    def test_a_canvas_made_again_in_git_goes_back_to_its_project(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        _here, deleted = Canvas.create([{"name": name, "project_id": self.project.id} for name in ("Vision", "Old")])
+        deleted.unlink()
+        self.said[""] = {"canvases": [deleted.path]}
+        self.link(project_id=False)
+        self.assertEqual((deleted.active, deleted.project_id), (True, self.project))
+
+    def test_the_repository_of_all_projects_is_the_only_one(self):
+        mine = self.link()
+        with self.assertRaisesRegex(ValidationError, "demo/studio"), self.cr.savepoint():
+            self.link(project_id=False, url="git@github.com:demo/knowledge.git")
+        mine.unlink()
+        self.Repository.create({"url": "git@github.com:demo/knowledge.git"})
+        self.assertTrue(mine.exists(), "its folder stays kept")
+        with self.assertRaisesRegex(ValidationError, "demo/knowledge"), self.cr.savepoint():
+            self.link()
+        with self.assertRaisesRegex(ValidationError, "demo/knowledge"), self.cr.savepoint():
+            self.link(project_id=False, url="git@github.com:demo/second.git")
+
+    def test_a_canvas_deleted_in_odoo_leaves_soon(self):
+        canvas = self.env["usl.knowledge.canvas"].create({"name": "Vision", "project_id": self.project.id})
+        self.link(project_id=False)
+        with self.capture_triggers("usl_knowledge.cron_repositories") as asked:
+            canvas.unlink()
+        self.assertEqual(len(asked.records), 1)
 
     def test_only_an_administrator_sees_them(self):
         repository = self.link()

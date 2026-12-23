@@ -5,7 +5,7 @@
         <field name="model">usl.knowledge.repository</field>
         <field name="arch" type="xml">
             <list>
-                <field name="project_id"/>
+                <field name="display_name" string="Project"/>
                 <field name="url"/>
                 <field name="branch" optional="hide"/>
                 <field name="problem" string="To settle" widget="badge" decoration-info="problem == 'running'" decoration-warning="problem and problem != 'running'"/>
@@ -28,13 +28,14 @@
                 <sheet>
                     <group>
                         <group>
-                            <field name="project_id" required="1" readonly="id" placeholder="Project whose canvases and notes it holds"/>
+                            <field name="project_id" readonly="id" placeholder="All projects"/>
+                            <div class="text-muted" colspan="2" invisible="id or project_id">Whoever can open this repository can read the canvases of all projects.</div>
                             <field name="url" placeholder="git@github.com:company/knowledge.git"/>
                             <field name="branch"/>
                         </group>
                         <group invisible="not id">
                             <field name="synced_at" invisible="not synced_at"/>
-                            <field name="folder"/>
+                            <field name="folder" invisible="not folder"/>
                         </group>
                     </group>
                     <group string="Let Knowledge open the repository" invisible="not public_key or synced_at and not problem">
@@ -57,10 +58,10 @@
         <field name="name">Git repositories</field>
         <field name="res_model">usl.knowledge.repository</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[("project_id", "!=", False)]</field>
+        <field name="domain">["|", ("project_id", "!=", False), ("folder", "=", False)]</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Keep a project in its own Git repository</p>
-            <p>Its canvases and notes then follow in both directions, also to an Obsidian vault.</p>
+            <p class="o_view_nocontent_smiling_face">Keep the canvases in a Git repository</p>
+            <p>They follow in both directions with the notes, also to an Obsidian vault.</p>
         </field>
     </record>
 

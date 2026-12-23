@@ -497,8 +497,9 @@ class Store:
         self.rooms: dict[str, Room] = {}
         self.pending: dict[str, dict] = {}
         self.git_lock = asyncio.Lock()
-        # Told which folder with its own repository has something new.
+        # Told which folder has something new, and says whether it goes to a Git server.
         self.committed = lambda folder: None
+        self.leaves = lambda folder: False
 
     def resolve(self, path: str, suffixes=(".canvas",)) -> Path:
         pure = PurePosixPath(path)
@@ -527,6 +528,10 @@ class Store:
         first = PurePosixPath(path).parts[:1]
         return first[0] if first and self.root.joinpath(*first, ".git").exists() else ""
 
+    def folders(self) -> list[str]:
+        """Each folder with a repository; the shared one comes first."""
+        return ["", *(git.parent.name for git in sorted(self.root.glob("*/.git")))]
+
     async def prepare(self) -> None:
         """Start the Git folder of a new server, and commit what a stop left behind."""
         self.root.mkdir(parents=True, exist_ok=True)
@@ -536,7 +541,7 @@ class Store:
             # People can work without Git: their canvases are on the disk.
             _logger.exception("Git does not work in %s, nothing is committed yet", self.root)
             return
-        for folder in ["", *(git.parent.name for git in sorted(self.root.glob("*/.git")))]:
+        for folder in self.folders():
             try:
                 # A stop at the wrong moment leaves a lock or a damaged index, which
                 # stops every commit: start from a new index, the same as HEAD.
@@ -673,7 +678,7 @@ class Store:
         # got its own repository meanwhile has its files committed there.
         files = [name for name in sorted(entry["paths"]) if self.folder_of(name) == folder and (self.root / name).exists()]
         paths = [str(PurePosixPath(name).relative_to(folder)) for name in files]
-        if folder and (images := {name for name in paths if not name.endswith(".canvas")}):
+        if self.leaves(folder) and (images := {name for name in paths if not name.endswith(".canvas")}):
             # A new image goes to a Git server with a canvas that shows it.
             known = (await self.git("ls-files", "-z", "--", *images, at=folder)).split("\0")
             unused = images.difference(known, await asyncio.to_thread(self.shown, folder, images))
@@ -685,7 +690,7 @@ class Store:
         await self.git("add", "--force", "--", *paths, at=folder)
         if await self.git("diff", "--cached", "--name-only", "--", *paths, at=folder):
             await self.git("commit", "--quiet", "--author", identity(authors[0]), "-m", message, "--", *paths, at=folder)
-            folder and self.committed(folder)
+            self.committed(folder)
 
     async def versions(self, path: str, skip: int = 0) -> dict:
         """What a canvas said before, newest first: the versions Git keeps of it, after the first `skip`."""

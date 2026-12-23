@@ -1,7 +1,7 @@
 ---
-title: Keep a project in its Git repository
+title: Keep the canvases in a Git repository
 type: how-to
-description: Give the canvases and notes of a project their own Git repository, kept up to date in both directions with Odoo and Obsidian.
+description: Keep the canvases and notes of all projects, or of one, in a Git repository that follows Odoo and Obsidian in both directions.
 lang: en
 persona: administrator
 app: Project
@@ -16,31 +16,39 @@ source:
 generated: false
 ---
 
-# Keep a project in its Git repository
+# Keep the canvases in a Git repository
 
-One repository holds the folder of one project: its canvases, their images and its
-notes. Odoo and the repository follow each other in both directions, every minute. A
-canvas made in Git shows in Odoo within ten minutes. You need the right to change
-the settings of Odoo.
+A repository holds the canvases, their images and the notes: those of all projects,
+with a folder for each one, or those of one project. Odoo and the repository follow
+each other in both directions, every minute. A canvas made in Git shows in Odoo
+within ten minutes. You need the right to change the settings of Odoo.
+
+Whoever can open the repository can read everything in it, whatever their rights in
+Odoo. Give a project its own repository when other people work on it. A repository
+for all projects goes with no other one.
 
 ## Add a repository
 
 1. Create the repository on GitHub or GitLab. It can be empty.
 2. In Odoo, open **Knowledge > Configuration > Git repositories** and click
    **New**.
-3. Pick the project, paste the address of the repository, and save.
+3. Leave **All projects**, or pick one. Paste the address of the repository, and
+   save.
 4. Copy the **Key** that appears. Click **Keys of this repository**, add the key
    there, and tick the right to write.
 5. Back in Odoo, click **Synchronise**. The yellow message goes away.
 
-The canvases already in the repository appear in the project. Those of the project
-go to the repository, except the ones you deleted before.
+The canvases of Odoo go to the repository, except the ones you deleted before. Those
+already in the repository appear in the project. In a repository for all projects,
+that is the project that has the same name as their folder. A canvas in another
+folder stays in Git and does not show in Odoo, until a project has this name.
 
 ## Open it in your Obsidian vault
 
 Copy the **Command** shown on the same page and run it at the top of your vault. It
-adds the repository as a submodule. You can move it anywhere in the vault: keep the
-name of its folder.
+adds the repository as a submodule. You can put it anywhere in the vault. Keep the
+name of the folder of one project, and the names of the folders in a repository for
+all projects.
 
 With the USL Canvas plugin linked to Odoo, the canvases of this folder open live.
 Other files, such as notes, travel with Git: pull and push them as usual, or let an
@@ -76,6 +84,6 @@ and leaves as soon as the repository answers.
 | Too large | Take the large files out of the repository, for example videos, then click **Synchronise** |
 | Git server changed | Ask whoever runs the Git server why it shows another identity, then remove the repository in Odoo and add it again |
 
-You can change the address of a repository. The canvases of the project go to the
+You can change the address of a repository. The canvases go to the
 new one; the notes and the history of the previous one do not. On GitHub a key opens
 one repository: remove it from the previous one before you add it to the new one.

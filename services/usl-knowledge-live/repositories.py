@@ -1,8 +1,9 @@
-"""Git repositories that hold the folders of some projects.
+"""Git repositories that hold the canvases and the notes.
 
-Odoo says which folder goes with which repository. Each one is a clone of its own
-inside the shared folder, kept up to date both ways: what people write on a canvas
-is pushed, and what comes from Git is merged into the canvas, live.
+Odoo says which folder goes with which repository. An empty name is the shared
+folder itself, with the folders of all projects; any other one is a clone of its
+own inside it. Both ways: what people write on a canvas is pushed, and what comes
+from Git is merged into the canvas, live.
 """
 
 from __future__ import annotations
@@ -48,6 +49,15 @@ PROBLEMS = {
 }
 
 
+def path_of(folder: str, name: str) -> str:
+    """The file `name` of a repository, from the shared folder."""
+    return str(PurePosixPath(folder, name))
+
+
+def name_of(folder: str, path: str) -> str:
+    return str(PurePosixPath(path).relative_to(folder))
+
+
 class Refused(RuntimeError):
     """Something a person has to settle; the message is one of the codes above."""
 
@@ -86,6 +96,7 @@ class Repositories:
         # The folders whose synchronisation is talking to the Git server.
         self.talking: set[str] = set()
         store.committed = self.soon
+        store.leaves = lambda folder: folder in self.links
 
     def load(self) -> None:
         try:
@@ -121,7 +132,7 @@ class Repositories:
         for link in wanted:
             if link.get("again"):
                 self.later.pop(link["folder"], None)
-            if self.store.resolve(f"{link['folder']}/a.canvas").parent.parent != self.store.root:
+            if link["folder"] and self.store.resolve(f"{link['folder']}/a.canvas").parent.parent != self.store.root:
                 raise ValueError("Unexpected folder")
             deleted = link.get("deleted", [])
             done = [path for path in self.links.get(link["folder"], {}).get("done", []) if path in deleted]
@@ -147,8 +158,8 @@ class Repositories:
 
     async def _complete_removed(self) -> None:
         """Canvases of a removed repository are committed here again, once it is complete."""
-        for marker in self.store.root.glob("*/.git/usl-placing"):
-            if (folder := marker.parent.parent.name) not in self.links:
+        for folder in self.store.folders():
+            if folder not in self.links and self.store.placing(folder).exists():
                 try:
                     async with self.store.git_lock:
                         await self._finish(folder)
@@ -231,7 +242,7 @@ class Repositories:
         except Exception as error:
             known, problem = self.outcome.get(folder, {}), problem_of(error)
             if problem != known.get("problem"):
-                _logger.warning("The repository of %s is not up to date (%s): %s", folder, problem, error, exc_info=problem == "other")
+                _logger.warning("The repository of %s is not up to date (%s): %s", folder or "all projects", problem, error, exc_info=problem == "other")
             said = {**known, "problem": problem, "detail": said_by(error) if problem == "other" else ""}
             if problem == "large":
                 self.later[folder] = time.monotonic() + 2 * TRANSFER
@@ -257,7 +268,7 @@ class Repositories:
                 if ours:
                     await self.store.git("update-ref", BOTH, ours, at=folder)
                 there = await self._files(folder, ours)
-                away = {path.removeprefix(f"{folder}/") for path in self._to_delete(folder)} - there.keys()
+                away = {name_of(folder, path) for path in self._to_delete(folder)} - there.keys()
                 self._deleted(folder, {name for name in away if not self._is_here(folder, name)})
                 return
             except GitError as error:
@@ -270,15 +281,27 @@ class Repositories:
         (store.root / folder).mkdir(parents=True, exist_ok=True)
         async with store.git_lock:
             if folder not in self.left:
-                # Its history went on in the shared folder until now.
-                await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
-                if await store.git("diff", "--cached", "--name-only", "--", folder):
-                    await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
+                if folder:
+                    # Its history went on in the shared folder until now.
+                    await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
+                    if await store.git("diff", "--cached", "--name-only", "--", folder):
+                        await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
+                else:
+                    await self._take_back()
                 await store.start_git(folder)
                 head = await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD")
                 refused = {name for name in await self._files(folder, head) if not self._fits(folder, name)}
                 self.left[folder] = refused | await asyncio.to_thread(self._unreadable, folder)
             await self._finish(folder)
+
+    async def _take_back(self) -> None:
+        """Put the folders whose own repository was removed in Odoo in the shared one."""
+        for folder in self.store.folders()[1:]:
+            await self._finish(folder)
+            # Nothing is thrown away: its history stays on this server.
+            aside = self.home / "removed" / f"{folder} {time.time_ns()}"
+            aside.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(self.store.root / folder / ".git", aside)
 
     def _fits(self, folder: str, name: str) -> bool:
         """Whether a disk takes this name: another system may accept longer ones."""
@@ -358,9 +381,9 @@ class Repositories:
         here, there, then = [await self._files(folder, version) for version in (ours, theirs, base)]
         mine = {name: file for name, file in here.items() if shared(name)}
         notes, their_notes = [{name: file for name, file in side.items() if not shared(name)} for side in (here, there)]
-        deleted = {path.removeprefix(f"{folder}/") for path in link["deleted"]}
+        deleted = {name_of(folder, path) for path in link["deleted"]}
         # Once it is gone, only somebody who made it again in Git brings it back, never a page left open.
-        deleted -= {path.removeprefix(f"{folder}/") for path in link["done"]} & there.keys()
+        deleted -= {name_of(folder, path) for path in link["done"]} & there.keys()
         # Changed in Git since then, it stays, as a card that somebody else changes does.
         stay = {name for name in deleted if there.get(name) not in (None, then.get(name), here.get(name))}
         gone = {name for name in deleted - stay if name not in there or not self._is_open(folder, name)}
@@ -385,7 +408,7 @@ class Repositories:
         for name, file in there.items():
             changed = file not in (then.get(name), here.get(name))
             if changed and name not in gone and name.endswith(".canvas") and shared(name) and self._is_here(folder, name):
-                room = store.room(f"{folder}/{name}")
+                room = store.room(path_of(folder, name))
                 # It stays in memory until the change is in.
                 room.changed_at = time.monotonic()
                 old = then.get(name)
@@ -398,7 +421,7 @@ class Repositories:
                 try:
                     await room.bring(await self._text(folder, old), await self._text(folder, file), theirs)
                 except ValueError as error:
-                    _logger.warning("A version of %s/%s from Git cannot be read: %s", folder, name, error)
+                    _logger.warning("A version of %s from Git cannot be read: %s", path_of(folder, name), error)
                     if room.problem:
                         # Nor can the one from here.
                         write_atomic(room.file, (await self._text(folder, file)).encode(errors="surrogateescape"))
@@ -452,7 +475,7 @@ class Repositories:
         await self._finish(folder)
         # Somebody may have opened one that Git has meanwhile: it goes next time.
         for name in gone - {name for name in there if self._is_open(folder, name)}:
-            if room := store.rooms.pop(f"{folder}/{name}", None):
+            if room := store.rooms.pop(path_of(folder, name), None):
                 for client in list(room.clients):
                     room.post(client, b"")
             self._remove(folder, name)
@@ -478,17 +501,17 @@ class Repositories:
         placing.unlink()
 
     def _is_here(self, folder: str, name: str) -> bool:
-        return f"{folder}/{name}" in self.store.rooms or (self.store.root / folder / name).exists()
+        return path_of(folder, name) in self.store.rooms or (self.store.root / folder / name).exists()
 
     def _is_open(self, folder: str, name: str) -> bool:
-        room = self.store.rooms.get(f"{folder}/{name}")
+        room = self.store.rooms.get(path_of(folder, name))
         return bool(room and room.clients)
 
     def _deleted(self, folder: str, names: set[str]) -> None:
         """Remember that these need no deletion any more."""
         link = self.links.get(folder)
         if link and names:
-            link["done"] = sorted({*link["done"], *(f"{folder}/{name}" for name in names)} & {*link["deleted"]})
+            link["done"] = sorted({*link["done"], *(path_of(folder, name) for name in names)} & {*link["deleted"]})
             self._keep_links()
 
     async def _place(self, folder: str, names: list[str], version: str) -> None:
@@ -514,7 +537,7 @@ class Repositories:
             if name in canvases and self._is_here(folder, name):
                 # Somebody made one with this name a moment ago: both stay.
                 if name not in unreadable:
-                    await self.store.room(f"{folder}/{name}").bring("", (ready / name).read_text("utf-8"), version)
+                    await self.store.room(path_of(folder, name)).bring("", (ready / name).read_text("utf-8"), version)
                 continue
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             os.replace(ready / name, root / name)
@@ -525,8 +548,8 @@ class Repositories:
     def _show_image(self, folder: str, name: str) -> None:
         """Tell the open canvases, which may have asked for it too early."""
         for path, room in self.store.rooms.items():
-            if path.startswith(f"{folder}/"):
-                room.broadcast(json_message({"type": "image", "path": f"{folder}/{name}"}))
+            if self.store.folder_of(path) == folder:
+                room.broadcast(json_message({"type": "image", "path": path_of(folder, name)}))
 
     def _remove(self, folder: str, name: str) -> None:
         """Take a file that Git keeps, and the folders it leaves empty, off the disk."""

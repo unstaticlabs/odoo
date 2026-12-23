@@ -39,6 +39,14 @@ msgid "A record is listed once per canvas."
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"A repository for all projects goes with no other one. Remove this one "
+"first: %s."
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__name
 msgid "About"
 msgstr ""
@@ -83,7 +91,10 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
+#. odoo-python
 #: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid "All projects"
 msgstr ""
 
@@ -137,13 +148,6 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__card
 msgid "Card"
-msgstr ""
-
-#. module: usl_knowledge
-#. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_repository.py:0
-msgid ""
-"Choose the project whose canvases and notes the repository holds."
 msgstr ""
 
 #. module: usl_knowledge
@@ -328,14 +332,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
-msgid ""
-"Its canvases and notes then follow in both directions, also to an Obsidian "
-"vault."
-msgstr ""
-
-#. module: usl_knowledge
-#: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
-msgid "Keep a project in its own Git repository"
+msgid "Keep the canvases in a Git repository"
 msgstr ""
 
 #. module: usl_knowledge
@@ -522,12 +519,8 @@ msgstr ""
 #: model:ir.model,name:usl_knowledge.model_project_project
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__project_id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__project_id
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_list
 msgid "Project"
-msgstr ""
-
-#. module: usl_knowledge
-#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
-msgid "Project whose canvases and notes it holds"
 msgstr ""
 
 #. module: usl_knowledge
@@ -697,8 +690,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"The project “%s” already has this repository. A repository holds one "
-"project."
+"The project “%s” already has this repository. Use another one, or one "
+"repository for all projects."
 msgstr ""
 
 #. module: usl_knowledge
@@ -728,6 +721,12 @@ msgid ""
 "These canvases are from another name of the project, in a folder that the "
 "repository would not have: %s. Copy what they hold to a new canvas and "
 "delete them, then add the repository."
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
+msgid ""
+"They follow in both directions with the notes, also to an Obsidian vault."
 msgstr ""
 
 #. module: usl_knowledge
@@ -866,6 +865,12 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__project_id
 msgid "Whoever can open the project can open its canvases."
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
+msgid ""
+"Whoever can open this repository can read the canvases of all projects."
 msgstr ""
 
 #. module: usl_knowledge

@@ -99,9 +99,19 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _deleted_in(self, folder):
-        """The canvases deleted in Odoo whose file was in this folder."""
-        deleted = self.with_context(active_test=False).search([("project_id", "=", False), ("path", "=like", f"{folder}/%")])
-        return deleted.filtered(lambda canvas: canvas.path.startswith(f"{folder}/"))
+        """The canvases deleted in Odoo whose file was in this folder, or in any one."""
+        deleted = self.with_context(active_test=False).search([("project_id", "=", False)])
+        return deleted.filtered(lambda canvas: not folder or canvas.path.startswith(f"{folder}/"))
+
+    @api.model
+    def _folder_project(self, folder):
+        """The project of a folder that somebody made in Git: the only one of this name."""
+        start = f"{folder.lower()}/"
+        if owners := [project for path, project in self._used_paths(folder).items() if path.startswith(start)]:
+            # Also when nobody has it any more: its images are not for another project.
+            return next((project for project in owners if project), None)
+        projects = self.env["project.project"].sudo().search([("name", "=", folder)])
+        return projects if len(projects) == 1 else None
 
     @api.model
     def _used_paths(self, start):
@@ -137,14 +147,14 @@ class KnowledgeCanvas(models.Model):
     def unlink(self):
         """Take the canvas away from everyone.
 
-        Its file stays in the shared folder, or leaves the Git repository of the
-        project, which keeps its past versions. The record stays too, without a
+        Its file stays in the shared folder, or leaves the Git repository that
+        holds it, which keeps its past versions. The record stays too, without a
         project and so without readers: a new canvas never opens that file.
         """
         self.check_access("unlink")
         canvases = self.sudo()
         canvases.record_ids.unlink()
-        if self.env["usl.knowledge.repository"].sudo().search_count([("project_id", "in", canvases.project_id.ids)], limit=1):
+        if self.env["usl.knowledge.repository"].sudo().search_count(["|", ("project_id", "in", canvases.project_id.ids), ("folder", "=", False)], limit=1):
             self.env.ref("usl_knowledge.cron_repositories")._trigger()
         return canvases.write({"active": False, "project_id": False})
 
