@@ -330,7 +330,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_folder_unique
-msgid "Another project just took this folder. Try again."
+msgid "This folder was just taken. Try again."
 msgstr ""
 
 #. module: usl_knowledge

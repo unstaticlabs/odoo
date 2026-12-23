@@ -105,6 +105,13 @@ class TestCanvas(TransactionCase):
         ):
             Canvas.create({"name": "Plan", "project_id": other.id})
 
+    def test_any_project_has_several_canvases(self):
+        for name in ("Étude", "İstanbul", "ΟΔΟΣ", "50_a"):
+            project = self.env["project.project"].create({"name": name})
+            canvases = self.env["usl.knowledge.canvas"].create([{"name": n, "project_id": project.id} for n in ("Vision", "Plan")])
+            canvases |= canvases.create({"name": "Next", "project_id": project.id})
+            self.assertEqual(canvases.mapped("path"), [f"{name}/{n}.canvas" for n in ("Vision", "Plan", "Next")])
+
     def test_a_canvas_does_not_carry_the_folder_of_a_project_to_another(self):
         canvas = self.canvas.with_user(self.member)
         with self.assertRaises(UserError):

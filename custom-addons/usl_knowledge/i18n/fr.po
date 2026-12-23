@@ -337,8 +337,8 @@ msgstr "Un canvas reste dans son projet : ses images sont dans le dossier de ce 
 
 #. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_folder_unique
-msgid "Another project just took this folder. Try again."
-msgstr "Un autre projet vient de prendre ce dossier. Réessayez."
+msgid "This folder was just taken. Try again."
+msgstr "Ce dossier vient d’être pris. Réessayez."
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__folder

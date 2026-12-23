@@ -51,7 +51,7 @@ class KnowledgeCanvas(models.Model):
     record_ids = fields.One2many("usl.knowledge.record", "canvas_id")
 
     _path_unique = models.Constraint("UNIQUE(path)", "Another canvas already uses this file.")
-    _folder_unique = models.Constraint("UNIQUE(folder)", "Another project just took this folder. Try again.")
+    _folder_unique = models.Constraint("UNIQUE(folder)", "This folder was just taken. Try again.")
 
     @api.model
     def _file_name(self, name):
@@ -90,9 +90,10 @@ class KnowledgeCanvas(models.Model):
             project = self.env["project.project"].browse(vals.get("project_id"))
             if not self.env.su or not vals.get("path"):
                 vals["path"] = self._new_path(project, vals.get("name"), given)
-            folder = vals["path"].split("/")[0].lower()
+            # Searched as written: the database does not lower every letter as Python does.
+            folder = vals["path"].split("/")[0]
             taken = {path.split("/")[0] for path in self._used_paths(folder) | given}
-            vals["folder"] = folder not in taken and folder
+            vals["folder"] = folder.lower() not in taken and folder.lower()
             given[vals["path"].lower()] = project
         return super().create(vals_list)
 
