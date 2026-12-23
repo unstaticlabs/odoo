@@ -86,6 +86,15 @@ function usePeople(live) {
 
 function useRecords(live, host, nodes, { link, visits }, fail) {
     const [records, setRecords] = useState({});
+    // Answers may come back in another order: one asked earlier never replaces
+    // what a later one said.
+    const asked = useRef(0);
+    const shown = useRef(new Map());
+    const keep = useCallback((answer, turn = ++asked.current) => {
+        const fresh = answer.map((record) => [recordKey(record), record]).filter(([key]) => !(shown.current.get(key) > turn));
+        fresh.forEach(([key]) => shown.current.set(key, turn));
+        setRecords((current) => ({ ...current, ...Object.fromEntries(fresh) }));
+    }, []);
     const refs = useMemo(() => {
         const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
         return [...found.keys()].sort().map((key) => found.get(key));
@@ -99,9 +108,9 @@ function useRecords(live, host, nodes, { link, visits }, fail) {
             if (!wanted.length && !complete) {
                 return;
             }
+            const turn = ++asked.current;
             try {
-                const answer = await host.readRecords(wanted, complete);
-                setRecords((current) => ({ ...current, ...Object.fromEntries(answer.map((record) => [recordKey(record), record])) }));
+                keep(await host.readRecords(wanted, complete), turn);
             } catch (error) {
                 // Nobody asked for this one, and the status already says to sign in.
                 error.expired || quiet || fail(error);
@@ -132,7 +141,8 @@ function useRecords(live, host, nodes, { link, visits }, fail) {
             document.removeEventListener("visibilitychange", back);
         };
     }, [live, load]);
-    return [records, setRecords];
+    const setPending = useCallback((key, pending) => setRecords((current) => ({ ...current, [key]: { ...current[key], pending } })), []);
+    return { records, keep, setPending, nextTurn: useCallback(() => ++asked.current, []) };
 }
 
 function TaskPicker({ host, t, fail, onPick, onClose }) {
@@ -194,7 +204,7 @@ function Canvas({ live, host, element, t }) {
     const { nodes, edges, canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const [records, setRecords] = useRecords(live, host, nodes, state, fail);
+    const { records, keep, setPending, nextTurn } = useRecords(live, host, nodes, state, fail);
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
     const [editing, setEditing] = useState(null);
@@ -302,14 +312,16 @@ function Canvas({ live, host, element, t }) {
                 return;
             }
             const key = recordKey(ref);
-            setRecords((current) => ({ ...current, [key]: { ...current[key], pending: true } }));
+            setPending(key, true);
+            const turn = nextTurn();
             try {
                 const record = await host.setField({ ...ref, field: zone[ZONE].field, value: zone[ZONE].value });
                 late.current.has(id) && setLate(id);
-                setRecords((current) => ({ ...current, [key]: record }));
+                setPending(key, false);
+                keep([record], turn);
                 host.notify(t("Moved to “%s”", record.stage?.name), "success");
             } catch (error) {
-                setRecords((current) => ({ ...current, [key]: { ...current[key], pending: false } }));
+                setPending(key, false);
                 if (error.refused) {
                     setLate(id);
                     back && live.move({ [id]: back });
@@ -321,7 +333,7 @@ function Canvas({ live, host, element, t }) {
                 }
             }
         },
-        [live, host, setLate]
+        [live, host, setLate, keep, setPending, nextTurn]
     );
     useEffect(() => {
         if (!state.ready) {
@@ -343,7 +355,7 @@ function Canvas({ live, host, element, t }) {
                 } else if (record) {
                     // Somebody chose a stage since: it stays, and the card shows both.
                     setLate(id);
-                    setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+                    keep([record]);
                 }
             }
             timer = gone ? 0 : setTimeout(follow, 10000);
@@ -449,7 +461,7 @@ function Canvas({ live, host, element, t }) {
             [card.x, card.y] = freeSlot(all, home, card);
         }
         live.addNode(card);
-        setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+        keep([record]);
         setPicking(false);
     };
     const convert = async (node) => {
@@ -458,7 +470,7 @@ function Canvas({ live, host, element, t }) {
             const under = nodes.filter((n) => isZone(n)).length ? zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }) : [];
             const record = await host.createRecord({ title, notes: node.text, stage: under[0]?.[ZONE].value });
             const card = cardOf(record);
-            setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+            keep([record]);
             const size = [Math.max(node.width, 240), Math.max(node.height, 90)];
             if (live.text(node.id)?.toString() === node.text) {
                 live.change(() => {
@@ -503,7 +515,7 @@ function Canvas({ live, host, element, t }) {
             if (record?.hidden) {
                 host.notify(t("You do not have access to this Odoo record. The link is kept."));
             } else if (record) {
-                setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+                keep([record]);
                 const content = (record.fields?.length || 0) * 19 + (record.excerpt ? textSize(record.excerpt)[1] - 10 : 0);
                 live.complete(id, { ...cardOf(record), type: "text", url: undefined, size: [320, Math.min(260, 80 + content)] });
             } else if (site) {

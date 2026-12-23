@@ -71,7 +71,7 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(app, "_ask_odoo", return_value=self.said):
             self.assertEqual((await self.request("POST", "/records/changed", b"token"))[0], 403)
         app.passes.clear()
-        notice = {"aud": "change", "exp": self.said["exp"], "model": "project.task", "id": 1, "field": None, "value": None, "paths": ["V.canvas"], "still": []}
+        notice = {"aud": "change", "exp": self.said["exp"], "model": "project.task", "id": 1, "field": None, "value": None, "at": 0, "paths": ["V.canvas"], "still": []}
         with patch.object(app, "_ask_odoo", return_value=notice):
             status, body = await self.request("POST", "/records/changed", b"token")
         self.assertEqual((status, json.loads(body)), (200, {"moved": {"V.canvas": []}}))

@@ -150,7 +150,7 @@ async def record_changed(request) -> Response:
     for path in event["paths"]:
         try:
             still = path in event["still"]
-            moved[path] = await store.follow(path, event["model"], event["id"], event["field"], event["value"], still=still)
+            moved[path] = await store.follow(path, event["model"], event["id"], event["field"], event["value"], event["at"], still=still)
         except (ValueError, OSError):
             _logger.exception("Canvas %s could not follow a change made in Odoo", path)
     return JSONResponse({"moved": moved})

@@ -190,7 +190,7 @@ test("a tab closed offline sends everything at the next visit, once", { skip }, 
     const { nodes, edges } = await written("closed");
     assert.deepEqual([nodes.a.text, nodes.b.text, edges.length, Object.keys(nodes).length], ["before, and offline", "new", 1, 3]);
     const image = Object.values(nodes).find((node) => node.type === "file").file;
-    assert.match(image, /^images\/Été-à-la-mer-[0-9a-f]{6}\.png$/);
+    assert.match(image, /^images\/Été-à-la-mer-[0-9a-f]{16}\.png$/);
     assert.equal(await readFile(join(folder, "files", image), "utf8"), "png");
     assert.ok(tab.device.empty);
     tab.live.end();
@@ -663,7 +663,7 @@ test("without access any more, everything is given back", { skip }, async () => 
     const { nodes, edges } = JSON.parse(canvas);
     assert.deepEqual([name, edges[0].label, nodes.map((node) => node.text || node.file).sort()], ["Kept/mine.canvas", "why", ["A", "B", path]]);
     assert.equal(await image.text(), "photo.png");
-    assert.match(path, /^Kept\/photo-[0-9a-f]{6}\.png$/);
+    assert.match(path, /^Kept\/photo-[0-9a-f]{16}\.png$/);
 });
 
 test("without a place to keep them, changes stay in the tab and it says so", { skip }, async () => {

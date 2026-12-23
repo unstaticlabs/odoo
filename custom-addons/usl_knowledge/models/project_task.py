@@ -1,3 +1,5 @@
+import time
+
 from odoo import fields, models
 
 from . import live_service
@@ -39,13 +41,14 @@ class ProjectTask(models.Model):
         origin = self.env.context.get("usl_knowledge_canvas_path")
         for task in self.sudo():
             if task.id in canvases:
-                event = events.setdefault(task.id, {"model": "project.task", "id": task.id, "field": None, "value": None})
+                event = events.setdefault(task.id, {"model": "project.task", "id": task.id, "field": None, "value": None, "at": 0})
                 # Where the card stays in place: it was just dropped there, or the
                 # canvas has readers who may not know the stage of this task.
                 still = canvases[task.id].filtered(lambda canvas, project=task.project_id: canvas.path == origin or canvas.project_id != project)
                 event.update(paths=canvases[task.id].mapped("path"), still=still.mapped("path"))
                 if stage:
-                    event.update(field="stage_id", value=task.stage_id.id)
+                    # Each change goes on its own: the service keeps the latest one.
+                    event.update(field="stage_id", value=task.stage_id.id, at=time.time())
 
 
 class ProjectProject(models.Model):

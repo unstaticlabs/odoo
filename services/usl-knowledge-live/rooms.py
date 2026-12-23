@@ -173,7 +173,7 @@ class Room:
         self.gap = False
         self.retry_at = 0.0
         # The latest notice of Odoo about each record that changed a zone's field.
-        self.notices: dict[tuple, object] = {}
+        self.notices: dict[tuple, float] = {}
         self._load()
 
     # -- file ---------------------------------------------------------------
@@ -540,16 +540,22 @@ class Store:
         for path in list(self.pending):
             await self.commit(path)
 
-    async def follow(self, path: str, model: str, record_id: int, field: str | None, value, *, still: bool = False) -> list[str]:
+    async def follow(self, path: str, model: str, record_id: int, field: str | None, value, at: float = 0, *, still: bool = False) -> list[str]:
         """Apply a change made in Odoo to one canvas.
 
         Without a field, the card only shows its new data. `still`: the change
-        came from a card dropped here, so an older one no longer moves it.
+        came from a card dropped here, so an older one no longer moves it. `at`
+        is when Odoo changed the record: two changes may arrive in another order.
         """
         room = self.room(path)
         refresh = json_message({"type": "records", "refs": [[model, record_id]]})
+        key = (model, record_id, field)
         if field:
-            notice = room.notices[model, record_id, field] = object()
+            if at < room.notices.get(key, 0):
+                return []
+            room.notices[key] = at
+            # Kept a little while for the older changes still on their way.
+            room.changed_at = time.monotonic()
         if not field or still:
             room.broadcast(refresh)
             return []
@@ -558,7 +564,7 @@ class Store:
             if not room.dragging(before.keys()):
                 break
             await asyncio.sleep(0.2)
-        if room.notices[model, record_id, field] is not notice:
+        if room.notices[key] > at:
             # Odoo said something newer meanwhile.
             return []
         # Someone who held the card dropped it in another zone: their drop decides.

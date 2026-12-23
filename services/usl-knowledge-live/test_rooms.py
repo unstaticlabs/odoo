@@ -470,13 +470,13 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_card_dropped_here_stays_when_an_older_change_waits(self):
         room = self.store.room("V.canvas")
         room.awareness.states[42] = {"drag": {"n1": [0, 0]}}
-        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2))
+        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10))
         await asyncio.sleep(0.05)
         before = c.export(room.doc)
         # A new title says nothing about the stage; the drop does.
         await self.store.follow("V.canvas", "project.task", 7, None, None)
         self.assertEqual(len(room.notices), 1)
-        await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, still=True)
+        await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 11, still=True)
         room.awareness.states[42] = {"drag": None}
         self.assertEqual(await older, [])
         self.assertEqual(c.export(room.doc), before)
@@ -494,7 +494,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         room = self.store.room("V.canvas")
         zones = c.record_zones(room.doc, "project.task", 7, "stage_id")
         room.awareness.states[42] = {"drag": {"n1": [0, 0]}}
-        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2))
+        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10))
         await asyncio.sleep(0.05)
         c.follow_record(room.doc, "project.task", 7, "stage_id", 2)
         dropped = c.export(room.doc)
@@ -507,14 +507,22 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
     async def test_the_last_stage_wins_when_two_changes_wait(self):
         room = self.store.room("V.canvas")
         room.awareness.states[42] = {"drag": {"n1": [0, 0]}}
-        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2))
+        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10))
         await asyncio.sleep(0.05)
-        newer = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 1))
+        newer = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 11))
         await asyncio.sleep(0.05)
         room.awareness.states[42] = {"drag": None}
         before = c.export(room.doc)
         self.assertEqual(await asyncio.gather(older, newer), [[], []])
         self.assertEqual(c.export(room.doc), before)
+
+    async def test_an_older_change_that_arrives_last_moves_nothing(self):
+        room = self.store.room("V.canvas")
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 11), ["n1"])
+        after = c.export(room.doc)
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 10), [])
+        self.assertEqual(c.export(room.doc), after)
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 12), ["n1"])
 
     def test_paths_stay_inside_the_checkout(self):
         for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", "note.md"):

@@ -43,7 +43,7 @@ class TestCanvas(TransactionCase):
     def announced(self, change):
         """Run a change, commit it, and return what canvases were told."""
         self.env.flush_all()
-        with patch.object(live_service, "announce") as announce:
+        with patch.object(live_service, "announce") as announce, patch("time.time", return_value=5.0):
             change()
             self.env.cr.postcommit.run()
         return [event for call in announce.call_args_list for event in call.args[1]]
@@ -202,7 +202,7 @@ class TestCanvas(TransactionCase):
 
         self.assertEqual(
             self.announced(change),
-            [{"model": "project.task", "id": self.task.id, "field": "stage_id", "value": self.stages[1].id, "paths": [self.canvas.path], "still": []}],
+            [{"model": "project.task", "id": self.task.id, "field": "stage_id", "value": self.stages[1].id, "at": 5.0, "paths": [self.canvas.path], "still": []}],
         )
         # On the canvas of another project the card shows its new data and stays.
         self.private_canvas.read_records(self.refs(self.task), True)
