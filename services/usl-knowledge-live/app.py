@@ -25,6 +25,7 @@ from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
 import canvas_doc
+from repositories import Repositories
 from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
@@ -35,6 +36,8 @@ IMAGE_LIMIT = 20 * 1024 * 1024
 
 # Passes Odoo has confirmed. Odoo is asked once per pass, not once per image.
 passes: dict[str, dict] = {}
+shown_files: dict[tuple[str, str], set[str]] = {}
+reading_versions = asyncio.Lock()
 
 
 def _ask_odoo(token: str) -> dict | None:
@@ -96,6 +99,17 @@ async def live(websocket) -> None:
         room.leave(client)
 
 
+async def shown_then(path: str, version: str) -> set[str]:
+    """The files an earlier version shows. A page asks for its images all at once; a version never changes."""
+    async with reading_versions:
+        if (path, version) not in shown_files:
+            files = {node.get("file") for node in (await store.version(path, version))["nodes"]}
+            if len(shown_files) >= 50:
+                shown_files.clear()
+            shown_files[path, version] = files
+        return shown_files[path, version]
+
+
 async def image(request) -> Response:
     """Read an image a canvas shows, or store one dropped on it."""
     try:
@@ -104,16 +118,28 @@ async def image(request) -> Response:
         if request.method == "GET":
             wanted = request.query_params.get("path", "")
             # The first folder is the project's: a card cannot open another project's image.
-            if PurePosixPath(wanted).parts[:1] != PurePosixPath(claims["path"]).parts[:1]:
+            # A vault may keep it deeper, and Obsidian then names the folders above it.
+            project, parts = PurePosixPath(claims["path"]).parts[0], PurePosixPath(wanted).parts
+            if project not in parts:
                 return Response(status_code=404)
-            shown = {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
+            version = request.query_params.get("version")
+            shown = await shown_then(claims["path"], version) if version else {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
             if wanted not in shown:
                 return Response(status_code=404)
-            target = store.resolve(wanted, tuple(IMAGE_TYPES))
-            if not target.is_file():
-                return Response(status_code=404)
+            name = "/".join(parts[parts.index(project):])
+            target = store.resolve(name, tuple(IMAGE_TYPES))
+            content = None
+            if version:
+                # One after the other: a page asks for all of them at once.
+                async with reading_versions:
+                    content = await store.then(name, version)
+            if content is None:
+                # An image may arrive after the first version that shows it.
+                if not target.is_file():
+                    return Response(status_code=404)
+                content = target.read_bytes()
             headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
-            return Response(target.read_bytes(), media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
+            return Response(content, media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
         if not claims.get("write"):
             raise PermissionError("Read only")
         # The editor chose the name: it already shows the image, sent or not.
@@ -138,6 +164,22 @@ async def image(request) -> Response:
         return Response(status_code=403)
     except urllib.error.URLError:
         return Response(status_code=503)
+    except (RuntimeError, OSError):
+        _logger.exception("An image cannot be read or stored")
+        return Response(status_code=503)
+
+
+async def history(request) -> Response:
+    """The versions of a canvas, or what one of them holds."""
+    try:
+        path, version = (await _bearer(request))["path"], request.query_params.get("version")
+        skip = max(0, int(request.query_params.get("from", 0)))
+        return JSONResponse(await (store.version(path, version) if version else store.versions(path, skip)))
+    except (PermissionError, ValueError):
+        return Response(status_code=403)
+    except (RuntimeError, OSError):
+        _logger.exception("The versions of a canvas cannot be read")
+        return Response(status_code=503)
 
 
 async def record_changed(request) -> Response:
@@ -156,6 +198,15 @@ async def record_changed(request) -> Response:
     return JSONResponse({"moved": moved})
 
 
+async def follow_repositories(request) -> Response:
+    """Odoo gives its list of Git repositories, and learns how each one does."""
+    try:
+        claims = await read_pass((await request.body()).decode(), "repositories")
+        return JSONResponse(await repositories.follow(claims["repositories"]))
+    except (PermissionError, ValueError):
+        return Response(status_code=403)
+
+
 async def health(request) -> Response:
     return JSONResponse({"status": "ok"})
 
@@ -163,18 +214,23 @@ async def health(request) -> Response:
 @contextlib.asynccontextmanager
 async def lifespan(app):
     await store.prepare()
-    task = asyncio.create_task(store.run())
+    repositories.load()
+    tasks = [asyncio.create_task(store.run()), asyncio.create_task(repositories.run())]
     yield
-    task.cancel()
+    for task in tasks:
+        task.cancel()
     await store.close()
 
 
 store = Store(Path(os.environ["USL_KNOWLEDGE_ROOT"]), Path(os.environ["USL_KNOWLEDGE_STATE"]))
+repositories = Repositories(store)
 app = Starlette(
     routes=[
         WebSocketRoute("/live", live),
         Route("/image", image, methods=["GET", "POST"]),
+        Route("/history", history),
         Route("/records/changed", record_changed, methods=["POST"]),
+        Route("/repositories", follow_repositories, methods=["POST"]),
         Route("/healthz", health),
     ],
     middleware=[Middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])],

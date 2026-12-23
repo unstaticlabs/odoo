@@ -5,8 +5,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { bounds, ways } from "./arrange.js";
 
 import { Icon } from "./icons.jsx";
-import { COLORS, LOCK, LOOK, PREVIEW, RECORD, ZONE, dress, isRecord, recordKey } from "./model.js";
+import { PRIORITIES } from "./edits.js";
+import { COLORS, EMOJIS, LOCK, LOOK, PREVIEW, RECORD, ZONE, dress, gave, isRecord, linkedTo, react, recordKey } from "./model.js";
 import { Button, kindOf } from "./nodes.jsx";
+import { copyPicture, savePicture } from "./picture.js";
 
 const APPLE = /Mac|iPhone|iPad/.test(navigator.platform);
 const keys = (text) => (APPLE ? text : text.replace("⌘", "Ctrl+").replace("⇧", "Shift+").replace("⌥", "Alt+"));
@@ -16,7 +18,7 @@ export const TOOLS = [
     ["select", "Select", "V"], ["hand", "Move the view", "H"], null,
     ["note", "Sticky note", "S"], ["text", "Text", "T"], ["box", "Card", "R"], ["ellipse", "Ellipse", "O"], ["diamond", "Diamond", "D"],
     ["arrow", "Arrow", "L"], ["pen", "Pen", "P"], ["zone", "Zone", "Z"], null,
-    ["task", "Task", "K"], ["image", "Image", "I"],
+    ["task", "Task", "K"], ["image", "Image", "I"], ["comment", "Comment", "C"],
 ];
 export const toolOf = (key) => TOOLS.find((tool) => tool?.[2] === key.toUpperCase())?.[0];
 
@@ -31,9 +33,15 @@ const Tool = ({ icon, label, hint, ...props }) => (
 );
 
 /** A button that opens a few choices; picking one closes it. */
-function Menu({ face, label, children, keep }) {
+export function Menu({ face, label, children, keep, busy }) {
     const [open, setOpen] = useState(false);
+    // Above its button, unless the top of the canvas would cut it.
+    const [below, setBelow] = useState(false);
     const box = useRef();
+    useLayoutEffect(() => {
+        const top = (element) => element.getBoundingClientRect().top;
+        open && setBelow(top(box.current) - top(box.current.closest(".uk-canvas")) < box.current.lastChild.offsetHeight + 10);
+    }, [open]);
     useEffect(() => {
         if (!open) {
             return;
@@ -44,12 +52,20 @@ function Menu({ face, label, children, keep }) {
         return () => page.removeEventListener("pointerdown", close, true);
     }, [open]);
     return (
-        <div className="uk-menu" ref={box} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
-            <Button aria-label={label} title={label} aria-expanded={open} onClick={() => setOpen(!open)}>{face}</Button>
-            {open && <div className="uk-menu-list" onClick={() => keep || setOpen(false)}>{children}</div>}
+        <div className="uk-menu" ref={box} onKeyDown={(event) => open && event.key === "Escape" && (event.preventDefault(), setOpen(false))}>
+            <Button aria-label={label} title={label} aria-expanded={open} aria-busy={busy} disabled={busy} onClick={() => setOpen(!open)}>{face}</Button>
+            {open && <div className={`uk-menu-list ${below ? "is-below" : ""}`} onClick={() => keep || setOpen(false)}>{children}</div>}
         </div>
     );
 }
+
+/** `take` makes the picture, then gives it to one of these. */
+export const PictureChoices = ({ t, take }) => (
+    <>
+        <Button title={keys("⇧⌘C")} onClick={() => take(copyPicture)}><Icon name="camera" /> {t("Copy as PNG")}</Button>
+        <Button onClick={() => take(savePicture)}><Icon name="download" /> {t("Download as PNG")}</Button>
+    </>
+);
 
 const Swatches = ({ t, value, onPick, none = true }) => (
     <>
@@ -60,7 +76,7 @@ const Swatches = ({ t, value, onPick, none = true }) => (
     </>
 );
 
-export function Toolbar({ t, tool, setTool, inks, setInk, onImage, undo, redo }) {
+export function Toolbar({ t, tool, setTool, inks, setInk, onImage, undo, redo, without }) {
     return (
         <>
             {inks[tool] && (
@@ -77,7 +93,7 @@ export function Toolbar({ t, tool, setTool, inks, setInk, onImage, undo, redo })
                         return <i key={index} />;
                     }
                     const [name, label, key] = entry;
-                    return <Tool key={name} icon={name} label={t(label)} hint={key} aria-pressed={tool === name} onClick={() => (name === "image" ? onImage() : setTool(tool === name ? "select" : name))} />;
+                    return name !== without && <Tool key={name} icon={name} label={t(label)} hint={key} aria-pressed={tool === name} onClick={() => (name === "image" ? onImage() : setTool(tool === name ? "select" : name))} />;
                 })}
                 <i />
                 <Tool icon="undo" label={t("Undo")} hint="⌘Z" onClick={undo} />
@@ -87,7 +103,7 @@ export function Toolbar({ t, tool, setTool, inks, setInk, onImage, undo, redo })
     );
 }
 
-export function ZoomBar({ t, flow, fit, finding, setFinding, helping, setHelping }) {
+export function ZoomBar({ t, flow, fit, finding, setFinding, helping, setHelping, present }) {
     const zoom = useViewportStore((view) => view.transform[2]);
     return (
         <div className="uk-tools uk-zoom">
@@ -95,8 +111,9 @@ export function ZoomBar({ t, flow, fit, finding, setFinding, helping, setHelping
             <Button className="uk-percent" title={t("Actual size")} onClick={() => flow.zoomTo(1, { duration: 150 })}>{Math.round(zoom * 100)} %</Button>
             <Tool icon="plus" label={t("Zoom in")} hint="+" onClick={() => flow.zoomIn({ duration: 150 })} />
             <Tool icon="fit" label={t("Fit")} hint="⇧1" onClick={fit} />
-            <Tool icon="search" label={t("Find")} hint="⌘F" aria-expanded={finding} onClick={() => setFinding(!finding)} />
-            <Tool icon="help" label={t("Shortcuts")} hint="?" aria-expanded={helping} onClick={() => setHelping(!helping)} />
+            {setFinding && <Tool icon="search" label={t("Find")} hint="⌘F" aria-expanded={finding} onClick={() => setFinding(!finding)} />}
+            {present && <Tool icon="present" label={t("Present the zones")} onClick={present} />}
+            {setHelping && <Tool icon="help" label={t("Shortcuts")} hint="?" aria-expanded={helping} onClick={() => setHelping(!helping)} />}
         </div>
     );
 }
@@ -160,8 +177,99 @@ const HOW = { left: "Align left", center: "Align centers", right: "Align right",
 const PATHS = [["curve", "Curve", undefined], ["elbow", "Elbow", "elbow"], ["straight", "Straight", "straight"]];
 const ENDS = [["toEnd", "Arrow", undefined, undefined], ["fromEnd", "Arrow back", "arrow", "none"], ["bothEnds", "Both ways", "arrow", undefined], ["noEnds", "Line", undefined, "none"]];
 
+/**
+ * The deadline of the tasks. Typing one goes through dates that are not whole yet,
+ * such as the year 0002, or an empty value that the browser calls a bad input.
+ */
+function Deadline({ t, tasks, edits }) {
+    const [typed, setTyped] = useState(null);
+    useEffect(() => () => edits.send(), []);
+    const read = ({ target: { value, validity } }) => {
+        const whole = validity.valid && (!value || value > "2000");
+        setTyped(whole ? null : value);
+        whole ? edits.type(tasks, "date_deadline", value || false) : edits.wait();
+    };
+    return (
+        <div className="uk-row">
+            <input
+                className="uk-field" type="date" max="9999-12-31" aria-label={t("Deadline")} value={typed ?? (tasks[0].deadline || "")}
+                onChange={read}
+                onKeyDown={({ key }) => key === "Enter" && edits.send()}
+                // Emptying the last part of a date changes no value: the browser says nothing.
+                onKeyUp={(event) => typed === "" && !event.target.value && event.target.validity.valid && read(event)}
+            />
+            {tasks.some(({ deadline }) => deadline) && <Button onClick={() => (setTyped(null), edits.change(tasks, "date_deadline", false))}>{t("Remove")}</Button>}
+        </div>
+    );
+}
+
+/** Who can do the chosen tasks. */
+function People({ t, tasks, doing: { findPeople, edits } }) {
+    const [query, setQuery] = useState("");
+    const [found, setFound] = useState([]);
+    useEffect(() => {
+        let stale = false;
+        const timer = setTimeout(() => findPeople(query.trim()).then((answer) => stale || setFound(answer)), query ? 180 : 0);
+        return () => {
+            stale = true;
+            clearTimeout(timer);
+        };
+    }, [query]);
+    const on = (id) => tasks.every(({ users }) => users.some((user) => user.id === id));
+    // Those already there come first, so that they can be taken off.
+    const there = query ? [] : [...new Map(tasks.flatMap(({ users }) => users).map((user) => [user.id, user])).values()];
+    const people = [...there, ...found.filter(({ id }) => !there.some((user) => user.id === id))];
+    return (
+        <>
+            <input className="uk-field" value={query} placeholder={t("Find a person")} onChange={(event) => setQuery(event.target.value)} />
+            {people.map(({ id, name }) => (
+                <Button key={id} role="menuitemcheckbox" aria-checked={on(id)} onClick={() => edits.change(tasks, "user_ids", !on(id), { id, name })}><span>{name}</span>{on(id) && <span>✓</span>}</Button>
+            ))}
+        </>
+    );
+}
+
+/** What Odoo keeps of the chosen tasks: who does them, for when, how urgent. */
+const TaskFields = ({ t, tasks, doing }) => (
+    <>
+        <Menu label={t("Assignees")} face={<Icon name="person" />} keep><People {...{ t, tasks, doing }} /></Menu>
+        <Menu label={t("Deadline")} face={<Icon name="calendar" />} keep><Deadline {...{ t, tasks }} edits={doing.edits} /></Menu>
+        <Menu label={t("Priority")} face={<Icon name="star" />}>
+            {PRIORITIES.map((label, level) => (
+                <Button key={label} aria-pressed={tasks.every(({ priority }) => priority === level)} onClick={() => doing.edits.change(tasks, "priority", String(level))}><span>{t(label)}</span><span className="uk-star">{"★".repeat(level)}</span></Button>
+            ))}
+        </Menu>
+    </>
+);
+
+/** The stage or the milestone of the tasks in this zone. */
+function ZoneLink({ t, live, zone, links, project }) {
+    const kinds = [["stage_id", "Stages of %s"], ["milestone_id", "Milestones of %s"]];
+    const at = links.findIndex((link) => linkedTo(zone[ZONE], link));
+    // Its stage or milestone left the project: one can still choose no link.
+    const lost = zone[ZONE] && links.length > 0 && at < 0;
+    return (
+        <select
+            value={lost ? "lost" : at}
+            aria-label={t("Linked stage or milestone")}
+            onChange={({ target }) => {
+                const { field, value, name } = links[target.value] || {};
+                live.patch(live.nodes, zone.id, field ? { [ZONE]: { model: "project.task", field, value }, label: name } : { [ZONE]: undefined });
+            }}
+        >
+            {lost && <option value="lost">⚠ {zone.label}</option>}
+            <option value={-1}>{t("Not linked to Odoo")}</option>
+            {kinds.map(([field, title]) => links.some((link) => link.field === field) && (
+                <optgroup key={field} label={t(title, project)}>
+                    {links.map((link, index) => link.field === field && <option key={index} value={index}>⇄ {link.name}</option>)}
+                </optgroup>
+            ))}
+        </select>
+    );
+}
+
 /** `doing` holds what the page can do with the chosen cards and arrows. */
-export function SelectionBar({ t, chosen, cut, live, stages, project, doing, copying, copyKeys }) {
+export function SelectionBar({ t, chosen, cut, live, me, links, tasks, project, doing, copying }) {
     const [only] = chosen.length === 1 && !cut.length ? chosen : [];
     const first = chosen[0] || cut[0];
     const look = first[LOOK] || {};
@@ -220,32 +328,29 @@ export function SelectionBar({ t, chosen, cut, live, stages, project, doing, cop
                     </Menu>
                 </>
             )}
-            {only?.type === "group" && (
-                <select
-                    value={only[ZONE]?.value ?? ""}
-                    aria-label={t("Linked stage")}
-                    onChange={(event) => {
-                        const stage = stages.find((item) => item.id === Number(event.target.value));
-                        live.patch(live.nodes, only.id, stage ? { [ZONE]: { model: "project.task", field: "stage_id", value: stage.id }, label: stage.name } : { [ZONE]: undefined });
-                    }}
-                >
-                    <option value="">{t("Not linked to a stage")}</option>
-                    <optgroup label={t("Project: %s", project)}>
-                        {stages.map((stage) => <option key={stage.id} value={stage.id}>⇄ {stage.name}</option>)}
-                    </optgroup>
-                </select>
-            )}
+            {only?.type === "group" && <ZoneLink {...{ t, live, links, project }} zone={only} />}
+            {doing.tidy && <Tool icon="tidy" label={t("Tidy up")} onClick={doing.tidy} />}
             {chosen.length > 1 && (
                 <Menu label={t("Arrange")} face={<Icon name="tidy" />}>
                     <div className="uk-grid">{ways.map((how) => <Tool key={how} icon={how} label={t(HOW[how])} onClick={() => doing.arrange(how)} />)}</div>
                 </Menu>
             )}
             {written && chosen.some((node) => node.text) && <Button onClick={doing.convert} title={toTasks}><Icon name="task" /> <span>{toTasks}</span></Button>}
+            {tasks.length > 0 && tasks.length === chosen.length && !cut.length && <TaskFields {...{ t, tasks, doing }} />}
             {chosen.length > 0 && (
                 <>
-                    <Tool icon="camera" label={t("Copy as PNG")} hint={copyKeys} disabled={copying} aria-busy={copying} onClick={doing.copyPicture} />
+                    <Menu label={t("React")} face={<Icon name="smile" />}>
+                        <div className="uk-row">
+                            {EMOJIS.map((emoji) => {
+                                const given = chosen.every((node) => gave(node, me, emoji));
+                                return <Button key={emoji} aria-pressed={given} onClick={() => cards((node) => (given === gave(node, me, emoji) ? react(node, me, emoji) : {}))}>{emoji}</Button>;
+                            })}
+                        </div>
+                    </Menu>
+                    {only && doing.comment && <Tool icon="comment" label={t("Comment")} onClick={() => doing.comment(only)} />}
                     <Tool icon="copy" label={t("Duplicate")} hint="⌘D" onClick={doing.duplicate} />
-                    <Menu label={t("More")} face="⋯">
+                    <Menu label={t("More")} face="⋯" busy={copying}>
+                        <PictureChoices t={t} take={doing.takePicture} />
                         <Button onClick={() => doing.order(1)}><Icon name="front" /> {t("To the front")}</Button>
                         <Button onClick={() => doing.order(-1)}><Icon name="back" /> {t("To the back")}</Button>
                         <Button onClick={doing.lock}><Icon name="lock" /> {t("Lock")}</Button>

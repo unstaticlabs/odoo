@@ -10,7 +10,7 @@ two share no key.
 | `USL_KNOWLEDGE_ODOO_URL` | Odoo as this service reaches it, to check passes |
 | `USL_KNOWLEDGE_ROOT` | Git folder that holds the canvases, created when it is missing |
 | `USL_KNOWLEDGE_STATE` | Editing state, so offline work can still be merged after a restart |
-| `USL_KNOWLEDGE_ALLOWED_ORIGINS` | Other origins that read images, comma separated: `app://obsidian.md` |
+| `USL_KNOWLEDGE_ALLOWED_ORIGINS` | Other origins that read images and earlier versions, comma separated: `app://obsidian.md` |
 
 ```bash
 python -m uvicorn app:app --port 8190
@@ -50,7 +50,8 @@ on the Odoo address, which the gateway sends here; set
 - When two people change the same label, colour or position at once, the last one
   shows; the journal holds both.
 
-Show a canvas as it was at any moment:
+The editor lists the versions Git keeps of a canvas and restores one as an ordinary
+change. The journal is finer: show a canvas as it was at any moment with
 
 ```bash
 python history.py "Project/Vision.canvas" "2026-12-22 21:40"
@@ -59,4 +60,35 @@ python history.py "Project/Vision.canvas" "2026-12-22 21:40"
 `.github/workflows/knowledge-live-image.yml` publishes the image. It runs outside
 the Odoo release: a release replaces its volumes, and the canvases must stay.
 
-The service commits locally. It does not pull or push yet.
+## Git repositories
+
+The folder of canvases is one repository, committed here. In Odoo, **Knowledge >
+Configuration > Git repositories** gives it an address, or gives the folder of a
+project a repository of its own: one or the other. `repositories.py` keeps each one
+up to date with the Git server every minute, and right after a commit:
+
+- It makes one key for each repository. Odoo shows the public half, to add on the
+  Git server with the right to write. The other half stays in
+  `USL_KNOWLEDGE_STATE/repositories`.
+- A canvas changed on both sides merges card by card, live for those who have it
+  open. A canvas deleted in Git stays, and so does an image that a canvas shows. A
+  canvas deleted in Odoo leaves the repository; its state and its past versions stay.
+- What was deleted before the Git server had it never goes there, not even in the
+  history, and an image goes only when a canvas shows it. For that, one version of what
+  is here now goes there at the first contact, after somebody rewrote the history
+  there, and when several versions of a canvas waited. This server keeps the history
+  before that under `refs/usl/before`.
+- Whoever takes a secret out of the history of the Git server deletes it in Odoo first:
+  what a canvas still says goes there again.
+- Other files, such as notes, are always what Git says.
+- A version of a canvas that cannot be read, for example with the marks of a
+  conflict, is replaced by the one from here, and the commit names it. One that has no
+  other version is left out and named in Odoo, as is a file whose name is too long for
+  this disk. The rest goes on, and a repaired version gets in.
+- The merge is written in one step (`_merge`): after a stop or a full disk, the next
+  one starts again from the last commit.
+- Another repository at the address gets the canvases and the images only.
+- When the folder of canvases gets an address, a project whose own repository was
+  removed in Odoo joins it. The history it had here goes to
+  `USL_KNOWLEDGE_STATE/repositories/removed`.
+- When the Git server is away, everybody goes on, and the work leaves later.

@@ -13,8 +13,9 @@ from odoo.addons.usl_knowledge.controllers.obsidian import CANVAS_METHODS
 from odoo.addons.usl_knowledge.models import knowledge_canvas, live_service
 
 
-@tagged("post_install", "-at_install")
-class TestCanvas(TransactionCase):
+class CanvasCase(TransactionCase):
+    """Two projects, one of them private, with a canvas each."""
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -42,6 +43,10 @@ class TestCanvas(TransactionCase):
     def refs(self, *tasks):
         return [{"model": "project.task", "id": task.id} for task in tasks]
 
+    def milestones(self, project, *names):
+        project.allow_milestones = True
+        return self.env["project.milestone"].create([{"name": name, "project_id": project.id} for name in names])
+
     def announced(self, change):
         """Run a change, commit it, and return what canvases were told."""
         self.env.flush_all()
@@ -50,10 +55,14 @@ class TestCanvas(TransactionCase):
             self.env.cr.postcommit.run()
         return [event for call in announce.call_args_list for event in call.args[1]]
 
+
+@tagged("post_install", "-at_install")
+class TestCanvas(CanvasCase):
     def test_a_page_acts_only_for_who_opened_it(self):
         calls = {
             "open_info": (), "open_session": (), "read_records": ([],), "preview_link": ("https://example.com",),
             "search_records": (), "create_record": ("Mine",), "set_field": ("project.task", self.task.id, "stage_id", self.stages[1].id),
+            "read_comments": (), "add_comment": ("Here", False, 0, 0), "change_tasks": ([{"id": self.task.id, "field": "priority", "value": "1", "known": ["0"], "since": "2029-01-01 00:00:00"}],), "search_people": ("a",),
         }
         self.assertEqual(calls.keys(), CANVAS_METHODS)
         canvas = self.canvas.with_user(self.member)
@@ -206,18 +215,56 @@ class TestCanvas(TransactionCase):
         self.assertEqual((card["stage"]["id"], self.task.stage_id), (self.stages[1].id, self.stages[1]))
         self.assertEqual(self.task.write_uid, self.member)
 
+    def test_zone_changes_the_milestone(self):
+        launch, reached = self.milestones(self.project, "Launch", "Reached")
+        reached.is_reached = True
+        self.project.allow_milestones = False
+        self.assertEqual(self.canvas.with_user(self.member).open_info()["milestones"], [])
+        self.project.allow_milestones = True
+        canvas = self.canvas.with_user(self.member)
+        self.assertEqual([(one["id"], one["is_reached"]) for one in canvas.open_info()["milestones"]], [(reached.id, True), (launch.id, False)])
+        self.assertIs(canvas.read_records(self.refs(self.task))[0]["milestone"], False)
+        card = canvas.set_field("project.task", self.task.id, "milestone_id", launch.id)
+        self.assertEqual((card["milestone"], self.task.milestone_id), ({"id": launch.id, "name": "Launch"}, launch))
+        # A zone may also hold the tasks without a milestone.
+        self.assertIs(canvas.set_field("project.task", self.task.id, "milestone_id", False)["milestone"], False)
+        self.assertFalse(self.task.milestone_id)
+        self.assertEqual(self.task.stage_id, self.stages[0])
+        # Its zones stay on the canvas when the project stops using milestones.
+        self.project.allow_milestones = False
+        for value in (launch.id, False):
+            with self.assertRaises(UserError):
+                canvas.set_field("project.task", self.task.id, "milestone_id", value)
+
+    def test_a_card_knows_its_parents(self):
+        """A subtask takes the milestone of its parent: the canvas has to tell it from a choice."""
+        vals = {"project_id": self.project.id, "display_in_project": True}
+        parent = self.env["project.task"].create({**vals, "name": "Parent", "parent_id": self.hidden.id})
+        child = self.env["project.task"].create({**vals, "name": "Child", "parent_id": parent.id})
+        cards = self.canvas.with_user(self.member).read_records(self.refs(parent, child, self.task))
+        self.assertEqual([card["above"] for card in cards], [[self.hidden.id], [parent.id, self.hidden.id], []])
+
+    def test_a_milestone_out_of_reach_keeps_its_name(self):
+        [secret] = self.milestones(self.private, "Not for everyone")
+        self.hidden.write({"milestone_id": secret.id, "user_ids": [(4, self.member.id)]})
+        [card] = self.canvas.with_user(self.member).read_records(self.refs(self.hidden))
+        self.assertEqual((card["name"], card["milestone"]), ("Not for everyone", {"id": secret.id, "name": "…"}))
+
     def test_zone_refuses_anything_else(self):
         canvas = self.canvas.with_user(self.member)
         foreign = self.env["project.task.type"].create({"name": "Elsewhere", "project_ids": [(4, self.private.id)]})
+        [elsewhere] = self.milestones(self.private, "Elsewhere")
         for args in (
             ("project.task", self.hidden.id, "stage_id", self.stages[1].id),
             ("project.task", self.task.id, "stage_id", foreign.id),
+            ("project.task", self.task.id, "stage_id", False),
+            ("project.task", self.task.id, "milestone_id", elsewhere.id),
             ("project.task", self.task.id, "user_ids", self.member.id),
             ("res.users", self.member.id, "stage_id", self.stages[1].id),
         ):
             with self.assertRaises(UserError):
                 canvas.set_field(*args)
-        self.assertEqual(self.task.stage_id, self.stages[0])
+        self.assertEqual((self.task.stage_id, self.task.milestone_id.id), (self.stages[0], False))
 
     def test_change_in_odoo_reaches_the_canvas_once(self):
         self.canvas.with_user(self.member).read_records(self.refs(self.task), True)
@@ -256,11 +303,34 @@ class TestCanvas(TransactionCase):
         self.canvas.with_user(self.member).read_records([], True)
         self.assertFalse(self.announced(lambda: self.task.write({"stage_id": self.stages[0].id})))
 
+    def test_a_change_of_milestone_moves_the_cards(self):
+        launch, later = self.milestones(self.project, "Launch", "Later")
+        child = self.env["project.task"].create({"name": "Part", "project_id": self.project.id, "parent_id": self.task.id})
+        self.canvas.with_user(self.member).read_records(self.refs(self.task, child), True)
+
+        def told(change):
+            return sorted((event["id"], event["field"], event["value"], event["still"]) for event in self.announced(change))
+
+        # The stage and the milestone are two moves; a subtask takes the milestone too.
+        self.assertEqual(
+            told(lambda: self.task.write({"stage_id": self.stages[1].id, "milestone_id": launch.id, "name": "Plan"})),
+            [(self.task.id, "milestone_id", launch.id, []), (self.task.id, "stage_id", self.stages[1].id, []), (child.id, "milestone_id", launch.id, [])],
+        )
+        # The card that was dropped stays there, not the one of its subtask.
+        self.assertEqual(
+            told(lambda: self.canvas.with_user(self.member).set_field("project.task", self.task.id, "milestone_id", later.id)),
+            [(self.task.id, "milestone_id", later.id, [self.canvas.path]), (child.id, "milestone_id", later.id, [])],
+        )
+        self.assertEqual(told(lambda: self.task.write({"milestone_id": False})), [(self.task.id, "milestone_id", False, []), (child.id, "milestone_id", False, [])])
+
     def test_note_becomes_a_task(self):
         card = self.canvas.with_user(self.member).create_record("Call back", "Call back\nBefore <noon>", self.stages[1].id)
         task = self.env["project.task"].browse(card["id"])
         self.assertEqual((task.project_id, task.stage_id), (self.project, self.stages[1]))
         self.assertIn("Before &lt;noon&gt;", task.description)
+        [launch] = self.milestones(self.project, "Launch")
+        card = self.canvas.with_user(self.member).create_record("Book a room", "", False, launch.id)
+        self.assertEqual(self.env["project.task"].browse(card["id"]).milestone_id, launch)
         # A name is short: a longer first line is in the description, whole.
         note = f"{'word ' * 60}end\nsecond line"
         card = self.canvas.with_user(self.member).create_record(note.split("\n")[0], note)

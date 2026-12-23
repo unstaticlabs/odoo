@@ -32,6 +32,31 @@ export function inkOn(color) {
     const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
     return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#1e1e1e" : "#ffffff";
 }
+/** One key a person, so that two people who react at once both count. */
+const REACT = "x-react:";
+export const EMOJIS = ["👍", "❤️", "🎉", "⭐", "🔥", "❓", "👎", "✅"];
+/** Map each emoji on a card to the names of those who put it there. */
+export function reactions(node) {
+    const given = new Map();
+    for (const [key, chosen] of Object.entries(node)) {
+        if (key.startsWith(REACT) && Array.isArray(chosen)) {
+            const name = key.slice(REACT.length).replace(/^\d+ /, "");
+            chosen.filter((emoji) => EMOJIS.includes(emoji)).forEach((emoji) => given.set(emoji, [...(given.get(emoji) || []), name]));
+        }
+    }
+    return [...given];
+}
+/** Where the card has the emojis of a person: `x-react:5 Anna`. The number says who, also under another name. */
+const keyOf = (node, { id, name }) => Object.keys(node).find((key) => key.startsWith(`${REACT}${id} `)) || `${REACT}${id} ${name}`;
+export const gave = (node, user, emoji) => Boolean(node[keyOf(node, user)]?.includes(emoji));
+/** What changes on a card when somebody gives an emoji, or takes it back. */
+export function react(node, user, emoji) {
+    const key = keyOf(node, user);
+    const now = gave(node, user, emoji) ? node[key].filter((one) => one !== emoji) : [...(node[key] || []), emoji];
+    return { [key]: now.length ? now : undefined };
+}
+const unvoted = (node) => Object.fromEntries(Object.entries(node).filter(([key]) => !key.startsWith(REACT)));
+
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 /** A name no other image has, in letters every file system and address takes. */
 export function imageName({ name = "", type }) {
@@ -59,6 +84,11 @@ export function named(node, { label, url } = {}) {
     const link = `[${(label ?? `#${node[RECORD].id}`).replace(/[[\]]/g, "")}](${url ?? old?.[2] ?? ""})`;
     return old ? node.text.replace(old[0], () => link) : [link, node.text].filter(Boolean).join("\n");
 }
+/** What a zone can change on a task, and the name of it on a card from Odoo. */
+export const LINKS = { stage_id: "stage", milestone_id: "milestone" };
+/** What Odoo has there: the number of a stage or of a milestone, or false. */
+export const valueOf = (record, field) => record?.[LINKS[field]]?.id ?? false;
+export const linkedTo = (zone, { field, value }) => zone?.field === field && zone.value === value;
 export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.model && node[ZONE].field);
 
 export const center = (node) => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
@@ -73,7 +103,7 @@ export function zonesOf(nodes, model) {
     return nodes.filter((n) => isZone(n) && n[ZONE].model === model).sort((a, b) => a.width * a.height - b.width * b.height);
 }
 
-/** One zone per field, because a stage zone and a priority zone may overlap. */
+/** One zone per field, because a stage zone and a milestone zone may overlap. */
 export function zonesUnder(nodes, card) {
     const found = new Map();
     for (const zone of zonesOf(nodes, card[RECORD].model)) {
@@ -82,6 +112,24 @@ export function zonesUnder(nodes, card) {
         }
     }
     return [...found.values()];
+}
+
+/**
+ * The zone a card goes to for this value, or the part of it that is also in the
+ * zones it stays in: a card that changes stage keeps its milestone. The live
+ * service does the same (`home` in canvas_doc.py).
+ */
+export function homeOf(nodes, card, link, others = zonesUnder(nodes, card).filter((zone) => zone[ZONE].field !== link.field)) {
+    const targets = zonesOf(nodes, card[RECORD].model).filter((zone) => linkedTo(zone[ZONE], link));
+    for (const zone of targets) {
+        const all = [zone, ...others];
+        const [x, y] = ["x", "y"].map((side) => Math.max(...all.map((one) => one[side])));
+        const [width, height] = [Math.min(...all.map((one) => one.x + one.width)) - x, Math.min(...all.map((one) => one.y + one.height)) - y];
+        if (width >= card.width && height >= card.height) {
+            return { x, y, width, height };
+        }
+    }
+    return targets[0];
 }
 
 export const insideGroup = (nodes, group) =>
@@ -114,14 +162,15 @@ export function pack(nodes, edges, chosen) {
 }
 
 /**
- * Copies to add, moved by `dx` and `dy`. A stage has one zone on a canvas: the
- * copy of a zone keeps its link only where the stage has none.
+ * Copies to add, moved by `dx` and `dy`. A stage or a milestone has one zone on a
+ * canvas: the copy of a zone keeps its link only where there is none. Nobody
+ * voted for a copy yet.
  */
 export function copies({ nodes = [], edges = [] }, dx, dy, taken = () => true) {
     const ids = new Map(nodes.map(({ id }) => [id, newId()]));
     return {
         nodes: nodes.map(({ [ZONE]: zone, ...node }) => ({
-            ...node, id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
+            ...unvoted(node), id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
         })),
         edges: edges
             .filter((edge) => ids.has(edge.fromNode) && ids.has(edge.toNode))

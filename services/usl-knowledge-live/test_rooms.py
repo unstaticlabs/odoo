@@ -85,12 +85,81 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.git("add", "Été/images/staged.png")
         self.store = rooms.Store(self.root, self.state)
         await self.store.prepare()
-        await self.store.commit("canvases")
+        await self.store.commit("")
         self.assertIn("just before a crash", await committed())
         self.assertEqual([await committed(f"Été/images/{name}.png") for name in ("new", "staged")], ["png", "png"])
         self.assertIn("Été/private.md", await self.store.git("ls-files", "-z", "--others"))
         await self.store.prepare()
         self.assertFalse(self.store.pending)
+
+    async def test_the_earlier_versions_of_a_canvas(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.assertEqual(await self.store.versions("V.canvas"), {"versions": [], "more": False}, "it only says what it says now")
+        self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "first "))
+        room.receive(bob, rooms.create_update_message(self.replica(room).get_update()))
+        await self.store.versions("V.canvas")
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "second "))
+        self.edit(room, anna, lambda nodes: nodes["n2"].update({"color": "3"}))
+        await self.store.versions("V.canvas")
+        self.edit(room, anna, lambda nodes: nodes["n2"]["text"].insert(0, "third, not saved yet "))
+        found = (await self.store.versions("V.canvas"))["versions"]
+        with patch.object(rooms, "VERSIONS", 1):
+            pages = [await self.store.versions("V.canvas", skip) for skip in range(3)]
+        self.assertEqual([version for page in pages for version in page["versions"]], found)
+        self.assertEqual([page["more"] for page in pages], [True, True, False])
+        self.assertEqual([version["by"] for version in found], [["Bob", "Anna"], ["Anna"], []])
+        texts = []
+        for version in found:
+            said = await self.store.version("V.canvas", version["id"])
+            texts.append(next(node["text"] for node in said["nodes"] if node["id"] == "n2"))
+        self.assertEqual(texts, ["second first Été 👋 plan", "first Été 👋 plan", "Été 👋 plan"])
+        self.assertAlmostEqual(found[0]["at"], time.time(), delta=60)
+        for path, version in (("W.canvas", found[0]["id"]), ("V.canvas", "HEAD"), ("V.canvas", "0" * 40)):
+            with self.assertRaises(ValueError):
+                await self.store.version(path, version)
+
+    async def test_what_a_restored_version_replaces_is_a_version_too(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "Bob wrote this a moment ago. "))
+        async with self.store.git_lock:
+            # A commit takes its time meanwhile, and people go on.
+            room.receive(anna, rooms.json_message({"type": "replacing"}))
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].clear())
+            self.assertFalse(room.save())
+            self.assertIn("a moment ago", room.file.read_text("utf-8"))
+            self.assertIsNotNone(room.dirty_since, "nothing is confirmed before it is on the disk")
+        [version, _] = (await self.store.versions("V.canvas"))["versions"]
+        self.assertEqual(version["by"], ["Bob"])
+        self.assertIn("a moment ago", json.dumps(await self.store.version("V.canvas", version["id"])))
+        self.assertNotIn("a moment ago", room.file.read_text("utf-8"))
+
+    async def test_what_a_restored_version_replaces_survives_a_failure_of_git(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "Bob wrote this a moment ago. "))
+        git, fails = self.store.git, [True]
+
+        async def failing(*arguments, **options):
+            if arguments[0] == "commit" and fails.pop(0):
+                fails.append(False)
+                raise rooms.GitError(128, "no space left")
+            return await git(*arguments, **options)
+
+        with patch.object(self.store, "git", failing), self.assertLogs("usl.knowledge.live"):
+            room.receive(anna, rooms.json_message({"type": "replacing"}))
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].clear())
+            await room.keeping
+        self.assertTrue(room.save())
+        [version, _] = (await self.store.versions("V.canvas"))["versions"]
+        self.assertIn("a moment ago", json.dumps(await self.store.version("V.canvas", version["id"])))
 
     async def test_reader_cannot_write(self):
         room = self.store.room("V.canvas")
@@ -475,7 +544,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
                 (self.root / "V.canvas").write_text(f"{SAMPLE}{' ' * len(damaged)}", "utf-8")
                 store = rooms.Store(self.root, self.store.state_root)
                 await store.prepare()
-                await store.commit("canvases")
+                await store.commit("")
                 self.assertEqual(await store.git("show", "HEAD:V.canvas"), (self.root / "V.canvas").read_text("utf-8"))
         # Without Git at all, people still open their canvases.
         with patch.object(rooms.Store, "git", side_effect=RuntimeError), self.assertLogs("usl.knowledge.live"):
@@ -537,6 +606,17 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 10), [])
         self.assertEqual(c.export(room.doc), after)
         self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 12), ["n1"])
+
+    async def test_two_changes_of_one_task_both_move_its_card(self):
+        room = self.store.room("V.canvas")
+        nodes = c.roots(room.doc)[0]
+        for index, (milestone, top) in enumerate(((8, 300), (9, 0))):
+            row = {"id": f"m{milestone}", "type": "group", "x": 0, "y": top, "width": 1300, "height": 280, "x-odoo-zone": {"model": "project.task", "field": "milestone_id", "value": milestone}}
+            c._add(nodes, row, 20 + index, node=True)
+        # The milestone, changed last, arrives first.
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "milestone_id", 8, 11), ["n1"])
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10), ["n1"])
+        self.assertEqual([c.record_zones(room.doc, "project.task", 7, field)["n1"] for field in ("stage_id", "milestone_id")], ["z2", "m8"])
 
     def test_paths_stay_inside_the_checkout(self):
         for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", "note.md"):

@@ -1,4 +1,6 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_usl_knowledge_canvas_user,usl.knowledge.canvas user,model_usl_knowledge_canvas,project.group_project_user,1,1,1,0
 access_usl_knowledge_canvas_manager,usl.knowledge.canvas manager,model_usl_knowledge_canvas,project.group_project_manager,1,1,1,1
+access_usl_knowledge_repository_admin,usl.knowledge.repository administrator,model_usl_knowledge_repository,base.group_system,1,1,1,1
 access_usl_knowledge_record_user,usl.knowledge.record user,model_usl_knowledge_record,project.group_project_user,1,0,0,0
+access_usl_knowledge_comment_user,usl.knowledge.comment user,model_usl_knowledge_comment,project.group_project_user,1,1,1,0

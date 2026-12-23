@@ -1,6 +1,6 @@
 import { FuzzySuggestModal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, WorkspaceLeaf } from "obsidian";
 
-import { flush, waiting } from "../../editor/src/index.jsx";
+import { choices, flush, waiting } from "../../editor/src/index.jsx";
 import { Odoo } from "./odoo.js";
 import { LIVE_VIEW, LiveCanvasView } from "./view.js";
 import { t } from "./words.js";
@@ -25,14 +25,14 @@ class CanvasPicker extends FuzzySuggestModal {
 
     renderSuggestion(match, element) {
         super.renderSuggestion(match, element);
-        if (!this.app.vault.getFileByPath(match.item.path)) {
+        if (!this.app.vault.getFileByPath(this.plugin.fileOf(match.item))) {
             element.createEl("small", { text: ` ${t("not in this vault, opens in Odoo")}`, cls: "usl-canvas-elsewhere" });
         }
     }
 
-    onChooseItem({ id, path }) {
-        const file = this.app.vault.getFileByPath(path);
-        file ? this.app.workspace.getLeaf("tab").openFile(file) : window.open(this.plugin.odoo.page(`odoo/${id}/canvas`));
+    onChooseItem(canvas) {
+        const file = this.app.vault.getFileByPath(this.plugin.fileOf(canvas));
+        file ? this.app.workspace.getLeaf("tab").openFile(file) : window.open(this.plugin.odoo.page(`odoo/${canvas.id}/canvas`));
     }
 }
 
@@ -95,19 +95,35 @@ export default class UslCanvas extends Plugin {
         return this.odoo.canvas(id, method, ...args);
     }
 
+    /** What this person chose on the cards of tasks, for all canvases of this vault. */
+    choices() {
+        // Those chosen now: the address or the person may change while something waits.
+        const [mine, key] = ["", 0].map((id) => this.keyOf(this.known.uid, id));
+        return choices({
+            key: mine.slice(0, -1),
+            lang: t.lang(),
+            changeTasks: (chosen) => this.canvas(key, 0, "change_tasks", chosen),
+            notify: (message, stays) => new Notice(message, stays ? 0 : undefined),
+        });
+    }
+
     /**
      * Sends what was written offline and never sent, without opening the canvas.
      * What waits for another Odoo or another person is named, not forgotten.
      */
     async sendUnsent() {
         const mine = this.odoo.linked ? this.keyOf(this.known.uid, "") : null;
-        const all = await waiting("");
+        const all = await waiting();
         const others = all.filter((key) => !mine || !key.startsWith(mine)).map((key) => key.split("/").slice(0, -2).join("/"));
         for (const url of new Set(others)) {
             new Notice(t("Changes that %s has not received wait on this device. Link this vault to it again, as the same person, to send them.", url), 0);
         }
         for (const key of all.filter((key) => mine && key.startsWith(mine))) {
             const id = Number(key.slice(mine.length));
+            if (!id) {
+                this.choices().send();
+                continue;
+            }
             flush({
                 key,
                 user: { name: this.known.user },
@@ -131,8 +147,33 @@ export default class UslCanvas extends Plugin {
         new Notice(t("You can no longer change a shared canvas. What you wrote is in “%s”.", folder), 0);
     }
 
+    /**
+     * Where the canvases are in this vault, when it is not where Odoo has them: a
+     * Git repository may bring one project, or the folders of all, deeper in it.
+     */
+    async findFiles(canvases) {
+        const { vault } = this.app;
+        const here = vault.getFiles().filter(({ extension }) => extension === "canvas").map((file) => file.path);
+        const asked = {};
+        const isRepository = (place) => (asked[place] ??= vault.adapter.exists(`${place}/.git`));
+        const files = {};
+        for (const { path } of canvases) {
+            for (const file of here.filter((file) => file.endsWith(`/${path}`))) {
+                const place = file.slice(0, -path.length - 1);
+                if ((await isRepository(place)) || (await isRepository(`${place}/${path.split("/")[0]}`))) {
+                    files[path] ??= file;
+                }
+            }
+        }
+        return files;
+    }
+
+    fileOf({ path }) {
+        return this.known.files?.[path] ?? path;
+    }
+
     shared(path) {
-        return this.known.canvases.find((canvas) => canvas.path === path);
+        return this.known.canvases.find((canvas) => this.fileOf(canvas) === path);
     }
 
     /** Obsidian opens a .canvas file with its own editor; shared ones open live. */
@@ -171,14 +212,16 @@ export default class UslCanvas extends Plugin {
         if (!this.odoo.linked) {
             return;
         }
+        let known = this.known;
         try {
-            this.known = await this.odoo.call("canvases");
-            this.app.saveLocalStorage(KNOWN, this.known);
-            this.offerLive();
+            known = await this.odoo.call("canvases");
         } catch (error) {
             // Odoo is away: the canvases known last time stay usable as files.
             error.unlinked && new Notice(t("Link this vault to Odoo to open the canvas with the others."));
         }
+        this.known = { ...known, files: await this.findFiles(known.canvases) };
+        this.app.saveLocalStorage(KNOWN, this.known);
+        this.offerLive();
     }
 
     async pick() {

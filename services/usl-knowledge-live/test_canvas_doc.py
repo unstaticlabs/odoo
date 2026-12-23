@@ -1,9 +1,10 @@
 import json
 import random
 import string
+import time
 import unittest
 
-from pycrdt import Doc
+from pycrdt import Doc, Text
 
 import canvas_doc as c
 
@@ -67,6 +68,52 @@ class FileTest(unittest.TestCase):
 
 
 class MergeTest(unittest.TestCase):
+    def test_a_file_that_is_no_canvas_is_refused(self):
+        self.assertEqual(c.read('{"nodes": null, "edges": null}'), {"nodes": [], "edges": []})
+        for raw in ('{"nodes": {"a": 1}}', '{"nodes": [{"id": "a", "x": []}]}', '{"nodes": [{"id": "a", "text": "\\ud800"}]}', "[]", "<<<<<<< HEAD"):
+            with self.assertRaises(ValueError, msg=raw):
+                c.read(raw)
+
+    def test_a_long_text_changes_only_where_it_was_changed(self):
+        lines = [f"Ligne {number} : les idées de la réunion 👋\n" for number in range(4000)]
+        old = "".join(lines)
+        new = "".join([*lines[:1000], "Une ligne de plus\n", *lines[1000:3000], lines[3000].replace("idées", "décisions"), *lines[3001:3990]])
+        doc = Doc()
+        doc["text"] = text = Text(old)
+        start = time.perf_counter()
+        c._edit_text(text, new)
+        self.assertLess(time.perf_counter() - start, 5)
+        self.assertEqual(str(text), new)
+        changes = c._differences(old, new)
+        self.assertLess(sum(end - first + len(wanted) for first, end, wanted in changes), 600)
+
+    def test_two_texts_without_a_common_version_both_stay(self):
+        card = {"id": "a", "type": "text", "x": 0, "y": 0, "width": 200, "height": 100}
+        mine, theirs = ({"nodes": [{**card, "text": text}], "edges": []} for text in ("Affiche du studio en bleu", "Affiche du port en bleu"))
+        [merged] = c.merge_versions(c.parse(""), mine, theirs)["nodes"]
+        self.assertEqual(sorted(merged["text"].split()), sorted("Affiche du studio port en bleu".split()))
+
+    def test_two_changes_of_a_text_keep_the_words_of_both_once(self):
+        cases = [
+            ("The plan", "The plan for spring", "The plan for spring and summer", {"The plan for spring and summer"}),
+            ("The plan", "The plan for spring", "The plan for springtime", {"The plan for spring for springtime", "The plan for springtime for spring"}),
+            ("one", "live one two", "one two", {"live one two"}),
+            ("one", "one two", "one three", {"one two three", "one three two"}),
+            ("Meeting at noon", "Launch on Monday", "", {"Launch on Monday"}),
+            ("Meeting at noon", "Launch on Monday", "Dinner at eight", {"Launch on Monday Dinner at eight", "Dinner at eight Launch on Monday"}),
+            ("Budget: 1200 euros", "Budget: 1500 euros", "Budget: 1800 euros", {"Budget: 1500 1800 euros", "Budget: 1800 1500 euros"}),
+            ("", "Hello", "Bye", {"Hello Bye", "Bye Hello"}),
+            ("", "plan", " spring plan", {" spring plan"}),
+            ("", "Call the bank on Monday", "Send the invoice on Friday", {"Call the bank on Monday Send the invoice on Friday", "Send the invoice on Friday Call the bank on Monday"}),
+            ("Next:", "Next: call the bank", "Next: write to the bank", {"Next: call the bank write to the bank", "Next: write to the bank call the bank"}),
+            ("", "Next\ncall the bank", "Next\nsend the invoice", {"Next\ncall the bank send the invoice", "Next\nsend the invoice call the bank"}),
+        ]
+        for old, one, other, wanted in cases:
+            for mine, theirs in ((one, other), (other, one)):
+                versions = [{"nodes": [{"id": "a", "type": "text", "text": text, "x": 0, "y": 0, "width": 9, "height": 9}], "edges": []} for text in (old, mine, theirs)]
+                [merged] = c.merge_versions(*versions)["nodes"]
+                self.assertIn(merged["text"], wanted)
+
     def test_a_value_no_canvas_can_show_never_enters_the_document(self):
         for odd in ({"ord": "first"}, {"x": "left"}, {"width": None}):
             doc, base = load()
@@ -162,6 +209,20 @@ class ZoneTest(unittest.TestCase):
         doc, _ = load()
         self.assertEqual(c.follow_record(doc, "project.task", 7, "stage_id", 3), [])
         self.assertEqual(self.position(doc), (20, 20))
+
+    def test_a_card_that_changes_stage_keeps_its_milestone(self):
+        doc, _ = load()
+        nodes = c.roots(doc)[0]
+        for index, (milestone, top) in enumerate(((8, 0), (9, 300))):
+            row = {"id": f"m{milestone}", "type": "group", "x": 0, "y": top, "width": 1300, "height": 280, "x-odoo-zone": {"model": "project.task", "field": "milestone_id", "value": milestone}}
+            c._add(nodes, row, 20 + index, node=True)
+        nodes["n1"]["pos"] = [20, 320]
+        self.assertEqual(c.follow_record(doc, "project.task", 7, "stage_id", 2), ["n1"])
+        self.assertEqual(self.position(doc), (720, 320))
+        self.assertEqual(c.follow_record(doc, "project.task", 7, "milestone_id", 8), ["n1"])
+        self.assertEqual(self.position(doc), (720, 20))
+        # Without its milestone, it stays where it is: no zone says so here.
+        self.assertEqual(c.follow_record(doc, "project.task", 7, "milestone_id", False), [])
 
     def test_cards_do_not_cover_each_other(self):
         doc, data = load()

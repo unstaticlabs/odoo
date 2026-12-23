@@ -1,12 +1,26 @@
 {
   "hub": {
     "repository": "unstaticlabs/agent-skills",
-    "revision": "ed0b3789b941689d9024229960e92fc6a1832f41"
+    "revision": "b0ccd1c48429bf5c13ff3e73d216df766e0d017f"
   },
   "links": {},
-  "manifest_sha256": "a9d2384801608f0668faad222156815c44416d7b2df677c48954ef7d1c882743",
+  "manifest_sha256": "dc847c1704f96c4d936f9deff5c157fb138461e18ca64024ba093ee9b6c1bdd5",
   "schema": 1,
   "skills": {
+    "designing-interfaces": {
+      "agents": [
+        "codex"
+      ],
+      "files": {
+        "SKILL.md": "50742e4585419874fb8068be53f6287e0611fe0db07bd6615beb93370f7a26a9",
+        "agents/openai.yaml": "603ed73dbf2ea0917c3485261bf588673c9e5a6f5ada7f50603a6ea0c1ae0bba",
+        "evals/cases.json": "492334f288f6124c66a01f5b69fb43f724ccf25fe1f3185945c14592cb01b458"
+      },
+      "path": ".agents/skills/designing-interfaces",
+      "risk": "low",
+      "status": "experimental",
+      "version": "0.1.0"
+    },
     "designing-property-based-tests": {
       "agents": [
         "codex"
@@ -54,5 +68,5 @@
       "version": "0.1.0"
     }
   },
-  "verifier_sha256": "10e47af513ba0bc320a6c4af162f4e6be9994d8dc73596e9e7b61385b63267fc"
+  "verifier_sha256": "52d428636ed4f4d8688d699d8d9e3d018e611674283803ac0b52040ef92ad803"
 }

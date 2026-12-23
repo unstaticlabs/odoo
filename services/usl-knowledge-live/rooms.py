@@ -12,10 +12,13 @@ import asyncio
 import contextlib
 import errno
 import glob
+import itertools
 import json
 import logging
 import os
+import re
 import secrets
+import signal
 import struct
 import time
 from pathlib import Path, PurePosixPath
@@ -41,6 +44,7 @@ SAVE_IDLE, SAVE_MAX = 0.8, 5.0
 COMMIT_IDLE, COMMIT_MAX = 30.0, 300.0
 FILE_POLL = 1.0
 STALE_LOCK = 60.0
+VERSIONS = 100
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 
 
@@ -75,9 +79,24 @@ def write_atomic(path: Path, content: bytes, *, unless=lambda: False) -> bool:
     return True
 
 
+def identity(user: dict) -> str:
+    """Name somebody as Git does."""
+    clean = [str(user[key]).translate({ord(c): None for c in "<>\n\r"}) for key in ("name", "login")]
+    return f"{clean[0]} <{clean[1]}>"
+
+
+SERVICE = {"name": "USL Knowledge", "login": "knowledge@localhost"}
+
+
 def state_name(path: str) -> str:
     """Name the state files of a canvas; two canvases never share one."""
     return path.replace("%", "%25").replace("/", "%2F")
+
+
+class GitError(RuntimeError):
+    def __init__(self, code: int, said: str) -> None:
+        super().__init__(said)
+        self.code = code
 
 
 class Journal:
@@ -164,14 +183,21 @@ class Room:
         self.epoch = secrets.token_hex(8)
         self.dirty_since: float | None = None
         self.changed_at = 0.0
+        self.changes = 0
         self.stamp: tuple | None = None
         self.authors: dict[str, dict] = {}
         self.problem: str | None = None
+        # The last version of the Git server that this document has.
+        self.brought: str | None = None
         # The file no longer says what the document says: write it in any case.
         self.rewrite = False
+        # A version from Git is being merged: the document stays in memory.
+        self.merging = False
         # The journal lacks something: it needs the whole document next.
         self.gap = False
         self.retry_at = 0.0
+        # Runs while the version that a restored one replaces goes into Git.
+        self.keeping: asyncio.Task | None = None
         # The latest notice of Odoo about each record that changed a zone's field.
         self.notices: dict[tuple, float] = {}
         self._load()
@@ -189,7 +215,12 @@ class Room:
         known = self._load_state()
         if not known:
             self.stamp = self._file_stamp()
-            data = canvas_doc.parse(self.file.read_text("utf-8") if self.stamp else "")
+            try:
+                data = canvas_doc.read(self.file.read_bytes().decode() if self.stamp else "")
+            except ValueError as error:
+                # It opens without a card, says so, and fills once the file is repaired.
+                _logger.warning("The file of %s cannot be read: %s", self.path, error)
+                data, self.problem = canvas_doc.parse(""), f"unreadable: {error}"
             canvas_doc.fill(self.doc, data)
             self.base, self.base_state = data, self.doc.get_update()
             self.journal.repair()
@@ -226,6 +257,7 @@ class Room:
             return False
         self.doc.apply_update(state)
         self.epoch, self.base, self.base_state = saved["epoch"], saved["base"], base_state
+        self.brought = saved.get("brought")
         for journal in journals(self.store.state_root, self.path):
             if journal.path.name >= written:
                 journal.replay(self.doc, offset if journal.path.name == written else 0)
@@ -241,6 +273,7 @@ class Room:
             "base": self.base,
             "split": len(self.base_state),
             "journal": [self.journal.path.name, self.journal.size()],
+            "brought": self.brought,
         }
         write_atomic(self.state_file, json.dumps(header, ensure_ascii=False).encode() + b"\n" + self.base_state + self.doc.get_update())
 
@@ -315,12 +348,51 @@ class Room:
         return changed
 
     def save(self) -> bool:
+        if self.keeping and not self.merging:
+            return False
         self.read_outside_edits()
         if self.problem:
             self._keep_state()
             self._confirm()
             return False
         return self._write()
+
+    async def bring(self, old: str, new: str, version: str) -> None:
+        """Merge what Git changed between two versions of the file.
+
+        Raise ValueError when the new one cannot be read: Git keeps it, and people
+        go on with theirs.
+        """
+        self.merging = True
+        try:
+            self.save()
+            mine = canvas_doc.export(self.doc, self.base)
+            edit = await asyncio.to_thread(canvas_doc.replay_versions, self.doc.get_update(), mine, old, new)
+            canvas_doc.take(self.doc, mine, edit)
+            self.brought = version
+            if self.problem:
+                # This version repairs the file; Git also keeps the one that could not be read.
+                self.problem, self.rewrite, self.stamp = None, True, self._file_stamp()
+            self.save()
+        finally:
+            self.merging = False
+
+    def keep_version(self) -> None:
+        """Have the canvas as it is now among its versions, before it says something else."""
+        if self.keeping:
+            return
+        self.save()
+        self.keeping = asyncio.create_task(self._keep())
+
+    async def _keep(self) -> None:
+        try:
+            for pause in (0.2, 1, 3, 0):
+                await self.store.commit(self.path)
+                if self.path not in self.store.pending:
+                    return
+                await asyncio.sleep(pause)
+        finally:
+            self.keeping = None
 
     def save_due(self) -> bool:
         if self.dirty_since is None:
@@ -334,6 +406,7 @@ class Room:
         self.changed_at = time.monotonic()
         self.dirty_since = self.dirty_since or self.changed_at
         if event.update != b"\x00\x00":
+            self.changes += 1
             try:
                 self.journal.add(event.update)
             except OSError:
@@ -378,11 +451,14 @@ class Room:
             if writes and not client.can_write:
                 return
             deleting, client.deleting = (client.deleting, {}) if writes else ({}, client.deleting)
+            before = self.changes
             reply = handle_sync_message(message[1:], self.doc)
             if reply is not None:
                 self.post(client, reply)
             if writes:
-                self.authors[client.user["login"]] = client.user
+                if self.changes > before:
+                    # Who only opens the canvas wrote nothing in it.
+                    self.authors[client.user["login"]] = client.user
                 client.received += 1
                 if deleting:
                     canvas_doc.revive(self.doc, canvas_doc.unseen(self.doc, deleting))
@@ -391,7 +467,10 @@ class Room:
                     self.confirm(client)
         elif kind == MESSAGE_JSON and client.can_write:
             said = json.loads(message[1:])
-            if said.get("type") == "deleting":
+            if said.get("type") == "replacing":
+                # An earlier version follows, in the next message.
+                self.keep_version()
+            elif said.get("type") == "deleting":
                 # Follows in the next message; tells what the person read on each.
                 client.deleting = {i: [dict(version) for version in seen] for i, seen in said["cards"].items()}
         elif kind == YMessageType.AWARENESS:
@@ -407,13 +486,20 @@ class Room:
 
 
 class Store:
-    """Every canvas below one Git checkout."""
+    """Every canvas below one folder, and the Git repositories that hold them.
+
+    The folder is a repository. A folder in it that has its own is another one:
+    `repositories.py` keeps those up to date with a Git server.
+    """
 
     def __init__(self, root: Path, state_root: Path) -> None:
         self.root, self.state_root = root.resolve(), state_root
         self.rooms: dict[str, Room] = {}
         self.pending: dict[str, dict] = {}
         self.git_lock = asyncio.Lock()
+        # Told which folder has something new, and says whether it goes to a Git server.
+        self.committed = lambda folder: None
+        self.leaves = lambda folder: False
 
     def resolve(self, path: str, suffixes=(".canvas",)) -> Path:
         pure = PurePosixPath(path)
@@ -437,76 +523,235 @@ class Store:
         entry["paths"].add(extra or room.path)
         room.authors = {}
 
+    def folder_of(self, path: str) -> str:
+        """The folder whose repository holds a file; empty for the shared one."""
+        first = PurePosixPath(path).parts[:1]
+        return first[0] if first and self.root.joinpath(*first, ".git").exists() else ""
+
+    def folders(self) -> list[str]:
+        """Each folder with a repository; the shared one comes first."""
+        return ["", *(git.parent.name for git in sorted(self.root.glob("*/.git")))]
+
     async def prepare(self) -> None:
-        """Start the Git folder of a new server."""
+        """Start the Git folder of a new server, and commit what a stop left behind."""
         self.root.mkdir(parents=True, exist_ok=True)
         try:
-            if not (self.root / ".git").exists():
-                await self.git("init", "--quiet", "--initial-branch=main")
-            # A stop at the wrong moment leaves a lock or a damaged index, which
-            # stops every commit: start from a new index, the same as HEAD.
-            for name in ("index.lock", "index"):
-                (self.root / ".git" / name).unlink(missing_ok=True)
-            await self.git("reset", "--quiet")
-            # Saved, but not committed when the service stopped.
-            changed = await self.git("ls-files", "-z", "--others", "--modified", "--exclude-standard")
+            await self.start_git()
         except (RuntimeError, OSError):
             # People can work without Git: their canvases are on the disk.
             _logger.exception("Git does not work in %s, nothing is committed yet", self.root)
             return
-        files = {name for name in changed.split("\0") if self.shared(PurePosixPath(name))}
-        if files:
-            now = time.monotonic()
-            self.pending["canvases"] = {"since": now, "last": now, "authors": {}, "paths": files}
+        for folder in self.folders():
+            try:
+                # A stop at the wrong moment leaves a lock or a damaged index, which
+                # stops every commit: start from a new index, the same as HEAD.
+                for name in ("index.lock", "index"):
+                    (self.root / folder / ".git" / name).unlink(missing_ok=True)
+                await self.git("reset", "--quiet", at=folder)
+                files = await self._uncommitted(folder)
+            except (RuntimeError, OSError):
+                _logger.exception("Git does not work in %s, nothing is committed yet", self.root / folder)
+                continue
+            if files:
+                now = time.monotonic()
+                self.pending[folder] = {"since": now, "last": now, "authors": {}, "paths": files}
+
+    async def start_git(self, folder: str = "") -> None:
+        """Make the repository of a folder, or complete one that a stop left unfinished."""
+        git = self.root / folder / ".git"
+        try:
+            await self.git("rev-parse", "--git-dir", at=folder)
+        except GitError:
+            (git / "HEAD").unlink(missing_ok=True)
+            await self.git("init", "--quiet", "--initial-branch=main", at=folder)
+        # A file goes in and out as it is, whatever the repository says about it.
+        write_atomic(git / "info" / "attributes", b"* -text -ident !filter !working-tree-encoding\n")
+        self.clear_transfers(folder)
+
+    def clear_transfers(self, folder: str) -> None:
+        """Remove what a transfer that was stopped had received."""
+        for file in (self.root / folder / ".git" / "objects").glob("pack/tmp_*"):
+            file.unlink(missing_ok=True)
+
+    async def _uncommitted(self, folder: str) -> set[str]:
+        """Files of this service that were saved and are not committed yet."""
+        changed = await self.git("ls-files", "-z", "--others", "--modified", at=folder)
+        # A name that ends with a slash is a folder with a repository of its own.
+        files = (PurePosixPath(folder, name) for name in changed.split("\0") if name and not name.endswith("/"))
+        # One that is missing is put back, never deleted.
+        return {str(file) for file in files if self.shared(file) and (self.root / file).exists()}
+
+    async def commit_folder(self, folder: str) -> None:
+        """Commit everything of one folder now; the caller holds the lock.
+
+        It starts again from the last commit: a command that failed may have left
+        some files half-way, and they would look as if they were committed.
+        """
+        for path, room in list(self.rooms.items()):
+            if self.folder_of(path) == folder and room.dirty_since is not None:
+                room.save()
+        if self.placing(folder).exists():
+            return
+        self._clear_stale_locks(folder)
+        await self.git("reset", "--quiet", at=folder)
+        for path in [path for path in self.pending if self.folder_of(path) == folder]:
+            await self._commit_pending(path)
+        if files := await self._uncommitted(folder):
+            await self._commit(folder, {"authors": {}, "paths": files})
+
+    def shown(self, folder: str, images: set[str], but: set[str] = frozenset()) -> set[str]:
+        """Which of these images the canvases of a folder show, `but` some of them."""
+        root = self.root / folder
+        files = [file for file in root.rglob("*.canvas") if file.is_file() and str(file.relative_to(root)) not in but]
+        texts = "\n".join(file.read_text("utf-8", "replace") for file in files)
+        return {name for name in images if PurePosixPath(name).name in texts}
 
     @staticmethod
     def shared(file: PurePosixPath) -> bool:
-        """Whether this service writes such a file: a canvas, or an image next to one."""
-        return file.suffix == ".canvas" or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES)
+        """Whether people work on such a file here: a canvas, or an image next to one."""
+        try:
+            name = state_name(str(file)).encode()
+        except UnicodeEncodeError:
+            return False
+        if any(part.startswith(".") for part in file.parts):
+            return False
+        # The files that keep the state of a canvas are named after it.
+        return len(name) < 230 and (file.suffix == ".canvas" or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES))
 
-    async def git(self, *arguments: str) -> str:
+    async def git(self, *arguments: str, at: str = "", stdin: bytes | None = None, env: dict | None = None, raw: bool = False) -> str | bytes:
+        # What a repository holds never runs a program, nor points outside of it.
+        settings = [part for setting in ("core.symlinks=false", "core.hooksPath=/dev/null", "gc.auto=200") for part in ("-c", setting)]
+        # The repository of this very folder: one that is damaged is never replaced by the one above.
+        above = {"GIT_CEILING_DIRECTORIES": f"{self.root}:{self.root.parent}"}
         process = await asyncio.create_subprocess_exec(
-            "git", "-C", str(self.root), *arguments, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            "git", *settings, "-C", str(self.root / at), *arguments, start_new_session=True,
+            env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0", "GIT_LITERAL_PATHSPECS": "1", **above, **(env or {})},
+            stdin=asyncio.subprocess.DEVNULL if stdin is None else asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
-        out, error = await process.communicate()
+        try:
+            out, error = await process.communicate(stdin)
+        except BaseException:
+            # With the programs it started, such as ssh.
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            await process.wait()
+            raise
         if process.returncode:
-            raise RuntimeError(error.decode()[-400:])
-        return out.decode()
+            raise GitError(process.returncode, error.decode(errors="replace")[-1000:])
+        # A file name may be anything.
+        return out if raw else out.decode(errors="surrogateescape")
 
     async def commit(self, path: str) -> None:
-        entry = self.pending.pop(path)
-        authors = list(entry["authors"].values()) or [{"name": "USL Knowledge", "login": "knowledge@localhost"}]
-
-        def identity(user):
-            clean = [str(user[key]).translate({ord(c): None for c in "<>\n\r"}) for key in ("name", "login")]
-            return f"{clean[0]} <{clean[1]}>"
-
-        body = "\n".join(f"Co-authored-by: {identity(user)}" for user in authors[1:])
-        message = f"docs: update {path}" + (f"\n\n{body}" if body else "")
-        # A card added and removed at once on a new canvas leaves no file.
-        paths = [name for name in sorted(entry["paths"]) if (self.root / name).exists()]
-        if not paths:
-            return
         try:
             async with self.git_lock:
-                self._clear_stale_lock()
-                await self.git("add", "--", *paths)
-                if await self.git("diff", "--cached", "--name-only", "--", *paths):
-                    await self.git("commit", "--quiet", "--author", identity(authors[0]), "-m", message, "--", *paths)
+                await self._commit_pending(path)
         except (RuntimeError, OSError):
-            _logger.exception("Commit of %s failed, it stays queued", path)
+            _logger.exception("Commit of %s failed, it stays queued", path or "the canvases")
+
+    def placing(self, folder: str) -> Path:
+        """Tells which files of the last merge are not on the disk yet.
+
+        While it is there, a file that is missing or old is not what a person
+        did: nothing is committed before the next synchronisation puts them.
+        """
+        return self.root / folder / ".git" / "usl-placing"
+
+    async def _commit_pending(self, path: str) -> None:
+        if self.placing(self.folder_of(path)).exists() or not (entry := self.pending.pop(path, None)):
+            return
+        try:
+            await self._commit(path, entry)
+        except BaseException:
             retry = self.pending.setdefault(path, entry)
             retry["paths"] |= entry["paths"]
             retry["authors"] = entry["authors"] | retry["authors"]
             retry["since"] = retry["last"] = time.monotonic()
+            raise
 
-    def _clear_stale_lock(self) -> None:
+    async def _commit(self, path: str, entry: dict) -> None:
+        authors = list(entry["authors"].values()) or [SERVICE]
+        body = "\n".join(f"Co-authored-by: {identity(user)}" for user in authors[1:])
+        message = f"docs: update {path or 'canvases'}" + (f"\n\n{body}" if body else "")
+        folder = self.folder_of(path)
+        # A card added and removed at once on a new canvas leaves no file. A folder that
+        # got its own repository meanwhile has its files committed there.
+        files = [name for name in sorted(entry["paths"]) if self.folder_of(name) == folder and (self.root / name).exists()]
+        paths = [str(PurePosixPath(name).relative_to(folder)) for name in files]
+        if self.leaves(folder) and (images := {name for name in paths if not name.endswith(".canvas")}):
+            # A new image goes to a Git server with a canvas that shows it.
+            known = (await self.git("ls-files", "-z", "--", *images, at=folder)).split("\0")
+            unused = images.difference(known, await asyncio.to_thread(self.shown, folder, images))
+            paths = [name for name in paths if name not in unused]
+        if not paths:
+            return
+        self._clear_stale_locks(folder)
+        # Also an image that the repository tells Git to ignore.
+        await self.git("add", "--force", "--", *paths, at=folder)
+        if await self.git("diff", "--cached", "--name-only", "--", *paths, at=folder):
+            await self.git("commit", "--quiet", "--author", identity(authors[0]), "-m", message, "--", *paths, at=folder)
+            self.committed(folder)
+
+    async def versions(self, path: str, skip: int = 0) -> dict:
+        """What a canvas said before, newest first: the versions Git keeps of it, after the first `skip`."""
+        if room := self.rooms.get(path):
+            if room.keeping:
+                await room.keeping
+            if room.dirty_since is not None:
+                room.save()
+        await self.commit(path)
+        found, end = [], skip + VERSIONS
+        for folder, name in self._homes(path):
+            # The first parent of a merge is what this canvas said before it. A history that
+            # was replaced for a Git server is still here, under refs/usl/before.
+            said = await self.git(
+                "log", "--ignore-missing", "HEAD", "--glob=refs/usl/before/*", "--first-parent", "-m",
+                "--raw", "--no-abbrev", "--diff-filter=AM", f"--max-count={2 * end + 2}",
+                "--format=%x1e%H%x1f%at%x1f%an%x1f%(trailers:key=Co-authored-by,valueonly,separator=%x1f)%x1f", "--", name, at=folder,
+            )
+            for version, moment, *people, change in (entry.split("\x1f") for entry in said.split("\x1e")[1:]):
+                names = [person.partition(" <")[0] for person in people if person]
+                said_then = {"id": version, "at": int(moment), "by": [name for name in names if name != SERVICE["name"]]}
+                found.append((change.split()[3], said_then))
+        # A new history begins with what the one before ends with: that is one version, the older one.
+        found = [(content, [*same][-1][1]) for content, same in itertools.groupby(found, lambda version: version[0])]
+        folder, name = self._homes(path)[0]
+        now = (self.root / path).exists() and (await self.git("hash-object", "--", name, at=folder)).strip()
+        found = [version for index, (content, version) in enumerate(found) if index or content != now]
+        return {"versions": found[skip:end], "more": len(found) > end}
+
+    async def version(self, path: str, version: str) -> dict:
+        if (said := await self.then(path, version)) is None:
+            raise ValueError("No such version")
+        return canvas_doc.parse(said.decode(errors="surrogateescape"))
+
+    async def then(self, path: str, version: str) -> bytes | None:
+        """What an earlier version had in a file, or None when it did not have that file."""
+        if not re.fullmatch(r"[0-9a-f]{40,64}", version):
+            raise ValueError("Unexpected version")
+        for folder, name in self._homes(path):
+            # Unlike a plain read, this tells a file that is not there from a failure.
+            asked = f"{version}:{name}\0".encode(errors="surrogateescape")
+            said = await self.git("cat-file", "--batch", "-z", at=folder, stdin=asked, raw=True)
+            if found := re.match(rb"[0-9a-f]+ blob (\d+)\n", said):
+                return said[found.end():found.end() + int(found[1])]
+        return None
+
+    def _homes(self, path: str) -> list[tuple[str, str]]:
+        """The repositories that may know a file, as (folder, name in it).
+
+        A project that got its own has its first versions in the shared one.
+        """
+        return [(folder, str(PurePosixPath(path).relative_to(folder))) for folder in dict.fromkeys((self.folder_of(path), ""))]
+
+    def _clear_stale_locks(self, folder: str) -> None:
         """Remove what a Git command leaves behind when it is killed."""
-        lock = self.root / ".git" / "index.lock"
-        with contextlib.suppress(FileNotFoundError):
-            if time.time() - lock.stat().st_mtime > STALE_LOCK:
-                lock.unlink()
-                _logger.warning("Removed a Git lock older than %s seconds", STALE_LOCK)
+        git = self.root / folder / ".git"
+        for lock in [*git.glob("*.lock"), *(git / "refs").rglob("*.lock")]:
+            with contextlib.suppress(FileNotFoundError):
+                if time.time() - lock.stat().st_mtime > STALE_LOCK:
+                    lock.unlink()
+                    _logger.warning("Removed a Git lock older than %s seconds: %s", STALE_LOCK, lock)
 
     async def run(self) -> None:
         """Save, read outside edits and commit, for every open canvas."""
@@ -521,17 +766,21 @@ class Store:
                         room.read_outside_edits()
                     if room.save_due():
                         room.save()
-                    if not room.clients and room.dirty_since is None and now - room.changed_at > 60:
+                    if not room.clients and not room.merging and room.dirty_since is None and now - room.changed_at > 60:
                         del self.rooms[path]
                 except Exception:
                     room.retry_at = now + SAVE_MAX
                     _logger.exception("Canvas %s could not be saved", path)
             for path, entry in list(self.pending.items()):
-                if now - entry["last"] >= COMMIT_IDLE or now - entry["since"] >= COMMIT_MAX:
+                due = now - entry["last"] >= COMMIT_IDLE or now - entry["since"] >= COMMIT_MAX
+                # A large merge holds the lock for a while: the canvases of the others are still saved.
+                if due and not self.git_lock.locked():
                     await self.commit(path)
 
     async def close(self) -> None:
-        for path, room in self.rooms.items():
+        for path, room in list(self.rooms.items()):
+            if room.keeping:
+                await room.keeping
             try:
                 if room.dirty_since is not None:
                     room.save()

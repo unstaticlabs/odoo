@@ -1,25 +1,30 @@
 import { Background, ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { FACING, arrange, beside, bounds } from "./arrange.js";
+import { FACING, arrange, beside, bounds, sameZones, tidied } from "./arrange.js";
 import { Finder, Help, SelectionBar, Toolbar, ZoomBar, toolOf } from "./bars.jsx";
+import { COMMENT, CommentList, Pins, placeOf, useComments } from "./comments.jsx";
 import { useDrag } from "./drag.js";
+import { History, PastBar } from "./history.jsx";
+import { SlideBar, useSlides } from "./slides.jsx";
+import { starts } from "./starts.js";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
+import { useEdits } from "./edits.js";
 import {
-    LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, isRecord, isZone, loosePoints, named, newId, onlyLink, pack, pictured,
-    recordKey, resized, textSize, touch, zonesOf, zonesUnder,
+    LINKS, LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isRecord, linkedTo, loosePoints, named, newId, onlyLink, pack, pictured,
+    recordKey, resized, textSize, touch, valueOf, zonesUnder,
 } from "./model.js";
+import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
-import { picture } from "./picture.js";
+import { copyPicture, picture } from "./picture.js";
 import { useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
-const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
+const ROOM = { top: "96px", bottom: "90px", left: "24px", right: "24px" };
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
-const COPY_KEYS = "⇧⌘C";
 /** Cards on the clipboard, as Obsidian's own canvas writes and reads them. */
 const CLIPBOARD = "obsidian/canvas";
 // What this page put there last, and the images: another project cannot read them.
@@ -60,12 +65,19 @@ function usePeople(live) {
 
 function Canvas({ live, host, element, t }) {
     const flow = useReactFlow();
-    const state = useSyncExternalStore(live.subscribe, live.getState);
-    const { nodes, edges, canWrite } = state;
+    const now = useSyncExternalStore(live.subscribe, live.getState);
+    // An earlier version on the screen: { id, when, nodes, edges }. It only shows.
+    const [past, setPast] = useState(null);
+    const { nodes, edges } = past || now;
+    const slides = useSlides(nodes, element);
+    const presenting = slides.at !== null && slides.slides.length > 0;
+    const state = past || presenting ? { ...now, nodes, edges, canWrite: false } : now;
+    const { canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const known = useRecords(live, host, nodes, state, fail);
-    const { records, keep } = known;
+    const known = useRecords(live, host, nodes, state, Boolean(past), fail);
+    const { keep } = known;
+    const { records, edits, unsent } = useEdits(host, t, known);
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
     const [writing, setEditing] = useState(null);
@@ -74,6 +86,9 @@ function Canvas({ live, host, element, t }) {
     const tool = canWrite || chosenTool === "hand" ? chosenTool : "select";
     const [inks, setInks] = useState(INKS);
     const [finding, setFinding] = useState(false);
+    const { comments, load: loadComments } = useComments(live, host, state, fail);
+    // The list that is open: "comments" or "history".
+    const [listing, setListing] = useState(null);
     const [helping, setHelping] = useState(false);
     // While a picture is made: every card is drawn, nothing looks selected, and
     // titles have the size they have when all of the picture is on the screen.
@@ -86,10 +101,10 @@ function Canvas({ live, host, element, t }) {
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
     // Somebody else may delete the card, or turn it into a task.
     const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
-    const { stages, mismatches, zoneCounts, applyZone, putAway, settle } = useStages(live, host, t, fail, state, known, held);
+    const { links, mismatches, zoneCounts, applyZone, putAway, choosing, settle } = useStages(live, host, t, fail, state, known, held);
 
     // -- what React Flow draws ----------------------------------------------
-    const remoteDrag = useMemo(() => Object.assign({}, ...people.map((person) => person.drag || {})), [people]);
+    const remoteDrag = useMemo(() => Object.assign({}, ...(past ? [] : people).map((person) => person.drag || {})), [people, past]);
     useEffect(() => {
         setItems((current) => {
             const previous = new Map(current.map((item) => [item.id, item]));
@@ -185,19 +200,35 @@ function Canvas({ live, host, element, t }) {
         live.undo.stopCapturing();
         live.remove([...cards.filter(({ id }) => gone.has(id)).map(({ id }) => id), ...loosePoints(nodes, edges, new Set(cutOff))], cutOff);
     };
-    const move = (places) => {
+    const lineUp = (how) => {
+        const places = arrange(how, nodes, chosen.filter((node) => !node[LOCK]));
+        if (how === "tidy") {
+            return tidy(sameZones(nodes, places) && { places, sizes: {} });
+        }
         live.undo.stopCapturing();
         settle(places, Object.fromEntries(Object.keys(places).map((id) => [id, [byId.get(id).x, byId.get(id).y]])));
+    };
+    /** Each card stays in its zone: nothing changes in Odoo. */
+    const tidy = (found) => {
+        if (!found) {
+            host.notify(t("Not tidied: a card would change zone, or a locked one would change."));
+            return;
+        }
+        live.undo.stopCapturing();
+        live.change(() => {
+            Object.entries(found.sizes).forEach(([id, size]) => live.patch(live.nodes, id, { size: size.map(Math.round) }));
+            live.move(found.places);
+        });
     };
     const nudge = ([dx, dy], far) => {
         const step = far ? 50 : 10;
         const all = new Set(chosen.filter((node) => !node[LOCK]).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
         settle(Object.fromEntries([...all].map((n) => [n.id, [n.x + dx * step, n.y + dy * step]])), Object.fromEntries([...all].map((n) => [n.id, [n.x, n.y]])));
     };
-    /** Copies keep the link of a zone only for a stage without a zone here. */
+    /** Copies keep the link of a zone only for a stage or a milestone without a zone here. */
     const place = (content, dx, dy) => {
         const all = live.getState().nodes;
-        const made = copies(content, dx, dy, (zone) => !stages.some(({ id }) => id === zone.value) || all.some((node) => node[ZONE]?.value === zone.value));
+        const made = copies(content, dx, dy, (zone) => !links.some((link) => linkedTo(zone, link)) || all.some((node) => linkedTo(node[ZONE], zone)));
         add(made);
         return made.nodes;
     };
@@ -250,6 +281,55 @@ function Canvas({ live, host, element, t }) {
         write(next.id);
     };
 
+    // -- comments -----------------------------------------------------------
+    const cards = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+    const discuss = async (thread) => {
+        setListing(null);
+        try {
+            await host.discuss(thread);
+        } catch (error) {
+            fail(error);
+        }
+        loadComments();
+    };
+    const openComment = (comment) => {
+        const place = placeOf(comment, cards);
+        const room = seen();
+        if (place && (place.x < room.x || place.y < room.y || place.x > room.x + room.width * 0.7 || place.y > room.y + room.height * 0.9)) {
+            flow.setCenter(place.x, place.y, { zoom: Math.max(flow.getZoom(), 0.6), duration: 300 });
+        }
+        discuss({ model: COMMENT, ...comment });
+    };
+    /** On a record, the discussion is the one Odoo already has. */
+    const comment = async (node, place = { x: node.width, y: 0 }) => {
+        const record = node && isRecord(node) && records[recordKey(node[RECORD])];
+        if (record?.discuss) {
+            return discuss(record);
+        }
+        const already = node && comments.find((one) => one.card === node.id && !one.done);
+        if (already) {
+            return openComment(already);
+        }
+        try {
+            const name = (record?.label || record?.name || node?.text || node?.label || node?.[PREVIEW]?.title || "").replace(/^[#>\-*\s]+/, "").split("\n")[0];
+            const made = await host.addComment({ name, card: node?.id || false, x: Math.round(place.x), y: Math.round(place.y) });
+            loadComments();
+            discuss({ model: COMMENT, ...made, isNew: true });
+        } catch (error) {
+            fail(error);
+        }
+    };
+    // A notification of Odoo leads to one of them.
+    const wanted = useRef(host.comment);
+    const shown = state.ready && (items.length > 0 || !nodes.length);
+    useEffect(() => {
+        const found = shown && comments.find(({ id }) => id === wanted.current);
+        if (found) {
+            wanted.current = null;
+            setTimeout(() => openComment(found), 400);
+        }
+    }, [comments, shown]);
+
     // -- adding -------------------------------------------------------------
     const pointer = useRef(null);
     const middle = () => {
@@ -260,6 +340,12 @@ function Canvas({ live, host, element, t }) {
     const { draft, drawing } = useDrawing({
         tool, flow,
         finish(name, points) {
+            if (name === "comment") {
+                const [x, y] = points.at(-1);
+                const under = nodes.findLast((n) => n.type !== "group" && x >= n.x && x <= n.x + n.width && y >= n.y && y <= n.y + n.height);
+                setTool("select");
+                return comment(under, under ? { x: x - under.x, y: y - under.y } : { x, y });
+            }
             const made = drawn(name, points, inks[name], { nodes: live.getState().nodes, zoom: flow.getZoom(), t });
             if (!made) {
                 return;
@@ -276,10 +362,13 @@ function Canvas({ live, host, element, t }) {
     const cardOf = (record) => ({ text: `[${record.label.replace(/[[\]]/g, "")}](${record.url})`, [RECORD]: { model: record.model, id: record.id } });
     const addRecord = (record) => {
         const all = live.getState().nodes;
-        const home = zonesOf(all, record.model).find((zone) => zone[ZONE].value === record.stage?.id);
         const point = middle();
         const [width, height] = TASK_SIZE;
         const card = { id: newId(), type: "text", width, height, x: point.x - width / 2, y: point.y - height / 2, ...cardOf(record) };
+        const [stage, milestone] = Object.keys(LINKS).map((field) => ({ field, value: valueOf(record, field) }));
+        // A task without a milestone has a zone too, where there is one.
+        const inMilestone = homeOf(all, card, milestone, []);
+        const home = homeOf(all, card, stage, inMilestone ? [inMilestone] : []) || inMilestone;
         if (home) {
             [card.x, card.y] = freeSlot(all, home, card);
         }
@@ -296,8 +385,9 @@ function Canvas({ live, host, element, t }) {
         converting.current.add(node.id);
         try {
             const title = (node.text || "").split("\n")[0].replace(/^[#>\-*\s]+/, "").trim();
-            const under = nodes.filter((n) => isZone(n)).length ? zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }) : [];
-            const record = await host.createRecord({ title, notes: node.text, stage: under[0]?.[ZONE].value });
+            const under = zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }).map((zone) => zone[ZONE]);
+            const [stage, milestone] = Object.keys(LINKS).map((field) => under.find((zone) => zone.field === field)?.value);
+            const record = await host.createRecord({ title, notes: node.text, stage, milestone });
             const card = cardOf(record);
             keep([record]);
             const size = TASK_SIZE;
@@ -369,20 +459,12 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
-    const copyPicture = async () => {
+    /** `take` is what becomes of the picture of the chosen cards: copyPicture or savePicture. */
+    const takePicture = async (take) => {
         const content = pictured(nodes, edges, chosen);
         setPictureZoom(Math.min(1, 1200 / content.width));
-        const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
-        try {
-            // The browser allows this only at once after the click or the key.
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(element.querySelector(".uk-canvas"), content) })]);
-            host.notify(t("Copied as PNG"), "success");
-        } catch (error) {
-            console.error(error);
-            fail(new Error(t("The picture could not be copied.")));
-        } finally {
-            setPictureZoom(null);
-        }
+        await take(picture(element.querySelector(".uk-canvas"), content), { host, t, element, name: (zone && zone.label) || host.name });
+        setPictureZoom(null);
     };
 
     // -- keyboard and clipboard ---------------------------------------------
@@ -399,16 +481,19 @@ function Canvas({ live, host, element, t }) {
         const on = !chosen.every((node) => node[LOCK]);
         live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, { [LOCK]: on || undefined })));
     };
+    const zone = chosen.length === 1 && chosen[0].type === "group" ? chosen[0] : null;
     const doing = {
-        convert, copyPicture, duplicate, lock, order,
-        arrange: (how) => move(arrange(how, nodes, chosen.filter((node) => !node[LOCK]))),
+        findPeople: (query) => host.searchPeople(query).catch((error) => (fail(error), [])),
+        edits, convert, takePicture, duplicate, lock, order, comment: host.discuss && comment,
+        arrange: lineUp,
+        tidy: zone && carried(nodes, zone).length > 0 && (() => tidy(tidied(nodes, zone))),
         remove: () => remove(chosen, cut),
         resizeText: (cards, size) => live.change(() => cards.forEach((node) => live.patch(live.nodes, node.id, resized(node, size)))),
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
-        z: (event) => (event.shiftKey ? live.undo.redo() : live.undo.undo()),
-        y: () => live.undo.redo(),
+        z: (event) => choosing(() => (event.shiftKey ? live.undo.redo() : live.undo.undo())),
+        y: () => choosing(() => live.undo.redo()),
         d: duplicate,
         a: () => choose(nodes.map(({ id }) => id)),
         l: (event) => event.shiftKey && chosen.length && lock(),
@@ -427,6 +512,9 @@ function Canvas({ live, host, element, t }) {
             if (event.defaultPrevented || (event.altKey && !/^[[\]]$/.test(event.key)) || !ours(event)) {
                 return;
             }
+            if (presenting) {
+                return slides.onKey(event);
+            }
             if (event.key === "Enter" && !event.metaKey && !event.ctrlKey && event.target.closest("button, a")) {
                 return;
             }
@@ -438,7 +526,7 @@ function Canvas({ live, host, element, t }) {
                     return run(() => setFinding(true));
                 }
                 if (key === "c" && event.shiftKey && chosen.length) {
-                    return run(() => copying || copyPicture());
+                    return run(() => copying || takePicture(copyPicture));
                 }
                 return canWrite && commands[key] && !(key === "l" && !event.shiftKey) && run(commands[key]);
             }
@@ -447,7 +535,7 @@ function Canvas({ live, host, element, t }) {
                 return run(() => (choose([focused]), setSelectedEdges(new Set([focused]))));
             }
             const view = {
-                Escape: () => (setTool("select"), setFinding(false), setHelping(false), choose([])),
+                Escape: () => (setTool("select"), setFinding(false), setHelping(false), setListing(null), setPast(null), choose([])),
                 "?": () => setHelping(!helping), "+": () => flow.zoomIn({ duration: 150 }), "=": () => flow.zoomIn({ duration: 150 }), "-": () => flow.zoomOut({ duration: 150 }),
                 "!": fit, "@": () => goTo(chosen),
             }[key] || (event.shiftKey && { Digit1: fit, Digit2: () => goTo(chosen), Digit0: () => flow.zoomTo(1, { duration: 150 }) }[event.code]);
@@ -465,7 +553,7 @@ function Canvas({ live, host, element, t }) {
                 run(() => setEditing(only.id));
             } else if ((key === "[" || key === "]") && chosen.length) {
                 run(() => order(key === "]" ? 1 : -1));
-            } else if (!event.shiftKey && toolOf(key)) {
+            } else if (!event.shiftKey && toolOf(key) && !(key === "c" && !host.discuss)) {
                 run(() => pick(toolOf(key)));
             }
         };
@@ -483,7 +571,7 @@ function Canvas({ live, host, element, t }) {
                 return;
             }
             const cards = JSON.stringify(content);
-            copied = { cards, canvas: host.key, images: new Map(content.nodes.filter(isImage).map(({ file }) => [file, live.image(file)])) };
+            copied = { cards, canvas: host.key, images: new Map(content.nodes.filter(isImage).map(({ file }) => [file, live.image(file, past?.id)])) };
             event.clipboardData.setData(CLIPBOARD, cards);
             event.clipboardData.setData("text/plain", content.nodes.map((node) => node.text || node.label || node.url).filter(Boolean).join("\n\n"));
             cutting && remove(content.nodes, cut);
@@ -531,15 +619,50 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
-    const editors = useMemo(() => Object.fromEntries(people.filter((p) => p.editing).map((p) => [p.editing, p.user])), [people]);
+    const editors = useMemo(() => Object.fromEntries((past ? [] : people).filter((p) => p.editing).map((p) => [p.editing, p.user])), [people, past]);
     const latestBeside = useRef(addBeside);
     latestBeside.current = addBeside;
     const quick = useCallback((...args) => latestBeside.current(...args), []);
+    // What opens elsewhere would stay behind the full screen.
+    const outside = (open) => (...args) => {
+        presenting && slides.stop();
+        return open(...args);
+    };
     const context = useMemo(
-        () => ({ live, host, t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick }),
-        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick]
+        // The stages of now say nothing about a card in an earlier version.
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick, version: past?.id }),
+        [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick, past, presenting]
     );
+    const list = (which) => {
+        setListing(listing === which ? null : which);
+        // Comments are about the canvas of now.
+        which === "comments" && setPast(null);
+    };
+    // The last version asked for shows, unless the person went on with something else.
+    const asked = useRef(0);
+    useEffect(() => {
+        asked.current++;
+    }, [listing, writing]);
+    const showVersion = async (version, when) => {
+        const turn = ++asked.current;
+        try {
+            const then = version && { ...(await live.version(version.id)), id: version.id, when };
+            if (turn === asked.current) {
+                choose([]);
+                setEditing(null);
+                setPast(then);
+            }
+        } catch {
+            turn === asked.current && fail(new Error(t("Earlier versions cannot be read now.")));
+        }
+    };
+    const restore = () => {
+        choosing(() => live.restore(past));
+        setPast(null);
+        setListing(null);
+    };
     const stuck = !state.saved && live.refused;
+    const saved = state.saved && !unsent;
     const download = () => live.download(host.project || "canvas");
     // A moment without a word: most devices take a few milliseconds.
     const loose = !state.kept && !state.saved && state.link !== "live";
@@ -560,17 +683,21 @@ function Canvas({ live, host, element, t }) {
                 ? t("You no longer have access to this canvas.")
                 : state.link === "connecting"
                   ? t("Connecting…")
-                  : !canWrite
+                  : !now.canWrite
                     ? t("Read only")
-                    : state.saved
+                    : saved
                       ? t("Saved")
                       : t("Saving…");
 
     return (
         <CanvasContext.Provider value={context}>
             <ReactFlow
-                className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""}`}
+                className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""} ${presenting ? "is-presenting" : ""}`}
                 {...drawing}
+                onPointerDownCapture={(event) => {
+                    event.target.closest(".react-flow__panel") || asked.current++;
+                    drawing?.onPointerDownCapture(event);
+                }}
                 nodes={copying ? items.map((item) => (item.selected ? { ...item, selected: false } : item)) : items}
                 edges={lines}
                 nodeTypes={nodeTypes}
@@ -629,7 +756,7 @@ function Canvas({ live, host, element, t }) {
                 onMoveEnd={() => people.length && !leader && live.share({ view: seen() })}
                 onClick={(event) => {
                     const note = host.openNote && event.target.closest("[data-note]");
-                    note && host.openNote(note.dataset.note, event);
+                    note && outside(host.openNote)(note.dataset.note, event);
                 }}
                 onDoubleClick={(event) => {
                     if (canWrite && event.target.classList.contains("react-flow__pane")) {
@@ -663,46 +790,75 @@ function Canvas({ live, host, element, t }) {
                 selectionMode={SelectionMode.Partial}
                 zoomOnDoubleClick={false}
                 nodesConnectable={canWrite}
+                nodesDraggable={!presenting}
+                elementsSelectable={!presenting}
+                nodesFocusable={!presenting}
                 proOptions={{ hideAttribution: false }}
             >
-                <FirstView ready={state.ready && items.length > 0} />
+                <FirstView ready={shown} empty={!nodes.length} />
                 <Background gap={24} size={1.5} />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
                     <Draft draft={draft} ink={inks[tool]} />
+                    {!past && <Pins {...{ t, comments, cards }} onOpen={openComment} />}
                     {guides.length > 0 && <svg className="uk-draft">{guides.map(([x1, y1, x2, y2]) => <line key={`${x1},${y1},${x2}`} {...{ x1, y1, x2, y2 }} />)}</svg>}
-                    {people.filter((person) => person.cursor).map((person) => (
+                    {!past && people.filter((person) => person.cursor).map((person) => (
                         <div key={person.id} className="uk-cursor" style={{ transform: `translate(${person.cursor.x}px, ${person.cursor.y}px)`, "--uk-editor": person.user.color }}>
                             <svg width="18" height="18" viewBox="0 0 18 18"><path d="M1 1l6 15 2.4-6.2L16 7z" /></svg>
                             <span>{person.user.name}</span>
                         </div>
                     ))}
                 </ViewportPortal>
-                {state.ready && canWrite && !nodes.length && !draft && <Panel position="top-center" className="uk-hint">{t("Double-click to write a note, paste a link or an Odoo task, or pick a tool below.")}</Panel>}
+                {state.ready && canWrite && !nodes.length && !draft && (
+                    <Panel position="top-center" className="uk-hint">
+                        <p>{t("Double-click to write a note, paste a link or an Odoo task, or pick a tool below.")}</p>
+                        <p className="uk-starts">
+                            {starts(t, links).map(([name, content]) => (
+                                <Button key={name} onClick={() => (live.add(content()), requestAnimationFrame(() => requestAnimationFrame(fit)))}>{t(name)}</Button>
+                            ))}
+                        </p>
+                    </Panel>
+                )}
                 <Panel position="top-left" className="uk-status" role="status">
-                    <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
+                    <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${saved ? "" : "is-busy"}`} />
                     {status}
                     {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
                     {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
                     {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
                 </Panel>
-                <Panel position="top-right" className="uk-people">
-                    {[{ id: 0, user: host.user }, ...people].map(({ id, user }) => (
-                        <Button key={id} disabled={!id} aria-pressed={id !== 0 && id === followed} title={id ? t("Follow %s", user.name) : user.name} style={{ background: user.color }} onClick={() => setFollowed(id === followed ? null : id)}>{user.name.slice(0, 1).toUpperCase()}</Button>
-                    ))}
+                <Panel position="top-right" className="uk-top">
+                    <Button className="uk-list" disabled={state.link !== "live"} aria-expanded={listing === "history"} aria-label={t("Earlier versions")} title={t("Earlier versions")} onClick={() => list("history")}><Icon name="history" /></Button>
+                    {comments.length > 0 && (
+                        <Button className="uk-list" aria-expanded={listing === "comments"} aria-label={t("Comments")} title={t("Comments")} onClick={() => list("comments")}>
+                            <Icon name="comment" /> {comments.filter(({ done }) => !done).length}
+                        </Button>
+                    )}
+                    {listing === "history" && <History {...{ t, live, past, fail }} lang={host.lang} show={showVersion} onClose={() => list("history")} />}
+                    {listing === "comments" && <CommentList {...{ t, comments }} onPick={openComment} onClose={() => list("comments")} />}
+                    <div className="uk-people">
+                        {[{ id: 0, user: host.user }, ...people].map(({ id, user }) => (
+                            <Button key={id} disabled={!id} aria-pressed={id !== 0 && id === followed} title={id ? t("Follow %s", user.name) : user.name} style={{ background: user.color }} onClick={() => setFollowed(id === followed ? null : id)}>{user.name.slice(0, 1).toUpperCase()}</Button>
+                        ))}
+                    </div>
                 </Panel>
                 <Panel position="bottom-left" className="uk-corner">
                     {helping && <Help t={t} />}
                     {finding && <Finder t={t} nodes={nodes} records={records} onClose={() => setFinding(false)} onPick={(node) => (choose([node.id]), goTo([node]))} />}
-                    <ZoomBar {...{ t, flow, fit, finding, setFinding, helping, setHelping }} />
+                    <ZoomBar {...{ t, flow, fit, finding, setFinding, helping, setHelping }} present={slides.slides.length > 0 && (() => (choose([]), slides.start()))} />
                 </Panel>
+                {presenting && <Panel position="bottom-center" className="uk-slides"><SlideBar {...{ t, ...slides }} /></Panel>}
+                {past && !presenting && <Panel position="bottom-center" className="uk-bottom"><PastBar {...{ t, past }} restore={now.canWrite && restore} close={() => showVersion(null)} /></Panel>}
                 {canWrite && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
-                    <SelectionBar {...{ t, chosen, cut, live, stages, doing, copying }} project={host.project} copyKeys={COPY_KEYS} />
+                    <SelectionBar
+                        {...{ t, chosen, cut, live, links, doing, copying }} me={host.user}
+                        tasks={chosen.map((node) => records[recordKey(node[RECORD] || {})]).filter((record) => record?.users)}
+                        project={host.project}
+                    />
                 )}
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
                         {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
-                        <Toolbar {...{ t, tool, setTool, inks }} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => live.undo.undo()} redo={() => live.undo.redo()} />
+                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => choosing(() => live.undo.undo())} redo={() => choosing(() => live.undo.redo())} />
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                     </Panel>
                 )}
@@ -711,13 +867,14 @@ function Canvas({ live, host, element, t }) {
     );
 }
 
-function FirstView({ ready }) {
+/** Shows everything once. A canvas that opens empty stays still when its first card comes. */
+function FirstView({ ready, empty }) {
     const flow = useReactFlow();
     const done = useRef(false);
     useEffect(() => {
         if (ready && !done.current) {
             done.current = true;
-            requestAnimationFrame(() => flow.fitView({ padding: ROOM, maxZoom: 1 }));
+            empty || requestAnimationFrame(() => flow.fitView({ padding: ROOM, maxZoom: 1 }));
         }
     }, [ready]);
     return null;

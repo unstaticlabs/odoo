@@ -4,7 +4,8 @@ import { Component, createContext, memo, useContext, useEffect, useLayoutEffect,
 import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, inkOn, isRecord, recordKey, nextItem } from "./model.js";
+import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, gave, inkOn, isRecord, linkedTo, react, reactions, recordKey, nextItem } from "./model.js";
+import { nameOf } from "./moves.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
@@ -15,6 +16,18 @@ export function useZoom(read) {
 /** Odoo disables every other button of the page while it cannot be reached. */
 export const Button = (props) => <button type="button" data-available-offline="" {...props} />;
 const SIDES = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
+
+const Reactions = ({ id, node }) => {
+    const { live, host, canWrite } = useContext(CanvasContext);
+    const given = reactions(node);
+    return given.length > 0 && (
+        <div className="uk-reactions nodrag">
+            {given.map(([emoji, names]) => (
+                <Button key={emoji} title={names.join("\n")} disabled={!canWrite} aria-pressed={gave(node, host.user, emoji)} onClick={() => live.patch(live.nodes, id, react(node, host.user, emoji))}>{emoji} {names.length}</Button>
+            ))}
+        </div>
+    );
+};
 
 function Frame({ id, node, selected, className, children, minHeight = 40 }) {
     const { live, t, canWrite, editors, addBeside } = useContext(CanvasContext);
@@ -49,6 +62,7 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
             )}
             {editor && <span className="uk-editor">{editor.name}</span>}
             {children}
+            <Reactions id={id} node={node} />
             {Object.entries(SIDES).map(([side, position]) => (
                 <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
             ))}
@@ -209,8 +223,31 @@ const TextNode = memo(function TextNode({ id, data, selected }) {
     );
 });
 
+/** What a task card says: its title, then where it stands. Without `onOpen` the title is not a button. */
+export function TaskBody({ record, t, onOpen }) {
+    const Title = onOpen ? Button : "div";
+    return (
+        <>
+            <Title className={`uk-title ${onOpen ? "nodrag" : ""}`} onClick={onOpen} title={onOpen ? t("Open") : record.name}>
+                {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
+                {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
+                {record.name}
+            </Title>
+            {record.kind ? (
+                <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
+            ) : (
+                <div className="uk-meta">
+                    {record.stage && <span className="uk-stage">{record.stage.name}</span>}
+                    {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
+                    <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
+                </div>
+            )}
+        </>
+    );
+}
+
 const RecordNode = memo(function RecordNode({ id, data, selected }) {
-    const { t, records, host, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
+    const { t, records, openRecord, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
     const ref = data.node[RECORD];
     const record = records[recordKey(ref)];
     const mismatch = mismatches[id];
@@ -227,20 +264,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
             <div ref={body} className="uk-body" data-sizes="12 34">
-                <Button className="uk-title nodrag" onClick={() => host.openRecord(record)} title={t("Open")}>
-                    {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
-                    {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
-                    {record.name}
-                </Button>
-                {record.kind ? (
-                    <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
-                ) : (
-                    <div className="uk-meta">
-                        <span className="uk-stage">{record.stage?.name}</span>
-                        {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
-                        <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
-                    </div>
-                )}
+                <TaskBody record={record} t={t} onOpen={() => openRecord(record)} />
                 {note && <div className="uk-note"><Markdown text={note} /></div>}
                 {record.fields?.length > 0 && (
                     <dl className="uk-fields">
@@ -251,8 +275,8 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
             </div>
             {mismatch && canWrite && (
                 <div className="uk-mismatch nodrag">
-                    <span>{t("Odoo says “%s”", record.stage?.name)}</span>
-                    <Button onClick={() => applyZone(id, mismatch.zone, record.stage.id)}>{t("Apply here", mismatch.zone.label || "?")}</Button>
+                    <span>{t("Odoo says “%s”", nameOf(record, mismatch.zone[ZONE].field, t))}</span>
+                    <Button onClick={() => applyZone(id, mismatch.zone, record)}>{t("Apply here", mismatch.zone.label || "?")}</Button>
                     {mismatch.home && <Button onClick={() => putAway(id, mismatch.home)}>{t("Put away")}</Button>}
                 </div>
             )}
@@ -268,11 +292,11 @@ function GroupLabel({ width, ...props }) {
 }
 
 const GroupNode = memo(function GroupNode({ id, data, selected }) {
-    const { t, live, host, canWrite, stages, zoneCounts } = useContext(CanvasContext);
+    const { t, live, host, canWrite, links, zoneCounts } = useContext(CanvasContext);
     const { node } = data;
     const [editing, setEditing] = useState(false);
     const zone = node[ZONE];
-    const stage = zone?.field === "stage_id" && stages.find((item) => item.id === zone.value);
+    const link = links.find((one) => linkedTo(zone, one));
     const edit = (on) => {
         setEditing(on);
         live.share({ editing: on ? id : null });
@@ -296,7 +320,7 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
                     />
                 ) : (
                     <>
-                        {zone && <span className={`uk-zone-mark ${stage ? "" : "is-lost"}`} title={stage ? `${stage.name} · ${t("Project: %s", host.project)}` : t("Stage linked to this zone was not found")}>{stage ? "⇄" : "⚠"}</span>}
+                        {zone && <span className={`uk-zone-mark ${link ? "" : "is-lost"}`} title={link ? t(link.field === "stage_id" ? "Stage “%s” of %s" : "Milestone “%s” of %s", link.name, host.project) : t("The stage or milestone of this zone was not found")}>{link ? "⇄" : "⚠"}</span>}
                         <span className="uk-group-name">{node.label || t("Untitled")}</span>
                         {zone && <span className="uk-count">{zoneCounts[id] || 0}</span>}
                     </>
@@ -307,12 +331,15 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
 });
 
 const FileNode = memo(function FileNode({ id, data, selected }) {
-    const { live } = useContext(CanvasContext);
+    const { live, version } = useContext(CanvasContext);
     const { file } = data.node;
     const [source, setSource] = useState(null);
     const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file || "");
+    const last = useRef();
     useEffect(() => {
-        setSource(null);
+        // In another version it is most often the same image: the one on the screen stays until the answer.
+        last.current === file || setSource(null);
+        last.current = file;
         if (!isImage) {
             return;
         }
@@ -320,7 +347,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
         let gone = false;
         let timer;
         const load = async () => {
-            const blob = url ? null : await live.image(file);
+            const blob = url ? null : await live.image(file, version);
             if (gone || url) {
                 return;
             }
@@ -330,6 +357,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
             } else if (blob === null) {
                 setSource(false);
             } else {
+                setSource(null);
                 clearTimeout(timer);
                 timer = setTimeout(load, 10000);
             }
@@ -344,7 +372,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
             live.imageListeners.delete(arrived);
             url && URL.revokeObjectURL(url);
         };
-    }, [file]);
+    }, [file, version]);
     return (
         <Frame id={id} node={data.node} selected={selected} className={source ? "uk-image" : "uk-file"}>
             {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body" aria-busy={isImage && source === null}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}

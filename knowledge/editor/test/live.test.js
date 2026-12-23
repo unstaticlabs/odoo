@@ -16,7 +16,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 globalThis.window = new EventTarget();
 globalThis.createImageBitmap = async () => ({ width: 100, height: 50 });
-const { LiveCanvas } = await import("../src/live.js");
+const { LiveCanvas, seed } = await import("../src/live.js");
 LiveCanvas.patience = 1500;
 
 /** What a device keeps, without a browser. A closed tab leaves it as it is. */
@@ -170,6 +170,23 @@ after(async () => {
         await crash();
         await rm(folder, { recursive: true, force: true });
     }
+});
+
+test("what is written on a canvas just made reaches the server", { skip }, async () => {
+    const device = new Device();
+    const nodes = [1, 2].map((at) => ({ id: `n${at}`, type: "text", text: `card ${at}`, x: at * 300, y: 0, width: 260, height: 90 }));
+    await (await seed({ nodes }, device))("anna/seeded");
+    // The live service is away at first, and the page is closed meanwhile.
+    const early = new Tab("anna", "seeded", device);
+    await early.away();
+    await early.kill();
+    const tab = await new Tab("anna", "seeded", device).ready();
+    await tab.saved();
+    assert.deepEqual(Object.values(tab.nodes).map(({ text, x, width }) => [text, x, width]), [["card 1", 300, 260], ["card 2", 600, 260]]);
+    const reader = await new Tab("bob", "seeded").ready();
+    assert.deepEqual(Object.keys(reader.nodes).sort(), ["n1", "n2"]);
+    assert.ok(device.empty);
+    [tab, reader].forEach(({ live }) => live.end());
 });
 
 test("a cut too short to be seen still counts as a new visit", { skip }, async () => {
@@ -695,6 +712,119 @@ test("cards and arrows added together are one step to undo", { skip }, async () 
     const { nodes, edges } = await written("together");
     assert.deepEqual([Object.keys(nodes), edges.length], [["a", "b", "c"], 1]);
     tab.live.end();
+});
+
+test("an earlier version comes back whole, and one undo leaves it again", { skip }, async () => {
+    const anna = await new Tab("anna", "history").ready();
+    const bob = await new Tab("bob", "history").ready();
+    assert.deepEqual(await anna.live.versions(), { versions: [], more: false });
+    anna.note("a", "first words");
+    anna.note("b", "B");
+    anna.live.addEdge({ id: "e", fromNode: "a", toNode: "b", label: "why" });
+    await anna.saved();
+    await anna.live.versions();
+    const before = anna.live.getState();
+    anna.live.writeText("a", "other words");
+    anna.live.patch(anna.live.nodes, "a", { color: "3", pos: [500, 500] });
+    anna.live.remove(["b"], []);
+    anna.note("c", "C");
+    await anna.saved();
+    const { versions: [version, ...older] } = await anna.live.versions();
+    assert.deepEqual([version.by, older.length], [["anna"], 0]);
+    const then = await anna.live.version(version.id);
+    const plain = ({ nodes, edges }) => [nodes, edges].map((items) => items.map(({ ord, ...item }) => item).sort((a, b) => (a.id < b.id ? -1 : 1)));
+    assert.deepEqual(plain(then), plain(before));
+    const after = anna.live.getState();
+    // Bob writes on a card at the same time: his words stay.
+    bob.live.writeText("a", "other words, and mine");
+    anna.live.restore(then);
+    assert.deepEqual(plain(anna.live.getState()), plain(before));
+    await Promise.all([anna.saved(), bob.saved()]);
+    await bob.until(() => bob.nodes.b && !bob.nodes.c, "not restored for others");
+    assert.match(bob.nodes.a.text, /first words.*and mine/);
+    anna.live.undo.undo();
+    await Promise.all([anna.saved(), bob.saved()]);
+    const names = ({ nodes, edges }) => [nodes, edges].map((items) => items.map(({ id }) => id).sort());
+    assert.deepEqual(names(anna.live.getState()), names(after));
+    assert.deepEqual([anna.nodes.a.color, anna.nodes.a.x], ["3", 500]);
+    anna.live.end();
+    bob.live.end();
+});
+
+test("restoring takes nothing from others", { skip }, async () => {
+    const anna = await new Tab("anna", "restored").ready();
+    const bob = await new Tab("bob", "restored").ready();
+    ["a", "b"].forEach((id) => anna.note(id, `first ${id}`));
+    await anna.saved();
+    await anna.live.versions();
+    bob.live.writeText("b", "changed, then deleted");
+    bob.live.remove(["b"], []);
+    ["new", "busy"].forEach((id) => bob.note(id, `${id} from bob`));
+    await Promise.all([anna.saved(), bob.saved()]);
+    await anna.until(() => anna.nodes.busy, "never came");
+    const { versions: [first] } = await anna.live.versions();
+    const then = await anna.live.version(first.id);
+    // Written just before, seen by anna, and in no version yet.
+    bob.live.writeText("a", "first a, and bob's idea");
+    await anna.until(() => anna.nodes.a.text.includes("idea"), "never came");
+    bob.live.awareness.setLocalState({ ...bob.live.awareness.getLocalState(), editing: "busy" });
+    bob.live.writeText("busy", "busy from bob, still typing");
+    anna.live.restore(then);
+    await Promise.all([anna.saved(), bob.saved()]);
+    await bob.until(() => bob.nodes.b && !bob.nodes.new, "not restored for others");
+    await anna.until(() => anna.nodes.busy?.text.includes("still typing"), "lost what bob writes");
+    assert.ok(!anna.nodes.new, "all the newer cards came back with the busy one");
+    const texts = await Promise.all((await anna.live.versions()).versions.map(async ({ id }) => (await anna.live.version(id)).nodes.map(({ text }) => text).join()));
+    assert.ok(texts.some((text) => text.includes("bob's idea") && text.includes("new from bob")), `no version has it: ${texts.join(" | ")}`);
+    anna.live.undo.undo();
+    await Promise.all([anna.saved(), bob.saved()]);
+    await bob.until(() => bob.nodes.new && !bob.nodes.b, "undo did not hide the deleted card again");
+    assert.ok(!anna.nodes.b);
+    [anna, bob].forEach(({ live }) => live.end());
+});
+
+test("a name written offline stays when somebody restores an earlier version", { skip }, async () => {
+    // Which of two names Yjs keeps depends on the number each page draws.
+    for (const [round, low] of ["anna", "bob", "anna", "bob"].entries()) {
+        const [anna, bob] = ["anna", "bob"].map((person) => new Tab(person, `names${round}`));
+        while (anna.live.doc.clientID < bob.live.doc.clientID !== (low === "anna")) {
+            bob.open();
+        }
+        await Promise.all([anna.ready(), bob.ready()]);
+        const names = ({ nodes, edges }) => [nodes.find(({ id }) => id === "z")?.label, edges[0]?.label];
+        const rename = ({ live }, zone, arrow) => {
+            live.patch(live.nodes, "z", { label: zone });
+            live.patch(live.edges, "e", { label: arrow });
+        };
+        ["a", "b"].forEach((id) => anna.note(id, id));
+        anna.live.addNode({ id: "z", type: "group", label: "First zone", x: 0, y: 200, width: 400, height: 300 });
+        anna.live.addEdge({ id: "e", fromNode: "a", toNode: "b", label: "first arrow" });
+        await anna.saved();
+        await anna.live.versions();
+        rename(anna, "Second zone", "second arrow");
+        await anna.saved();
+        await bob.until((state) => names(state)[0] === "Second zone" && names(state)[1] === "second arrow", "never came");
+        await bob.away();
+        rename(bob, "Zone of Bob", "arrow of Bob");
+        const { versions: [first] } = await anna.live.versions();
+        anna.live.restore(await anna.live.version(first.id));
+        await anna.saved();
+        // The same changes may come back several times.
+        for (let visit = 0; visit < 3; visit++) {
+            bob.back();
+            await bob.ready();
+            bob.cut();
+        }
+        bob.back();
+        await bob.saved();
+        const kept = [["Zone of Bob", "First zone / Zone of Bob"], ["arrow of Bob", "first arrow / arrow of Bob"]];
+        const [zone, arrow] = names(bob.live.getState());
+        assert.ok(kept[0].includes(zone) && kept[1].includes(arrow), `${low}: ${zone}, ${arrow}`);
+        await anna.until((state) => names(state).join() === [zone, arrow].join(), "anna sees other names");
+        const file = await written(`names${round}`);
+        assert.deepEqual([file.nodes.z.label, file.edges[0].label], [zone, arrow]);
+        [anna, bob].forEach(({ live }) => live.end());
+    }
 });
 
 test("the file holds no value that is not there, and one that is not a number stops nobody", { skip }, async () => {

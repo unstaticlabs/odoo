@@ -3,7 +3,8 @@
     <t t-name="usl_knowledge.CanvasAction">
         <div class="o_action h-100">
             <Layout display="{ controlPanel: {} }" className="'o_usl_canvas_action'">
-                <div t-ref="root" class="position-absolute top-0 start-0 h-100 w-100"/>
+                <div t-ref="root" class="o_usl_canvas h-100"/>
+                <Discussion t-if="discussion.state.shown" t-key="discussion.state.shown.key" t-props="discussion.state.shown.props"/>
             </Layout>
         </div>
     </t>

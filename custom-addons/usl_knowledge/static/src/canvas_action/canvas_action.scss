@@ -1,6 +1,22 @@
 .o_usl_canvas_action.o_content {
     position: relative;
+    display: flex;
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+}
+
+.o_usl_canvas {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.o_usl_discussion {
+    flex: 0 0 380px;
+    z-index: 10;
+
+    @include media-breakpoint-down(md) {
+        position: absolute;
+        inset: 0;
+    }
 }

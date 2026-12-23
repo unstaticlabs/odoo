@@ -145,6 +145,42 @@ class TestRecipientValues(TestAccounting):
         self.assertTrue(order.shipping_name)
         self.assertTrue(order.shipping_street)
 
+    def test_each_step_fills_and_reads_the_order_contacts_as_its_own_user(self):
+        operator = self._user("qa.contacts.operator", "usl_b2c.group_b2c_operator")
+        manager = self._user("qa.contacts.manager", "usl_b2c.group_b2c_manager")
+        reader = self._user("qa.contacts.reader", "usl_b2c.group_b2c_reader")
+        batch, _jersey, _cap = self._etsy_drop()
+        uploaded = self._as(batch, operator)
+        uploaded.action_parse()
+        # The supplier fetch, resolving and applying need an administrator.
+        applied = self._as(batch, manager)
+        with patch(f"{MODEL}._printful_client", return_value=_Supplier(fixtures.PRINTFUL_ORDERS)):
+            applied.action_fetch_fulfilment()
+        applied.action_resolve()
+        applied.action_apply()
+        order = batch.row_ids.order_id.filtered(
+            lambda order: order.external_order_id == "9000000001",
+        )
+        shown = self._as(order, operator)
+        self.assertTrue(shown.shipping_name)
+        self.assertTrue(shown.shipping_street)
+        self.assertTrue(shown.partner_id)
+        self.assertEqual(shown.shipping_partner_id, shown.partner_id)
+        with self.assertRaises(AccessError):
+            self._as(order, reader).read(["shipping_name"])
+        # Reading the same files again finds the sales already there.
+        again = self._as(
+            self._batch(
+                **{
+                    "etsy-orders.csv": fixtures.etsy_orders(),
+                    "etsy-items.csv": fixtures.etsy_order_items(),
+                },
+            ),
+            manager,
+        )
+        again.action_parse()
+        self.assertIn(order, again.row_ids.order_id)
+
     def test_the_operator_imports_and_posts_without_the_sensitive_role(self):
         operator = self._user("qa.recipient.import", "usl_b2c.group_b2c_operator")
         self.assertFalse(operator.has_group("usl_b2c.group_b2c_sensitive_evidence"))
