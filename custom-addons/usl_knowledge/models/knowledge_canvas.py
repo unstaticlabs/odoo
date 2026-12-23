@@ -134,7 +134,7 @@ class KnowledgeCanvas(models.Model):
         for vals in vals_list:
             project = self.env["project.project"].browse(vals.get("project_id"))
             if not self.env.su:
-                vals.pop("deleted_from_id", None)
+                vals["deleted_from_id"] = False
             if not self.env.su or not vals.get("path"):
                 vals["path"] = self._new_path(project, vals.get("name"), given)
             # Searched as written: the database does not lower every letter as Python does.

@@ -246,6 +246,8 @@ class TestRepository(TransactionCase, CronMixinCase):
     def test_nobody_chooses_the_folder_of_another_project(self):
         Canvas = self.env["usl.knowledge.canvas"].with_user(self.member)
         mine = Canvas.create({"name": "Vision", "project_id": self.project.id, "deleted_from_id": self.other.id})
+        mine |= Canvas.with_context(default_deleted_from_id=self.other.id).create({"name": "Plan", "project_id": self.project.id})
+        self.assertFalse(mine.deleted_from_id)
         with self.assertRaises(AccessError):
             mine.deleted_from_id = self.other
         self.assertEqual(Canvas.create({"name": "Vision", "project_id": self.other.id}).path, "Studio 2/Vision.canvas")
