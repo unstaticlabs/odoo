@@ -1433830,7 +1433830,7 @@
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.ensure_one"
       ],
-      "digest": "6ed78e7c394947824169dcea84ba141602ba0efe76d6041f2b42b789b1e37e7e",
+      "digest": "c98a116e4dd1dbfe7842e289a1066b45cc4dc74fa2e5da4ab8cb191cfdda0631",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.open_info",
       "kind": "rpc",
@@ -1433841,7 +1433841,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5353e6a14bdb165a5e95c05cca1df35ac8a9e419894aaf998f6a9ac5f76a5332",
+      "runtime_digest": "3a6dcd4c659a1df101511691936059af0e51d29652bd3dd2ca1ad1201cc09b67",
       "sinks": [],
       "sources": [
         {
@@ -1789285,7 +1789285,7 @@
       "manifest_sha256": "26fd88db0e41780b35afd6dd9c550796ee1b2358701369d1037b07c7ff864a1d",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "7535478c3179b1ee1d82053a4eb5793dab1f2478586a89bbb730d80b333db07f",
+      "source_sha256": "262de2fdb62c0f3cc8f8d486a7da7fdb29652c7b71e5d11303ef1bfa47833cc5",
       "version": "saas~19.3.0.3.0"
     },
     {
