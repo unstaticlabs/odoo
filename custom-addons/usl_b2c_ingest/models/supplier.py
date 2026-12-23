@@ -257,11 +257,11 @@ class B2cImportBatchFulfilment(models.Model):
             order = row.order_id
             if order.external_order_id:
                 by_reference.setdefault(order.external_order_id, row)
-            email = ((row.values or {}).get("customer_email") or "").strip().casefold()
+            email = (row._values_with_recipient().get("customer_email") or "").strip().casefold()
             if email:
                 by_email.setdefault(email, []).append(row)
         for fulfilment in fulfilments.filtered(lambda row: row.grain == ORDER_GRAIN):
-            values = fulfilment.values or {}
+            values = fulfilment._values_with_recipient()
             match = by_reference.get(fulfilment.external_order_id)
             evidence = self.env._("The supplier states the order reference.")
             if match is None:

@@ -159,6 +159,7 @@ false
 | **Payload Digest** (`payload_digest`) | char | yes |  |
 | **Product** (`product_id`) | many2one → `product.product` |  |  |
 | **Provider** (`provider`) | selection | yes | Values: **Etsy**, **Legacy Goodboys / Medusa**, **Medusa**, **Stripe**, **Revolut Merchant**, **Printful**, **Manual**, **Other**. |
+| **Recipient contact** (`recipient`) | json |  | The recipient's name, address and email, as normalised from the source. |
 | **Resolution** (`resolution`) | selection |  | Values: **Not in Odoo yet**, **Already in Odoo**, **Conflicts with what Odoo holds**, **Line without an order**, **Supplier fulfilment**, **What the money-handler kept or paid out**. |
 | **Source Row Number** (`source_row_number`) | integer |  |  |
 | **Normalised values** (`values`) | json |  |  |
