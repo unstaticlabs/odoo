@@ -1,6 +1,7 @@
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { expect, test } from "@odoo/hoot";
-import { press, queryOne, waitFor, waitForNone } from "@odoo/hoot-dom";
+import { Deferred, press, queryOne, waitFor, waitForNone } from "@odoo/hoot-dom";
+import { animationFrame } from "@odoo/hoot-mock";
 import {
     contains,
     defineModels,
@@ -92,4 +93,18 @@ test("the discard button of the form itself drops what was typed", async () => {
     await contains(".o_dialog button:contains(Discard)").click();
     await waitForNone(DIALOG);
     expect.verifySteps([]);
+});
+
+test("discarding does not wait for a save under way", async () => {
+    Plan._views.form = `<form><field name="name"/><footer><button special="cancel" string="Discard"/></footer></form>`;
+    const answer = new Deferred();
+    onRpc("plan", "web_save", () => answer);
+    await openAndType();
+    await press("escape");
+    await animationFrame();
+    queryOne(".o_dialog button:contains(Discard)").click();
+    await waitForNone(DIALOG);
+    answer.resolve([{ id: 1, name: "Visit the studio" }]);
+    await animationFrame();
+    expect(DIALOG).toHaveCount(0);
 });
