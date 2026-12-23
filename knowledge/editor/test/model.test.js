@@ -28,6 +28,8 @@ test("a group carries what it contains, never a larger group", () => {
     assert.deepEqual(insideGroup([small, big, card], small).map((n) => n.id), ["c"]);
     assert.deepEqual(insideGroup([small, big, card], big).map((n) => n.id), ["small", "c"]);
     assert.deepEqual(carried([small, big, { ...card, "x-lock": true }], big).map((n) => n.id), ["small"]);
+    // A task stays in its column when the column is locked.
+    assert.deepEqual(carried([{ ...small, "x-lock": true }, big, card], big), []);
 });
 
 test("a free place avoids the cards already there", () => {
@@ -149,6 +151,7 @@ test("a task copied to another canvas keeps its note and not its name", () => {
     assert.equal(named({ ...ref, text: `Ask [Anna](https://a.test/2) about [A secret plan](${url}), and (Bob) too` }), `Ask [Anna](https://a.test/2) about [#9](${url}), and (Bob) too`);
     assert.equal(besideLink({ ...ref, text: `[Plan](${url}), and the plan of Bob\nask Anna` }), ", and the plan of Bob\nask Anna");
     assert.equal(besideLink({ ...ref, text: "What somebody wrote" }), "What somebody wrote");
+    assert.equal(besideLink({ "x-odoo": { model: "website", id: 9 }, text: "[Site](https://odoo.example.com/odoo/m-website/9)" }), "");
     assert.equal(named({ ...ref, text: `[#9](${url})\nask Anna` }, { label: "Plan [v2]", url }), `[Plan v2](${url})\nask Anna`);
 });
 

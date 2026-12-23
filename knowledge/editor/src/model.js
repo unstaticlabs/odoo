@@ -44,7 +44,9 @@ export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].
 /** The link of a record card in its text, for apps without Odoo: [link, name, address]. */
 function linkOf({ text = "", [RECORD]: { model, id } }) {
     const links = [...text.matchAll(/\[([^[\]]*)\]\(([^\s()]*)\)/g)];
-    return links.find(([, name, address]) => name === `#${id}` || address.split(/[?#]/)[0].endsWith(`/${model}/${id}`));
+    // Odoo writes "m-" before the name of a model that has no dot.
+    const ends = [`/${model}/${id}`, `/m-${model}/${id}`];
+    return links.find(([, name, address]) => name === `#${id}` || ends.some((end) => address.split(/[?#]/)[0].endsWith(end)));
 }
 /** What somebody wrote on a record card, around its link. */
 export const besideLink = (node) => (node.text || "").replace(linkOf(node)?.[0] ?? "", "").trim();
@@ -89,8 +91,12 @@ export const insideGroup = (nodes, group) =>
             contains(group, n) &&
             (n.type !== "group" || n.width * n.height < group.width * group.height)
     );
-/** What goes along when a group is moved. */
-export const carried = (nodes, group) => insideGroup(nodes, group).filter((n) => !n[LOCK]);
+/** What goes along when a group is moved: a locked zone stays, with what it holds. */
+export function carried(nodes, group) {
+    const inside = insideGroup(nodes, group);
+    const stays = new Set(inside.filter((n) => n[LOCK]).flatMap((n) => (n.type === "group" ? [n, ...insideGroup(nodes, n)] : [n])));
+    return inside.filter((n) => !stays.has(n));
+}
 
 /** What a picture of the chosen cards shows: those in a chosen zone too, and the arrows between them. */
 export function pictured(nodes, edges, chosen) {
