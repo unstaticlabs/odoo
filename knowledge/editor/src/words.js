@@ -1,7 +1,8 @@
 // French is the working language of the pilot; English is the source.
 const FR = {
     "Sticky note": "Post-it",
-    "Group": "Groupe",
+    "An image of another project does not show here. Copy the image itself, then paste it.": "Une image d'un autre projet ne s'affiche pas ici. Copiez l'image elle-même, puis collez-la.",
+    "This card cannot be shown.": "Cette carte ne peut pas s'afficher.",
     "Zone": "Zone",
     "Task": "Tâche",
     "Image": "Image",

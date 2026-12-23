@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { arrange, beside, smooth, snap } from "../src/arrange.js";
 import {
-    copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, nextItem, onlyLink, pictured, textChange, textSize, touch, zonesUnder,
+    copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, resized, textChange, textSize, touch, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -139,6 +139,17 @@ test("copies are tied to each other, and never make a second zone for a stage", 
     assert.ok(!("x-odoo-zone" in made.nodes[0]) && !["z", "a"].includes(made.nodes[0].id));
     assert.deepEqual(made.edges.map(({ fromNode, toNode }) => [fromNode, toNode]), [made.nodes.map(({ id }) => id)]);
     assert.deepEqual(copies({ nodes: [zone] }, 0, 0, () => false).nodes[0]["x-odoo-zone"], { value: 7 });
+});
+
+test("a task copied to another canvas keeps its note and not its name", () => {
+    const [ref, url] = [{ "x-odoo": { model: "project.task", id: 9 } }, "https://odoo.test/odoo/project.task/9"];
+    assert.equal(named({ ...ref, text: `[A (secret) plan](${url})\nask Anna` }), `[#9](${url})\nask Anna`);
+    assert.equal(named({ ...ref, text: "A secret plan" }), "[#9]()");
+    assert.equal(named({ ...ref, text: `[#9](${url})\nask Anna` }, { label: "Plan [v2]", url }), `[Plan v2](${url})\nask Anna`);
+});
+
+test("a card grows as much as its letters", () => {
+    assert.deepEqual(resized({ width: 100, height: 31, "x-look": { shape: "text", size: 16 } }, 24), { "x-look": { shape: "text", size: 24 }, size: [150, 47] });
 });
 
 test("the free ends of an arrow go with it, unless another arrow uses them", () => {

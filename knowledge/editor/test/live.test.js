@@ -674,6 +674,37 @@ test("cards and arrows added together are one step to undo", { skip }, async () 
     tab.live.end();
 });
 
+test("the file holds no value that is not there, and one that is not a number stops nobody", { skip }, async () => {
+    const anna = await new Tab("anna", "values").ready();
+    const bob = await new Tab("bob", "values").ready();
+    anna.live.addNode({ id: "pen", type: "text", text: "", x: 0, y: 0, width: 10, height: 10, color: undefined });
+    anna.note("b", "B");
+    anna.live.addEdge({ id: "e", fromNode: "pen", toNode: "b", label: undefined });
+    anna.live.patch(anna.live.nodes, "b", { size: [NaN, 80] });
+    await wait(300);
+    assert.deepEqual([bob.nodes.b.width, bob.nodes.b.height], [250, 80]);
+    bob.note("c", "written after");
+    await Promise.all([anna.saved(), bob.saved()]);
+    const { nodes, edges } = await written("values");
+    assert.deepEqual(["color" in nodes.pen, "label" in edges[0], nodes.b.width, nodes.c.text], [false, false, 250, "written after"]);
+    anna.live.end();
+    bob.live.end();
+});
+
+test("a card from another project gets its own copy of the image", { skip }, async () => {
+    const tab = await new Tab("anna", "Here~copied").ready();
+    const card = { id: "i", type: "file", file: "Other/images/plan-0123456789abcdef.png", x: 0, y: 0, width: 10, height: 10 };
+    tab.live.addNode(card);
+    assert.ok(tab.live.copyImage(card, new Blob(["picture"], { type: "image/png" })));
+    const { file } = tab.nodes.i;
+    assert.match(file, /^Here\/images\/plan-[0-9a-f]{16}\.png$/);
+    await tab.saved();
+    assert.equal(await (await tab.live.image(file)).text(), "picture");
+    tab.live.undo.undo();
+    assert.deepEqual(tab.nodes, {});
+    tab.live.end();
+});
+
 test("without access any more, everything is given back", { skip }, async () => {
     const tab = await new Tab("anna", "denied").ready();
     tab.note("a", "A");

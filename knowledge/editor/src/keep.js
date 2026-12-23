@@ -73,11 +73,14 @@ export const draft = {
  * The title of a task being typed. Each open window has its own, and takes over
  * one that a closed tab left. `key` is where it is kept, `letGo` leaves it.
  */
-export async function openTitle(canvas) {
+export async function openTitle(canvas, typed) {
     const kept = [["", await draft.get(canvas)], ...(await draft.all(`${canvas}/title/`)).map(([id, text]) => [`/title/${id}`, text])];
     for (const [end, text] of [...kept.filter(([, text]) => text), [`/title/${newId()}`, ""]]) {
         const letGo = await device.claim(canvas, `title${end}`, { now: true });
-        if (letGo) {
+        if (letGo && text && typed()) {
+            // Typed before the device answered: this one waits for the next time.
+            letGo();
+        } else if (letGo) {
             return { key: canvas + end, text, letGo };
         }
     }

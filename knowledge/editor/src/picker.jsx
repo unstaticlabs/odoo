@@ -6,18 +6,21 @@ import { Button } from "./nodes.jsx";
 export function TaskPicker({ host, t, fail, onPick, onClose }) {
     const [query, setQuery] = useState("");
     const title = useRef(null);
+    const typed = useRef("");
     const type = (text) => {
         setQuery(text);
+        typed.current = text;
         title.current && draft.set(title.current.key, text);
     };
     useEffect(() => {
         let gone = false;
-        openTitle(host.key).then((mine) => {
+        openTitle(host.key, () => typed.current).then((mine) => {
+            typed.current && draft.set(mine.key, typed.current);
             if (gone) {
                 return mine.letGo();
             }
             title.current = mine;
-            setQuery((typed) => typed || mine.text);
+            typed.current || setQuery(mine.text);
         });
         return () => {
             gone = true;
@@ -48,6 +51,7 @@ export function TaskPicker({ host, t, fail, onPick, onClose }) {
         setBusy(true);
         try {
             const record = await host.createRecord({ title: query.trim() });
+            typed.current = "";
             title.current && draft.set(title.current.key, "");
             onPick(record);
         } catch (error) {

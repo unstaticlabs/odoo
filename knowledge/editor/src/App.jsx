@@ -7,10 +7,10 @@ import { useDrag } from "./drag.js";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import {
-    LOCK, LOOK, PREVIEW, RECORD, ZONE, colorOf, copies, dress, edgeSides, freeSlot, insideGroup, isZone, loosePoints, newId, onlyLink, pack, pictured,
-    textSize, touch, zonesOf, zonesUnder,
+    LOCK, LOOK, PREVIEW, RECORD, ZONE, colorOf, copies, dress, edgeSides, freeSlot, insideGroup, isRecord, isZone, loosePoints, named, newId, onlyLink, pack, pictured,
+    recordKey, resized, textSize, touch, zonesOf, zonesUnder,
 } from "./model.js";
-import { Button, CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
+import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { picture } from "./picture.js";
 import { useRecords } from "./records.js";
@@ -22,9 +22,12 @@ const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 const COPY_KEYS = "⇧⌘C";
 /** Cards on the clipboard, as Obsidian's own canvas writes and reads them. */
 const CLIPBOARD = "obsidian/canvas";
+// What this page put there last, and the images: another project cannot read them.
+let copied = {};
+const isImage = (node) => node.type === "file" && /\.(png|jpe?g|gif|webp)$/i.test(node.file || "");
 const TASK_SIZE = [260, 90];
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-const edgeTypes = { canvas: CanvasEdge };
+const edgeTypes = { canvas: (props) => <Safe of={props.data.edge}><CanvasEdge {...props} /></Safe> };
 
 const loads = (source) =>
     new Promise((answer) => {
@@ -65,8 +68,10 @@ function Canvas({ live, host, element, t }) {
     const { records, keep } = known;
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
-    const [editing, setEditing] = useState(null);
-    const [tool, setTool] = useState("select");
+    const [writing, setEditing] = useState(null);
+    const [chosenTool, setTool] = useState("select");
+    // Without the right to write, only looking around is left.
+    const tool = canWrite || chosenTool === "hand" ? chosenTool : "select";
     const [inks, setInks] = useState(INKS);
     const [finding, setFinding] = useState(false);
     const [helping, setHelping] = useState(false);
@@ -79,6 +84,8 @@ function Canvas({ live, host, element, t }) {
     // Cards about to be added that will be the chosen ones.
     const picked = useRef(new Set());
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
+    // Somebody else may delete the card, or turn it into a task.
+    const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
     const { stages, mismatches, zoneCounts, applyZone, putAway, settle } = useStages(live, host, t, fail, state, known, held);
 
     // -- what React Flow draws ----------------------------------------------
@@ -189,7 +196,34 @@ function Canvas({ live, host, element, t }) {
     /** Copies keep the link of a zone only for a stage without a zone here. */
     const place = (content, dx, dy) => {
         const all = live.getState().nodes;
-        add(copies(content, dx, dy, (zone) => !stages.some(({ id }) => id === zone.value) || all.some((node) => node[ZONE]?.value === zone.value)));
+        const made = copies(content, dx, dy, (zone) => !stages.some(({ id }) => id === zone.value) || all.some((node) => node[ZONE]?.value === zone.value));
+        add(made);
+        return made.nodes;
+    };
+    // Cards of another canvas wait here for the name Odoo gives them on this one.
+    const unnamed = useRef(new Set());
+    useEffect(() => {
+        for (const node of [...unnamed.current].map((id) => byId.get(id)).filter(Boolean)) {
+            const record = records[recordKey(node[RECORD])];
+            if (record) {
+                unnamed.current.delete(node.id);
+                record.label && live.complete(node.id, { text: named(node, record) });
+            }
+        }
+    }, [records, byId]);
+    /** Its readers may not know the tasks and the images of the canvas these come from. */
+    const placeStrangers = async (content, dx, dy, images) => {
+        const cards = place({ ...content, nodes: content.nodes.map((node) => (isRecord(node) ? { ...node, text: named(node) } : node)) }, dx, dy);
+        cards.filter(isRecord).forEach(({ id }) => unnamed.current.add(id));
+        const project = live.imageFolder?.split("/")[0];
+        const brought = await Promise.all(
+            cards.filter((node) => isImage(node) && node.file.split("/")[0] !== project).map(async (node) => {
+                // From another tab, the browser may still have it.
+                const file = (await images?.get(node.file)) || (await live.image(node.file));
+                return Boolean(file) && live.copyImage(node, file);
+            })
+        );
+        brought.includes(false) && fail(new Error(t("An image of another project does not show here. Copy the image itself, then paste it.")));
     };
     const duplicate = () => chosen.length && place(pack(nodes, edges, chosen), 30, 30);
     const { guides, onDragStart, onDrag, onDragStop } = useDrag({
@@ -208,7 +242,7 @@ function Canvas({ live, host, element, t }) {
     const addBeside = (id, side, tied) => {
         const node = byId.get(id);
         const shape = node[LOOK]?.shape;
-        const like = kindOf(node) === "text" && !/^(pen|point|text)$/.test(shape) ? { color: node.color, ...(node[LOOK] && { [LOOK]: { ...node[LOOK], author: undefined } }) } : { [LOOK]: { center: true } };
+        const like = kindOf(node) === "text" && !/^(pen|point|text)$/.test(shape) ? { color: node.color, [LOOK]: dress(node, { author: undefined }) } : { [LOOK]: { center: true } };
         const size = kindOf(node) === "text" && shape !== "point" ? node : { ...node, width: 200, height: 120 };
         const next = { id: newId(), type: "text", text: "", ...beside(nodes, size, side, tied ? 80 : 20), ...like };
         add({ nodes: [next], edges: tied ? [{ id: newId(), fromNode: id, fromSide: side, toNode: next.id, toSide: FACING[side] }] : [] });
@@ -266,13 +300,13 @@ function Canvas({ live, host, element, t }) {
             const card = cardOf(record);
             keep([record]);
             const size = TASK_SIZE;
-            if (live.text(node.id)?.toString() === node.text) {
+            if (live.text(node.id)?.toString() === node.text && !live.isWrittenOn(node.id)) {
                 live.change(() => {
                     live.writeText(node.id, card.text);
-                    live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], color: undefined, size });
+                    live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], [LOOK]: undefined, color: undefined, size });
                 });
             } else {
-                // Changed while Odoo answered: the note stays, next to its task.
+                // Changed while Odoo answered, or about to: the note stays, next to its task.
                 live.addNode({ id: newId(), type: "text", x: node.x + node.width + 20, y: node.y, width: size[0], height: size[1], ...card });
             }
         } catch (error) {
@@ -368,10 +402,7 @@ function Canvas({ live, host, element, t }) {
         convert, copyPicture, duplicate, lock, order,
         arrange: (how) => move(arrange(how, nodes, chosen.filter((node) => !node[LOCK]))),
         remove: () => remove(chosen, cut),
-        resizeText: (cards, size) => live.change(() => cards.forEach((node) => live.patch(live.nodes, node.id, {
-            [LOOK]: { ...node[LOOK], size },
-            size: [Math.round((node.width * size) / node[LOOK].size), Math.round((node.height * size) / node[LOOK].size)],
-        }))),
+        resizeText: (cards, size) => live.change(() => cards.forEach((node) => live.patch(live.nodes, node.id, resized(node, size)))),
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
@@ -391,7 +422,11 @@ function Canvas({ live, host, element, t }) {
             !target.closest("input, textarea, select, [contenteditable=true]") &&
             (host.isActive?.() ?? true);
         const onKey = (event) => {
-            if (event.defaultPrevented || event.altKey || !ours(event)) {
+            // On many keyboards, [ and ] need the Option key.
+            if (event.defaultPrevented || (event.altKey && !/^[[\]]$/.test(event.key)) || !ours(event)) {
+                return;
+            }
+            if (event.key === "Enter" && !event.metaKey && !event.ctrlKey && event.target.closest("button, a")) {
                 return;
             }
             const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -439,10 +474,18 @@ function Canvas({ live, host, element, t }) {
                 return;
             }
             event.preventDefault();
-            const content = pack(nodes, edges, chosen);
-            event.clipboardData.setData(CLIPBOARD, JSON.stringify(content));
+            // What is locked stays where it is, also in a zone that goes.
+            const cutting = event.type === "cut" && canWrite;
+            const free = ({ [LOCK]: locked }) => !(cutting && locked);
+            const content = pack(nodes.filter(free), edges, chosen.filter(free));
+            if (!content.nodes.length) {
+                return;
+            }
+            const cards = JSON.stringify(content);
+            copied = { cards, canvas: host.key, images: new Map(content.nodes.filter(isImage).map(({ file }) => [file, live.image(file)])) };
+            event.clipboardData.setData(CLIPBOARD, cards);
             event.clipboardData.setData("text/plain", content.nodes.map((node) => node.text || node.label || node.url).filter(Boolean).join("\n\n"));
-            event.type === "cut" && canWrite && remove(chosen, cut);
+            cutting && remove(content.nodes, cut);
         };
         const onPaste = (event) => {
             if (!canWrite || !ours(event)) {
@@ -458,7 +501,9 @@ function Canvas({ live, host, element, t }) {
                 const content = JSON.parse(cards);
                 if (content.nodes?.length) {
                     const [box, point] = [bounds(content.nodes), underPointer()];
-                    place(content, Math.round(point.x - box.x - box.width / 2), Math.round(point.y - box.y - box.height / 2));
+                    const [dx, dy] = [Math.round(point.x - box.x - box.width / 2), Math.round(point.y - box.y - box.height / 2)];
+                    const known = cards === copied.cards;
+                    known && copied.canvas === host.key ? place(content, dx, dy) : placeStrangers(content, dx, dy, known ? copied.images : undefined);
                 }
             } else if (isFile || text) {
                 event.preventDefault();

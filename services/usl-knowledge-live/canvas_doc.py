@@ -8,6 +8,7 @@ edit changes one line of the Git diff.
 from __future__ import annotations
 
 import json
+import math
 import secrets
 from difflib import SequenceMatcher
 
@@ -26,8 +27,9 @@ _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toE
 
 def plain(value):
     """Return JSON data; shared documents hand integers back as floats."""
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
+    if isinstance(value, float):
+        # JSON has no word for what is not a number.
+        return int(value) if value.is_integer() else value if math.isfinite(value) else None
     if isinstance(value, dict):
         return {key: plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -109,6 +111,11 @@ def _ordered(values: dict, known: dict | None, default: list[str]) -> dict:
     return {key: known[key] if key in known and known[key] == values[key] else values[key] for key in keys}
 
 
+def _whole(value, other: int) -> int:
+    """A place or a size; one that is not a number does not stop the file from being written."""
+    return round(value) if isinstance(value, (int, float)) else other
+
+
 def export(doc: Doc, base: dict | None = None) -> dict:
     """Return the JSON Canvas data of the document."""
     nodes, edges, meta = roots(doc)
@@ -123,7 +130,7 @@ def export(doc: Doc, base: dict | None = None) -> dict:
         x, y = values.pop("pos", [0, 0])
         width, height = values.pop("size", [250, 60])
         values.pop("ord", None)
-        values.update(id=identifier, x=round(x), y=round(y), width=round(width), height=round(height))
+        values.update(id=identifier, x=_whole(x, 0), y=_whole(y, 0), width=_whole(width, 250), height=_whole(height, 60))
         result_nodes.append(_ordered(values, known.get(identifier), _NODE_ORDER))
     alive = {node["id"] for node in result_nodes}
     result_edges = []
@@ -247,8 +254,10 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
                     del meta[key]
             elif base.get(key) != new[key]:
                 meta[key] = new[key]
-    # Fails here, on the copy, when the file holds a value no canvas can show.
-    export(fork)
+    # Fails here, before anything changes, when the file holds a value no canvas can show.
+    for node in new["nodes"]:
+        for key in ("x", "y", "width", "height"):
+            round(node.get(key, 0))
     with doc.transaction(origin="file"):
         doc.apply_update(fork.get_update(before))
     # Whatever side changed it, what says something new is not deleted.

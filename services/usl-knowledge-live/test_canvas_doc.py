@@ -52,6 +52,15 @@ class FileTest(unittest.TestCase):
         del c.roots(doc)[0]["n2"]
         self.assertEqual(c.export(doc)["edges"], [])
 
+    def test_what_is_not_a_number_does_not_stop_the_file(self):
+        doc, data = load()
+        nodes, _, _ = c.roots(doc)
+        nodes["n2"]["size"] = [float("nan"), "wide"]
+        nodes["n1"]["x-look"] = {"size": float("inf")}
+        written = {node["id"]: node for node in c.parse(c.serialize(c.export(doc, data)))["nodes"]}
+        self.assertEqual((written["n2"]["width"], written["n2"]["height"]), (250, 60))
+        self.assertEqual(written["n1"]["x-look"], {"size": None})
+
     def test_duplicate_ids_are_refused(self):
         with self.assertRaises(ValueError):
             c.parse('{"nodes":[{"id":"a"},{"id":"a"}]}')

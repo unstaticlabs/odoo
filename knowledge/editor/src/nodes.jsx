@@ -1,5 +1,5 @@
 import { Handle, NodeResizer, Position, useViewportStore } from "@xyflow/react";
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
@@ -161,11 +161,12 @@ function TextEditor({ id, node, onDone }) {
     );
 }
 
-function Note({ node, onEdit }) {
+function Note({ node, onEdit, onShown }) {
     const { t, canWrite } = useContext(CanvasContext);
     const { author, size } = node[LOOK] || {};
     const body = useRef();
     useFit(body, !size && (node.text || " "));
+    useLayoutEffect(() => onShown(body.current), []);
     return (
         <>
             <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} style={size ? { fontSize: size } : undefined} onDoubleClick={onEdit}>
@@ -177,9 +178,11 @@ function Note({ node, onEdit }) {
 }
 
 const TextNode = memo(function TextNode({ id, data, selected }) {
-    const { canWrite, editing, setEditing } = useContext(CanvasContext);
-    const { shape, line, box, width } = data.node[LOOK] || {};
-    const isEditing = editing === id && canWrite && !data.node[LOCK];
+    const { live, canWrite, editing, setEditing } = useContext(CanvasContext);
+    const { shape, line, box, width, size } = data.node[LOOK] || {};
+    // Somebody may lock the card meanwhile: who writes on it finishes.
+    const isEditing = editing === id && canWrite;
+    const written = useRef(false);
     if (shape === "point" || shape === "pen") {
         // The free end of a line, or what somebody drew by hand.
         return <Frame id={id} node={data.node} selected={selected} className="uk-text" minHeight={10}>{shape === "pen" && <Stroke {...{ line, box, width }} />}</Frame>;
@@ -187,9 +190,20 @@ const TextNode = memo(function TextNode({ id, data, selected }) {
     return (
         <Frame id={id} node={data.node} selected={selected} className="uk-text">
             {isEditing ? (
-                <TextEditor id={id} node={data.node} onDone={() => setEditing((current) => (current === id ? null : current))} />
+                <TextEditor id={id} node={data.node} onDone={() => {
+                    written.current = true;
+                    setEditing((current) => (current === id ? null : current));
+                }} />
             ) : (
-                <Note node={data.node} onEdit={() => canWrite && !data.node[LOCK] && setEditing(id)} />
+                <Note
+                    node={data.node}
+                    onEdit={() => canWrite && !data.node[LOCK] && setEditing(id)}
+                    onShown={(body) => {
+                        // A heading is taller than the line it was written on.
+                        written.current && size && grow(live, id, body);
+                        written.current = false;
+                    }}
+                />
             )}
         </Frame>
     );
@@ -358,6 +372,27 @@ const LinkNode = memo(function LinkNode({ id, data, selected }) {
     );
 });
 
+/** Any app may have written the file: what cannot be drawn does not take the rest of the canvas away. */
+export class Safe extends Component {
+    state = {};
+    static getDerivedStateFromError() {
+        return { broken: true };
+    }
+    componentDidUpdate({ of }) {
+        this.state.broken && of !== this.props.of && this.setState({ broken: false });
+    }
+    render() {
+        return this.state.broken ? this.props.otherwise : this.props.children;
+    }
+}
+
+const safe = (Card) =>
+    memo(function SafeCard(props) {
+        const { t } = useContext(CanvasContext);
+        const plain = <Frame id={props.id} node={{}} selected={props.selected} className="uk-text"><div className="uk-body">{t("This card cannot be shown.")}</div></Frame>;
+        return <Safe of={props.data.node} otherwise={plain}><Card {...props} /></Safe>;
+    });
+
 // "area", not "group": React Flow draws its own frame around that name.
-export const nodeTypes = { text: TextNode, record: RecordNode, area: GroupNode, file: FileNode, link: LinkNode };
+export const nodeTypes = { text: safe(TextNode), record: safe(RecordNode), area: safe(GroupNode), file: safe(FileNode), link: safe(LinkNode) };
 export const kindOf = (node) => (isRecord(node) ? "record" : node.type === "group" ? "area" : nodeTypes[node.type] ? node.type : "text");

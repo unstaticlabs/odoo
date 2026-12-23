@@ -19,6 +19,12 @@ export function dress(one, values) {
     return Object.keys(look).length ? look : undefined;
 }
 
+/** The size and the text of a card with `size` for its letters: both grow alike. */
+export const resized = (node, size) => {
+    const by = size / node[LOOK].size;
+    return { [LOOK]: { ...node[LOOK], size }, size: [Math.round(node.width * by), Math.round(node.height * by)] };
+};
+
 export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
 /** Black or white, whichever reads best on a color given in full. */
 export function inkOn(color) {
@@ -35,6 +41,15 @@ export function imageName({ name = "", type }) {
 }
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
 export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
+/**
+ * The text of a record card with another name in its link, and what somebody
+ * wrote below it. That name is in the file, for everyone who opens the canvas.
+ */
+export function named(node, { label, url } = {}) {
+    const [link, ...rest] = (node.text || "").split("\n");
+    const address = url ?? /\]\((.*)\)\s*$/.exec(link)?.[1] ?? "";
+    return [`[${(label ?? `#${node[RECORD].id}`).replace(/[[\]]/g, "")}](${address})`, ...rest].join("\n");
+}
 export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.model && node[ZONE].field);
 
 export const center = (node) => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
@@ -77,7 +92,7 @@ export function pictured(nodes, edges, chosen) {
     return { width, nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
 }
 
-/** The chosen cards as a JSON Canvas of their own: those in a chosen zone too, and the arrows between them. */
+/** The chosen cards as a JSON Canvas of their own, with what a picture of them shows. */
 export function pack(nodes, edges, chosen) {
     const { nodes: cards, edges: arrows } = pictured(nodes, edges, chosen);
     const plain = ({ ord, ...rest }) => rest;

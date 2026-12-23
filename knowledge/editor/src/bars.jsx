@@ -172,6 +172,7 @@ export function SelectionBar({ t, chosen, cut, live, stages, project, doing, cop
     const wear = (values) => (one) => ({ [LOOK]: dress(one, values) });
     const box = useMemo(() => (chosen.length ? bounds(chosen) : null), [chosen]);
     const between = cut.length > 0 && !box ? bounds(live.getState().nodes.filter(({ id }) => cut.some((edge) => edge.fromNode === id || edge.toNode === id))) : box;
+    const sized = chosen.filter((node) => node[LOOK]?.size);
     const written = kinds.size === 1 && kinds.has("text") && !chosen.some((node) => /^(pen|point)$/.test(node[LOOK]?.shape));
     const now = SHAPES.find(([, , shape]) => shape === look.shape) || SHAPES[0];
     const path = PATHS.find(([, , way]) => way === look.path) || PATHS[0];
@@ -194,10 +195,10 @@ export function SelectionBar({ t, chosen, cut, live, stages, project, doing, cop
                     </div>
                 </Menu>
             )}
-            {written && look.size && (
-                <Menu label={t("Text size")} face={SIZES.find(([, size]) => size === look.size)?.[0] || "M"}>
+            {written && sized.length > 0 && (
+                <Menu label={t("Text size")} face={SIZES.find(([, size]) => size === sized[0][LOOK].size)?.[0] || "M"}>
                     <div className="uk-row">
-                        {SIZES.map(([label, size]) => <Button key={label} aria-pressed={look.size === size} onClick={() => doing.resizeText(chosen, size)}>{label}</Button>)}
+                        {SIZES.map(([label, size]) => <Button key={label} aria-pressed={sized[0][LOOK].size === size} onClick={() => doing.resizeText(sized, size)}>{label}</Button>)}
                     </div>
                 </Menu>
             )}
