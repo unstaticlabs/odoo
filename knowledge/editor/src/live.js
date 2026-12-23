@@ -562,6 +562,8 @@ export class LiveCanvas {
             writeSyncStep1(encoder, this.doc);
             this._send(encoding.toUint8Array(encoder));
             this._sendAwareness([this.doc.clientID]);
+            // An image may have arrived while this page was away.
+            this.imageListeners.forEach((listener) => listener());
         } else if (payload.type === "status") {
             this._set({ problem: payload.problem || null });
             this._confirmed(payload.got);

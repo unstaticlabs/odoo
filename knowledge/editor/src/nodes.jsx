@@ -219,7 +219,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
         let gone = false;
         let timer;
         const load = async () => {
-            const blob = await live.image(file);
+            const blob = url ? null : await live.image(file);
             if (gone || url) {
                 return;
             }
@@ -232,7 +232,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
             }
         };
         // Added offline by someone, it arrives after its card.
-        const arrived = (path) => path === file && load();
+        const arrived = (path = file) => path === file && load();
         live.imageListeners.add(arrived);
         load();
         return () => {
