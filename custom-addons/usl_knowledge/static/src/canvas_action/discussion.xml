@@ -8,7 +8,7 @@
                     <t t-if="this.props.done">Reopen</t>
                     <t t-else="">Resolve</t>
                 </button>
-                <button class="btn-close" aria-label="Close" title="Close" t-on-click="this.props.close"/>
+                <button class="btn-close" data-available-offline="" aria-label="Close" title="Close" t-on-click="this.props.close"/>
             </header>
             <div class="flex-grow-1 overflow-auto px-2" t-custom-ref="scroll">
                 <Thread thread="this.thread" scrollRef="this.scroll" showEmptyMessage="false"/>

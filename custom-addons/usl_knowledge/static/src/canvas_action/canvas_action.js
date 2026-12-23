@@ -1,5 +1,5 @@
 /* global USLCanvasEditor */
-import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, useRef } from "@odoo/owl";
 import { loadBundle } from "@web/core/assets";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
@@ -13,10 +13,9 @@ import { patch } from "@web/core/utils/patch";
 import { Thread } from "@mail/core/common/thread_model";
 
 import { RecordDialog } from "../record_dialog/record_dialog";
-import { Discussion } from "./discussion";
+import { COMMENT, Discussion, useDiscussion } from "./discussion";
 
 const MODEL = "usl.knowledge.canvas";
-const COMMENT = "usl.knowledge.comment";
 
 function readable(error) {
     const denied = ["odoo.exceptions.AccessError", "odoo.exceptions.MissingError"].includes(error.data?.name);
@@ -70,7 +69,7 @@ export class CanvasAction extends Component {
         this.notification = useService("notification");
         this.root = useRef("root");
         this.canvasId = this.props.action.context?.active_id;
-        this.state = useState({ discussion: null });
+        this.discussion = useDiscussion();
         onWillStart(async () => {
             // Not through call(): Odoo explains a missing or closed canvas itself.
             const info = this.env.services.orm.call(MODEL, "open_info", [[this.canvasId]]);
@@ -99,21 +98,6 @@ export class CanvasAction extends Component {
         return callCanvas(this.env, this.canvasId, method, args);
     }
 
-    /** Shows a discussion, until the person closes it or opens another one. */
-    discuss({ model, id, name, done }) {
-        this.state.discussion?.close();
-        const { orm } = this.env.services;
-        return new Promise((left) => {
-            const close = () => {
-                this.state.discussion = null;
-                left(model === COMMENT && orm.silent.call(COMMENT, "discard", [[id]]));
-            };
-            const resolve = () => orm.call(COMMENT, "write", [[id], { done: !done }]).then(close);
-            const thread = this.env.services["mail.store"]["mail.thread"].insert({ model, id });
-            this.state.discussion = { key: `${model},${id}`, thread, name, done, close, ...(model === COMMENT && { resolve }) };
-        });
-    }
-
     host() {
         return {
             key: keyOf(this.canvasId),
@@ -132,11 +116,11 @@ export class CanvasAction extends Component {
             comment: this.props.action.context?.usl_comment_id || Number(router.current.comment) || null,
             readComments: () => {
                 // Asked again when one changed: the open discussion may have a new message.
-                this.state.discussion?.thread.fetchNewMessages();
+                this.discussion.state.shown?.props.thread.fetchNewMessages();
                 return this.call("read_comments");
             },
             addComment: ({ name, card, x, y }) => this.call("add_comment", name, card, x, y),
-            discuss: (thread) => this.discuss(thread),
+            discuss: this.discussion.show,
             createRecord: ({ title, notes = "", stage = false }) => this.call("create_record", title, notes, stage),
             setField: ({ model, id, field, value }) => this.call("set_field", model, id, field, value),
             choices: choicesOf(this.env),

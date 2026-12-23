@@ -87,6 +87,29 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
             # As Obsidian names it when the vault keeps the project in another folder.
             self.assertEqual(await self.request("GET", "/image?path=Projects/Ours/images/a.png", token="x"), (200, b"Ours"))
 
+    async def test_a_version_and_its_images_need_the_pass_of_the_canvas(self):
+        card = {"id": "p", "type": "file", "file": "Past/images/a.png", "x": 0, "y": 0, "width": 9, "height": 9}
+        rooms.write_atomic(app.store.resolve("Past/images/a.png", (".png",)), b"png")
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Past/V.canvas"}):
+            async with app.lifespan(app.app):
+                for nodes in ([card], []):
+                    rooms.write_atomic(app.store.resolve("Past/V.canvas"), json.dumps({"nodes": nodes, "edges": []}).encode())
+                    await app.store.prepare()
+                    await app.store.commit("")
+                status, body = await self.request("GET", "/history", token="x")
+                [version] = json.loads(body)["versions"]
+                then = await self.request("GET", f"/history?version={version['id']}", token="x")
+                self.assertEqual((status, then[0], json.loads(then[1])["nodes"]), (200, 200, [card]))
+                self.assertEqual((await self.request("GET", "/image?path=Past/images/a.png", token="x"))[0], 404)
+                with patch.object(app.store, "version", wraps=app.store.version) as reads:
+                    asked = [self.request("GET", f"/image?path=Past/images/a.png&version={version['id']}", token="x") for _ in range(3)]
+                    self.assertEqual(await asyncio.gather(*asked), [(200, b"png")] * 3)
+                self.assertEqual(reads.call_count, 1)
+                self.assertEqual((await self.request("GET", "/history?version=main", token="x"))[0], 403)
+        app.passes.clear()
+        with patch.object(app, "_ask_odoo", return_value=None):
+            self.assertEqual((await self.request("GET", "/history", token="y"))[0], 403)
+
     async def test_an_image_keeps_the_name_the_editor_shows(self):
         with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/W.canvas"}):
             for _ in range(2):

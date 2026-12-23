@@ -5,6 +5,7 @@ import { FACING, arrange, beside, bounds } from "./arrange.js";
 import { Finder, Help, SelectionBar, Toolbar, ZoomBar, toolOf } from "./bars.jsx";
 import { COMMENT, CommentList, Pins, placeOf, useComments } from "./comments.jsx";
 import { useDrag } from "./drag.js";
+import { History, PastBar } from "./history.jsx";
 import { SlideBar, useSlides } from "./slides.jsx";
 import { starts } from "./starts.js";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
@@ -66,14 +67,16 @@ function usePeople(live) {
 function Canvas({ live, host, element, t }) {
     const flow = useReactFlow();
     const now = useSyncExternalStore(live.subscribe, live.getState);
-    const { nodes, edges } = now;
+    // An earlier version on the screen: { id, when, nodes, edges }. It only shows.
+    const [past, setPast] = useState(null);
+    const { nodes, edges } = past || now;
     const slides = useSlides(nodes, element);
     const presenting = slides.at !== null && slides.slides.length > 0;
-    const state = presenting ? { ...now, canWrite: false } : now;
+    const state = past || presenting ? { ...now, nodes, edges, canWrite: false } : now;
     const { canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const known = useRecords(live, host, nodes, state, fail);
+    const known = useRecords(live, host, nodes, state, Boolean(past), fail);
     const { keep } = known;
     const { records, edits, unsent } = useEdits(host, t, known);
     const [items, setItems] = useState([]);
@@ -85,7 +88,8 @@ function Canvas({ live, host, element, t }) {
     const [inks, setInks] = useState(INKS);
     const [finding, setFinding] = useState(false);
     const { comments, load: loadComments } = useComments(live, host, state, fail);
-    const [listing, setListing] = useState(false);
+    // The list that is open: "comments" or "history".
+    const [listing, setListing] = useState(null);
     const [helping, setHelping] = useState(false);
     // While a picture is made: every card is drawn, nothing looks selected, and
     // titles have the size they have when all of the picture is on the screen.
@@ -101,7 +105,7 @@ function Canvas({ live, host, element, t }) {
     const { stages, mismatches, zoneCounts, applyZone, putAway, settle } = useStages(live, host, t, fail, state, known, held);
 
     // -- what React Flow draws ----------------------------------------------
-    const remoteDrag = useMemo(() => Object.assign({}, ...people.map((person) => person.drag || {})), [people]);
+    const remoteDrag = useMemo(() => Object.assign({}, ...(past ? [] : people).map((person) => person.drag || {})), [people, past]);
     useEffect(() => {
         setItems((current) => {
             const previous = new Map(current.map((item) => [item.id, item]));
@@ -265,7 +269,7 @@ function Canvas({ live, host, element, t }) {
     // -- comments -----------------------------------------------------------
     const cards = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
     const discuss = async (thread) => {
-        setListing(false);
+        setListing(null);
         try {
             await host.discuss(thread);
         } catch (error) {
@@ -292,10 +296,10 @@ function Canvas({ live, host, element, t }) {
             return openComment(already);
         }
         try {
-            const name = (record?.name || node?.text || node?.label || node?.[PREVIEW]?.title || "").replace(/^[#>\-*\s]+/, "").split("\n")[0];
+            const name = (record?.label || record?.name || node?.text || node?.label || node?.[PREVIEW]?.title || "").replace(/^[#>\-*\s]+/, "").split("\n")[0];
             const made = await host.addComment({ name, card: node?.id || false, x: Math.round(place.x), y: Math.round(place.y) });
             loadComments();
-            discuss({ model: COMMENT, ...made });
+            discuss({ model: COMMENT, ...made, isNew: true });
         } catch (error) {
             fail(error);
         }
@@ -517,7 +521,7 @@ function Canvas({ live, host, element, t }) {
                 return run(() => (choose([focused]), setSelectedEdges(new Set([focused]))));
             }
             const view = {
-                Escape: () => (setTool("select"), setFinding(false), setHelping(false), setListing(false), choose([])),
+                Escape: () => (setTool("select"), setFinding(false), setHelping(false), setListing(null), setPast(null), choose([])),
                 "?": () => setHelping(!helping), "+": () => flow.zoomIn({ duration: 150 }), "=": () => flow.zoomIn({ duration: 150 }), "-": () => flow.zoomOut({ duration: 150 }),
                 "!": fit, "@": () => goTo(chosen),
             }[key] || (event.shiftKey && { Digit1: fit, Digit2: () => goTo(chosen), Digit0: () => flow.zoomTo(1, { duration: 150 }) }[event.code]);
@@ -553,7 +557,7 @@ function Canvas({ live, host, element, t }) {
                 return;
             }
             const cards = JSON.stringify(content);
-            copied = { cards, canvas: host.key, images: new Map(content.nodes.filter(isImage).map(({ file }) => [file, live.image(file)])) };
+            copied = { cards, canvas: host.key, images: new Map(content.nodes.filter(isImage).map(({ file }) => [file, live.image(file, past?.id)])) };
             event.clipboardData.setData(CLIPBOARD, cards);
             event.clipboardData.setData("text/plain", content.nodes.map((node) => node.text || node.label || node.url).filter(Boolean).join("\n\n"));
             cutting && remove(content.nodes, cut);
@@ -601,7 +605,7 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
-    const editors = useMemo(() => Object.fromEntries(people.filter((p) => p.editing).map((p) => [p.editing, p.user])), [people]);
+    const editors = useMemo(() => Object.fromEntries((past ? [] : people).filter((p) => p.editing).map((p) => [p.editing, p.user])), [people, past]);
     const latestBeside = useRef(addBeside);
     latestBeside.current = addBeside;
     const quick = useCallback((...args) => latestBeside.current(...args), []);
@@ -611,9 +615,38 @@ function Canvas({ live, host, element, t }) {
         return open(...args);
     };
     const context = useMemo(
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick }),
-        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick, presenting]
+        // The stages of now say nothing about a card in an earlier version.
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, stages, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick, version: past?.id }),
+        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick, past, presenting]
     );
+    const list = (which) => {
+        setListing(listing === which ? null : which);
+        // Comments are about the canvas of now.
+        which === "comments" && setPast(null);
+    };
+    // The last version asked for shows, unless the person went on with something else.
+    const asked = useRef(0);
+    useEffect(() => {
+        asked.current++;
+    }, [listing, writing]);
+    const showVersion = async (version, when) => {
+        const turn = ++asked.current;
+        try {
+            const then = version && { ...(await live.version(version.id)), id: version.id, when };
+            if (turn === asked.current) {
+                choose([]);
+                setEditing(null);
+                setPast(then);
+            }
+        } catch {
+            turn === asked.current && fail(new Error(t("Earlier versions cannot be read now.")));
+        }
+    };
+    const restore = () => {
+        live.restore(past);
+        setPast(null);
+        setListing(null);
+    };
     const stuck = !state.saved && live.refused;
     const saved = state.saved && !unsent;
     const download = () => live.download(host.project || "canvas");
@@ -636,7 +669,7 @@ function Canvas({ live, host, element, t }) {
                 ? t("You no longer have access to this canvas.")
                 : state.link === "connecting"
                   ? t("Connecting…")
-                  : !canWrite
+                  : !now.canWrite
                     ? t("Read only")
                     : saved
                       ? t("Saved")
@@ -647,6 +680,10 @@ function Canvas({ live, host, element, t }) {
             <ReactFlow
                 className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""} ${presenting ? "is-presenting" : ""}`}
                 {...drawing}
+                onPointerDownCapture={(event) => {
+                    event.target.closest(".react-flow__panel") || asked.current++;
+                    drawing?.onPointerDownCapture(event);
+                }}
                 nodes={copying ? items.map((item) => (item.selected ? { ...item, selected: false } : item)) : items}
                 edges={lines}
                 nodeTypes={nodeTypes}
@@ -749,9 +786,9 @@ function Canvas({ live, host, element, t }) {
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
                     <Draft draft={draft} ink={inks[tool]} />
-                    <Pins {...{ t, comments, cards }} onOpen={openComment} />
+                    {!past && <Pins {...{ t, comments, cards }} onOpen={openComment} />}
                     {guides.length > 0 && <svg className="uk-draft">{guides.map(([x1, y1, x2, y2]) => <line key={`${x1},${y1},${x2}`} {...{ x1, y1, x2, y2 }} />)}</svg>}
-                    {people.filter((person) => person.cursor).map((person) => (
+                    {!past && people.filter((person) => person.cursor).map((person) => (
                         <div key={person.id} className="uk-cursor" style={{ transform: `translate(${person.cursor.x}px, ${person.cursor.y}px)`, "--uk-editor": person.user.color }}>
                             <svg width="18" height="18" viewBox="0 0 18 18"><path d="M1 1l6 15 2.4-6.2L16 7z" /></svg>
                             <span>{person.user.name}</span>
@@ -776,12 +813,14 @@ function Canvas({ live, host, element, t }) {
                     {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
                 </Panel>
                 <Panel position="top-right" className="uk-top">
+                    <Button className="uk-list" disabled={state.link !== "live"} aria-expanded={listing === "history"} aria-label={t("Earlier versions")} title={t("Earlier versions")} onClick={() => list("history")}><Icon name="history" /></Button>
                     {comments.length > 0 && (
-                        <Button className="uk-list" aria-expanded={listing} aria-label={t("Comments")} title={t("Comments")} onClick={() => setListing(!listing)}>
+                        <Button className="uk-list" aria-expanded={listing === "comments"} aria-label={t("Comments")} title={t("Comments")} onClick={() => list("comments")}>
                             <Icon name="comment" /> {comments.filter(({ done }) => !done).length}
                         </Button>
                     )}
-                    {listing && <CommentList {...{ t, comments }} onPick={openComment} onClose={() => setListing(false)} />}
+                    {listing === "history" && <History {...{ t, live, past, fail }} lang={host.lang} show={showVersion} onClose={() => list("history")} />}
+                    {listing === "comments" && <CommentList {...{ t, comments }} onPick={openComment} onClose={() => list("comments")} />}
                     <div className="uk-people">
                         {[{ id: 0, user: host.user }, ...people].map(({ id, user }) => (
                             <Button key={id} disabled={!id} aria-pressed={id !== 0 && id === followed} title={id ? t("Follow %s", user.name) : user.name} style={{ background: user.color }} onClick={() => setFollowed(id === followed ? null : id)}>{user.name.slice(0, 1).toUpperCase()}</Button>
@@ -794,6 +833,7 @@ function Canvas({ live, host, element, t }) {
                     <ZoomBar {...{ t, flow, fit, finding, setFinding, helping, setHelping }} present={slides.slides.length > 0 && (() => (choose([]), slides.start()))} />
                 </Panel>
                 {presenting && <Panel position="bottom-center" className="uk-slides"><SlideBar {...{ t, ...slides }} /></Panel>}
+                {past && !presenting && <Panel position="bottom-center" className="uk-bottom"><PastBar {...{ t, past }} restore={now.canWrite && restore} close={() => showVersion(null)} /></Panel>}
                 {canWrite && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
                     <SelectionBar
                         {...{ t, chosen, cut, live, stages, doing, copying }} me={host.user.name}

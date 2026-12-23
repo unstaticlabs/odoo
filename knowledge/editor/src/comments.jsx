@@ -11,16 +11,26 @@ export const COMMENT = "usl.knowledge.comment";
 export function useComments(live, host, { link, visits }, fail) {
     const [comments, setComments] = useState([]);
     const asked = useRef(0);
+    const again = useRef();
+    // The same refusal comes back at each try: one word is enough.
+    const told = useRef(false);
     const load = useCallback(async () => {
         const turn = ++asked.current;
+        clearTimeout(again.current);
         try {
             const answer = await host.readComments();
             turn === asked.current && setComments(answer);
+            told.current = false;
         } catch (error) {
             // The status already says why nothing comes from Odoo.
-            error.refused && fail(error);
+            error.refused && !told.current && fail(error);
+            told.current ||= Boolean(error.refused);
+            if (!error.expired && !live.left && live.getState().link === "live") {
+                again.current = setTimeout(load, 15000);
+            }
         }
-    }, [host]);
+    }, [host, live]);
+    useEffect(() => () => clearTimeout(again.current), []);
     const online = link === "live";
     useEffect(() => {
         online && host.readComments && load();

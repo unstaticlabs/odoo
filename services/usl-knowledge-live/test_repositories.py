@@ -137,6 +137,48 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.store.commit("")
         self.assertEqual(self.git("ls-files", at=self.root), "Other.canvas\n")
 
+    async def test_earlier_versions_are_found_in_both_repositories(self):
+        room = self.store.room("Studio/V.canvas")
+        for text in ("one", "two"):
+            self.write(room, lambda nodes, text=text: nodes.update({"a": c.Map({"type": "text", "text": c.Text(text), "pos": [0, 0], "size": [9, 9], "ord": 1})}))
+            await self.store.versions("Studio/V.canvas")
+        await self.link()
+        self.pull()
+        self.push({"V.canvas": canvas(note("a", "three"))}, "three")
+        await self.link()
+        found = (await self.store.versions("Studio/V.canvas"))["versions"]
+        texts = [(await self.store.version("Studio/V.canvas", version["id"]))["nodes"][0]["text"] for version in found]
+        self.assertEqual(texts, ["two", "one"], "what its own repository begins with is said once")
+
+    async def test_earlier_versions_stay_when_a_history_is_replaced(self):
+        await self.link()
+        room = self.store.room("Studio/V.canvas")
+
+        async def write(text):
+            values = {"type": "text", "text": c.Text(text), "pos": [0, 0], "size": [9, 9], "ord": 1}
+            self.write(room, lambda nodes: nodes.update({"a": c.Map(values)}))
+            await self.store.versions("Studio/V.canvas")
+
+        for text in ("one", "two"):
+            await write(text)
+        # Another canvas and a note of that history are not versions of this one.
+        (self.root / "Studio/W.canvas").write_text(canvas(note("a", "another canvas")))
+        (self.root / "Studio/V.md").write_text("a note")
+        self.git("add", "-A", at=self.root / "Studio")
+        self.git("commit", "-qm", "more", at=self.root / "Studio")
+        # As the first contact with a Git server does, twice.
+        for later in ("three", "four"):
+            before = self.git("rev-parse", "HEAD", at=self.root / "Studio").strip()
+            new = self.git("commit-tree", "HEAD^{tree}", "-m", "one version", at=self.root / "Studio").strip()
+            self.git("update-ref", f"refs/usl/before/{before}", before, at=self.root / "Studio")
+            self.git("update-ref", "HEAD", new, at=self.root / "Studio")
+            await write(later)
+        with patch.object(rooms, "VERSIONS", 1):
+            pages = [await self.store.versions("Studio/V.canvas", skip) for skip in range(3)]
+        found = [await self.store.version("Studio/V.canvas", version["id"]) for page in pages for version in page["versions"]]
+        self.assertEqual([version["nodes"][0]["text"] for version in found], ["three", "two", "one"])
+        self.assertEqual([page["more"] for page in pages], [True, True, False])
+
     async def test_a_repository_with_content_brings_its_notes_and_canvases(self):
         self.push({"Vision.canvas": canvas(note("a", "A")), "Notes/Idea.md": "# Idea", "images/x.png": b"\x89PNG"})
         report = await self.link()

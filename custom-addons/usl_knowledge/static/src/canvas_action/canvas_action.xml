@@ -4,7 +4,7 @@
         <div class="o_action h-100">
             <Layout display="{ controlPanel: {} }" className="'o_usl_canvas_action'">
                 <div t-ref="root" class="o_usl_canvas h-100"/>
-                <Discussion t-if="state.discussion" t-key="state.discussion.key" t-props="state.discussion"/>
+                <Discussion t-if="discussion.state.shown" t-key="discussion.state.shown.key" t-props="discussion.state.shown.props"/>
             </Layout>
         </div>
     </t>

@@ -20,9 +20,9 @@ export const byTab = (changes) => [...Map.groupBy(changes, ({ tab }) => tab).val
 export function combine(changes, name) {
     const all = new Map();
     for (const change of changes) {
-        for (const [id, { was, now, ends }] of Object.entries(change[name])) {
+        for (const [id, { was, now, ends, hidden }] of Object.entries(change[name])) {
             const first = all.get(id);
-            all.set(id, { was: first ? first.was : was, now, seen: now ? undefined : was || first?.seen, ...(ends && { ends }) });
+            all.set(id, { was: first ? first.was : was, now, seen: now ? undefined : hidden || was || first?.seen, ...(ends && { ends }) });
         }
     }
     return all;
@@ -123,12 +123,18 @@ function merge(current, was, now) {
             next[key] = now[key];
         }
     }
-    const [label, mine] = [current.label || "", now.label || ""];
-    if (next.label !== current.label && label !== (was?.label || "") && !mine.includes(label)) {
-        // Two people wrote a name: a zone or an arrow shows both.
-        next.label = label.includes(mine) ? label : `${label} / ${mine}`;
+    if (next.label !== current.label) {
+        next.label = bothNames(current.label, was?.label, now.label);
     }
     return next;
+}
+
+/** Two people wrote a name instead of `was`: a zone or an arrow shows both. */
+export function bothNames(theirs = "", was = "", mine) {
+    if (theirs === was || (mine || "").includes(theirs)) {
+        return mine;
+    }
+    return theirs.includes(mine || "") ? theirs : `${theirs} / ${mine}`;
 }
 
 /**

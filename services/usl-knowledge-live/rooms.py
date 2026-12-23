@@ -12,9 +12,11 @@ import asyncio
 import contextlib
 import errno
 import glob
+import itertools
 import json
 import logging
 import os
+import re
 import secrets
 import signal
 import struct
@@ -42,6 +44,7 @@ SAVE_IDLE, SAVE_MAX = 0.8, 5.0
 COMMIT_IDLE, COMMIT_MAX = 30.0, 300.0
 FILE_POLL = 1.0
 STALE_LOCK = 60.0
+VERSIONS = 100
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 
 
@@ -180,6 +183,7 @@ class Room:
         self.epoch = secrets.token_hex(8)
         self.dirty_since: float | None = None
         self.changed_at = 0.0
+        self.changes = 0
         self.stamp: tuple | None = None
         self.authors: dict[str, dict] = {}
         self.problem: str | None = None
@@ -192,6 +196,8 @@ class Room:
         # The journal lacks something: it needs the whole document next.
         self.gap = False
         self.retry_at = 0.0
+        # Runs while the version that a restored one replaces goes into Git.
+        self.keeping: asyncio.Task | None = None
         # The latest notice of Odoo about each record that changed a zone's field.
         self.notices: dict[tuple, float] = {}
         self._load()
@@ -342,6 +348,8 @@ class Room:
         return changed
 
     def save(self) -> bool:
+        if self.keeping and not self.merging:
+            return False
         self.read_outside_edits()
         if self.problem:
             self._keep_state()
@@ -369,6 +377,18 @@ class Room:
         finally:
             self.merging = False
 
+    def keep_version(self) -> None:
+        """Have the canvas as it is now among its versions, before it says something else."""
+        if self.keeping:
+            return
+        self.save()
+
+        def kept(_task) -> None:
+            self.keeping = None
+
+        self.keeping = asyncio.create_task(self.store.commit(self.path))
+        self.keeping.add_done_callback(kept)
+
     def save_due(self) -> bool:
         if self.dirty_since is None:
             return False
@@ -381,6 +401,7 @@ class Room:
         self.changed_at = time.monotonic()
         self.dirty_since = self.dirty_since or self.changed_at
         if event.update != b"\x00\x00":
+            self.changes += 1
             try:
                 self.journal.add(event.update)
             except OSError:
@@ -425,11 +446,14 @@ class Room:
             if writes and not client.can_write:
                 return
             deleting, client.deleting = (client.deleting, {}) if writes else ({}, client.deleting)
+            before = self.changes
             reply = handle_sync_message(message[1:], self.doc)
             if reply is not None:
                 self.post(client, reply)
             if writes:
-                self.authors[client.user["login"]] = client.user
+                if self.changes > before:
+                    # Who only opens the canvas wrote nothing in it.
+                    self.authors[client.user["login"]] = client.user
                 client.received += 1
                 if deleting:
                     canvas_doc.revive(self.doc, canvas_doc.unseen(self.doc, deleting))
@@ -438,7 +462,10 @@ class Room:
                     self.confirm(client)
         elif kind == MESSAGE_JSON and client.can_write:
             said = json.loads(message[1:])
-            if said.get("type") == "deleting":
+            if said.get("type") == "replacing":
+                # An earlier version follows, in the next message.
+                self.keep_version()
+            elif said.get("type") == "deleting":
                 # Follows in the next message; tells what the person read on each.
                 client.deleting = {i: [dict(version) for version in seen] for i, seen in said["cards"].items()}
         elif kind == YMessageType.AWARENESS:
@@ -655,6 +682,49 @@ class Store:
             await self.git("commit", "--quiet", "--author", identity(authors[0]), "-m", message, "--", *paths, at=folder)
             folder and self.committed(folder)
 
+    async def versions(self, path: str, skip: int = 0) -> dict:
+        """What a canvas said before, newest first: the versions Git keeps of it, after the first `skip`."""
+        if room := self.rooms.get(path):
+            if room.keeping:
+                await room.keeping
+            if room.dirty_since is not None:
+                room.save()
+        await self.commit(path)
+        found, end = [], skip + VERSIONS
+        for folder, name in self._homes(path):
+            # The first parent of a merge is what this canvas said before it. A history that
+            # was replaced for a Git server is still here, under refs/usl/before.
+            said = await self.git(
+                "log", "--ignore-missing", "HEAD", "--glob=refs/usl/before/*", "--first-parent", "-m",
+                "--raw", "--no-abbrev", "--diff-filter=AM", f"--max-count={2 * end + 2}",
+                "--format=%x1e%H%x1f%at%x1f%an%x1f%(trailers:key=Co-authored-by,valueonly,separator=%x1f)%x1f", "--", name, at=folder,
+            )
+            for version, moment, *people, change in (entry.split("\x1f") for entry in said.split("\x1e")[1:]):
+                names = [person.partition(" <")[0] for person in people if person]
+                said_then = {"id": version, "at": int(moment), "by": [name for name in names if name != SERVICE["name"]]}
+                found.append((change.split()[3], said_then))
+        # A new history begins with what the one before ends with: that is one version, the older one.
+        found = [(content, [*same][-1][1]) for content, same in itertools.groupby(found, lambda version: version[0])]
+        folder, name = self._homes(path)[0]
+        now = (self.root / path).exists() and (await self.git("hash-object", "--", name, at=folder)).strip()
+        found = [version for index, (content, version) in enumerate(found) if index or content != now]
+        return {"versions": found[skip:end], "more": len(found) > end}
+
+    async def version(self, path: str, version: str) -> dict:
+        if not re.fullmatch(r"[0-9a-f]{40,64}", version):
+            raise ValueError("Unexpected version")
+        for folder, name in self._homes(path):
+            with contextlib.suppress(RuntimeError):
+                return canvas_doc.parse(await self.git("cat-file", "blob", f"{version}:{name}", at=folder))
+        raise ValueError("No such version")
+
+    def _homes(self, path: str) -> list[tuple[str, str]]:
+        """The repositories that may know a file, as (folder, name in it).
+
+        A project that got its own has its first versions in the shared one.
+        """
+        return [(folder, str(PurePosixPath(path).relative_to(folder))) for folder in dict.fromkeys((self.folder_of(path), ""))]
+
     def _clear_stale_locks(self, folder: str) -> None:
         """Remove what a Git command leaves behind when it is killed."""
         git = self.root / folder / ".git"
@@ -689,7 +759,9 @@ class Store:
                     await self.commit(path)
 
     async def close(self) -> None:
-        for path, room in self.rooms.items():
+        for path, room in list(self.rooms.items()):
+            if room.keeping:
+                await room.keeping
             try:
                 if room.dirty_since is not None:
                     room.save()

@@ -105,6 +105,16 @@ voient la même chose.
 **Ctrl+F** trouve une carte par ses mots ; sans rien taper, il liste les zones.
 Cliquez sur l'initiale d'une personne pour suivre ce qu'elle regarde.
 
+## Revenir à une version précédente
+
+L'horloge en haut à droite liste les versions précédentes, avec leur heure et leurs
+auteurs. Cliquez sur l'une d'elles pour la voir : personne d'autre ne le remarque et
+rien ne change. **Restaurer cette version** la remet sur le canvas pour tout le
+monde ; **Ctrl+Z** annule la restauration.
+
+Pour ne reprendre qu'une carte, ouvrez la version où elle se trouve, copiez la carte,
+fermez la version, puis collez.
+
 ## Sans connexion
 
 Continuez à travailler. Vos changements restent sur cet appareil, même si vous

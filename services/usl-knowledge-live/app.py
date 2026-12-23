@@ -36,6 +36,8 @@ IMAGE_LIMIT = 20 * 1024 * 1024
 
 # Passes Odoo has confirmed. Odoo is asked once per pass, not once per image.
 passes: dict[str, dict] = {}
+shown_files: dict[tuple[str, str], set[str]] = {}
+reading_versions = asyncio.Lock()
 
 
 def _ask_odoo(token: str) -> dict | None:
@@ -97,6 +99,17 @@ async def live(websocket) -> None:
         room.leave(client)
 
 
+async def shown_then(path: str, version: str) -> set[str]:
+    """The files an earlier version shows. A page asks for its images all at once; a version never changes."""
+    async with reading_versions:
+        if (path, version) not in shown_files:
+            files = {node.get("file") for node in (await store.version(path, version))["nodes"]}
+            if len(shown_files) >= 50:
+                shown_files.clear()
+            shown_files[path, version] = files
+        return shown_files[path, version]
+
+
 async def image(request) -> Response:
     """Read an image a canvas shows, or store one dropped on it."""
     try:
@@ -109,7 +122,8 @@ async def image(request) -> Response:
             project, parts = PurePosixPath(claims["path"]).parts[0], PurePosixPath(wanted).parts
             if project not in parts:
                 return Response(status_code=404)
-            shown = {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
+            version = request.query_params.get("version")
+            shown = await shown_then(claims["path"], version) if version else {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
             if wanted not in shown:
                 return Response(status_code=404)
             target = store.resolve("/".join(parts[parts.index(project):]), tuple(IMAGE_TYPES))
@@ -140,6 +154,19 @@ async def image(request) -> Response:
     except (PermissionError, ValueError):
         return Response(status_code=403)
     except urllib.error.URLError:
+        return Response(status_code=503)
+
+
+async def history(request) -> Response:
+    """The versions of a canvas, or what one of them holds."""
+    try:
+        path, version = (await _bearer(request))["path"], request.query_params.get("version")
+        skip = max(0, int(request.query_params.get("from", 0)))
+        return JSONResponse(await (store.version(path, version) if version else store.versions(path, skip)))
+    except (PermissionError, ValueError):
+        return Response(status_code=403)
+    except (RuntimeError, OSError):
+        _logger.exception("The versions of a canvas cannot be read")
         return Response(status_code=503)
 
 
@@ -189,6 +216,7 @@ app = Starlette(
     routes=[
         WebSocketRoute("/live", live),
         Route("/image", image, methods=["GET", "POST"]),
+        Route("/history", history),
         Route("/records/changed", record_changed, methods=["POST"]),
         Route("/repositories", follow_repositories, methods=["POST"]),
         Route("/healthz", health),

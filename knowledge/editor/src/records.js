@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { RECORD, isRecord, recordKey } from "./model.js";
 
-export function useRecords(live, host, nodes, { link, visits }, fail) {
+/** `past` when these nodes are an earlier version: Odoo keeps the list of what the canvas shows now. */
+export function useRecords(live, host, nodes, { link, visits }, past, fail) {
     const [records, setRecords] = useState({});
     // Answers may come back in another order: one asked earlier never replaces
     // what a later one said.
@@ -36,7 +37,7 @@ export function useRecords(live, host, nodes, { link, visits }, fail) {
                 error.expired || quiet || fail(error);
                 clearTimeout(again.current);
                 if (!error.expired && !live.left && live.getState().link === "live") {
-                    again.current = setTimeout(() => load(latest.current, true, true), 15000);
+                    again.current = setTimeout(() => load(latest.current, complete, true), 15000);
                 }
             }
         },
@@ -45,9 +46,9 @@ export function useRecords(live, host, nodes, { link, visits }, fail) {
     // Also after each connection: what changed before it was not said here.
     const online = link === "live";
     useEffect(() => {
-        online && load(latest.current, true);
+        online && load(latest.current, !past);
         return () => clearTimeout(again.current);
-    }, [signature, online, visits]);
+    }, [signature, online, visits, past]);
     useEffect(() => {
         const changed = (pairs) => {
             const keys = new Set(pairs.map(([model, id]) => `${model},${id}`));

@@ -7,7 +7,7 @@ import * as Y from "yjs";
 
 import { device } from "./keep.js";
 import { imageName, newId, textChange } from "./model.js";
-import { asCanvas, byTab, carry, combine, CONTENT, content } from "./pending.js";
+import { asCanvas, bothNames, byTab, carry, combine, CONTENT, content } from "./pending.js";
 
 const SYNC = 0;
 const AWARENESS = 1;
@@ -75,6 +75,8 @@ export class LiveCanvas {
         this.ending = new AbortController();
         // What each card and arrow said when this person added or deleted it.
         this.own = new Map();
+        // The next change puts an earlier version back.
+        this.replaces = false;
         this.sent = 0;
         this.doc = new Y.Doc();
         this.nodes = this.doc.getMap("nodes");
@@ -101,7 +103,9 @@ export class LiveCanvas {
                 for (const change of Object.values(touched.edges).filter(({ now }) => now)) {
                     change.ends = this.state.nodes.filter(({ id }) => id === change.now.fromNode || id === change.now.toNode);
                 }
-                this._hold({ canvas: host.key, epoch: this.epoch, tab: this.tab, turn: this.turn++, update, ...touched });
+                const replaces = this.replaces;
+                this.replaces = false;
+                this._hold({ canvas: host.key, epoch: this.epoch, tab: this.tab, turn: this.turn++, update, replaces, ...touched });
             }
         });
         this.awareness.on("update", ({ added, updated, removed }, origin) => {
@@ -211,7 +215,7 @@ export class LiveCanvas {
     }
 
     _store(store, item) {
-        const { canvas, epoch, tab, turn, update, nodes, edges, path, file, node } = item;
+        const { canvas, epoch, tab, turn, update, replaces, nodes, edges, path, file, node } = item;
         item.loose = true;
         item.refused = false;
         if (!canvas) {
@@ -220,7 +224,7 @@ export class LiveCanvas {
         const offline = this.state.link !== "live";
         // Ask the browser not to clean this up when it runs short of space.
         offline && globalThis.navigator?.storage?.persist?.().catch(() => {});
-        const row = store === "images" ? { canvas, tab, path, file, node } : { canvas, epoch, tab, turn, update, nodes, edges };
+        const row = store === "images" ? { canvas, tab, path, file, node } : { canvas, epoch, tab, turn, update, replaces, nodes, edges };
         item.row = Promise.resolve(item.row)
             .then((known) => known ?? this.keep.add(store, row, offline))
             .catch(() => undefined)
@@ -257,6 +261,9 @@ export class LiveCanvas {
                 const read = [was, seen].filter(Boolean).map((item) => Object.fromEntries(CONTENT.map((key) => [key, item[key]])));
                 cards[id] = (cards[id] || []).concat(read);
             }
+        }
+        if (changes.some(({ replaces }) => replaces)) {
+            this._sendJson({ type: "replacing" });
         }
         if (Object.keys(cards).length) {
             this._sendJson({ type: "deleting", cards });
@@ -304,6 +311,10 @@ export class LiveCanvas {
         return [...this.awareness.getStates()].some(([who, state]) => who !== this.doc.clientID && state?.editing === id);
     }
 
+    _isOwn(id, item) {
+        this.own.set(id, (this.own.get(id) || new Set()).add(content(item)));
+    }
+
     /** Whether what undo just hid holds nothing that somebody else added. */
     _onlyOwn(id, hidden) {
         const held = [...this.edges.values()].some((edge) => !edge.has(GONE) && (edge.get("fromNode") === id || edge.get("toNode") === id));
@@ -321,16 +332,7 @@ export class LiveCanvas {
         gone.length && this.remove(gone, gone);
         this.doc.transact(() => {
             for (const node of nodes) {
-                const text = this.text(node.id);
-                if (text && typeof node.text === "string") {
-                    this._writeText(text, node.text);
-                    const values = { ...nodeValues(node), text };
-                    const card = this.nodes.get(node.id);
-                    [...card.keys()].filter((key) => values[key] === undefined).forEach((key) => card.delete(key));
-                    Object.entries(values).forEach(([key, value]) => value === undefined || value === text || card.set(key, value));
-                } else {
-                    this.nodes.set(node.id, nodeMap(node));
-                }
+                this.nodes.has(node.id) ? this._rewrite(this.nodes.get(node.id), nodeValues(node), node.text) : this.nodes.set(node.id, nodeMap(node));
             }
             edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(given(edge))));
         }, BACK);
@@ -338,6 +340,26 @@ export class LiveCanvas {
         const again = [...this.pending];
         Promise.all(again.map(({ row }) => row)).then(() => again.some(({ loose }) => loose) || this._forget("changes", strangers));
         this._tell();
+    }
+
+    /**
+     * Of two names given to a zone or an arrow at the same time, the shared canvas
+     * holds one. Another one that came while this person was away, such as the one
+     * of an earlier version, does not take theirs: both show.
+     */
+    _keepNames() {
+        if (!this.state.canWrite) {
+            return;
+        }
+        this.doc.transact(() => {
+            for (const [id, { was, now }] of this._combined(this.pending)) {
+                const item = this.nodes.get(id) || this.edges.get(id);
+                if (item && was && now?.label && now.label !== was.label) {
+                    const [label, both] = [item.get("label"), bothNames(item.get("label"), was.label, now.label)];
+                    label === both || item.set("label", both);
+                }
+            }
+        }, BACK);
     }
 
     /** What waits here, as [path, content]: a canvas, then its images next to it. */
@@ -397,10 +419,14 @@ export class LiveCanvas {
             for (const id of changed) {
                 const [was, now] = [find(old, id), find(fresh, id)];
                 this.touched[name][id] = { was, now };
+                if (origin === this.undo && was && !now) {
+                    // It may say something else once hidden: a restored card had other words before.
+                    this.touched[name][id].hidden = read(id, map.get(id));
+                }
                 if (origin === this.undo) {
                     was && !now && !this._onlyOwn(id, read(id, map.get(id))) && this.lost.push(id);
                 } else if ((origin === LOCAL && !was !== !now) || origin === COMPLETED) {
-                    this.own.set(id, (this.own.get(id) || new Set()).add(content(now || was)));
+                    this._isOwn(id, now || was);
                 }
             }
         }
@@ -537,6 +563,7 @@ export class LiveCanvas {
                 this.retry = 0;
                 this._set({ ready: true, link: "live", canWrite: this.allowed, visits: this.state.visits + 1 });
                 this._carry();
+                this._keepNames();
                 this._sendImages();
                 this._tell();
             }
@@ -650,6 +677,53 @@ export class LiveCanvas {
         this.add({ edges: [edge] });
     }
 
+    /** A card or an arrow says this and nothing else. What somebody writes on it at the same time stays. */
+    _rewrite(map, values, text) {
+        const now = map.get("text");
+        [...map.keys()].filter((key) => key !== "text" && values[key] === undefined).forEach((key) => map.delete(key));
+        given(values).forEach(([key, value]) => JSON.stringify(map.get(key)) === JSON.stringify(value) || map.set(key, value));
+        if (text !== undefined) {
+            now instanceof Y.Text ? this._writeText(now, text) : map.set("text", new Y.Text(text));
+        } else if (now instanceof Y.Text) {
+            map.delete("text");
+        }
+    }
+
+    /** What the canvas said before, newest first, from the number `from`; `more` when there are others. */
+    async versions(from = 0) {
+        return (await this._http(`history?from=${from}`)).json();
+    }
+
+    /** One of these versions, as `state` holds a canvas. */
+    async version(id) {
+        const { nodes, edges } = await (await this._http(`history?version=${id}`)).json();
+        const ordered = (items) => items.map((item, at) => ({ ...item, ord: at + 1 }));
+        return { nodes: ordered(nodes), edges: ordered(edges) };
+    }
+
+    /** The canvas says again what it said then. One undo brings everything back. */
+    restore({ nodes, edges }) {
+        const strange = (container) => ({ id }) => !container.has(id);
+        const others = (now, then) => now.map(({ id }) => id).filter((id) => !then.some((item) => item.id === id));
+        this.undo.stopCapturing();
+        // Undo hides those that were deleted again, with what they said then.
+        for (const [container, items, read] of [[this.nodes, nodes, readNode], [this.edges, edges, readEdge]]) {
+            items.filter(({ id }) => container.get(id)?.has(GONE)).forEach(({ id }) => this._isOwn(id, read(id, container.get(id))));
+        }
+        // The service first keeps the canvas as it is now among the versions.
+        this.replaces = true;
+        this.add({ nodes: nodes.filter(strange(this.nodes)), edges: edges.filter(strange(this.edges)) });
+        this.change(() => {
+            // One by one: a card that somebody writes on now stays, alone.
+            others(this.state.edges, edges).forEach((id) => this.remove([], [id]));
+            others(this.state.nodes, nodes).forEach((id) => this.remove([id], []));
+            nodes.forEach((node) => this._rewrite(this.nodes.get(node.id), nodeValues(node), node.text));
+            edges.forEach(({ id, ...edge }) => this._rewrite(this.edges.get(id), edge));
+        });
+        this.replaces = false;
+        this.undo.stopCapturing();
+    }
+
     patch(container, id, values) {
         this.change(() => {
             const map = container.get(id);
@@ -732,13 +806,13 @@ export class LiveCanvas {
         return response;
     }
 
-    /** An image, null when there is none, undefined when the server did not answer. */
-    async image(path) {
+    /** An image, null when there is none, undefined when the server did not answer. A version may show others than now. */
+    async image(path, version) {
         if (this.images.has(path)) {
             return this.images.get(path).file;
         }
         try {
-            return await (await this._http(`image?path=${encodeURIComponent(path)}`)).blob();
+            return await (await this._http(`image?path=${encodeURIComponent(path)}${version ? `&version=${version}` : ""}`)).blob();
         } catch (error) {
             return error.message === "404" ? null : undefined;
         }

@@ -100,6 +100,15 @@ arrows to move on and **Esc** to stop. People who follow you see the same thing.
 **Ctrl+F** finds a card by its words; with nothing typed, it lists the zones.
 Click the initial of somebody to follow what they look at.
 
+## Go back to an earlier version
+
+The clock at the top right lists the earlier versions, with their time and who made
+them. Click one to see it: nobody else notices, and nothing changes. **Restore this
+version** makes the canvas say it again for everybody; **Ctrl+Z** takes that back.
+
+To bring back a single card, open the version that has it, copy the card, close the
+version and paste.
+
 ## Without a connection
 
 Keep working. Your changes stay on this device, even if you close the page, and

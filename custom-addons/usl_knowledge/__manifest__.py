@@ -20,7 +20,7 @@
             "usl_knowledge/static/src/**/*",
         ],
         "web.assets_unit_tests": [
-            "usl_knowledge/static/tests/record_dialog.test.js",
+            "usl_knowledge/static/tests/**/*.test.js",
         ],
         # Built from knowledge/editor; loaded only when a canvas is opened.
         "usl_knowledge.assets_canvas_editor": [

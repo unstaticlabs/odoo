@@ -36,6 +36,25 @@ class TestComment(CanvasCase):
         # Who wrote before is told of the answer.
         self.assertIn(self.member.partner_id, comment.sudo().message_ids[0].notified_partner_ids)
 
+    def test_who_lost_the_canvas_is_no_longer_told(self):
+        def told(comment, **values):
+            message = comment.with_user(self.other).message_post(body="News", message_type="comment", subtype_xmlid="mail.mt_comment", **values)
+            return message.sudo().notified_partner_ids
+
+        comment = self.comment(self.member)
+        comment.message_post(body="First", message_type="comment", subtype_xmlid="mail.mt_comment")
+        self.assertIn(self.member.partner_id, told(comment))
+        project = self.canvas.project_id.sudo()
+        project.privacy_visibility = "followers"
+        project.message_subscribe(self.other.partner_id.ids)
+        project.message_unsubscribe(self.member.partner_id.ids)
+        # As in the next request.
+        self.env.transaction.invalidate_access_cache()
+        self.assertFalse(comment.with_user(self.member).has_access("read"))
+        self.assertNotIn(self.member.partner_id, told(comment))
+        # Named in the message, as on any record of Odoo.
+        self.assertIn(self.member.partner_id, told(comment, partner_ids=self.member.partner_id.ids))
+
     def test_many_comments_are_read_as_fast_as_a_few(self):
         def read(more):
             for number in range(more):

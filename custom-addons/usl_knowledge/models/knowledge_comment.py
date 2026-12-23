@@ -38,6 +38,20 @@ class KnowledgeComment(models.Model):
         self._announce()
         return super()._message_post_after_hook(message, msg_vals)
 
+    def _notify_get_recipients(self, message, msg_vals=False, **kwargs):
+        """Leave out who followed the discussion and may no longer read the canvas.
+
+        Whoever writes may still name anybody in a message, as on any record.
+        """
+        found = super()._notify_get_recipients(message, msg_vals, **kwargs)
+        named = (msg_vals or {}).get("partner_ids") or message.sudo().partner_ids.ids
+
+        def reads(user):
+            return self.with_user(user).with_context(allowed_company_ids=user.company_ids.ids).has_access("read")
+
+        users = self.env["res.users"].sudo()
+        return [one for one in found if one["id"] in named or (one["uid"] and reads(users.browse(one["uid"])))]
+
     def _last_messages(self):
         """Map each discussion that has messages to their number and the last one."""
         messages = self.env["mail.message"].sudo()

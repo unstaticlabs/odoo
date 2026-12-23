@@ -320,7 +320,7 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
 });
 
 const FileNode = memo(function FileNode({ id, data, selected }) {
-    const { live } = useContext(CanvasContext);
+    const { live, version } = useContext(CanvasContext);
     const { file } = data.node;
     const [source, setSource] = useState(null);
     const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file || "");
@@ -333,7 +333,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
         let gone = false;
         let timer;
         const load = async () => {
-            const blob = url ? null : await live.image(file);
+            const blob = url ? null : await live.image(file, version);
             if (gone || url) {
                 return;
             }
