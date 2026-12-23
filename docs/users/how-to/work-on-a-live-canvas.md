@@ -22,9 +22,10 @@ shows on the other.
 
 ## Open a canvas
 
-Open **Knowledge**, or a project and its **Canvas** tab. Click a canvas to open it,
-or **New** to start one. An empty canvas offers starting points: the stages of the
-project, a brainstorm, an impact and effort matrix, a retrospective. The same canvas opens from Obsidian once your vault is
+Open **Knowledge**, or a project and its **Shared canvases** tab. Click a canvas to
+open it, or **New** to start one. An empty canvas offers starting points: the stages of the
+project, a brainstorm, an impact and effort matrix, a retrospective.
+The same canvas opens from Obsidian once your vault is
 linked to Odoo.
 
 ## Put something on it
@@ -76,7 +77,7 @@ Press **?** for every shortcut.
   priority from the bar.
 - Select a zone and link it to a stage. A task dropped in it moves to this stage,
   and a task whose stage changes in Odoo moves to its zone.
-- A task shows where it appears: the **Canvas** button on its form opens the
+- A task shows where it appears: the **Shared canvases** button on its form opens the
   canvas at its place.
 
 ## Talk and decide

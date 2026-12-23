@@ -90,3 +90,32 @@
 .uk-reactions { position: absolute; left: 6px; bottom: -13px; z-index: 2; display: flex; gap: 4px; } .uk-reactions button { padding: 1px 7px; border: 1px solid transparent; border-radius: 12px; background: var(--uk-paper); box-shadow: 0 1px 4px #0000003d; color: var(--body-color, #22262b) !important; font-size: 13px; line-height: 20px; } .uk-canvas .uk-reactions button[aria-pressed=true] { border-color: var(--uk-accent); background: var(--uk-paper); } .uk-reactions button:disabled { opacity: 1; }
 .uk-field { width: 100%; min-width: 210px; padding: 6px 8px; border: 1px solid #0000002b; border-radius: 6px; background: transparent; color: inherit; }
 .is-presenting .react-flow__panel:not(.uk-slides), .is-presenting .react-flow__minimap, .is-presenting .uk-pin, .is-presenting .uk-cursor { display: none; } .is-presenting :is(.uk-title, .uk-body a, .uk-wikilink) { pointer-events: auto; } .uk-slides { opacity: .25; transition: opacity .15s; } .uk-slides:hover, .uk-slides:focus-within { opacity: 1; }
+
+/* The "Canvas" view of projects and tasks (Map.jsx). Text keeps its size on the screen, up to its room. */
+.uk-map.is-placing .react-flow__viewport { opacity: 0; }
+.uk-map .react-flow__node:not(.react-flow__node-task) { cursor: pointer; }
+.uk-map .react-flow__node:focus-visible { outline: none; } .uk-map .react-flow__node:focus-visible > .uk-node { outline: calc(3px / var(--uk-z, 1)) solid var(--uk-accent); outline-offset: calc(2px / var(--uk-z, 1)); }
+.uk-map .uk-group.has-color { border-color: color-mix(in srgb, var(--uk-color) 55%, transparent); }
+.uk-map-head { display: flex; align-items: baseline; gap: .4em; padding: 10px 16px; line-height: 1.2; }
+.uk-map-head .uk-group-name { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.uk-map-head .uk-count { font-size: .8em; border-radius: 1em; }
+.uk-map-zone .uk-map-head { height: 90px; align-items: center; font-weight: 650; font-size: min(calc(16px / var(--uk-z, 1)), 34px); }
+.is-middle .uk-map-zone .uk-map-head { font-size: min(calc(14px / var(--uk-z, 1)), 48px); padding-block: 4px; } .is-middle .uk-map-zone .uk-group-name { -webkit-line-clamp: 1; }
+.is-far .uk-map-zone .uk-map-head { flex-direction: column; align-items: flex-start; justify-content: center; height: 100%; padding: 0 8%; font-size: min(calc(13px / var(--uk-z, 1)), var(--uk-cap)); }
+.is-far .uk-map-zone .uk-group-name { -webkit-line-clamp: 3; }
+.uk-map-column { border-width: 1px; }
+.uk-map-column .uk-map-head { height: 50px; align-items: center; padding: 0 12px; font-weight: 600; font-size: min(calc(13px / var(--uk-z, 1)), 24px); }
+.uk-map-column .uk-group-name { -webkit-line-clamp: 1; }
+.is-middle .uk-map-column .uk-map-head { flex-direction: column; align-items: flex-start; justify-content: flex-start; height: 100%; padding: 8px; overflow: hidden; font-size: min(calc(11px / var(--uk-z, 1)), var(--uk-cap)); }
+.is-middle .uk-map-column .uk-group-name { -webkit-line-clamp: 3; }
+.uk-map-board { display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 600; } .uk-map-board span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uk-map .uk-record .uk-title { max-height: 2.6em; }
+.uk-map .uk-record .uk-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.uk-path nav { display: flex; align-items: center; min-width: 0; } .uk-status.uk-path { max-width: calc(100cqw - 30px); }
+.uk-status.uk-path button { min-width: 0; max-width: 28cqw; overflow: hidden; text-overflow: ellipsis; padding: 3px 6px; border: 0; background: none; color: inherit; }
+.uk-status.uk-path button:hover { background: #0000000d; }
+.uk-status.uk-path button + button::before { content: "›"; margin-right: 10px; opacity: .5; }
+.uk-status.uk-path button[aria-current] { font-weight: 650; }
+.uk-map-actions { display: flex; gap: 8px; } .uk-map-actions .uk-tools > button { display: flex; align-items: center; gap: 6px; }
+.uk-status.uk-failed { margin-top: 30vh; font-size: 14px; }
+@container (max-width: 640px) { .uk-map-actions.react-flow__panel { top: 40px; } .uk-map-actions .uk-tools > button span { display: none; } }

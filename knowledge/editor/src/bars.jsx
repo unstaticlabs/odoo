@@ -96,9 +96,9 @@ export function ZoomBar({ t, flow, fit, finding, setFinding, helping, setHelping
             <Button className="uk-percent" title={t("Actual size")} onClick={() => flow.zoomTo(1, { duration: 150 })}>{Math.round(zoom * 100)} %</Button>
             <Tool icon="plus" label={t("Zoom in")} hint="+" onClick={() => flow.zoomIn({ duration: 150 })} />
             <Tool icon="fit" label={t("Fit")} hint="⇧1" onClick={fit} />
-            <Tool icon="search" label={t("Find")} hint="⌘F" aria-expanded={finding} onClick={() => setFinding(!finding)} />
+            {setFinding && <Tool icon="search" label={t("Find")} hint="⌘F" aria-expanded={finding} onClick={() => setFinding(!finding)} />}
             {present && <Tool icon="present" label={t("Present the zones")} onClick={present} />}
-            <Tool icon="help" label={t("Shortcuts")} hint="?" aria-expanded={helping} onClick={() => setHelping(!helping)} />
+            {setHelping && <Tool icon="help" label={t("Shortcuts")} hint="?" aria-expanded={helping} onClick={() => setHelping(!helping)} />}
         </div>
     );
 }

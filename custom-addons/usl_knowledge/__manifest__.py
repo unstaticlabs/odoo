@@ -1,7 +1,7 @@
 {
     "name": "USL Knowledge",
     "summary": "Shared canvases kept as Obsidian files, with live Odoo cards",
-    "version": "saas~19.3.0.3.0",
+    "version": "saas~19.3.0.4.0",
     "category": "Productivity",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
@@ -14,6 +14,7 @@
         "views/project_views.xml",
         "views/knowledge_repository_views.xml",
         "data/ir_cron.xml",
+        "data/canvas_view.xml",
     ],
     "assets": {
         "web.assets_backend": [
@@ -28,6 +29,7 @@
             "usl_knowledge/static/lib/canvas_editor/canvas_editor.css",
         ],
     },
+    "uninstall_hook": "uninstall_hook",
     "application": True,
     "installable": True,
 }

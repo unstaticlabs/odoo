@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="usl_knowledge.CanvasView">
+        <div class="o_action h-100 d-flex flex-column" t-att-class="this.props.className">
+            <Layout display="this.props.display" className="'o_usl_canvas_action'">
+                <t t-set-slot="control-panel-additional-actions">
+                    <CogMenu/>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <SearchBar toggler="this.searchBarToggler"/>
+                </t>
+                <t t-set-slot="control-panel-navigation-additional">
+                    <t t-component="this.searchBarToggler.component" t-props="this.searchBarToggler.props"/>
+                </t>
+                <div t-ref="root" class="position-absolute top-0 start-0 h-100 w-100"/>
+            </Layout>
+        </div>
+    </t>
+</templates>

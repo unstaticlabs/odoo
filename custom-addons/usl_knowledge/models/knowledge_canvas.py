@@ -207,21 +207,29 @@ class KnowledgeCanvas(models.Model):
         # The address this person uses: a copy of a database keeps the address of the original in its settings.
         return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
 
-    def _known_to_readers(self, task):
-        """Whoever opens this canvas can open this task in Odoo too."""
-        return task.project_id == self.project_id and task.company_id in (self.project_id.company_id, self.env["res.company"])
+    @api.model
+    def _known_to_readers(self, task, project):
+        """Whoever opens a canvas of this project can open this task in Odoo too."""
+        return task.project_id == project and task.company_id in (project.company_id, self.env["res.company"])
+
+    @api.model
+    def _label(self, record, project):
+        """The name of a record in the file, for everyone on the canvas and in Git.
+
+        It names only what whoever opens this canvas can open in Odoo too.
+        """
+        if record._name == "project.task" and self._known_to_readers(record, project):
+            return record.name
+        return f"{self.env['ir.model']._get(record._name).name} #{record.id}"
 
     @api.model
     def _card(self, record):
         model = record._name if "." in record._name else f"m-{record._name}"
-        # The label goes in the file, for everyone on the canvas and in Git. It
-        # names only what whoever opens this canvas can open in Odoo too.
-        shared = record._name == "project.task" and self._known_to_readers(record)
         return {
             "model": record._name,
             "id": record.id,
             "name": record.display_name,
-            "label": record.name if shared else f"{self.env['ir.model']._get(record._name).name} #{record.id}",
+            "label": self._label(record, self.project_id),
             "url": f"{self.get_base_url()}/odoo/{model}/{record.id}",
             "discuss": isinstance(record, self.pool["mail.thread"]),
         }
@@ -498,6 +506,8 @@ class KnowledgeCanvas(models.Model):
                 now = fields.Date.to_string(task.date_deadline)
             elif field == "priority":
                 now = task.priority or "0"
+            elif self.env["usl.knowledge.map"]._movable(field):
+                now = task.read([field], load="")[0][field] or False
             else:
                 raise UserError(_("A canvas cannot change this in Odoo."))
             if now == value:
@@ -509,8 +519,12 @@ class KnowledgeCanvas(models.Model):
             elif field == "date_deadline" and value:
                 # At noon, it is the same day for everyone.
                 value = f"{value} 12:00:00"
+            values = {field: value}
+            if field == "project_id" and not value and not task.user_ids:
+                # Only its assignees see a task without a project: as in Kanban, it gets one.
+                values["user_ids"] = [fields.Command.link(self.env.uid)]
             with self.env.cr.savepoint():
-                task.write({field: value})
+                task.write(values)
         except (UserError, ValueError) as error:
             return {"result": "refused", "message": str(error)}
         except (IntegrityError, DataError) as error:
