@@ -321,3 +321,24 @@ msgstr ""
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "“%s” is not a usable canvas file path."
 msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "A canvas stays in its project: its images are in the folder of this project."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_folder_unique
+msgid "Another project just took this folder. Try again."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__folder
+msgid "Folder"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__folder
+msgid "Set on the first canvas of a folder, so that two projects never take the same one at the same moment."
+msgstr ""

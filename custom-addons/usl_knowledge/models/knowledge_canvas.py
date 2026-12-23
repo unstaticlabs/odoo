@@ -44,9 +44,14 @@ class KnowledgeCanvas(models.Model):
         string="File", required=True, copy=False, readonly=True,
         help="Path of the Obsidian file in the shared Git repository.",
     )
+    folder = fields.Char(
+        copy=False, readonly=True,
+        help="Set on the first canvas of a folder, so that two projects never take the same one at the same moment.",
+    )
     record_ids = fields.One2many("usl.knowledge.record", "canvas_id")
 
     _path_unique = models.Constraint("UNIQUE(path)", "Another canvas already uses this file.")
+    _folder_unique = models.Constraint("UNIQUE(folder)", "Another project just took this folder. Try again.")
 
     @api.model
     def _file_name(self, name):
@@ -67,12 +72,16 @@ class KnowledgeCanvas(models.Model):
             return next(name for name in names if name.lower() not in used)
 
         folder = self._file_name(project.name)
-        canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{folder}%")])
-        used = {canvas.path.lower(): canvas.project_id for canvas in canvases} | given
+        used = self._used_paths(folder) | given
         # Also after a canvas or its project is deleted: its images stay there.
         own = {path.split("/")[0] for path, owner in used.items() if owner and owner == project}
         folder = free(folder, "", {path.split("/")[0] for path in used} - own)
         return free(f"{folder}/{self._file_name(name)}", ".canvas", used)
+
+    @api.model
+    def _used_paths(self, start):
+        canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{start}%")])
+        return {canvas.path.lower(): canvas.project_id for canvas in canvases}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -81,12 +90,18 @@ class KnowledgeCanvas(models.Model):
             project = self.env["project.project"].browse(vals.get("project_id"))
             if not self.env.su or not vals.get("path"):
                 vals["path"] = self._new_path(project, vals.get("name"), given)
+            folder = vals["path"].split("/")[0].lower()
+            taken = {path.split("/")[0] for path in self._used_paths(folder) | given}
+            vals["folder"] = folder not in taken and folder
             given[vals["path"].lower()] = project
         return super().create(vals_list)
 
     def write(self, vals):
-        if "path" in vals and not self.env.su:
+        if vals.keys() & {"path", "folder"} and not self.env.su:
             raise AccessError(_("The file of a canvas cannot be changed."))
+        if vals.get("project_id") and not self.env.su and any(canvas.project_id.id != vals["project_id"] for canvas in self):
+            # Its images stay in the folder of its project, with those of the other canvases.
+            raise UserError(_("A canvas stays in its project: its images are in the folder of this project."))
         if not vals.get("project_id", True):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")

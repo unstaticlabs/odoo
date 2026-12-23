@@ -2,9 +2,11 @@ import time
 from unittest.mock import patch
 
 import requests
+from psycopg2 import IntegrityError
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.usl_knowledge.models import knowledge_canvas, live_service
 
@@ -89,6 +91,26 @@ class TestCanvas(TransactionCase):
         (one | two).unlink()
         third = self.env["project.project"].create({"name": "demo: Studio"})
         self.assertEqual(self.env["usl.knowledge.canvas"].create({"name": "Vision", "project_id": third.id}).path, "demo Studio 3/Vision.canvas")
+
+    def test_two_projects_never_take_the_same_folder_at_once(self):
+        twin = self.env["project.project"].create({"name": "demo: Studio 2"})
+        other = self.env["project.project"].create({"name": "Demo studio 2"})
+        Canvas = self.env["usl.knowledge.canvas"]
+        Canvas.create({"name": "Vision", "project_id": twin.id})
+        # What a request that started just before sees: nobody has this folder yet.
+        with (
+            patch.object(type(Canvas), "_used_paths", return_value={}),
+            mute_logger("odoo.sql_db"),
+            self.assertRaises(IntegrityError),
+        ):
+            Canvas.create({"name": "Plan", "project_id": other.id})
+
+    def test_a_canvas_does_not_carry_the_folder_of_a_project_to_another(self):
+        canvas = self.canvas.with_user(self.member)
+        with self.assertRaises(UserError):
+            canvas.project_id = self.env["project.project"].create({"name": "Open to more people"})
+        canvas.write({"name": "Renamed", "project_id": self.project.id})
+        self.assertEqual((canvas.name, canvas.path), ("Renamed", "Demo studio/Vision.canvas"))
 
     def test_the_file_names_only_what_every_reader_can_open(self):
         partner = self.env["res.partner"].create({"name": "Demo partner"})
