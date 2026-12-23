@@ -14,7 +14,7 @@ const spot = (stage, milestone) => [100 + (stage - 1) * 400, 100 + [7, 8, 9, fal
 function setup(t, tasks) {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const device = new Map();
-    const odoo = { tasks: structuredClone(tasks), away: false, refuses: () => false, calls: [], followed: () => {} };
+    const odoo = { tasks: structuredClone(tasks), away: false, refuses: () => false, losesAnswer: () => false, calls: [], followed: () => {}, dropped: () => {} };
     const above = ({ parent }) => (parent ? [parent, ...above(odoo.tasks[parent])] : []);
     const card = (id) => {
         const task = odoo.tasks[id];
@@ -54,6 +54,10 @@ function setup(t, tasks) {
                     throw Object.assign(new Error("no"), { refused: true });
                 }
                 field === "stage_id" ? (odoo.tasks[id].stage = value) : milestone(id, value);
+                odoo.dropped(id, field);
+                if (odoo.losesAnswer()) {
+                    throw new Error("away");
+                }
                 return card(id);
             }),
         };
@@ -81,8 +85,24 @@ function setup(t, tasks) {
             places: () => Object.fromEntries(page.nodes.filter((node) => node[RECORD]).map((node) => [node[RECORD].id, [node.x, node.y]])),
         });
     };
+    /** The live service: it tells the page what subtasks inherit, `wait` later, unless they were dropped since. */
+    const serve = (getPage, wait) => {
+        let clock = 0;
+        const last = {};
+        odoo.dropped = (id, field) => field === "milestone_id" && (last[id] = ++clock);
+        odoo.followed = async (id, value) => {
+            const at = ++clock;
+            await wait();
+            if (at >= (last[id] || 0)) {
+                const page = getPage();
+                last[id] = at;
+                page.put(id, page.at(id)[0], value);
+                page.records[`project.task,${id}`] = card(id);
+            }
+        };
+    };
     const has = (id) => ["stage_id", "milestone_id"].map((field) => valueOf(card(id), field));
-    return { odoo, device, open, has };
+    return { odoo, device, open, has, serve };
 }
 const settled = async () => {
     for (let turn = 0; turn < 30; turn++) {
@@ -217,4 +237,146 @@ test("moves kept by the previous version still go", async (t) => {
     const page = open({ 1: spot(2, 7) });
     await settled();
     assert.deepEqual([has(1), page.at(1), odoo.calls.length, device.size], [[2, 7], [2, 7], 1, 0]);
+});
+
+const FAMILY = { 1: { stage: 1, milestone: false }, 2: { stage: 1, milestone: 8, parent: 1 } };
+
+for (const away of [false, true]) {
+    test(`a subtask put back where it was sends nothing else (${away ? "Odoo away from the start" : "Odoo away for a while"})`, async (t) => {
+        const { odoo, device, open, has, serve } = setup(t, away ? FAMILY : { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7, parent: 1 } });
+        const page = open();
+        serve(() => page, () => null);
+        odoo.away = away;
+        const [there, other] = away ? [8, 9] : [9, 8];
+        page.drop(1, 1, there);
+        await settled();
+        odoo.away = true;
+        page.drop(2, 1, other);
+        await settled();
+        page.drop(2, 1, there);
+        await settled();
+        odoo.away = false;
+        await later(t);
+        assert.deepEqual([has(1)[1], has(2)[1], page.at(2)[1], device.size], [there, there, there, 0]);
+        assert.ok(!odoo.calls.some(([, , value]) => value === other));
+    });
+}
+
+for (const lost of [false, true]) {
+    test(`a subtask stays where it was put when its card follows the parent late (${lost ? "the answer is lost" : "answered"})`, async (t) => {
+        const { odoo, device, open, has, serve } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7, parent: 1 } });
+        odoo.away = true;
+        const page = open();
+        page.drop(1, 1, 9);
+        page.drop(2, 1, 8);
+        await settled();
+        odoo.away = false;
+        // The card moves while the change of the subtask is on its way.
+        serve(() => page, () => null);
+        const { dropped } = odoo;
+        odoo.dropped = (id, field) => (id === 2 ? page.put(2, 1, 9) : dropped(id, field));
+        odoo.losesAnswer = () => lost && odoo.calls.length === 2;
+        await later(t);
+        await later(t);
+        assert.deepEqual([has(1)[1], has(2)[1], page.at(2)[1], device.size], [9, 8, 8, 0]);
+    });
+}
+
+test("a milestone given to the parent before does not hide the choice of somebody else", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7, parent: 1 } });
+    const page = open();
+    page.drop(1, 1, 9);
+    await settled();
+    page.drop(2, 1, 8);
+    await settled();
+    odoo.away = true;
+    page.drop(2, 1, 7);
+    await settled();
+    odoo.tasks[2].milestone = 9;
+    odoo.away = false;
+    await later(t);
+    assert.deepEqual([has(2)[1], device.size], [9, 0]);
+});
+
+test("the move of a parent that still waits goes before a new one of its subtask", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 9 }, 2: { stage: 1, milestone: false, parent: 1 } });
+    odoo.away = true;
+    const page = open();
+    page.drop(1, 1, 7);
+    await settled();
+    odoo.away = false;
+    page.drop(2, 1, 9);
+    await settled();
+    assert.deepEqual([has(1)[1], has(2)[1], page.at(2)[1], device.size], [7, 9, 9, 0]);
+});
+
+test("whatever happens on the way, Odoo ends with what one person chose last", async (t) => {
+    const parents = { 2: 1, 3: 2 };
+    // `SEED=1000 RUNS=30000` looks further.
+    const first = Number(process.env.SEED || 1);
+    for (let seed = first; seed < first + Number(process.env.RUNS || 200); seed++) {
+        let state = seed;
+        const random = (below) => {
+            state = (state * 48271) % 2147483647;
+            return state % below;
+        };
+        const some = () => [7, 8, 9, false][random(4)];
+        const { odoo, device, open, has, serve } = setup(t, { 1: { stage: 1, milestone: some() }, 2: { stage: 1, milestone: some(), parent: 1 }, 3: { stage: 1, milestone: some(), parent: 2 } });
+        let page = open();
+        serve(() => page, async () => {
+            for (let turn = random(40); turn > 0; turn--) {
+                await null;
+            }
+        });
+        const story = [];
+        const chosen = {};
+        const lose = random(2) ? () => random(4) === 0 : () => false;
+        odoo.losesAnswer = lose;
+        for (let step = 0; step < 12; step++) {
+            const what = random(8);
+            if (what < 4) {
+                const [id, stage, value] = [1 + random(3), 1 + random(2), some()];
+                const from = page.at(id)[1];
+                page.drop(id, stage, value);
+                story.push(`${id} from ${from} to ${value}`);
+                // Nobody chooses the zone the card is in, and a parent that moves may take its subtasks along.
+                if (from !== value) {
+                    chosen[id] = value;
+                    for (const [child, parent] of Object.entries(parents)) {
+                        if (parent === id || parents[parent] === id) {
+                            delete chosen[child];
+                        }
+                    }
+                }
+            } else if (what === 4) {
+                odoo.away = !odoo.away;
+                story.push(odoo.away ? "away" : "back");
+            } else if (what === 5) {
+                await later(t);
+                story.push("ten seconds");
+            } else if (what === 6) {
+                await settled();
+                page.stop();
+                page = open(page.places());
+                story.push("reopened");
+            }
+            if (random(2)) {
+                await settled();
+                story.push("settled");
+            }
+        }
+        odoo.away = false;
+        odoo.losesAnswer = () => false;
+        for (let turn = 0; turn < 4; turn++) {
+            await later(t);
+        }
+        page.stop();
+        const says = `seed ${seed}: ${story.join(", ")}`;
+        assert.equal(device.size, 0, says);
+        for (const id of [1, 2, 3]) {
+            assert.deepEqual(page.at(id), has(id), `card ${id}, ${says}`);
+            id in chosen && assert.equal(has(id)[1], chosen[id], `task ${id}, ${says}`);
+        }
+        t.mock.timers.reset();
+    }
 });
