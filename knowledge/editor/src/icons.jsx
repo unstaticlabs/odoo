@@ -33,6 +33,7 @@ const PATHS = {
     unlock: "M5 9h10v7H5zM7 9V6.5a3 3 0 0 1 5.8-1",
     copy: "M7 7h9v9H7zM4 13V4h9",
     camera: "M3 6h3.5L8 4h4l1.5 2H17v10H3zM10 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+    download: "M10 3v9M6.5 8.5L10 12l3.5-3.5M4 13v3.500h12V13",
     trash: "M4 6h12M8 6V4h4v2M5.5 6l.7 10h7.6l.7-10M8.5 9v4.5M11.5 9v4.5",
     front: "M8 8h8v8H8zM5.5 12H4V4h8v1.5",
     back: "M4 4h8v8H4zM14.5 8H16v8H8v-1.5",

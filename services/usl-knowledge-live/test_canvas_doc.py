@@ -210,6 +210,20 @@ class ZoneTest(unittest.TestCase):
         self.assertEqual(c.follow_record(doc, "project.task", 7, "stage_id", 3), [])
         self.assertEqual(self.position(doc), (20, 20))
 
+    def test_a_card_that_changes_stage_keeps_its_milestone(self):
+        doc, _ = load()
+        nodes = c.roots(doc)[0]
+        for index, (milestone, top) in enumerate(((8, 0), (9, 300))):
+            row = {"id": f"m{milestone}", "type": "group", "x": 0, "y": top, "width": 1300, "height": 280, "x-odoo-zone": {"model": "project.task", "field": "milestone_id", "value": milestone}}
+            c._add(nodes, row, 20 + index, node=True)
+        nodes["n1"]["pos"] = [20, 320]
+        self.assertEqual(c.follow_record(doc, "project.task", 7, "stage_id", 2), ["n1"])
+        self.assertEqual(self.position(doc), (720, 320))
+        self.assertEqual(c.follow_record(doc, "project.task", 7, "milestone_id", 8), ["n1"])
+        self.assertEqual(self.position(doc), (720, 20))
+        # Without its milestone, it stays where it is: no zone says so here.
+        self.assertEqual(c.follow_record(doc, "project.task", 7, "milestone_id", False), [])
+
     def test_cards_do_not_cover_each_other(self):
         doc, data = load()
         for i in range(12):

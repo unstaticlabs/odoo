@@ -607,6 +607,17 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(c.export(room.doc), after)
         self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, 12), ["n1"])
 
+    async def test_two_changes_of_one_task_both_move_its_card(self):
+        room = self.store.room("V.canvas")
+        nodes = c.roots(room.doc)[0]
+        for index, (milestone, top) in enumerate(((8, 300), (9, 0))):
+            row = {"id": f"m{milestone}", "type": "group", "x": 0, "y": top, "width": 1300, "height": 280, "x-odoo-zone": {"model": "project.task", "field": "milestone_id", "value": milestone}}
+            c._add(nodes, row, 20 + index, node=True)
+        # The milestone, changed last, arrives first.
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "milestone_id", 8, 11), ["n1"])
+        self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10), ["n1"])
+        self.assertEqual([c.record_zones(room.doc, "project.task", 7, field)["n1"] for field in ("stage_id", "milestone_id")], ["z2", "m8"])
+
     def test_paths_stay_inside_the_checkout(self):
         for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", "note.md"):
             with self.assertRaises(ValueError):

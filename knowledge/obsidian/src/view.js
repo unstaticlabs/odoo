@@ -108,6 +108,7 @@ export class LiveCanvasView extends FileView {
             key,
             lang: t.lang(),
             user: info.user,
+            name: this.file.basename,
             project: info.project,
             isActive: () => this.app.workspace.getActiveViewOfType(LiveCanvasView) === this,
             openSession: async () => {
@@ -119,10 +120,12 @@ export class LiveCanvasView extends FileView {
                 }
             },
             readStages: async () => info.stages,
+            // An Odoo from before zones of milestones says nothing about them.
+            readMilestones: async () => info.milestones || [],
             readRecords: (refs, complete) => call("read_records", refs, complete),
             previewLink: (url) => call("preview_link", url),
             searchRecords: (query) => call("search_records", query),
-            createRecord: ({ title, notes = "", stage = false }) => call("create_record", title, notes, stage),
+            createRecord: ({ title, notes = "", stage = false, milestone = false }) => call("create_record", title, notes, stage, ...(milestone ? [milestone] : [])),
             setField: ({ model, id: record, field, value }) => call("set_field", model, record, field, value),
             choices: this.plugin.choices(),
             searchPeople: (query) => call("search_people", query),

@@ -3,9 +3,10 @@ import time
 from odoo import fields, models
 
 from . import live_service
+from .knowledge_canvas import ZONE_FIELDS
 
 # What a card shows. Any other field leaves canvases alone.
-CARD_FIELDS = {"name", "stage_id", "state", "user_ids", "date_deadline", "priority", "description"}
+CARD_FIELDS = {*ZONE_FIELDS, "name", "state", "user_ids", "date_deadline", "priority", "description"}
 
 
 class ProjectTask(models.Model):
@@ -24,12 +25,15 @@ class ProjectTask(models.Model):
         return links.canvas_id._open_or_list()
 
     def write(self, vals):
+        # Before: Odoo takes a milestone of another project out of the values.
+        changed = CARD_FIELDS.intersection(vals)
         result = super().write(vals)
-        if not CARD_FIELDS.isdisjoint(vals):
-            self._usl_announce_to_canvases(stage="stage_id" in vals)
+        if changed:
+            self._usl_announce_to_canvases([name for name in ZONE_FIELDS if name in changed])
         return result
 
-    def _usl_announce_to_canvases(self, *, stage):
+    def _usl_announce_to_canvases(self, moves):
+        """Tell the canvases that show these tasks; `moves` are the changes that move a card to another zone."""
         canvases = self.env["usl.knowledge.record"]._canvases("project.task", self.ids)
         if not canvases:
             return
@@ -38,17 +42,24 @@ class ProjectTask(models.Model):
         if not events:
             env = self.env
             postcommit.add(lambda: live_service.announce(env, list(postcommit.data.pop("usl_knowledge.events", {}).values())))
-        origin = self.env.context.get("usl_knowledge_canvas_path")
+        origin, dropped = self.env.context.get("usl_knowledge_dropped", (None, None))
         for task in self.sudo():
-            if task.id in canvases:
-                event = events.setdefault(task.id, {"model": "project.task", "id": task.id, "field": None, "value": None, "at": 0})
-                # Where the card stays in place: it was just dropped there, or the
-                # canvas has readers who may not know the stage of this task.
-                still = canvases[task.id].filtered(lambda canvas, task=task: canvas.path == origin or not canvas._known_to_readers(task, canvas.project_id))
-                event.update(paths=canvases[task.id].mapped("path"), still=still.mapped("path"))
-                if stage:
-                    # Each change goes on its own: the service keeps the latest one.
-                    event.update(field="stage_id", value=task.stage_id.id, at=time.time())
+            if task.id not in canvases:
+                continue
+            # Where the card stays in place: it was just dropped there, or the
+            # canvas has readers who may not know where this task stands.
+            still = canvases[task.id].filtered(
+                lambda canvas, task=task: (canvas.path, task.id) == (origin, dropped) or not canvas._known_to_readers(task, canvas.project_id)
+            )
+            event = {"model": "project.task", "id": task.id, "paths": canvases[task.id].mapped("path"), "still": still.mapped("path")}
+            known = {name for number, name in events if number == task.id}
+            if not moves and not known:
+                events[task.id, None] = {**event, "field": None, "value": None, "at": 0}
+            if moves:
+                events.pop((task.id, None), None)
+            for name in moves:
+                # Each change goes on its own: the service keeps the latest one.
+                events[task.id, name] = {**event, "field": name, "value": task[name].id, "at": time.time()}
 
 
 class ProjectProject(models.Model):

@@ -571,7 +571,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.push({"V.canvas": canvas()})
         with self.assertLogs("usl.knowledge.live", "WARNING"):
             self.assertEqual((await self.link(branch="other"))["problem"], "branch")
-        for folder in ("../out", ".git", "a/b", ""):
+        for folder in ("../out", ".git", "a/b"):
             with self.assertRaises(ValueError):
                 await self.link(folder)
         with self.assertLogs("usl.knowledge.live", "WARNING"):
@@ -1059,6 +1059,123 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_folder_named_like_a_canvas_is_none(self):
         self.push({"Old.canvas/Idea.md": "x", "V.canvas": canvas()})
         self.assertEqual((await self.link())["canvases"], ["Studio/V.canvas"])
+
+
+    async def test_one_repository_holds_all_projects(self):
+        """Its folders are the projects; the canvases, the notes and the images of each one follow."""
+        await self.shared_canvas("Studio/Vision.canvas")
+        await self.shared_canvas("Shop/Plan.canvas")
+        report = await self.link("")
+        self.assertEqual((report["problem"], report["canvases"]), (None, ["Shop/Plan.canvas", "Studio/Vision.canvas"]))
+        self.assertRegex(report["key"], "^ssh-ed25519 ")
+        self.assertEqual(self.in_git(), ["Shop/Plan.canvas", "Studio/Vision.canvas"])
+        self.pull()
+        self.push({
+            "Studio/Vision.canvas": canvas(note("s", "secret"), note("b", "from Obsidian", 300)), "README.md": "Knowledge",
+            "Shop/images/x.png": b"x", "Shop/Plan.canvas": canvas(note("s", "secret"), picture("x", "Shop")),
+            "Atelier/2027/New.canvas": canvas(note("n", "N")), "Atelier/Idea.md": "1",
+        })
+        room = self.store.room("Studio/Vision.canvas")
+        self.write(room, lambda nodes: nodes["s"]["text"].insert(0, "no "))
+        shop = self.store.room("Shop/Plan.canvas")
+        client, other = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, ANNA, can_write=True)
+        shop.join(client)
+        room.join(other)
+        report = await self.link("")
+        self.assertEqual((report["problem"], report["canvases"]), (None, ["Atelier/2027/New.canvas", "Shop/Plan.canvas", "Studio/Vision.canvas"]))
+        self.assertEqual(self.texts(self.root / "Studio/Vision.canvas"), {"s": "no secret", "b": "from Obsidian"})
+        self.assertEqual(((self.root / "README.md").read_text(), (self.root / "Atelier/Idea.md").read_text()), ("Knowledge", "1"))
+        said = [client.queue.get_nowait() for _ in range(client.queue.qsize())]
+        self.assertIn(rooms.json_message({"type": "image", "path": "Shop/images/x.png"}), said)
+        # The canvases of another project do not learn the name of the image.
+        self.assertNotIn("images/x.png", str([other.queue.get_nowait() for _ in range(other.queue.qsize())]))
+        self.pull()
+        self.assertEqual(self.texts(self.laptop / "Studio/Vision.canvas"), {"s": "no secret", "b": "from Obsidian"})
+        self.assertIn("Anna", self.git("log", "--format=%an"))
+        # What is written here later leaves by itself, also for a new service.
+        await self.restart()
+        self.links.next = {"": float("inf")}
+        await self.shared_canvas("Club/First.canvas")
+        self.assertEqual(self.links.next[""], 0)
+        await self.links.start("")
+        self.assertIn("Club/First.canvas", self.in_git())
+        head = self.git("rev-parse", "main", at=self.team)
+        await self.link("")
+        self.assertEqual(self.git("rev-parse", "main", at=self.team), head)
+
+    async def test_a_canvas_deleted_in_odoo_leaves_the_repository_of_all_projects(self):
+        self.push({"Studio/V.canvas": canvas(note("a", "A")), "Shop/V.canvas": canvas(note("w", "W")), "Studio/Idea.md": "1"})
+        await self.link("")
+        report = await self.link("", deleted=["Studio/V.canvas"])
+        self.assertEqual((report["problem"], report["canvases"]), (None, ["Shop/V.canvas"]))
+        self.assertEqual(self.in_git(), ["Shop/V.canvas", "Studio/Idea.md"])
+        self.assertEqual(self.links.links[""]["done"], ["Studio/V.canvas"])
+        self.assertFalse((self.root / "Studio/V.canvas").exists())
+
+    async def test_an_image_waits_for_its_canvas_in_the_repository_of_all_projects(self):
+        self.push({"Studio/V.canvas": canvas(note("a", "A"))})
+        await self.link("")
+        room = self.store.room("Studio/V.canvas")
+        rooms.write_atomic(self.root / "Studio/images/x.png", b"image x")
+        self.store.to_commit(room, "Studio/images/x.png")
+        await self.link("")
+        self.assertEqual(self.sent("image x"), set())
+        card = {"type": "file", "file": "Studio/images/x.png", "pos": [0, 0], "size": [9, 9], "ord": 2}
+        self.write(room, lambda nodes: nodes.update({"x": c.Map(card)}))
+        await self.link("")
+        self.assertEqual(self.in_git(), ["Studio/V.canvas", "Studio/images/x.png"])
+
+    async def test_a_project_comes_back_from_its_own_repository_to_the_one_of_all(self):
+        self.push({"V.canvas": canvas(note("a", "A")), "images/x.png": b"x"})
+        await self.shared_canvas("Shop/Plan.canvas")
+        with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):
+            await self.link()
+        everything = self.other_team({})
+        report = await self.link("", url=everything)
+        self.assertEqual((report["problem"], report["canvases"]), (None, ["Shop/Plan.canvas", "Studio/V.canvas"]))
+        self.assertEqual(self.in_git(team=everything), ["Shop/Plan.canvas", "Studio/V.canvas"])
+        # The image that no canvas shows stays here, and so does the history of the previous repository.
+        self.assertEqual((self.root / "Studio/images/x.png").read_bytes(), b"x")
+        aside = next((self.state / "repositories/removed").iterdir())
+        self.assertIn("from the laptop", self.git("--git-dir", str(aside), "log", "--all", "--format=%s"))
+        self.write(self.store.room("Studio/V.canvas"), lambda nodes: nodes["a"]["text"].insert(1, " live"))
+        await self.link("", url=everything)
+        self.assertIn("A live", self.in_git("Studio/V.canvas", team=everything))
+
+    async def test_from_all_projects_to_one_and_back_without_a_restart(self):
+        self.push({"Shop/P.canvas": canvas(note("p", "P")), "Studio/V.canvas": canvas(note("a", "A"))})
+        everything, studio = self.team, self.other_team({})
+        await self.link("")
+        await self.links.follow([])
+        await self.link(url=studio)
+        self.assertEqual(self.in_git(team=studio), ["V.canvas"])
+        await self.links.follow([])
+        room = self.store.room("Studio/V.canvas")
+        self.write(room, lambda nodes: nodes["a"]["text"].insert(1, " live"))
+        report = await self.link("")
+        self.assertEqual((report["problem"], self.in_git()), (None, ["Shop/P.canvas", "Studio/V.canvas"]))
+        await self.shared_canvas("Studio/New.canvas")
+        self.write(room, lambda nodes: nodes["a"]["text"].insert(0, "still "))
+        await self.link("")
+        self.assertEqual(self.in_git(), ["Shop/P.canvas", "Studio/New.canvas", "Studio/V.canvas"])
+        self.assertIn("still A live", self.in_git("Studio/V.canvas"))
+        # And once more to its own.
+        await self.links.follow([])
+        self.write(room, lambda nodes: nodes["a"]["text"].insert(0, "is "))
+        report = await self.link(url=studio)
+        self.assertEqual((report["problem"], self.in_git(team=studio)), (None, ["New.canvas", "V.canvas"]))
+        self.assertIn("is still A live", self.in_git("V.canvas", team=studio))
+        self.assertNotIn("is still", self.in_git("Studio/V.canvas", team=everything))
+
+    async def test_the_repository_of_all_projects_removed_after_a_stop_is_complete(self):
+        self.push({"Studio/V.canvas": canvas(note("a", "A"))})
+        with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):
+            await self.link("")
+        await self.links.follow([])
+        self.assertEqual(self.texts(self.root / "Studio/V.canvas"), {"a": "A"})
+        await self.shared_canvas("Shop/Plan.canvas")
+        self.assertIn("Shop/Plan.canvas", await self.store.git("ls-files"))
+        self.assertNotIn("Shop/Plan.canvas", self.in_git())
 
 
 if __name__ == "__main__":

@@ -17,16 +17,22 @@ ADDRESS = re.compile(r"git@(?P<host>[\w.-]+):(?P<name>[\w.-]+(?:/[\w.-]+)+)")
 WEB = re.compile(r"(?:https://|ssh://git@)(?P<host>[\w.-]+)/(?P<name>[\w.-]+(?:/[\w.-]+)+)/?")
 
 
+# Without a project it holds all of them, in no folder of its own.
+IN_USE = ["|", ("project_id", "!=", False), ("folder", "=", False)]
+
+
 class KnowledgeRepository(models.Model):
-    """The Git repository that holds the canvases and the notes of a project."""
+    """The Git repository that holds the canvases and the notes of all projects, or of one."""
 
     _name = "usl.knowledge.repository"
     _description = "Knowledge Git repository"
     _rec_name = "project_id"
     _order = "folder"
 
-    # Empty once the repository or its project is deleted: nobody else gets the folder, with what it holds.
+    # Empty for all projects. Also once the repository of one, or this project, is deleted: nobody else gets
+    # the folder, with what it holds.
     project_id = fields.Many2one("project.project", index=True, ondelete="set null")
+    deleted_from_id = fields.Many2one("project.project", string="Deleted from", ondelete="set null", readonly=True)
     url = fields.Char("Address", required=True, help="Copied from the page of the repository, for example git@github.com:company/knowledge.git.")
     branch = fields.Char(required=True, default="main")
     folder = fields.Char(readonly=True, help="Where Knowledge keeps this repository. Give the submodule the same name in an Obsidian vault.")
@@ -56,6 +62,11 @@ class KnowledgeRepository(models.Model):
     _project_unique = models.Constraint("UNIQUE(project_id)", "This project already has a repository.")
     _folder_unique = models.Constraint("UNIQUE(folder)", "This folder already has a repository.")
 
+    @api.depends("project_id", "folder")
+    def _compute_display_name(self):
+        for repository in self:
+            repository.display_name = repository.project_id.display_name or repository.folder or _("All projects")
+
     @api.depends("problem", "detail")
     def _compute_advice(self):
         said = {
@@ -82,7 +93,7 @@ class KnowledgeRepository(models.Model):
             page = found and f"https://{found['host']}/{found['name'].removesuffix('.git')}"
             github = found and found["host"] == "github.com"
             repository.key_page = page and page + ("/settings/keys/new" if github else "/-/settings/repository")
-            repository.submodule = found and f"git submodule add -b {repository.branch} {repository.url} {shlex.quote(repository.folder or '')}"
+            repository.submodule = found and f"git submodule add -b {repository.branch} {repository.url} {shlex.quote(repository.folder or 'Knowledge')}"
 
     @api.model
     def _address(self, url):
@@ -105,17 +116,25 @@ class KnowledgeRepository(models.Model):
                 raise ValidationError(_("“%s” is not the name of a branch.", repository.branch))
             others = self.search([("project_id", "!=", False), ("branch", "=", repository.branch), ("id", "!=", repository.id)])
             if taken := others.filtered(lambda other, url=repository.url: self._same_address(other.url, url)):
-                raise ValidationError(_("The project “%s” already has this repository. A repository holds one project.", taken[0].project_id.display_name))
+                raise ValidationError(_("The project “%s” already has this repository. Use another one, or one repository for all projects.", taken[0].project_id.display_name))
+
+    @api.constrains("project_id", "url")
+    def _check_projects(self):
+        repositories = self.search(IN_USE)
+        if len(repositories) > 1 and not all(repositories.mapped("folder")):
+            others = (repositories - self) or repositories
+            raise ValidationError(_("A repository for all projects cannot be used together with another one. Remove first: %s.", ", ".join(others.mapped("url"))))
 
     @api.model_create_multi
     def create(self, vals_list):
         Canvas = self.env["usl.knowledge.canvas"]
         given = {}
         for vals in vals_list:
+            vals["url"] = self._address(vals.get("url"))
             project = self.env["project.project"].browse(vals.get("project_id"))
             if not project:
-                raise ValidationError(_("Choose the project whose canvases and notes the repository holds."))
-            vals["url"] = self._address(vals.get("url"))
+                vals["folder"] = False
+                continue
             vals["folder"] = Canvas._project_folder(project, given)
             given[f"{vals['folder'].lower()}/"] = project
             # Until a project kept its folder, a canvas made after a new name went to another one.
@@ -127,7 +146,7 @@ class KnowledgeRepository(models.Model):
                     ", ".join(elsewhere.mapped("name")),
                 ))
         # The project has canvases in this folder: it takes the repository that was removed there again.
-        removed = self.search([("folder", "in", [vals["folder"] for vals in vals_list]), ("project_id", "=", False)])
+        removed = self.search([("folder", "in", [vals["folder"] for vals in vals_list if vals["folder"]]), ("project_id", "=", False)])
         super(KnowledgeRepository, removed).unlink()
         repositories = super().create(vals_list)
         repositories.flush_recordset()
@@ -148,10 +167,13 @@ class KnowledgeRepository(models.Model):
     def unlink(self):
         """Stop the synchronisation. The canvases and the repository stay as they are.
 
-        The record stays too, without a project, as the one of a deleted canvas does.
+        The record of one project stays too, without it, as the one of a deleted canvas does.
         """
         self.check_access("unlink")
-        self.sudo().write({"project_id": False})
+        everything = self.filtered(lambda repository: not repository.folder)
+        for project, repositories in (self - everything).sudo().filtered("project_id").grouped("project_id").items():
+            repositories.write({"project_id": False, "deleted_from_id": project.id})
+        super(KnowledgeRepository, everything).unlink()
         self._sync()
         return True
 
@@ -165,11 +187,11 @@ class KnowledgeRepository(models.Model):
 
         `again`: somebody asks for it, also after the repository was too large.
         """
-        repositories = self.sudo().search([("project_id", "!=", False)])
+        repositories = self.sudo().search(IN_USE)
         Canvas = self.env["usl.knowledge.canvas"].sudo()
         wanted = [
             {
-                "folder": each.folder, "url": each.url, "branch": each.branch, "again": again,
+                "folder": each.folder or "", "url": each.url, "branch": each.branch, "again": again,
                 "deleted": Canvas._deleted_in(each.folder).mapped("path"),
             }
             for each in repositories
@@ -181,7 +203,7 @@ class KnowledgeRepository(models.Model):
             repositories.write({"problem": "service"})
             return
         for repository in repositories:
-            said = found[repository.folder]
+            said = found[repository.folder or ""]
             synced = said.get("synced")
             repository.write({
                 "public_key": said["key"],
@@ -195,12 +217,18 @@ class KnowledgeRepository(models.Model):
         """Show in Odoo the canvases that came from Git."""
         self.ensure_one()
         Canvas = self.env["usl.knowledge.canvas"].sudo()
+        known = Canvas.with_context(active_test=False).search([("path", "in", paths)])
         # Somebody made or changed these in Git after they were deleted here.
-        Canvas._deleted_in(self.folder).filtered(lambda canvas: canvas.path in paths).write({"active": True, "project_id": self.project_id.id})
-        known = Canvas.with_context(active_test=False).search([("path", "in", paths)]).mapped("path")
+        again = known.filtered(lambda canvas: not canvas.project_id)
+        new = [path for path in paths if path not in known.mapped("path")]
+        folders = {path.split("/")[0] for path in [*again.mapped("path"), *new] if "/" in path}
+        projects = {folder: self.project_id or Canvas._folder_project(folder) for folder in folders}
+        for canvas in again:
+            if project := projects[canvas.path.split("/")[0]]:
+                canvas.write({"active": True, "project_id": project.id})
         Canvas.create([
-            {"name": path.split("/")[-1].removesuffix(".canvas"), "project_id": self.project_id.id, "path": path}
-            for path in paths if path not in known
+            {"name": path.split("/")[-1].removesuffix(".canvas"), "project_id": project.id, "path": path}
+            for path in new if (project := projects.get(path.split("/")[0]))
         ])
 
     @api.model

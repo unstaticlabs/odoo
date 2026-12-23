@@ -62,4 +62,4 @@ tasks in it. The button is there when the columns are stages, milestones,
 priorities or dates. The shared canvases of a project are also cards on this view: click
 one to open it.
 
-**Copy as PNG**, at the top right, copies what you see.
+**⋯**, at the top right, copies or downloads what you see as a PNG.

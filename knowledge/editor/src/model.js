@@ -84,6 +84,11 @@ export function named(node, { label, url } = {}) {
     const link = `[${(label ?? `#${node[RECORD].id}`).replace(/[[\]]/g, "")}](${url ?? old?.[2] ?? ""})`;
     return old ? node.text.replace(old[0], () => link) : [link, node.text].filter(Boolean).join("\n");
 }
+/** What a zone can change on a task, and the name of it on a card from Odoo. */
+export const LINKS = { stage_id: "stage", milestone_id: "milestone" };
+/** What Odoo has there: the number of a stage or of a milestone, or false. */
+export const valueOf = (record, field) => record?.[LINKS[field]]?.id ?? false;
+export const linkedTo = (zone, { field, value }) => zone?.field === field && zone.value === value;
 export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.model && node[ZONE].field);
 
 export const center = (node) => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
@@ -98,7 +103,7 @@ export function zonesOf(nodes, model) {
     return nodes.filter((n) => isZone(n) && n[ZONE].model === model).sort((a, b) => a.width * a.height - b.width * b.height);
 }
 
-/** One zone per field, because a stage zone and a priority zone may overlap. */
+/** One zone per field, because a stage zone and a milestone zone may overlap. */
 export function zonesUnder(nodes, card) {
     const found = new Map();
     for (const zone of zonesOf(nodes, card[RECORD].model)) {
@@ -107,6 +112,24 @@ export function zonesUnder(nodes, card) {
         }
     }
     return [...found.values()];
+}
+
+/**
+ * The zone a card goes to for this value, or the part of it that is also in the
+ * zones it stays in: a card that changes stage keeps its milestone. The live
+ * service does the same (`home` in canvas_doc.py).
+ */
+export function homeOf(nodes, card, link, others = zonesUnder(nodes, card).filter((zone) => zone[ZONE].field !== link.field)) {
+    const targets = zonesOf(nodes, card[RECORD].model).filter((zone) => linkedTo(zone[ZONE], link));
+    for (const zone of targets) {
+        const all = [zone, ...others];
+        const [x, y] = ["x", "y"].map((side) => Math.max(...all.map((one) => one[side])));
+        const [width, height] = [Math.min(...all.map((one) => one.x + one.width)) - x, Math.min(...all.map((one) => one.y + one.height)) - y];
+        if (width >= card.width && height >= card.height) {
+            return { x, y, width, height };
+        }
+    }
+    return targets[0];
 }
 
 export const insideGroup = (nodes, group) =>
@@ -139,9 +162,9 @@ export function pack(nodes, edges, chosen) {
 }
 
 /**
- * Copies to add, moved by `dx` and `dy`. A stage has one zone on a canvas: the
- * copy of a zone keeps its link only where the stage has none. Nobody voted for
- * a copy yet.
+ * Copies to add, moved by `dx` and `dy`. A stage or a milestone has one zone on a
+ * canvas: the copy of a zone keeps its link only where there is none. Nobody
+ * voted for a copy yet.
  */
 export function copies({ nodes = [], edges = [] }, dx, dy, taken = () => true) {
     const ids = new Map(nodes.map(({ id }) => [id, newId()]));

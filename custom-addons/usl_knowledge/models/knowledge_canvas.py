@@ -29,6 +29,8 @@ from odoo.addons.web.controllers.utils import get_action_triples
 PEOPLE_COLORS = ("#c2410c", "#0f766e", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f", "#a16207", "#0e7490")
 NOTES = ("description", "comment", "note", "notes", "narration")
 PREVIEW_FIELDS = 6
+# What a zone can change on a task, and where its project keeps the choices.
+ZONE_FIELDS = {"stage_id": "type_ids", "milestone_id": "milestone_ids"}
 # How late the list of the records on a canvas may reach Odoo.
 LATE_LIST = timedelta(minutes=2)
 
@@ -44,6 +46,10 @@ class KnowledgeCanvas(models.Model):
     project_id = fields.Many2one(
         "project.project", index=True, ondelete="set null",
         help="Whoever can open the project can open its canvases.",
+    )
+    deleted_from_id = fields.Many2one(
+        "project.project", string="Deleted from", ondelete="set null", copy=False, readonly=True,
+        help="The project it was in until somebody deleted it here: the folder stays the one of this project.",
     )
     path = fields.Char(
         string="File", required=True, copy=False, readonly=True,
@@ -80,9 +86,10 @@ class KnowledgeCanvas(models.Model):
         """
         if project and (repository := self.env["usl.knowledge.repository"].sudo().search([("project_id", "=", project.id)])):
             return repository.folder
-        # The same one after the project has another name.
-        if project and (first := self.sudo().with_context(active_test=False).search([("project_id", "=", project.id)], order="id", limit=1)):
-            return first.path.split("/")[0]
+        # The same one after the project has another name, or no canvas any more.
+        for held in ("project_id", "deleted_from_id") if project else ():
+            if first := self.sudo().with_context(active_test=False).search([(held, "=", project.id)], order="id", limit=1):
+                return first.path.split("/")[0]
         name = self._file_name(project.name)
         used = self._used_paths(name) | given
         # Also after a canvas or its project is deleted: its images stay there.
@@ -97,21 +104,37 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _deleted_in(self, folder):
-        """The canvases deleted in Odoo whose file was in this folder."""
-        deleted = self.with_context(active_test=False).search([("project_id", "=", False), ("path", "=like", f"{folder}/%")])
-        return deleted.filtered(lambda canvas: canvas.path.startswith(f"{folder}/"))
+        """The canvases deleted in Odoo whose file was in this folder, or in any one."""
+        deleted = self.with_context(active_test=False).search([("project_id", "=", False)])
+        return deleted.filtered(lambda canvas: not folder or canvas.path.startswith(f"{folder}/"))
+
+    @api.model
+    def _folder_project(self, folder):
+        """The project of a folder that somebody made in Git: the only one that people see under this name."""
+        start = f"{folder.lower()}/"
+        if owners := [project for path, project in self._used_paths(folder).items() if path.startswith(start)]:
+            # Also when its project is gone: its images are not for another one.
+            return next((project for project in owners if project), None)
+        languages = {person.lang for person in self.env["res.users"].sudo().search([("share", "=", False)])}
+        projects = self.env["project.project"].sudo().search([]).filtered(lambda project: any(
+            self._file_name(project.with_context(lang=language).name).lower() == folder.lower() for language in languages
+        ))
+        return projects if len(projects) == 1 else None
 
     @api.model
     def _used_paths(self, start):
         canvases = self.sudo().with_context(active_test=False).search([("path", "=ilike", f"{start}%")])
         repositories = self.env["usl.knowledge.repository"].sudo().search([("folder", "=ilike", f"{start}%")])
-        return {canvas.path.lower(): canvas.project_id for canvas in canvases} | {f"{each.folder.lower()}/": each.project_id for each in repositories}
+        owners = {canvas.path.lower(): canvas.project_id or canvas.deleted_from_id for canvas in canvases}
+        return owners | {f"{each.folder.lower()}/": each.project_id or each.deleted_from_id for each in repositories}
 
     @api.model_create_multi
     def create(self, vals_list):
         given = {}
         for vals in vals_list:
             project = self.env["project.project"].browse(vals.get("project_id"))
+            if not self.env.su:
+                vals["deleted_from_id"] = False
             if not self.env.su or not vals.get("path"):
                 vals["path"] = self._new_path(project, vals.get("name"), given)
             # Searched as written: the database does not lower every letter as Python does.
@@ -122,7 +145,7 @@ class KnowledgeCanvas(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        if vals.keys() & {"path", "folder"} and not self.env.su:
+        if vals.keys() & {"path", "folder", "deleted_from_id"} and not self.env.su:
             raise AccessError(_("The file of a canvas cannot be changed."))
         if vals.get("project_id") and not self.env.su and any(canvas.project_id.id != vals["project_id"] for canvas in self):
             # Its images stay in the folder of its project, with those of the other canvases.
@@ -130,19 +153,21 @@ class KnowledgeCanvas(models.Model):
         if not vals.get("project_id", True):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")
+            for project, canvases in self.filtered("project_id").grouped("project_id").items():
+                super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
         return super().write(vals)
 
     def unlink(self):
         """Take the canvas away from everyone.
 
-        Its file stays in the shared folder, or leaves the Git repository of the
-        project, which keeps its past versions. The record stays too, without a
+        Its file stays in the shared folder, or leaves the Git repository that
+        holds it, which keeps its past versions. The record stays too, without a
         project and so without readers: a new canvas never opens that file.
         """
         self.check_access("unlink")
         canvases = self.sudo()
         canvases.record_ids.unlink()
-        if self.env["usl.knowledge.repository"].sudo().search_count([("project_id", "in", canvases.project_id.ids)], limit=1):
+        if self.env["usl.knowledge.repository"].sudo().search_count(["|", ("project_id", "in", canvases.project_id.ids), ("folder", "=", False)], limit=1):
             self.env.ref("usl_knowledge.cron_repositories")._trigger()
         return canvases.write({"active": False, "project_id": False})
 
@@ -201,6 +226,7 @@ class KnowledgeCanvas(models.Model):
             "uid": user.id,
             "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
             "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
+            "milestones": self.project_id.milestone_ids.sorted().read(["name", "is_reached"], load=False) if self.project_id.allow_milestones else [],
         }
 
     def get_base_url(self):
@@ -246,22 +272,34 @@ class KnowledgeCanvas(models.Model):
     @api.model
     def _task_cards(self, tasks):
         today = fields.Date.context_today(self)
+        # A person may do a task of a project they do not follow.
+        milestones = tasks.milestone_id._filtered_access("read")
         return [
             {
                 **self._card(task),
                 "name": task.name,
                 "excerpt": self._excerpt(task),
                 "stage": {"id": task.stage_id.id, "name": task.stage_id.name} if task.stage_id else False,
+                "milestone": {"id": task.milestone_id.id, "name": task.milestone_id.name if task.milestone_id in milestones else "…"} if task.milestone_id else False,
                 "closed": task.is_closed,
                 "waiting": task.state == "04_waiting_normal",
                 "priority": int(task.priority or 0),
                 "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
                 "users": [{"id": user.id, "name": user.name} for user in task.user_ids],
+                "above": self._above(task),
                 "since": str(task.write_date),
             }
             for task in tasks
         ]
+
+    @api.model
+    def _above(self, task):
+        """The parent of a task, its own parent, and so on: Odoo may give it their milestone."""
+        found = []
+        while task := task.sudo().parent_id:
+            found.append(task.id)
+        return found
 
     @api.model
     def _record_cards(self, records):
@@ -411,18 +449,24 @@ class KnowledgeCanvas(models.Model):
             domain.append(("is_closed", "=", False))
         return self._task_cards(self.env["project.task"].search(domain, limit=30, order="priority desc, write_date desc"))
 
-    def _check_stage(self, stage_id):
-        if stage_id not in self.project_id.type_ids.ids:
+    def _check_zone(self, field, value):
+        kept = value in self.project_id[ZONE_FIELDS[field]].ids
+        if field == "milestone_id":
+            # A zone may hold the tasks without a milestone.
+            if not self.project_id.allow_milestones or not (kept or value is False):
+                raise UserError(_("The project no longer has the milestone of this zone."))
+        elif not kept:
             raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
 
-    def create_record(self, title, notes="", stage=False):
+    def create_record(self, title, notes="", stage=False, milestone=False):
         self._enter()
         if not title:
             raise UserError(_("Write a title first."))
         vals = {"name": title[:200], "project_id": self.project_id.id}
-        if stage:
-            self._check_stage(stage)
-            vals["stage_id"] = stage
+        for field, value in {"stage_id": stage, "milestone_id": milestone}.items():
+            if value:
+                self._check_zone(field, value)
+                vals[field] = value
         first, _newline, rest = (notes or title).partition("\n")
         # A first line too long for a name goes whole in the description.
         description = "\n".join([first, rest] if len(title) > 200 else [rest]).strip()
@@ -433,15 +477,15 @@ class KnowledgeCanvas(models.Model):
     def set_field(self, model, res_id, field, value):
         """Apply a card dropped in a zone, with the rights of whoever moved it."""
         self._enter()
-        if (model, field) != ("project.task", "stage_id"):
+        if model != "project.task" or field not in ZONE_FIELDS:
             raise UserError(_("This zone cannot change anything in Odoo."))
         task = self.env["project.task"].browse(res_id).exists()
         if not task or not task.has_access("read"):
             raise UserError(_("This task is not available to you."))
         if task.project_id != self.project_id:
-            raise UserError(_("“%(task)s” belongs to another project, so this zone cannot change its stage.", task=task.name))
-        self._check_stage(value)
-        task.with_context(usl_knowledge_canvas_path=self.path).write({"stage_id": value})
+            raise UserError(_("“%(task)s” belongs to another project, so this zone cannot change it.", task=task.name))
+        self._check_zone(field, value)
+        task.with_context(usl_knowledge_dropped=(self.path, task.id)).write({field: value})
         return self._task_cards(task)[0]
 
     @api.model

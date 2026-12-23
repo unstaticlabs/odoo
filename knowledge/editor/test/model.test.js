@@ -4,7 +4,7 @@ import test from "node:test";
 import { arrange, beside, readingOrder, sameZones, smooth, snap, tidied } from "../src/arrange.js";
 import { starts } from "../src/starts.js";
 import {
-    besideLink, carried, copies, edgeSides, freeSlot, headHalf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
+    besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -36,6 +36,21 @@ test("a group carries what it contains, never a larger group", () => {
 test("a free place avoids the cards already there", () => {
     const target = zone("z", 0, 0, 500, 500, "stage_id", 1);
     assert.deepEqual(freeSlot([target, { ...card, id: "other", x: 20, y: 20 }], target, card), [240, 20]);
+});
+
+test("a card that changes stage goes to the part of the zone where it keeps its milestone", () => {
+    // Two stages side by side, two milestones across them.
+    const all = [
+        zone("ideas", 0, 0, 400, 900, "stage_id", 1), zone("doing", 500, 0, 400, 900, "stage_id", 2),
+        zone("first", 0, 0, 900, 400, "milestone_id", 8), zone("second", 0, 500, 900, 400, "milestone_id", 9),
+    ];
+    const low = { ...card, y: 540 };
+    assert.deepEqual(homeOf([...all, low], low, { field: "stage_id", value: 2 }), { x: 500, y: 500, width: 400, height: 400 });
+    assert.deepEqual(homeOf([...all, low], low, { field: "milestone_id", value: 8 }), { x: 0, y: 0, width: 400, height: 400 });
+    // Where they do not cross, the change decides.
+    const apart = zone("waiting", 2000, 0, 400, 400, "stage_id", 4);
+    assert.equal(homeOf([...all, apart, low], low, { field: "stage_id", value: 4 }), apart);
+    assert.equal(homeOf([...all, low], low, { field: "stage_id", value: 3 }), undefined);
 });
 
 test("edges without sides face each other", () => {
@@ -284,8 +299,14 @@ test("zones are presented as one reads a page", () => {
 });
 
 test("what a canvas can start from is made of cards that stand apart", () => {
-    const made = starts((text) => text, [{ id: 3, name: "Ideas" }, { id: 4, name: "Doing" }]);
-    assert.equal(starts((text) => text, []).length, made.length - 1);
+    const made = starts((text) => text, [
+        { field: "stage_id", value: 3, name: "Ideas" }, { field: "stage_id", value: 4, name: "Doing" },
+        { field: "milestone_id", value: 4, name: "Launch" }, { field: "milestone_id", value: 5, name: "Done", reached: true }, { field: "milestone_id", value: false, name: "No milestone" },
+    ]);
+    assert.equal(starts((text) => text, []).length, made.length - 2);
+    // Nothing to plan when every milestone is reached.
+    const reached = [{ field: "milestone_id", value: 7, name: "Launch", reached: true }, { field: "milestone_id", value: false, name: "No milestone" }];
+    assert.equal(starts((text) => text, reached).length, made.length - 2);
     for (const [name, content] of made) {
         const { nodes, edges = [] } = content();
         const ids = new Set(nodes.map(({ id }) => id));
@@ -297,5 +318,7 @@ test("what a canvas can start from is made of cards that stand apart", () => {
             }
         }
     }
-    assert.deepEqual(made[0][1]().nodes.map((node) => node["x-odoo-zone"].value), [3, 4]);
+    const links = (at) => made[at][1]().nodes.map(({ "x-odoo-zone": { field, value } }) => [field, value]);
+    assert.deepEqual(links(0), [["stage_id", 3], ["stage_id", 4]]);
+    assert.deepEqual(links(1), [["milestone_id", 4], ["milestone_id", false]], "a reached milestone is over");
 });

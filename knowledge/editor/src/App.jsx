@@ -12,20 +12,19 @@ import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
 import {
-    LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, isRecord, isZone, loosePoints, named, newId, onlyLink, pack, pictured,
-    recordKey, resized, textSize, touch, zonesOf, zonesUnder,
+    LINKS, LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isRecord, linkedTo, loosePoints, named, newId, onlyLink, pack, pictured,
+    recordKey, resized, textSize, touch, valueOf, zonesUnder,
 } from "./model.js";
 import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
-import { picture } from "./picture.js";
+import { copyPicture, picture } from "./picture.js";
 import { useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
 const ROOM = { top: "96px", bottom: "90px", left: "24px", right: "24px" };
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
-const COPY_KEYS = "⇧⌘C";
 /** Cards on the clipboard, as Obsidian's own canvas writes and reads them. */
 const CLIPBOARD = "obsidian/canvas";
 // What this page put there last, and the images: another project cannot read them.
@@ -102,7 +101,7 @@ function Canvas({ live, host, element, t }) {
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
     // Somebody else may delete the card, or turn it into a task.
     const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
-    const { stages, mismatches, zoneCounts, applyZone, putAway, settle } = useStages(live, host, t, fail, state, known, held);
+    const { links, mismatches, zoneCounts, applyZone, putAway, choosing, settle } = useStages(live, host, t, fail, state, known, held);
 
     // -- what React Flow draws ----------------------------------------------
     const remoteDrag = useMemo(() => Object.assign({}, ...(past ? [] : people).map((person) => person.drag || {})), [people, past]);
@@ -226,10 +225,10 @@ function Canvas({ live, host, element, t }) {
         const all = new Set(chosen.filter((node) => !node[LOCK]).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
         settle(Object.fromEntries([...all].map((n) => [n.id, [n.x + dx * step, n.y + dy * step]])), Object.fromEntries([...all].map((n) => [n.id, [n.x, n.y]])));
     };
-    /** Copies keep the link of a zone only for a stage without a zone here. */
+    /** Copies keep the link of a zone only for a stage or a milestone without a zone here. */
     const place = (content, dx, dy) => {
         const all = live.getState().nodes;
-        const made = copies(content, dx, dy, (zone) => !stages.some(({ id }) => id === zone.value) || all.some((node) => node[ZONE]?.value === zone.value));
+        const made = copies(content, dx, dy, (zone) => !links.some((link) => linkedTo(zone, link)) || all.some((node) => linkedTo(node[ZONE], zone)));
         add(made);
         return made.nodes;
     };
@@ -363,10 +362,13 @@ function Canvas({ live, host, element, t }) {
     const cardOf = (record) => ({ text: `[${record.label.replace(/[[\]]/g, "")}](${record.url})`, [RECORD]: { model: record.model, id: record.id } });
     const addRecord = (record) => {
         const all = live.getState().nodes;
-        const home = zonesOf(all, record.model).find((zone) => zone[ZONE].value === record.stage?.id);
         const point = middle();
         const [width, height] = TASK_SIZE;
         const card = { id: newId(), type: "text", width, height, x: point.x - width / 2, y: point.y - height / 2, ...cardOf(record) };
+        const [stage, milestone] = Object.keys(LINKS).map((field) => ({ field, value: valueOf(record, field) }));
+        // A task without a milestone has a zone too, where there is one.
+        const inMilestone = homeOf(all, card, milestone, []);
+        const home = homeOf(all, card, stage, inMilestone ? [inMilestone] : []) || inMilestone;
         if (home) {
             [card.x, card.y] = freeSlot(all, home, card);
         }
@@ -383,8 +385,9 @@ function Canvas({ live, host, element, t }) {
         converting.current.add(node.id);
         try {
             const title = (node.text || "").split("\n")[0].replace(/^[#>\-*\s]+/, "").trim();
-            const under = nodes.filter((n) => isZone(n)).length ? zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }) : [];
-            const record = await host.createRecord({ title, notes: node.text, stage: under[0]?.[ZONE].value });
+            const under = zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }).map((zone) => zone[ZONE]);
+            const [stage, milestone] = Object.keys(LINKS).map((field) => under.find((zone) => zone.field === field)?.value);
+            const record = await host.createRecord({ title, notes: node.text, stage, milestone });
             const card = cardOf(record);
             keep([record]);
             const size = TASK_SIZE;
@@ -456,20 +459,12 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
-    const copyPicture = async () => {
+    /** `take` is what becomes of the picture of the chosen cards: copyPicture or savePicture. */
+    const takePicture = async (take) => {
         const content = pictured(nodes, edges, chosen);
         setPictureZoom(Math.min(1, 1200 / content.width));
-        const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
-        try {
-            // The browser allows this only at once after the click or the key.
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(element.querySelector(".uk-canvas"), content) })]);
-            host.notify(t("Copied as PNG"), "success");
-        } catch (error) {
-            console.error(error);
-            fail(new Error(t("The picture could not be copied.")));
-        } finally {
-            setPictureZoom(null);
-        }
+        await take(picture(element.querySelector(".uk-canvas"), content), { host, t, element, name: (zone && zone.label) || host.name });
+        setPictureZoom(null);
     };
 
     // -- keyboard and clipboard ---------------------------------------------
@@ -489,7 +484,7 @@ function Canvas({ live, host, element, t }) {
     const zone = chosen.length === 1 && chosen[0].type === "group" ? chosen[0] : null;
     const doing = {
         findPeople: (query) => host.searchPeople(query).catch((error) => (fail(error), [])),
-        edits, convert, copyPicture, duplicate, lock, order, comment: host.discuss && comment,
+        edits, convert, takePicture, duplicate, lock, order, comment: host.discuss && comment,
         arrange: lineUp,
         tidy: zone && carried(nodes, zone).length > 0 && (() => tidy(tidied(nodes, zone))),
         remove: () => remove(chosen, cut),
@@ -497,8 +492,8 @@ function Canvas({ live, host, element, t }) {
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
-        z: (event) => (event.shiftKey ? live.undo.redo() : live.undo.undo()),
-        y: () => live.undo.redo(),
+        z: (event) => choosing(() => (event.shiftKey ? live.undo.redo() : live.undo.undo())),
+        y: () => choosing(() => live.undo.redo()),
         d: duplicate,
         a: () => choose(nodes.map(({ id }) => id)),
         l: (event) => event.shiftKey && chosen.length && lock(),
@@ -531,7 +526,7 @@ function Canvas({ live, host, element, t }) {
                     return run(() => setFinding(true));
                 }
                 if (key === "c" && event.shiftKey && chosen.length) {
-                    return run(() => copying || copyPicture());
+                    return run(() => copying || takePicture(copyPicture));
                 }
                 return canWrite && commands[key] && !(key === "l" && !event.shiftKey) && run(commands[key]);
             }
@@ -635,8 +630,8 @@ function Canvas({ live, host, element, t }) {
     };
     const context = useMemo(
         // The stages of now say nothing about a card in an earlier version.
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, stages, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick, version: past?.id }),
-        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick, past, presenting]
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick, version: past?.id }),
+        [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick, past, presenting]
     );
     const list = (which) => {
         setListing(listing === which ? null : which);
@@ -662,7 +657,7 @@ function Canvas({ live, host, element, t }) {
         }
     };
     const restore = () => {
-        live.restore(past);
+        choosing(() => live.restore(past));
         setPast(null);
         setListing(null);
     };
@@ -818,7 +813,7 @@ function Canvas({ live, host, element, t }) {
                     <Panel position="top-center" className="uk-hint">
                         <p>{t("Double-click to write a note, paste a link or an Odoo task, or pick a tool below.")}</p>
                         <p className="uk-starts">
-                            {starts(t, stages).map(([name, content]) => (
+                            {starts(t, links).map(([name, content]) => (
                                 <Button key={name} onClick={() => (live.add(content()), requestAnimationFrame(() => requestAnimationFrame(fit)))}>{t(name)}</Button>
                             ))}
                         </p>
@@ -855,15 +850,15 @@ function Canvas({ live, host, element, t }) {
                 {past && !presenting && <Panel position="bottom-center" className="uk-bottom"><PastBar {...{ t, past }} restore={now.canWrite && restore} close={() => showVersion(null)} /></Panel>}
                 {canWrite && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
                     <SelectionBar
-                        {...{ t, chosen, cut, live, stages, doing, copying }} me={host.user}
+                        {...{ t, chosen, cut, live, links, doing, copying }} me={host.user}
                         tasks={chosen.map((node) => records[recordKey(node[RECORD] || {})]).filter((record) => record?.users)}
-                        project={host.project} copyKeys={COPY_KEYS}
+                        project={host.project}
                     />
                 )}
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
                         {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
-                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => live.undo.undo()} redo={() => live.undo.redo()} />
+                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => choosing(() => live.undo.undo())} redo={() => choosing(() => live.undo.redo())} />
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                     </Panel>
                 )}

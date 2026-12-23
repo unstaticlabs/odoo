@@ -62,10 +62,10 @@ the Odoo release: a release replaces its volumes, and the canvases must stay.
 
 ## Git repositories
 
-The folder of canvases is one repository, committed here and never pushed. In
-Odoo, **Knowledge > Configuration > Git repositories** gives the folder of a
-project a repository of its own. `repositories.py` keeps it up to date with the
-Git server every minute, and right after a commit:
+The folder of canvases is one repository, committed here. In Odoo, **Knowledge >
+Configuration > Git repositories** gives it an address, or gives the folder of a
+project a repository of its own: one or the other. `repositories.py` keeps each one
+up to date with the Git server every minute, and right after a commit:
 
 - It makes one key for each repository. Odoo shows the public half, to add on the
   Git server with the right to write. The other half stays in
@@ -88,4 +88,7 @@ Git server every minute, and right after a commit:
 - The merge is written in one step (`_merge`): after a stop or a full disk, the next
   one starts again from the last commit.
 - Another repository at the address gets the canvases and the images only.
+- When the folder of canvases gets an address, a project whose own repository was
+  removed in Odoo joins it. The history it had here goes to
+  `USL_KNOWLEDGE_STATE/repositories/removed`.
 - When the Git server is away, everybody goes on, and the work leaves later.

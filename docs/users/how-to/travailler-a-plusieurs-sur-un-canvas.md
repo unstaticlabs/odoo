@@ -25,8 +25,8 @@ vraies : ce que vous changez d'un côté se voit de l'autre.
 
 Ouvrez **Connaissances**, ou un projet puis son onglet **Canvas partagés**. Cliquez
 sur un canvas pour l'ouvrir, ou sur **Nouveau** pour en commencer un. Un canvas vide propose des
-points de départ : les étapes du projet, un remue-méninges, une matrice impact et
-effort, une rétrospective. Le même canvas s'ouvre depuis Obsidian une fois votre
+points de départ : les étapes ou les jalons du projet, un remue-méninges, une matrice
+impact et effort, une rétrospective. Le même canvas s'ouvre depuis Obsidian une fois votre
 coffre relié à Odoo.
 
 ## Y poser quelque chose
@@ -62,7 +62,7 @@ Pour aller plus vite :
 
 Sélectionnez des cartes en tirant un cadre autour, ou en cliquant avec **Maj**
 enfoncée. Une barre apparaît à côté : couleur, forme, alignement, style de flèche,
-émojis, verrou, copie en PNG, duplication, suppression.
+émojis, duplication, suppression et, dans **⋯**, image, ordre et verrou.
 
 - Les cartes s'alignent sur leurs voisines quand vous les déplacez. Gardez **Ctrl**
   enfoncée pour les poser librement, ou **Alt** pour laisser l'original en place.
@@ -71,7 +71,8 @@ enfoncée. Une barre apparaît à côté : couleur, forme, alignement, style de 
   qui se trouve dessous.
 - Une carte verrouillée ne bouge plus tant que vous ne la déverrouillez pas.
 - **Ctrl+Z** annule vos propres changements, jamais ceux des autres.
-- **Ctrl+Maj+C** copie la sélection en PNG net, pour un message ou une diapositive.
+- **⋯** fait de la sélection un PNG net, pour un message ou une diapositive : **Copier en
+  PNG** ou **Télécharger en PNG**. **Ctrl+Maj+C** la copie tout de suite.
 
 Tapez **?** pour voir tous les raccourcis.
 
@@ -81,8 +82,10 @@ Tapez **?** pour voir tous les raccourcis.
   sélectionnée.
 - Sélectionnez une ou plusieurs tâches pour changer leurs responsables, leur échéance
   et leur priorité depuis la barre.
-- Sélectionnez une zone et reliez-la à une étape. Une tâche posée dedans passe à
-  cette étape, et une tâche dont l'étape change dans Odoo rejoint sa zone.
+- Sélectionnez une zone et reliez-la à une étape ou à un jalon. Une tâche posée dedans
+  prend cette étape ou ce jalon, et une tâche qui en change dans Odoo rejoint sa zone.
+- Des zones d'étapes peuvent croiser des zones de jalons : une tâche posée là où deux
+  zones se croisent prend les deux.
 - Une tâche dit où elle figure : le bouton **Canvas partagés** de sa fiche ouvre le canvas
   au bon endroit.
 

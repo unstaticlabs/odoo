@@ -23,8 +23,9 @@ shows on the other.
 ## Open a canvas
 
 Open **Knowledge**, or a project and its **Shared canvases** tab. Click a canvas to
-open it, or **New** to start one. An empty canvas offers starting points: the stages of the
-project, a brainstorm, an impact and effort matrix, a retrospective.
+open it, or **New** to start one. An empty canvas offers starting points: the stages or
+the milestones of the project, a brainstorm, an impact and effort matrix, a
+retrospective.
 The same canvas opens from Obsidian once your vault is
 linked to Odoo.
 
@@ -59,8 +60,8 @@ To go faster:
 ## Change what is there
 
 Select cards by dragging around them, or with **Shift** held while you click.
-A bar shows next to them: color, shape, alignment, arrow style, emojis, lock, copy
-as PNG, duplicate, delete.
+A bar shows next to them: color, shape, alignment, arrow style, emojis, duplicate,
+delete, and in **⋯** pictures, order and lock.
 
 - Cards line up with their neighbours as you drag them. Hold **Ctrl** to place
   them freely, or **Alt** to leave a copy behind.
@@ -68,7 +69,8 @@ as PNG, duplicate, delete.
   they need more room, the zone gets longer and pushes down what lies below it.
 - A locked card does not move until you unlock it.
 - **Ctrl+Z** undoes your own changes, never those of others.
-- **Ctrl+Shift+C** copies the selection as a sharp PNG, for a message or a slide.
+- **⋯** makes a sharp PNG of the selection, for a message or a slide: **Copy as PNG**
+  or **Download as PNG**. **Ctrl+Shift+C** copies it at once.
 
 Press **?** for every shortcut.
 
@@ -77,8 +79,10 @@ Press **?** for every shortcut.
 - **Turn into a task** makes a task of the project from each selected note.
 - Select one or several tasks to change who does them, their deadline and their
   priority from the bar.
-- Select a zone and link it to a stage. A task dropped in it moves to this stage,
-  and a task whose stage changes in Odoo moves to its zone.
+- Select a zone and link it to a stage or a milestone. A task dropped in it takes this
+  stage or this milestone, and a task that gets another one in Odoo moves to its zone.
+- Zones of stages may cross zones of milestones: a task dropped where two of them cross
+  takes both.
 - A task shows where it appears: the **Shared canvases** button on its form opens the
   canvas at its place.
 

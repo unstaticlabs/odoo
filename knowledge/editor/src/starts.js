@@ -6,11 +6,14 @@ const text = (words, x, y, width, size = 24) => ({ id: newId(), type: "text", te
 const columns = (labels, width, height, more = () => ({})) => labels.map((label, index) => zone(label, index * (width + 40), 0, width, height, more(index)));
 
 /** [name, what it adds]. */
-export function starts(t, stages) {
+export function starts(t, links) {
+    const milestones = links.filter(({ field, reached }) => field === "milestone_id" && !reached);
+    const linked = (name, kept) => kept.length > 0 && [name, () => ({
+        nodes: columns(kept.map((link) => link.name), 340, 700, (index) => ({ [ZONE]: { model: "project.task", field: kept[index].field, value: kept[index].value } })),
+    })];
     return [
-        stages.length > 0 && ["Project stages", () => ({
-            nodes: columns(stages.map(({ name }) => name), 340, 700, (index) => ({ [ZONE]: { model: "project.task", field: "stage_id", value: stages[index].id } })),
-        })],
+        linked("Project stages", links.filter(({ field }) => field === "stage_id")),
+        linked("Project milestones", milestones.some(({ value }) => value) ? milestones : []),
         ["Brainstorm", () => ({
             nodes: [text(t("What are we looking for?"), 0, -110, 900, 40), ...columns([t("Ideas"), t("The best ones"), t("To do")], 700, 600, (index) => index && { width: 420, x: 740 + (index - 1) * 460 })],
         })],

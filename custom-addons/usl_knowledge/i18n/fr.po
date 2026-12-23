@@ -42,6 +42,16 @@ msgid "A record is listed once per canvas."
 msgstr "Une fiche n’apparaît qu’une fois par canvas."
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"A repository for all projects cannot be used together with another one. "
+"Remove first: %s."
+msgstr ""
+"Un dépôt pour tous les projets ne peut pas être utilisé avec un autre "
+"dépôt. Retirez d’abord : %s."
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__name
 msgid "About"
 msgstr "À propos de"
@@ -88,7 +98,10 @@ msgstr "À faire"
 
 #. module: usl_knowledge
 #. odoo-javascript
+#. odoo-python
 #: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid "All projects"
 msgstr "Tous les projets"
 
@@ -145,14 +158,6 @@ msgstr "Canvas"
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__card
 msgid "Card"
 msgstr "Carte"
-
-#. module: usl_knowledge
-#. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_repository.py:0
-msgid ""
-"Choose the project whose canvases and notes the repository holds."
-msgstr ""
-"Choisissez le projet dont le dépôt contient les canvas et les notes."
 
 #. module: usl_knowledge
 #. odoo-javascript
@@ -215,6 +220,12 @@ msgstr "Créé le"
 #: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
 msgid "Delete them"
 msgstr "Les supprimer"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__deleted_from_id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__deleted_from_id
+msgid "Deleted from"
+msgstr "Supprimé de"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__detail
@@ -341,17 +352,8 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
-msgid ""
-"Its canvases and notes then follow in both directions, also to an Obsidian "
-"vault."
-msgstr ""
-"Ses canvas et ses notes suivent alors dans les deux sens, jusque dans un "
-"coffre Obsidian."
-
-#. module: usl_knowledge
-#: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
-msgid "Keep a project in its own Git repository"
-msgstr "Gardez un projet dans son propre dépôt Git"
+msgid "Keep the canvases in a Git repository"
+msgstr "Gardez les canvas dans un dépôt Git"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__public_key
@@ -541,13 +543,9 @@ msgstr "Problème"
 #: model:ir.model,name:usl_knowledge.model_project_project
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__project_id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__project_id
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_list
 msgid "Project"
 msgstr "Projet"
-
-#. module: usl_knowledge
-#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
-msgid "Project whose canvases and notes it holds"
-msgstr "Projet dont il garde les canvas et les notes"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__rating_ids
@@ -727,12 +725,23 @@ msgstr ""
 "La clé ne peut que lire. Donnez-lui le droit d’écrire sur le serveur Git."
 
 #. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__deleted_from_id
+msgid ""
+"The project it was in until somebody deleted it here: the folder stays the "
+"one of this project."
+msgstr ""
+"Le projet où il était avant d’être supprimé ici : le dossier reste celui "
+"de ce projet."
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"The project “%s” already has this repository. A repository holds one "
-"project."
-msgstr "Le projet « %s » a déjà ce dépôt. Un dépôt contient un seul projet."
+"The project “%s” already has this repository. Use another one, or one "
+"repository for all projects."
+msgstr ""
+"Le projet « %s » a déjà ce dépôt. Prenez-en un autre, ou un seul dépôt pour "
+"tous les projets."
 
 #. module: usl_knowledge
 #. odoo-python
@@ -769,6 +778,14 @@ msgstr ""
 "Ces canvas datent d’un autre nom du projet et sont dans un dossier que le "
 "dépôt n’aurait pas : %s. Copiez leur contenu dans un nouveau canvas et "
 "supprimez-les, puis ajoutez le dépôt."
+
+#. module: usl_knowledge
+#: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
+msgid ""
+"They follow in both directions with the notes, also to an Obsidian vault."
+msgstr ""
+"Ils suivent dans les deux sens avec les notes, jusque dans un coffre "
+"Obsidian."
 
 #. module: usl_knowledge
 #. odoo-javascript
@@ -818,6 +835,14 @@ msgstr "Vous n’avez pas accès à cette tâche."
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This zone cannot change anything in Odoo."
 msgstr "Cette zone ne peut rien modifier dans Odoo."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid ""
+"The project no longer has the milestone of this zone."
+msgstr ""
+"Le projet n’a plus le jalon de cette zone."
 
 #. module: usl_knowledge
 #. odoo-python
@@ -917,6 +942,12 @@ msgid "Whoever can open the project can open its canvases."
 msgstr "Toute personne qui a accès au projet a accès à ses canvas."
 
 #. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
+msgid ""
+"Whoever can open this repository can read the canvases of all projects."
+msgstr "Qui peut ouvrir ce dépôt peut lire les canvas de tous les projets."
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "Write a title first."
@@ -974,11 +1005,9 @@ msgstr "ouvrira les canvas partagés en tant que"
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid ""
-"“%(task)s” belongs to another project, so this zone cannot change its stage."
+msgid "“%(task)s” belongs to another project, so this zone cannot change it."
 msgstr ""
-"« %(task)s » appartient à un autre projet : cette zone ne peut pas changer "
-"son étape."
+"« %(task)s » appartient à un autre projet : cette zone ne peut pas la modifier."
 
 #. module: usl_knowledge
 #. odoo-python
