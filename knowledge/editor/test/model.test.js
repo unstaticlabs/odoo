@@ -304,6 +304,9 @@ test("what a canvas can start from is made of cards that stand apart", () => {
         { field: "milestone_id", value: 4, name: "Launch" }, { field: "milestone_id", value: 5, name: "Done", reached: true }, { field: "milestone_id", value: false, name: "No milestone" },
     ]);
     assert.equal(starts((text) => text, []).length, made.length - 2);
+    // Nothing to plan when every milestone is reached.
+    const reached = [{ field: "milestone_id", value: 7, name: "Launch", reached: true }, { field: "milestone_id", value: false, name: "No milestone" }];
+    assert.equal(starts((text) => text, reached).length, made.length - 2);
     for (const [name, content] of made) {
         const { nodes, edges = [] } = content();
         const ids = new Set(nodes.map(({ id }) => id));

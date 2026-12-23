@@ -264,10 +264,19 @@ class KnowledgeCanvas(models.Model):
                 "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
                 "users": [{"id": user.id, "name": user.name} for user in task.user_ids],
+                "above": self._above(task),
                 "since": str(task.write_date),
             }
             for task in tasks
         ]
+
+    @api.model
+    def _above(self, task):
+        """The parent of a task, its own parent, and so on: Odoo may give it their milestone."""
+        found = []
+        while task := task.sudo().parent_id:
+            found.append(task.id)
+        return found
 
     @api.model
     def _record_cards(self, records):
@@ -418,12 +427,13 @@ class KnowledgeCanvas(models.Model):
         return self._task_cards(self.env["project.task"].search(domain, limit=30, order="priority desc, write_date desc"))
 
     def _check_zone(self, field, value):
-        # A zone may hold the tasks without a milestone.
-        if value in self.project_id[ZONE_FIELDS[field]].ids or (field == "milestone_id" and value is False):
-            return
+        kept = value in self.project_id[ZONE_FIELDS[field]].ids
         if field == "milestone_id":
-            raise UserError(_("This zone is linked to a milestone that no longer exists in the project."))
-        raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
+            # A zone may hold the tasks without a milestone.
+            if not self.project_id.allow_milestones or not (kept or value is False):
+                raise UserError(_("The project no longer has the milestone of this zone."))
+        elif not kept:
+            raise UserError(_("This zone is linked to a stage that no longer exists in the project."))
 
     def create_record(self, title, notes="", stage=False, milestone=False):
         self._enter()

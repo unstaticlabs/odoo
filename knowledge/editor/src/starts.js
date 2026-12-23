@@ -7,12 +7,13 @@ const columns = (labels, width, height, more = () => ({})) => labels.map((label,
 
 /** [name, what it adds]. */
 export function starts(t, links) {
+    const milestones = links.filter(({ field, reached }) => field === "milestone_id" && !reached);
     const linked = (name, kept) => kept.length > 0 && [name, () => ({
         nodes: columns(kept.map((link) => link.name), 340, 700, (index) => ({ [ZONE]: { model: "project.task", field: kept[index].field, value: kept[index].value } })),
     })];
     return [
         linked("Project stages", links.filter(({ field }) => field === "stage_id")),
-        linked("Project milestones", links.filter(({ field, reached }) => field === "milestone_id" && !reached)),
+        linked("Project milestones", milestones.some(({ value }) => value) ? milestones : []),
         ["Brainstorm", () => ({
             nodes: [text(t("What are we looking for?"), 0, -110, 900, 40), ...columns([t("Ideas"), t("The best ones"), t("To do")], 700, 600, (index) => index && { width: 420, x: 740 + (index - 1) * 460 })],
         })],

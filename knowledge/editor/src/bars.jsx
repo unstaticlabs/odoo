@@ -52,7 +52,7 @@ export function Menu({ face, label, children, keep, busy }) {
         return () => page.removeEventListener("pointerdown", close, true);
     }, [open]);
     return (
-        <div className="uk-menu" ref={box} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+        <div className="uk-menu" ref={box} onKeyDown={(event) => open && event.key === "Escape" && (event.preventDefault(), setOpen(false))}>
             <Button aria-label={label} title={label} aria-expanded={open} aria-busy={busy} disabled={busy} onClick={() => setOpen(!open)}>{face}</Button>
             {open && <div className={`uk-menu-list ${below ? "is-below" : ""}`} onClick={() => keep || setOpen(false)}>{children}</div>}
         </div>
@@ -245,15 +245,19 @@ const TaskFields = ({ t, tasks, doing }) => (
 /** The stage or the milestone of the tasks in this zone. */
 function ZoneLink({ t, live, zone, links, project }) {
     const kinds = [["stage_id", "Stages of %s"], ["milestone_id", "Milestones of %s"]];
+    const at = links.findIndex((link) => linkedTo(zone[ZONE], link));
+    // Its stage or milestone left the project: one can still choose no link.
+    const lost = zone[ZONE] && links.length > 0 && at < 0;
     return (
         <select
-            value={links.findIndex((link) => linkedTo(zone[ZONE], link))}
+            value={lost ? "lost" : at}
             aria-label={t("Linked stage or milestone")}
             onChange={({ target }) => {
                 const { field, value, name } = links[target.value] || {};
                 live.patch(live.nodes, zone.id, field ? { [ZONE]: { model: "project.task", field, value }, label: name } : { [ZONE]: undefined });
             }}
         >
+            {lost && <option value="lost">⚠ {zone.label}</option>}
             <option value={-1}>{t("Not linked to Odoo")}</option>
             {kinds.map(([field, title]) => links.some((link) => link.field === field) && (
                 <optgroup key={field} label={t(title, project)}>

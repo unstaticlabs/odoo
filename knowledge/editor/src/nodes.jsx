@@ -4,8 +4,8 @@ import { Component, createContext, memo, useContext, useEffect, useLayoutEffect,
 import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, gave, inkOn, isRecord, linkedTo, react, reactions, recordKey, nextItem, valueOf } from "./model.js";
-import { nameOf } from "./stages.js";
+import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, gave, inkOn, isRecord, linkedTo, react, reactions, recordKey, nextItem } from "./model.js";
+import { nameOf } from "./moves.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
@@ -276,7 +276,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
             {mismatch && canWrite && (
                 <div className="uk-mismatch nodrag">
                     <span>{t("Odoo says “%s”", nameOf(record, mismatch.zone[ZONE].field, t))}</span>
-                    <Button onClick={() => applyZone(id, mismatch.zone, valueOf(record, mismatch.zone[ZONE].field))}>{t("Apply here", mismatch.zone.label || "?")}</Button>
+                    <Button onClick={() => applyZone(id, mismatch.zone, record)}>{t("Apply here", mismatch.zone.label || "?")}</Button>
                     {mismatch.home && <Button onClick={() => putAway(id, mismatch.home)}>{t("Put away")}</Button>}
                 </div>
             )}

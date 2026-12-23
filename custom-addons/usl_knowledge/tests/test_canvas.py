@@ -230,6 +230,19 @@ class TestCanvas(CanvasCase):
         self.assertIs(canvas.set_field("project.task", self.task.id, "milestone_id", False)["milestone"], False)
         self.assertFalse(self.task.milestone_id)
         self.assertEqual(self.task.stage_id, self.stages[0])
+        # Its zones stay on the canvas when the project stops using milestones.
+        self.project.allow_milestones = False
+        for value in (launch.id, False):
+            with self.assertRaises(UserError):
+                canvas.set_field("project.task", self.task.id, "milestone_id", value)
+
+    def test_a_card_knows_its_parents(self):
+        """A subtask takes the milestone of its parent: the canvas has to tell it from a choice."""
+        vals = {"project_id": self.project.id, "display_in_project": True}
+        parent = self.env["project.task"].create({**vals, "name": "Parent", "parent_id": self.hidden.id})
+        child = self.env["project.task"].create({**vals, "name": "Child", "parent_id": parent.id})
+        cards = self.canvas.with_user(self.member).read_records(self.refs(parent, child, self.task))
+        self.assertEqual([card["above"] for card in cards], [[self.hidden.id], [parent.id, self.hidden.id], []])
 
     def test_a_milestone_out_of_reach_keeps_its_name(self):
         [secret] = self.milestones(self.private, "Not for everyone")

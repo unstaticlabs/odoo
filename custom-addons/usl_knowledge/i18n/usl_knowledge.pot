@@ -781,7 +781,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid ""
-"This zone is linked to a milestone that no longer exists in the project."
+"The project no longer has the milestone of this zone."
 msgstr ""
 
 #. module: usl_knowledge
