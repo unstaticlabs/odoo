@@ -91,11 +91,6 @@ msgid "Canvas"
 msgstr ""
 
 #. module: usl_knowledge
-#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__canvas
-msgid "Canvas left out"
-msgstr ""
-
-#. module: usl_knowledge
 #: model:ir.actions.act_window,name:usl_knowledge.action_canvases
 #: model:ir.ui.menu,name:usl_knowledge.menu_canvases
 msgid "Canvases"
@@ -167,6 +162,11 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__path
 msgid "File"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__canvas
+msgid "File left out"
 msgstr ""
 
 #. module: usl_knowledge
@@ -288,6 +288,14 @@ msgstr ""
 #. module: usl_knowledge
 #: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
 msgid "Lay out ideas, images and tasks on one board, and edit it together."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"Left out: %s. Repair the file or give it a shorter name, then push it "
+"again. The rest is up to date."
 msgstr ""
 
 #. module: usl_knowledge
@@ -471,6 +479,22 @@ msgid "The key may only read. Give it the right to write on the Git server."
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"The project “%s” already has this repository. A repository holds one "
+"project."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"The repository takes too long to copy. Take its large files out, for "
+"example videos."
+msgstr ""
+
+#. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "The vault"
 msgstr ""
@@ -480,6 +504,15 @@ msgstr ""
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
 "There is no repository at this address, or the key below may not open it."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"These canvases are from another name of the project, in a folder that the "
+"repository would not have: %s. Copy what they hold to a new canvas and "
+"delete them, then add the repository."
 msgstr ""
 
 #. module: usl_knowledge
@@ -533,6 +566,11 @@ msgid "To settle"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__large
+msgid "Too large"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_project_task__display_name
 msgid ""
 "Use these keywords in the title to set new tasks:\n"
@@ -560,14 +598,6 @@ msgstr ""
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_form
 msgid "Vision"
-msgstr ""
-
-#. module: usl_knowledge
-#. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_repository.py:0
-msgid ""
-"What Git has for %s cannot be read, so it is left out. Repair the file and "
-"push it again. The rest is up to date."
 msgstr ""
 
 #. module: usl_knowledge

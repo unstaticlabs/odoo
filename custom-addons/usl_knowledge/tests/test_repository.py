@@ -101,6 +101,20 @@ class TestRepository(TransactionCase):
         self.assertEqual((deleted.active, deleted.project_id), (True, self.project))
         self.env["usl.knowledge.repository"]._sync()
         self.assertEqual(self.asked[-1][0]["deleted"], [])
+        # Also when only a capital letter tells it from one that was deleted.
+        here.unlink()
+        self.said["Studio"]["canvases"] = ["Studio/vision.canvas"]
+        self.env["usl.knowledge.repository"]._sync()
+        self.assertIn("vision", Canvas.search([("project_id", "=", self.project.id)]).mapped("name"))
+
+    def test_a_repository_holds_one_project(self):
+        self.link()
+        for url in ("git@github.com:demo/studio.git", "https://github.com/Demo/studio"):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                self.link(project_id=self.other.id, url=url)
+        other = self.link(project_id=self.other.id, branch="other")
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            other.branch = "main"
 
     def test_a_folder_keeps_one_project(self):
         self.link()
@@ -120,6 +134,15 @@ class TestRepository(TransactionCase):
         Canvas.create({"name": "Vision", "project_id": self.project.id})
         self.project.name = "Atelier"
         self.assertEqual(Canvas.create({"name": "Plan", "project_id": self.project.id}).path, "Studio/Plan.canvas")
+        self.assertEqual(self.link().folder, "Studio")
+
+    def test_a_canvas_in_another_folder_is_not_forgotten(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        Canvas.create({"name": "Vision", "project_id": self.project.id})
+        stray = Canvas.create({"name": "Plan", "project_id": self.project.id, "path": "Atelier/Plan.canvas"})
+        with self.assertRaisesRegex(UserError, "Plan"):
+            self.link()
+        stray.unlink()
         self.assertEqual(self.link().folder, "Studio")
 
     def test_the_list_follows_what_is_removed(self):

@@ -135,7 +135,9 @@ export default class UslCanvas extends Plugin {
     /** A submodule may bring a folder of Knowledge deeper in this vault. */
     async findFolders() {
         const modules = await this.app.vault.adapter.read(".gitmodules").catch(() => "");
-        this.folders = new Map([...modules.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)].map(([, path]) => [path.split("/").pop(), path]));
+        // Git puts a path that holds ";" or "#" between quotes.
+        const paths = [...modules.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)].map(([, path]) => path.replace(/^"(.*)"$/, "$1").replace(/\\(.)/g, "$1"));
+        this.folders = new Map(paths.map((path) => [path.split("/").pop(), path]));
     }
 
     fileOf({ path }) {

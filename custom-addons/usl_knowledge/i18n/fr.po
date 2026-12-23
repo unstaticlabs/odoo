@@ -98,11 +98,6 @@ msgid "Canvas"
 msgstr "Canvas"
 
 #. module: usl_knowledge
-#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__canvas
-msgid "Canvas left out"
-msgstr "Canvas mis de côté"
-
-#. module: usl_knowledge
 #: model:ir.actions.act_window,name:usl_knowledge.action_canvases
 #: model:ir.ui.menu,name:usl_knowledge.menu_canvases
 msgid "Canvases"
@@ -177,6 +172,11 @@ msgstr "Télécharger mes modifications"
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__path
 msgid "File"
 msgstr "Fichier"
+
+#. module: usl_knowledge
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__canvas
+msgid "File left out"
+msgstr "Fichier mis de côté"
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__folder
@@ -305,6 +305,16 @@ msgid "Lay out ideas, images and tasks on one board, and edit it together."
 msgstr ""
 "Disposez idées, images et tâches sur un même tableau, et modifiez-le à "
 "plusieurs."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"Left out: %s. Repair the file or give it a shorter name, then push it "
+"again. The rest is up to date."
+msgstr ""
+"Mis de côté : %s. Réparez le fichier ou donnez-lui un nom plus court, puis "
+"renvoyez-le. Le reste est à jour."
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
@@ -499,6 +509,24 @@ msgstr ""
 "La clé ne peut que lire. Donnez-lui le droit d’écrire sur le serveur Git."
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"The project “%s” already has this repository. A repository holds one "
+"project."
+msgstr "Le projet « %s » a déjà ce dépôt. Un dépôt contient un seul projet."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"The repository takes too long to copy. Take its large files out, for "
+"example videos."
+msgstr ""
+"Le dépôt est trop long à copier. Retirez-en les gros fichiers, par exemple "
+"les vidéos."
+
+#. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
 msgid "The vault"
 msgstr "Le coffre"
@@ -511,6 +539,18 @@ msgid ""
 msgstr ""
 "Il n’y a pas de dépôt à cette adresse, ou la clé ci-dessous ne peut pas "
 "l’ouvrir."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"These canvases are from another name of the project, in a folder that the "
+"repository would not have: %s. Copy what they hold to a new canvas and "
+"delete them, then add the repository."
+msgstr ""
+"Ces canvas datent d’un autre nom du projet et sont dans un dossier que le "
+"dépôt n’aurait pas : %s. Copiez leur contenu dans un nouveau canvas et "
+"supprimez-les, puis ajoutez le dépôt."
 
 #. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_repository_folder_unique
@@ -563,6 +603,11 @@ msgid "To settle"
 msgstr "À régler"
 
 #. module: usl_knowledge
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__large
+msgid "Too large"
+msgstr "Trop volumineux"
+
+#. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_project_task__display_name
 msgid ""
 "Use these keywords in the title to set new tasks:\n"
@@ -591,16 +636,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_form
 msgid "Vision"
 msgstr "Vision"
-
-#. module: usl_knowledge
-#. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_repository.py:0
-msgid ""
-"What Git has for %s cannot be read, so it is left out. Repair the file and "
-"push it again. The rest is up to date."
-msgstr ""
-"La version de %s dans Git est illisible : elle est mise de côté. Réparez le "
-"fichier et renvoyez-le. Le reste est à jour."
 
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_repository__folder

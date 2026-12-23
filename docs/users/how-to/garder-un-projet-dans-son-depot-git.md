@@ -20,8 +20,9 @@ generated: false
 # Garder un projet dans son dépôt Git
 
 Un dépôt contient le dossier d’un projet : ses canvas, leurs images et ses notes.
-Odoo et le dépôt se suivent dans les deux sens, chaque minute. Il faut le droit de
-modifier les paramètres d’Odoo.
+Odoo et le dépôt se suivent dans les deux sens, chaque minute. Un canvas créé dans
+Git apparaît dans Odoo en dix minutes au plus. Il faut le droit de modifier les
+paramètres d’Odoo.
 
 ## Ajouter un dépôt
 
@@ -68,9 +69,11 @@ temps, et part dès que le dépôt répond.
 | Lecture seule | Cochez le droit d’écrire pour cette clé |
 | Adresse introuvable | Vérifiez l’adresse du dépôt |
 | Branche introuvable | Vérifiez le nom de la branche |
-| Canvas mis de côté | Git contient une version de ce canvas que personne ne peut ouvrir, souvent après une fusion faite à la main. Réparez le fichier et renvoyez-le. Le reste est à jour |
+| Fichier mis de côté | Git contient une version de ce canvas que personne ne peut ouvrir, souvent après une fusion faite à la main, ou le nom du fichier est trop long. Réparez ou renommez le fichier et renvoyez-le. Le reste est à jour |
 | Git ne répond pas | Rien : Odoo réessaie tout seul |
+| Trop volumineux | Retirez du dépôt les gros fichiers, par exemple les vidéos |
 | Serveur Git changé | Demandez à la personne qui gère le serveur Git pourquoi il montre une autre identité, puis retirez le dépôt dans Odoo et ajoutez-le à nouveau |
 
 Vous pouvez changer l’adresse d’un dépôt. Les canvas du projet partent vers la
-nouvelle ; les notes et l’historique de la précédente n’y vont pas.
+nouvelle ; les notes et l’historique de la précédente n’y vont pas. Sur GitHub, une
+clé n’ouvre qu’un dépôt : retirez-la du précédent avant de l’ajouter au nouveau.

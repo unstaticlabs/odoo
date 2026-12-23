@@ -74,7 +74,8 @@ Git server every minute, and right after a commit:
   the repository; its state and its past versions stay.
 - Other files, such as notes, are always what Git says.
 - A canvas that cannot be read, for example with the marks of a conflict, is left
-  out and named in Odoo. The rest goes on, and a repaired version gets in.
+  out and named in Odoo, as is a file whose name is too long for this disk. The rest
+  goes on, and a repaired version gets in.
 - The merge is written in one step (`_merge`): after a stop or a full disk, the next
   one starts again from the last commit.
 - Another repository at the address gets the canvases and the images only. The

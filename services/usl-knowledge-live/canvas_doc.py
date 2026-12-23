@@ -42,8 +42,17 @@ def plain(value):
     return value
 
 
+def _integer(digits: str) -> int:
+    number = int(digits)
+    if abs(number) >= 1 << 63:
+        raise ValueError(f"A number is too large: {digits[:30]}")
+    return number
+
+
 def parse(raw: str) -> dict:
-    data = json.loads(raw) if raw.strip() else {}
+    data = json.loads(raw, parse_int=_integer) if raw.strip() else {}
+    # A letter cut in two, which no document can hold.
+    json.dumps(data, ensure_ascii=False).encode()
     if not isinstance(data, dict):
         raise ValueError("A canvas file must contain a JSON object")
     for kind in ("nodes", "edges"):

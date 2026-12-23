@@ -38,9 +38,10 @@ class KnowledgeRepository(models.Model):
             ("write", "Read only"),
             ("branch", "Branch not found"),
             ("network", "Git does not answer"),
+            ("large", "Too large"),
             ("service", "Service away"),
             ("host", "Git server changed"),
-            ("canvas", "Canvas left out"),
+            ("canvas", "File left out"),
             ("other", "Refused"),
         ],
         readonly=True,
@@ -63,12 +64,13 @@ class KnowledgeRepository(models.Model):
             "write": _("The key may only read. Give it the right to write on the Git server."),
             "branch": _("This repository has no branch of this name."),
             "network": _("The Git server does not answer. People can go on: their work is sent later."),
+            "large": _("The repository takes too long to copy. Take its large files out, for example videos."),
             "host": _("The Git server no longer shows the same identity. Check why with whoever runs it, then remove this repository here and add it again."),
             "service": _("The canvas service does not answer. People can go on: their work is sent later."),
         }
         for repository in self:
             if repository.problem == "canvas":
-                repository.advice = _("What Git has for %s cannot be read, so it is left out. Repair the file and push it again. The rest is up to date.", repository.detail)
+                repository.advice = _("Left out: %s. Repair the file or give it a shorter name, then push it again. The rest is up to date.", repository.detail)
             else:
                 repository.advice = said.get(repository.problem) or repository.detail
 
@@ -89,6 +91,10 @@ class KnowledgeRepository(models.Model):
             url = f"git@{found['host']}:{found['name'].removesuffix('.git')}.git"
         return url
 
+    @api.model
+    def _same_address(self, one, other):
+        return one.removesuffix(".git").lower() == other.removesuffix(".git").lower()
+
     @api.constrains("url", "branch")
     def _check_address(self):
         for repository in self:
@@ -96,6 +102,9 @@ class KnowledgeRepository(models.Model):
                 raise ValidationError(_("“%s” is not the address of a Git repository. It looks like git@github.com:company/knowledge.git.", repository.url))
             if not re.fullmatch(r"\w[\w./-]*", repository.branch):
                 raise ValidationError(_("“%s” is not the name of a branch.", repository.branch))
+            others = self.search([("branch", "=", repository.branch), ("id", "!=", repository.id)])
+            if taken := others.filtered(lambda other, url=repository.url: self._same_address(other.url, url)):
+                raise ValidationError(_("The project “%s” already has this repository. A repository holds one project.", taken[0].project_id.display_name))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -106,6 +115,14 @@ class KnowledgeRepository(models.Model):
             vals["url"] = self._address(vals.get("url"))
             vals["folder"] = Canvas._project_folder(project, given)
             given[f"{vals['folder'].lower()}/"] = project
+            # Until a project kept its folder, a canvas made after a new name went to another one.
+            elsewhere = Canvas.sudo().search([("project_id", "=", project.id), ("path", "not like", f"{vals['folder']}/")])
+            if elsewhere:
+                raise UserError(_(
+                    "These canvases are from another name of the project, in a folder that the repository would not have: %s. "
+                    "Copy what they hold to a new canvas and delete them, then add the repository.",
+                    ", ".join(elsewhere.mapped("name")),
+                ))
         repositories = super().create(vals_list)
         repositories.flush_recordset()
         repositories._sync()
@@ -164,11 +181,10 @@ class KnowledgeRepository(models.Model):
         Canvas = self.env["usl.knowledge.canvas"].sudo()
         # Somebody made or changed these in Git after they were deleted here.
         Canvas._deleted_in(self.folder).filtered(lambda canvas: canvas.path in paths).write({"active": True, "project_id": self.project_id.id})
-        known = Canvas._used_paths(self.folder)
-        new = {path.lower(): path for path in paths if path.lower() not in known}
+        known = Canvas.with_context(active_test=False).search([("path", "in", paths)]).mapped("path")
         Canvas.create([
             {"name": path.split("/")[-1].removesuffix(".canvas"), "project_id": self.project_id.id, "path": path}
-            for path in new.values()
+            for path in paths if path not in known
         ])
 
     @api.model

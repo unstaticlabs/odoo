@@ -499,8 +499,7 @@ class Store:
         """Start the Git folder of a new server, and commit what a stop left behind."""
         self.root.mkdir(parents=True, exist_ok=True)
         try:
-            if not (self.root / ".git").exists():
-                await self.git("init", "--quiet", "--initial-branch=main")
+            await self.start_git()
         except (RuntimeError, OSError):
             # People can work without Git: their canvases are on the disk.
             _logger.exception("Git does not work in %s, nothing is committed yet", self.root)
@@ -519,6 +518,23 @@ class Store:
             if files:
                 now = time.monotonic()
                 self.pending[folder] = {"since": now, "last": now, "authors": {}, "paths": files}
+
+    async def start_git(self, folder: str = "") -> None:
+        """Make the repository of a folder, or complete one that a stop left unfinished."""
+        git = self.root / folder / ".git"
+        try:
+            await self.git("rev-parse", "--git-dir", at=folder)
+        except GitError:
+            (git / "HEAD").unlink(missing_ok=True)
+            await self.git("init", "--quiet", "--initial-branch=main", at=folder)
+        # A file goes in and out as it is, whatever the repository says about it.
+        write_atomic(git / "info" / "attributes", b"* -text -ident !filter !working-tree-encoding\n")
+        self.clear_transfers(folder)
+
+    def clear_transfers(self, folder: str) -> None:
+        """Remove what a transfer that was stopped had received."""
+        for file in (self.root / folder / ".git" / "objects").glob("pack/tmp_*"):
+            file.unlink(missing_ok=True)
 
     async def _uncommitted(self, folder: str) -> set[str]:
         """Files of this service that were saved and are not committed yet."""
@@ -556,14 +572,16 @@ class Store:
         if any(part.startswith(".") for part in file.parts):
             return False
         # The files that keep the state of a canvas are named after it.
-        return (file.suffix == ".canvas" and len(name) < 230) or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES)
+        return len(name) < 230 and (file.suffix == ".canvas" or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES))
 
     async def git(self, *arguments: str, at: str = "", stdin: bytes | None = None, env: dict | None = None) -> str:
         # What a repository holds never runs a program, nor points outside of it.
         settings = [part for setting in ("core.symlinks=false", "core.hooksPath=/dev/null", "gc.auto=200") for part in ("-c", setting)]
+        # The repository of this very folder: one that is damaged is never replaced by the one above.
+        above = {"GIT_CEILING_DIRECTORIES": f"{self.root}:{self.root.parent}"}
         process = await asyncio.create_subprocess_exec(
             "git", *settings, "-C", str(self.root / at), *arguments, start_new_session=True,
-            env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0", "GIT_LITERAL_PATHSPECS": "1", **(env or {})},
+            env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0", "GIT_LITERAL_PATHSPECS": "1", **above, **(env or {})},
             stdin=asyncio.subprocess.DEVNULL if stdin is None else asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
@@ -573,6 +591,7 @@ class Store:
             # With the programs it started, such as ssh.
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
+            await process.wait()
             raise
         if process.returncode:
             raise GitError(process.returncode, error.decode(errors="replace")[-1000:])
@@ -611,8 +630,10 @@ class Store:
         body = "\n".join(f"Co-authored-by: {identity(user)}" for user in authors[1:])
         message = f"docs: update {path or 'canvases'}" + (f"\n\n{body}" if body else "")
         folder = self.folder_of(path)
-        # A card added and removed at once on a new canvas leaves no file.
-        paths = [str(PurePosixPath(name).relative_to(folder)) for name in sorted(entry["paths"]) if (self.root / name).exists()]
+        # A card added and removed at once on a new canvas leaves no file. A folder that
+        # got its own repository meanwhile has its files committed there.
+        files = [name for name in sorted(entry["paths"]) if self.folder_of(name) == folder and (self.root / name).exists()]
+        paths = [str(PurePosixPath(name).relative_to(folder)) for name in files]
         if not paths:
             return
         self._clear_stale_locks(folder)

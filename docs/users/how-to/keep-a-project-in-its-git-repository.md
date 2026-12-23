@@ -19,8 +19,9 @@ generated: false
 # Keep a project in its Git repository
 
 One repository holds the folder of one project: its canvases, their images and its
-notes. Odoo and the repository follow each other in both directions, every minute.
-You need the right to change the settings of Odoo.
+notes. Odoo and the repository follow each other in both directions, every minute. A
+canvas made in Git shows in Odoo within ten minutes. You need the right to change
+the settings of Odoo.
 
 ## Add a repository
 
@@ -67,9 +68,11 @@ and leaves as soon as the repository answers.
 | Read only | Tick the right to write for this key |
 | Address not found | Check the address of the repository |
 | Branch not found | Check the name of the branch |
-| Canvas left out | Git holds a version of this canvas that nobody can open, often after a merge made by hand. Repair the file and push it again. The rest is up to date |
+| File left out | Git holds a version of this canvas that nobody can open, often after a merge made by hand, or the name of the file is too long. Repair or rename the file and push it again. The rest is up to date |
 | Git does not answer | Nothing: Odoo tries again by itself |
+| Too large | Take the large files out of the repository, for example videos |
 | Git server changed | Ask whoever runs the Git server why it shows another identity, then remove the repository in Odoo and add it again |
 
 You can change the address of a repository. The canvases of the project go to the
-new one; the notes and the history of the previous one do not.
+new one; the notes and the history of the previous one do not. On GitHub a key opens
+one repository: remove it from the previous one before you add it to the new one.
