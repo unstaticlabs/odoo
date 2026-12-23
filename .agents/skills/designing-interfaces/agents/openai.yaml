@@ -1,0 +1,4 @@
+interface:
+  display_name: "Designing Interfaces"
+  short_description: "The owner's rules for every screen and user-facing string"
+  default_prompt: "Use $designing-interfaces to design or build this screen, then check the rendered result against its rules."

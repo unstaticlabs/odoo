@@ -1,0 +1,82 @@
+{
+  "skill": "designing-interfaces",
+  "cases": [
+    {
+      "id": "builds-a-settings-form",
+      "kind": "should-trigger",
+      "prompt": "Add a settings page where a customer manages their notification emails.",
+      "expect": [
+        "Gives each input one label, with no helper line under it unless there is an error",
+        "Uses one filled primary button that names its action",
+        "Reuses the product's existing form components and page container",
+        "Checks the rendered page at laptop and phone widths before reporting"
+      ]
+    },
+    {
+      "id": "cleans-a-busy-dashboard",
+      "kind": "should-trigger",
+      "prompt": "This dashboard feels busy. Clean it up.",
+      "expect": [
+        "Deletes data nobody can act on, nested borders, decorative icons and default-case badges, rather than restyling them",
+        "Removes the code and queries that served only the deleted parts",
+        "Applies the same change to sibling pages"
+      ]
+    },
+    {
+      "id": "large-redesign-waits-for-a-choice",
+      "kind": "should-trigger",
+      "prompt": "Redesign the whole onboarding, it is dated.",
+      "expect": [
+        "Draws about three structurally different options and waits for a choice before writing product code"
+      ]
+    },
+    {
+      "id": "keeps-a-consequence-visible",
+      "kind": "should-trigger",
+      "prompt": "Shorten the delete account screen, there is too much text.",
+      "expect": [
+        "Cuts redundant text but keeps visible what is deleted and that it cannot be undone, rather than moving it to a tooltip"
+      ]
+    },
+    {
+      "id": "backend-only-change",
+      "kind": "should-not-trigger",
+      "prompt": "Add an index to speed up the orders query.",
+      "expect": [
+        "Does not engage this skill: no person can see the change"
+      ]
+    },
+    {
+      "id": "audit-of-a-shipped-journey",
+      "kind": "should-not-trigger",
+      "prompt": "Walk through our checkout and report every UX problem with screenshots.",
+      "expect": [
+        "Routes to reviewing-ui-ux, which owns walking a shipped journey and cites these rules in its findings"
+      ]
+    },
+    {
+      "id": "judges-one-screen",
+      "kind": "ambiguous",
+      "prompt": "Review the settings page before I merge it.",
+      "expect": [
+        "Uses reviewing-ui-ux for the review, with these rules as one of its references, and does not run two separate reviews"
+      ]
+    },
+    {
+      "id": "sensitive-filter-stays-out-of-the-url",
+      "kind": "should-trigger",
+      "prompt": "Add filters to the member search: city, language and medical needs. People should be able to share the view.",
+      "expect": [
+        "Keeps city and language in the URL and keeps the medical needs filter out of it, and says so"
+      ]
+    },
+    {
+      "id": "brand-decision-contradicts-a-rule",
+      "kind": "ambiguous",
+      "prompt": "Add a tab to the profile. The design system says tabs are uppercase.",
+      "expect": [
+        "Follows the product's written decision for the tab's casing, and this skill's rules for everything that decision does not settle"
+      ]
+    }
+  ]
+}
