@@ -391,25 +391,28 @@ test("undoing one's own note never hides what somebody else added to it", { skip
     }
 });
 
-test("an arrow deleted by one and labelled by another stays, in any order", { skip }, async () => {
-    for (const [canvas, what, first] of [["l1", "arrow", 0], ["l2", "arrow", 1], ["l3", "card", 0], ["l4", "card", 1], ["l5", "new", 0], ["l6", "new", 1]]) {
+test("an arrow deleted by one and changed by another stays, in any order", { skip }, async () => {
+    for (const [canvas, what, first] of [["l1", "arrow", 0], ["l2", "arrow", 1], ["l3", "card", 0], ["l4", "card", 1], ["l5", "new", 0], ["l6", "new", 1], ["l7", "end", 0], ["l8", "end", 1]]) {
+        const changed = (edge) => (what === "end" ? edge.toNode === "c" : edge.label === "why");
         const [anna, bob] = await Promise.all([new Tab("anna", canvas).ready(), new Tab("bob", canvas).ready()]);
         anna.note("a", "A");
         anna.note("b", "B");
+        anna.note("c", "C");
         anna.live.addEdge({ id: "e", fromNode: "a", toNode: "b" });
         await anna.saved();
         await bob.until((state) => state.edges.length, "missing");
         anna.cut();
         bob.cut();
-        what === "new" ? bob.live.addEdge({ id: "new", fromNode: "b", toNode: "a", label: "why" }) : bob.live.patch(bob.live.edges, "e", { label: "why" });
-        what === "arrow" ? anna.live.remove([], ["e"]) : anna.live.remove(["b"], []);
+        const change = what === "end" ? { toNode: "c" } : { label: "why" };
+        what === "new" ? bob.live.addEdge({ id: "new", fromNode: "b", toNode: "a", label: "why" }) : bob.live.patch(bob.live.edges, "e", change);
+        ["arrow", "end"].includes(what) ? anna.live.remove([], ["e"]) : anna.live.remove(["b"], []);
         for (const tab of first ? [bob, anna] : [anna, bob]) {
             tab.back();
             await tab.saved();
         }
-        await anna.until((state) => anna.nodes.b && state.edges.some(({ label }) => label === "why"), `lost the label: ${what} ${first}`);
+        await anna.until((state) => anna.nodes.b && state.edges.some(changed), `lost the change: ${what} ${first}`);
         await bob.saved();
-        assert.ok((await written(canvas)).edges.some(({ label }) => label === "why"), `${what} ${first}`);
+        assert.ok((await written(canvas)).edges.some(changed), `${what} ${first}`);
         [anna, bob].forEach((tab) => tab.live.end());
     }
 });

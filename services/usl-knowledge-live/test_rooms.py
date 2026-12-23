@@ -343,6 +343,10 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             room.receive(anna, rooms.json_message({"type": "deleting", "cards": {"e1": [seen]}}))
             self.edit(room, anna, lambda _nodes, edges: edges["e1"].update({c.GONE: "1"}))
             self.assertEqual("e1" in {edge["id"] for edge in c.export(room.doc)["edges"]}, stays, seen)
+        for cards in ({"e1": [5]}, {"e1": 5}, [1]):
+            with self.assertRaises((AttributeError, TypeError)):
+                room.receive(anna, rooms.json_message({"type": "deleting", "cards": cards}))
+            self.assertEqual(anna.deleting, {})
 
     async def test_an_arrow_deleted_in_a_file_and_labelled_live_stays(self):
         arrow = json.loads(SAMPLE)["edges"][0]

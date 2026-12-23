@@ -393,7 +393,7 @@ class Room:
             said = json.loads(message[1:])
             if said.get("type") == "deleting":
                 # Follows in the next message; tells what the person read on each.
-                client.deleting = said["cards"]
+                client.deleting = {i: [dict(version) for version in seen] for i, seen in said["cards"].items()}
         elif kind == YMessageType.AWARENESS:
             before = {i: self.awareness.meta.get(i, {}).get("clock") for i in self.awareness.meta}
             self.awareness.apply_awareness_update(read_message(message[1:]), client)
