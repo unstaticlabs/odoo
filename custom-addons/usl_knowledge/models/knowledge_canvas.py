@@ -51,7 +51,10 @@ class KnowledgeCanvas(models.Model):
     @api.model
     def _file_name(self, name):
         # Characters Obsidian or Android refuse in a file name, or that break links.
-        return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', " ", name or "")).strip(" .") or "Canvas"
+        name = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^%\[\]\x00-\x1f]', " ", name or "")).strip(" .")
+        # A disk takes names of 255 bytes, and the live service names files after
+        # the folder and the canvas together, with a date or a number behind.
+        return name.encode()[:96].decode(errors="ignore").strip(" .") or "Canvas"
 
     @api.model
     def _new_path(self, project, name, given):

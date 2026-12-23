@@ -277,16 +277,17 @@ function Canvas({ live, host, element, t }) {
 
     // Moves Odoo has not received. This device keeps them: they also follow after
     // the page was closed, the next time the canvas is open here.
-    const late = useRef(new Set());
+    const late = useRef(new Map());
     const setLate = useCallback(
-        (id, waits) => {
-            waits ? late.current.add(id) : late.current.delete(id);
+        (id, ...from) => {
+            from.length ? late.current.set(id, from[0]) : late.current.delete(id);
             draft.set(`${host.key}/stages`, late.current.size ? [...late.current] : null);
         },
         [host]
     );
+    /** `from` is the stage this person saw when they moved the card. */
     const applyZone = useCallback(
-        async (id, zone, back) => {
+        async (id, zone, from, back) => {
             const ref = live.getState().nodes.find((node) => node.id === id)?.[RECORD];
             if (!ref) {
                 return;
@@ -295,18 +296,18 @@ function Canvas({ live, host, element, t }) {
             setRecords((current) => ({ ...current, [key]: { ...current[key], pending: true } }));
             try {
                 const record = await host.setField({ ...ref, field: zone[ZONE].field, value: zone[ZONE].value });
-                late.current.has(id) && setLate(id, false);
+                late.current.has(id) && setLate(id);
                 setRecords((current) => ({ ...current, [key]: record }));
                 host.notify(t("Moved to “%s”", record.stage?.name), "success");
             } catch (error) {
                 setRecords((current) => ({ ...current, [key]: { ...current[key], pending: false } }));
                 if (error.refused) {
-                    setLate(id, false);
+                    setLate(id);
                     back && live.move({ [id]: back });
                     fail(error);
                 } else if (!late.current.has(id)) {
                     // Odoo is away: the card stays where the person put it.
-                    setLate(id, true);
+                    setLate(id, from);
                     host.notify(t("Odoo does not answer. The card stays here, its stage will follow."));
                 }
             }
@@ -317,20 +318,35 @@ function Canvas({ live, host, element, t }) {
         if (!state.ready) {
             return;
         }
-        const follow = () => {
-            const all = live.getState().nodes;
-            for (const id of late.current) {
+        let [timer, gone] = [0, false];
+        const follow = async () => {
+            for (const [id, from] of late.current) {
+                const all = live.getState().nodes;
                 const card = all.find((node) => node.id === id);
-                const zone = card && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
-                zone ? applyZone(id, zone) : setLate(id, false);
+                const zone = card?.[RECORD] && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
+                if (!zone) {
+                    setLate(id);
+                    continue;
+                }
+                const [record] = await host.readRecords([card[RECORD]]).catch(() => []);
+                if (record && (record.stage?.id ?? null) === from) {
+                    await applyZone(id, zone, from);
+                } else if (record) {
+                    // Somebody chose a stage since: it stays, and the card shows both.
+                    setLate(id);
+                    setRecords((current) => ({ ...current, [recordKey(record)]: record }));
+                }
             }
+            timer = gone ? 0 : setTimeout(follow, 10000);
         };
-        draft.get(`${host.key}/stages`).then((ids) => {
-            [...ids].forEach((id) => late.current.add(id));
+        draft.get(`${host.key}/stages`).then((moves) => {
+            [...moves].forEach(([id, from]) => late.current.has(id) || late.current.set(id, from));
             follow();
         });
-        const timer = setInterval(follow, 10000);
-        return () => clearInterval(timer);
+        return () => {
+            gone = true;
+            clearTimeout(timer);
+        };
     }, [live, host, applyZone, setLate, state.ready]);
     const putAway = useCallback(
         (id, home) => {
@@ -394,7 +410,7 @@ function Canvas({ live, host, element, t }) {
             const record = isRecord(card) && records[recordKey(card[RECORD])];
             const zone = record && !record.hidden && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
             if (zone && record.stage?.id !== zone[ZONE].value) {
-                applyZone(id, zone, drag.start[id]);
+                applyZone(id, zone, record.stage?.id ?? null, drag.start[id]);
             }
         }
     };
@@ -547,9 +563,16 @@ function Canvas({ live, host, element, t }) {
     const fileInput = useRef();
     const stuck = !state.saved && (state.link === "denied" || (state.link === "live" && !canWrite));
     const download = () => live.download(host.project || "canvas");
+    // A moment without a word: most devices take a few milliseconds.
+    const loose = !state.kept && !state.saved && state.link !== "live";
+    const [unkept, setUnkept] = useState(false);
+    useEffect(() => {
+        const timer = setTimeout(() => setUnkept(loose), loose ? 1000 : 0);
+        return () => clearTimeout(timer);
+    }, [loose]);
     const status = state.problem
         ? t("The file cannot be read. Your changes are kept, and written once it is repaired.")
-        : !state.kept && !state.saved && state.link !== "live"
+        : loose && unkept
           ? t("Not sent yet. Keep this tab open: this browser cannot keep your changes.")
           : state.expired
             ? t("Your Odoo session has expired. Your changes are kept on this device.")

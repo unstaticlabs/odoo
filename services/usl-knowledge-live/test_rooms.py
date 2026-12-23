@@ -8,8 +8,9 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from pycrdt import Doc, Map, create_update_message
+from pycrdt import Doc, Map, Text, create_update_message
 
 import canvas_doc as c
 import history
@@ -18,6 +19,10 @@ from test_canvas_doc import SAMPLE
 
 ANNA = {"name": "Anna", "login": "anna@example.com"}
 BOB = {"name": "Bob", "login": "bob@example.com"}
+
+
+def live(nodes):
+    nodes["live"] = Map({"type": "text", "text": Text("live"), "pos": [0, 0], "size": [9, 9], "ord": 9})
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
@@ -400,6 +405,81 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         (self.root / "V.canvas").write_text(SAMPLE, "utf-8")
         room.save()
         self.assertEqual(self.file()["n2"]["color"], "3")
+
+    async def test_a_file_with_one_odd_value_is_never_overwritten(self):
+        room = self.store.room("V.canvas")
+        room.save()
+        client = rooms.Client(None, ANNA, can_write=True)
+        room.join(client)
+        before = c.export(room.doc)
+        for odd in ({"text": 5}, {"x": "left"}, {"width": None}, {"y": float("nan")}):
+            with self.subTest(odd=odd):
+                outside = json.loads(SAMPLE)
+                outside["nodes"].append({"id": "o", "type": "text", "text": "o", "x": 0, "y": 0, "width": 9, "height": 9, **odd})
+                outside["nodes"][0]["label"] = "written elsewhere"
+                (self.root / "V.canvas").write_text(json.dumps(outside))
+                with self.assertLogs("usl.knowledge.live"):
+                    room.read_outside_edits()
+                self.edit(room, client, live)
+                self.assertFalse(room.save())
+                self.assertIn("written elsewhere", (self.root / "V.canvas").read_text("utf-8"))
+                self.assertNotIn("o", {node["id"] for node in c.export(room.doc)["nodes"]})
+        # Repaired: both sides are there.
+        outside["nodes"][-1].update(text="o", x=0, y=0, width=9)
+        (self.root / "V.canvas").write_text(json.dumps(outside))
+        room.save()
+        self.assertEqual(self.file().keys(), {node["id"] for node in before["nodes"]} | {"o", "live"})
+        self.assertIn("written elsewhere", [node.get("label") for node in self.file().values()])
+
+    async def test_a_file_saved_elsewhere_during_a_write_is_merged(self):
+        room = self.store.room("V.canvas")
+        room.save()
+        client = rooms.Client(None, ANNA, can_write=True)
+        room.join(client)
+        self.edit(room, client, live)
+        fsync, done = os.fsync, []
+
+        def slow(descriptor):
+            if not done:
+                done.append(outside := json.loads((self.root / "V.canvas").read_text("utf-8")))
+                outside["nodes"].append({"id": "o", "type": "text", "text": "elsewhere", "x": 0, "y": 0, "width": 9, "height": 9})
+                (self.root / "V.canvas").write_text(json.dumps(outside))
+            return fsync(descriptor)
+
+        with patch.object(rooms.os, "fsync", slow):
+            room.save()
+        self.assertLessEqual({"o", "live"}, self.file().keys())
+        self.assertIsNone(room.dirty_since)
+
+    async def test_a_damaged_git_index_stops_nobody(self):
+        await self.store.git("add", ".")
+        whole = (self.root / ".git" / "index").read_bytes()
+        for damaged in (b"", whole[:40], whole[:-1]):
+            with self.subTest(size=len(damaged)):
+                (self.root / ".git" / "index").write_bytes(damaged)
+                (self.root / ".git" / "index.lock").touch()
+                (self.root / "V.canvas").write_text(f"{SAMPLE}{' ' * len(damaged)}", "utf-8")
+                store = rooms.Store(self.root, self.store.state_root)
+                await store.prepare()
+                await store.commit("canvases")
+                self.assertEqual(await store.git("show", "HEAD:V.canvas"), (self.root / "V.canvas").read_text("utf-8"))
+        # Without Git at all, people still open their canvases.
+        with patch.object(rooms.Store, "git", side_effect=RuntimeError), self.assertLogs("usl.knowledge.live"):
+            await rooms.Store(self.root, self.store.state_root).prepare()
+
+    async def test_a_card_dropped_here_stays_when_an_older_change_waits(self):
+        room = self.store.room("V.canvas")
+        room.awareness.states[42] = {"drag": {"n1": [0, 0]}}
+        older = asyncio.create_task(self.store.follow("V.canvas", "project.task", 7, "stage_id", 2))
+        await asyncio.sleep(0.05)
+        before = c.export(room.doc)
+        # A new title says nothing about the stage; the drop does.
+        await self.store.follow("V.canvas", "project.task", 7, None, None)
+        self.assertEqual(len(room.notices), 1)
+        await self.store.follow("V.canvas", "project.task", 7, "stage_id", 1, still=True)
+        room.awareness.states[42] = {"drag": None}
+        self.assertEqual(await older, [])
+        self.assertEqual(c.export(room.doc), before)
 
     async def test_stage_change_waits_for_the_person_holding_the_card(self):
         room = self.store.room("V.canvas")

@@ -48,8 +48,11 @@ def json_message(payload: dict) -> bytes:
     return bytes([MESSAGE_JSON]) + json.dumps(payload, ensure_ascii=False).encode()
 
 
-def write_atomic(path: Path, content: bytes) -> None:
-    """Replace a file in one step, and return only once it is on the disk."""
+def write_atomic(path: Path, content: bytes, *, unless=lambda: False) -> bool:
+    """Replace a file in one step, and return only once it is on the disk.
+
+    `unless` is asked last: it stops the write of a file someone just changed.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{secrets.token_hex(4)}")
     try:
@@ -57,6 +60,9 @@ def write_atomic(path: Path, content: bytes) -> None:
             file.write(content)
             file.flush()
             os.fsync(file.fileno())
+        if unless():
+            temporary.unlink()
+            return False
         os.replace(temporary, path)
     except OSError:
         temporary.unlink(missing_ok=True)
@@ -66,6 +72,7 @@ def write_atomic(path: Path, content: bytes) -> None:
         os.fsync(folder)
     finally:
         os.close(folder)
+    return True
 
 
 def state_name(path: str) -> str:
@@ -165,7 +172,7 @@ class Room:
         # The journal lacks something: it needs the whole document next.
         self.gap = False
         self.retry_at = 0.0
-        # The latest notice of Odoo about each field of a record.
+        # The latest notice of Odoo about each record that changed a zone's field.
         self.notices: dict[tuple, object] = {}
         self._load()
 
@@ -261,12 +268,19 @@ class Room:
             self.dirty_since = self.dirty_since or time.monotonic()
             return
         if stamp is None:
+            self.stamp = None
             return
         try:
             data = canvas_doc.parse(raw.decode())
-        except ValueError as error:
-            # Never overwrite a file we cannot read. The document stays safe in
-            # the state file, and is written once the file is repaired.
+            # Written by this service just before a crash: not an outside edit.
+            ours = data == canvas_doc.export(self.doc, self.base)
+            if data != self.base and not ours:
+                canvas_doc.merge_file(self.doc, self.base_state, self.base, data)
+        except Exception as error:
+            # Never overwrite a file we cannot read, also when only one value in
+            # it is odd. The document stays safe in the state file, and is
+            # written once the file is repaired.
+            _logger.exception("The file of %s cannot be read, it is left as it is", self.path)
             self.problem, self.stamp = f"unreadable: {error}", stamp
             self._keep_state()
             self._confirm()
@@ -276,11 +290,9 @@ class Room:
             self.dirty_since = self.dirty_since or time.monotonic()
         if data == self.base:
             return
-        if data == canvas_doc.export(self.doc, self.base):
-            # Written by this service just before a crash: not an outside edit.
+        if ours:
             self.base, self.base_state = data, self.doc.get_update()
             return
-        canvas_doc.merge_file(self.doc, self.base_state, self.base, data)
         self.base = data
         self.store.to_commit(self)
         # Write at once: the next outside edit is compared with a file that says
@@ -291,7 +303,9 @@ class Room:
         data = canvas_doc.export(self.doc, self.base)
         changed = data != self.base or self.rewrite
         if changed:
-            write_atomic(self.file, canvas_doc.serialize(data).encode())
+            if not write_atomic(self.file, canvas_doc.serialize(data).encode(), unless=lambda: self._file_stamp() != self.stamp):
+                # Another program saved it meanwhile: its work comes in first.
+                return self.save()
             self.stamp, self.rewrite = self._file_stamp(), False
         self.base, self.base_state = data, self.doc.get_update()
         self._keep_state()
@@ -426,12 +440,21 @@ class Store:
     async def prepare(self) -> None:
         """Start the Git folder of a new server."""
         self.root.mkdir(parents=True, exist_ok=True)
-        if not (self.root / ".git").exists():
-            await self.git("init", "--quiet", "--initial-branch=main")
-        # Saved, but not committed when the service stopped.
-        changed = await self.git("ls-files", "-z", "--others", "--modified", "--exclude-standard")
-        staged = await self.git("diff", "--cached", "--name-only", "-z")
-        files = {name for name in (changed + staged).split("\0") if self.shared(PurePosixPath(name))}
+        try:
+            if not (self.root / ".git").exists():
+                await self.git("init", "--quiet", "--initial-branch=main")
+            # A stop at the wrong moment leaves a lock or a damaged index, which
+            # stops every commit: start from a new index, the same as HEAD.
+            for name in ("index.lock", "index"):
+                (self.root / ".git" / name).unlink(missing_ok=True)
+            await self.git("reset", "--quiet")
+            # Saved, but not committed when the service stopped.
+            changed = await self.git("ls-files", "-z", "--others", "--modified", "--exclude-standard")
+        except (RuntimeError, OSError):
+            # People can work without Git: their canvases are on the disk.
+            _logger.exception("Git does not work in %s, nothing is committed yet", self.root)
+            return
+        files = {name for name in changed.split("\0") if self.shared(PurePosixPath(name))}
         if files:
             now = time.monotonic()
             self.pending["canvases"] = {"since": now, "last": now, "authors": {}, "paths": files}
@@ -517,17 +540,19 @@ class Store:
         for path in list(self.pending):
             await self.commit(path)
 
-    async def follow(self, path: str, model: str, record_id: int, field: str | None, value) -> list[str]:
+    async def follow(self, path: str, model: str, record_id: int, field: str | None, value, *, still: bool = False) -> list[str]:
         """Apply a change made in Odoo to one canvas.
 
-        Without a field the card stays where it is and only shows its new data.
+        Without a field, the card only shows its new data. `still`: the change
+        came from a card dropped here, so an older one no longer moves it.
         """
         room = self.room(path)
         refresh = json_message({"type": "records", "refs": [[model, record_id]]})
-        if not field:
+        if field:
+            notice = room.notices[model, record_id, field] = object()
+        if not field or still:
             room.broadcast(refresh)
             return []
-        notice = room.notices[model, record_id, field] = object()
         cards = {node["id"] for node in canvas_doc.record_nodes(canvas_doc.export(room.doc), model, record_id)}
         # Someone holding the card keeps it: their drop decides.
         for _ in range(50):

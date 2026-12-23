@@ -158,7 +158,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
             {mismatch && canWrite && (
                 <div className="uk-mismatch nodrag">
                     <span>{t("Odoo says “%s”", record.stage?.name)}</span>
-                    <Button onClick={() => applyZone(id, mismatch.zone)}>{t("Apply here", mismatch.zone.label || "?")}</Button>
+                    <Button onClick={() => applyZone(id, mismatch.zone, record.stage.id)}>{t("Apply here", mismatch.zone.label || "?")}</Button>
                     {mismatch.home && <Button onClick={() => putAway(id, mismatch.home)}>{t("Put away")}</Button>}
                 </div>
             )}

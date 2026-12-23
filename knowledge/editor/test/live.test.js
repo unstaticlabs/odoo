@@ -23,6 +23,22 @@ LiveCanvas.patience = 1500;
 class Device {
     rows = { changes: new Map(), images: new Map() };
     next = 1;
+    claims = new Map();
+    /** One page at a time, like the locks of a browser. */
+    claim(canvas, tab, { now, signal } = {}) {
+        const name = `${canvas}/${tab}`;
+        const before = this.claims.get(name);
+        if (now && before) {
+            return Promise.resolve(null);
+        }
+        return new Promise((answer) => {
+            const mine = Promise.resolve(before).then(
+                () => new Promise((release) => (signal?.aborted ? release() : answer(release)))
+            );
+            this.claims.set(name, mine);
+            mine.then(() => this.claims.get(name) === mine && this.claims.delete(name));
+        });
+    }
     async read(canvas) {
         const of = (store) => [...this.rows[store].values()].filter((row) => row.canvas === canvas).map((row) => structuredClone(row));
         return { changes: of("changes"), images: of("images") };
@@ -374,6 +390,7 @@ test("images added together are all sent, also behind one that is refused", { sk
     await Promise.all(["bad.png", "one.png", "two.png"].map((name) => tab.live.addImage(png(name), 0, 0)));
     await tab.until(() => tab.live.images.size === 1 && !tab.live.sending, "not sent");
     assert.equal(tab.live.getState().saved, false);
+    // The timer that tries again outlives an upload that takes longer.
     tab.live._http = http;
     await tab.saved();
     for (const { file } of Object.values((await written("images")).nodes)) {
@@ -408,6 +425,132 @@ test("it says so while the device refuses one thing, whatever else it keeps", { 
     await again.saved();
     assert.equal((await written("refused")).nodes.n.text, "one, two");
     again.live.end();
+});
+
+test("it does not say kept before the device has it", { skip }, async () => {
+    const device = new Device();
+    const tab = await new Tab("anna", "writing", device).ready();
+    await tab.away();
+    const add = device.add.bind(device);
+    const waiting = [];
+    device.add = (store, row) => new Promise((done) => waiting.push(() => done(add(store, row))));
+    for (const change of [() => tab.note("n", "an hour of work"), () => tab.live.addImage(png("a.png"), 0, 0)]) {
+        await change();
+        await wait(50);
+        while (waiting.length) {
+            assert.ok(!tab.live.getState().kept && warned());
+            waiting.shift()();
+            await wait(5);
+        }
+        assert.ok(tab.live.getState().kept && !warned());
+    }
+    tab.live.end();
+});
+
+test("one person writes on a note in two tabs: both texts stay", { skip }, async () => {
+    const two = async (canvas) => {
+        const one = await new Tab("anna", canvas).ready();
+        one.note("n", "start");
+        await one.saved();
+        const other = await new Tab("anna", canvas, one.device).ready();
+        await other.until(() => other.nodes.n, "missing");
+        await Promise.all([one.away(), other.away()]);
+        one.live.writeText("n", "start, first tab");
+        other.live.writeText("n", "start, second tab");
+        await Promise.all([one.kill(), other.kill()]);
+        return one;
+    };
+    const texts = (nodes) => Object.values(nodes).map(({ text }) => text).sort();
+    // The server lost its history.
+    const lost = await two("tabs");
+    await crash();
+    await rm(join(folder, "state"), { recursive: true });
+    await up();
+    const again = await new Tab("anna", "tabs", lost.device).ready();
+    await again.saved();
+    assert.deepEqual(texts((await written("tabs")).nodes), ["start, first tab", "start, second tab"]);
+    assert.ok(lost.device.empty);
+    again.live.end();
+    // The person lost access.
+    const { host, device } = await two("tabs-denied");
+    const [[, canvas]] = await new Promise((done) => {
+        const openSession = async () => Promise.reject(Object.assign(new Error("no"), { denied: true }));
+        new LiveCanvas({ ...host, openSession, onEnd: async (live) => (await live.forgetWaiting(), done(live.waitingFiles("mine"))) }).close();
+    });
+    assert.deepEqual(texts(JSON.parse(canvas).nodes), ["start, first tab", "start, second tab"]);
+    assert.ok(device.empty);
+});
+
+test("a tab that stops leaves what it did not send to one still open", { skip }, async () => {
+    const one = await new Tab("anna", "heir").ready();
+    await one.away();
+    one.note("n", "written in the tab that stops");
+    await wait(5);
+    // While that tab lives, its changes are its own: two would write them twice.
+    const other = await new Tab("anna", "heir", one.device).ready();
+    await wait(50);
+    assert.ok(!other.nodes.n && !other.live.pending.length);
+    await one.kill();
+    await other.until(() => other.nodes.n, "nobody sent it");
+    await other.saved();
+    assert.equal((await written("heir")).nodes.n.text, "written in the tab that stops");
+    assert.ok(one.device.empty);
+    other.live.end();
+});
+
+test("coming back to a canvas shows at once what was still being sent", { skip }, async () => {
+    const tab = await new Tab("anna", "back").ready();
+    await tab.away();
+    tab.note("n", "typed, then gone elsewhere");
+    tab.live.retry = 10;
+    clearTimeout(tab.live.timer);
+    tab.live.close();
+    const again = await new Tab("anna", "back", tab.device);
+    tab.offline = false;
+    await again.until(() => again.nodes.n, "not there");
+    again.live.end();
+});
+
+test("one tab deletes the note another tab of this person writes on: it stays", { skip }, async () => {
+    const one = await new Tab("anna", "tab-deletes").ready();
+    one.note("n", "start");
+    await one.saved();
+    const other = await new Tab("anna", "tab-deletes", one.device).ready();
+    await other.until(() => other.nodes.n, "missing");
+    await Promise.all([one.away(), other.away()]);
+    one.live.remove(["n"], []);
+    await wait(5);
+    other.live.writeText("n", "start, and an hour of work");
+    await Promise.all([one.kill(), other.kill()]);
+    // Both changes leave this device in one message.
+    const again = await new Tab("anna", "tab-deletes", one.device).ready();
+    await again.saved();
+    assert.equal((await written("tab-deletes")).nodes.n?.text, "start, and an hour of work");
+    again.live.end();
+});
+
+test("sending unseen says nothing when the server starts a new history", { skip }, async () => {
+    const tab = await new Tab("anna", "quiet").ready();
+    await tab.away();
+    tab.note("n", "kept");
+    await tab.kill();
+    await crash();
+    await rm(join(folder, "state"), { recursive: true });
+    await up();
+    tab.offline = false;
+    const ended = [];
+    await new Promise((done) => {
+        const onEnd = (live) => (ended.push(live.getState().saved), done());
+        const start = (carried) => {
+            const before = tab.live;
+            tab.live = new LiveCanvas({ ...tab.host, onReset: start, onEnd }, carried);
+            before.end();
+            tab.live.close();
+        };
+        start();
+    });
+    assert.deepEqual(ended, [true]);
+    assert.equal((await written("quiet")).nodes.n.text, "kept");
 });
 
 test("a slow device does not hide what it kept", { skip }, async (t) => {
@@ -467,7 +610,7 @@ test("without access any more, everything is given back", { skip }, async () => 
 });
 
 test("without a place to keep them, changes stay in the tab and it says so", { skip }, async () => {
-    const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), add: async () => { throw new Error("full"); }, remove: async () => {} };
+    const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), add: async () => { throw new Error("full"); }, remove: async () => {}, claim: async () => () => {} };
     const tab = await new Tab("anna", "nokeep", broken).ready();
     tab.cut();
     tab.note("a", "in the tab");
@@ -483,8 +626,10 @@ test("anything can break at any time: every word is still there", { skip, timeou
     const seed = Number(process.env.SEED || Date.now() % 1e9);
     let state = seed;
     const random = (n) => ((state = (state * 1103515245 + 12345) % 2147483648), Math.floor((state / 2147483648) * n));
-    const people = ["anna", "bob", "chloe"];
-    const tabs = await Promise.all(people.map((person) => new Tab(person, "chaos").ready()));
+    // Anna has the canvas open twice, in one browser.
+    const people = ["anna", "bob", "chloe", "anna"];
+    const devices = Object.fromEntries(people.map((person) => [person, new Device()]));
+    const tabs = await Promise.all(people.map((person) => new Tab(person, "chaos", devices[person]).ready()));
     t.after(() => tabs.forEach((tab) => tab.live.end()));
     tabs[0].note("start", "start");
     await tabs[0].saved();
@@ -493,7 +638,7 @@ test("anything can break at any time: every word is still there", { skip, timeou
     let wiped = 0;
     const story = [];
     for (let step = 0; step < Number(process.env.STEPS || 250); step++) {
-        const who = random(3);
+        const who = random(tabs.length);
         const tab = tabs[who];
         const { nodes, canWrite } = tab.live.getState();
         const action = random(100);

@@ -247,6 +247,8 @@ def merge_file(doc: Doc, base_state: bytes, base: dict, new: dict) -> None:
                     del meta[key]
             elif base.get(key) != new[key]:
                 meta[key] = new[key]
+    # Fails here, on the copy, when the file holds a value no canvas can show.
+    export(fork)
     with doc.transaction(origin="file"):
         doc.apply_update(fork.get_update(before))
     # Whatever side changed it, what says something new is not deleted.

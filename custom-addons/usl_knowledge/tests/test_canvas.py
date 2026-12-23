@@ -52,6 +52,17 @@ class TestCanvas(TransactionCase):
             with self.assertRaises(ValidationError):
                 self.env["usl.knowledge.canvas"].create({"name": "x", "project_id": self.project.id, "path": path})
 
+    def test_a_long_name_still_makes_a_file(self):
+        project = self.env["project.project"].create({"name": "Très long " * 40})
+        names = ["Équipe " * 50, "Équipe " * 50, "👋" * 100, "50% / 100%"]
+        canvases = self.env["usl.knowledge.canvas"].create([{"name": name, "project_id": project.id} for name in names])
+        self.assertEqual(len(set(canvases.mapped("path"))), len(names))
+        self.assertEqual(canvases[3].path.split("/")[1], "50 100.canvas")
+        for canvas in canvases:
+            # The longest name the live service makes from it, on one disk.
+            state = canvas.path.replace("/", "%2F") + ".2026-12.unreadable-1766444400000000000"
+            self.assertLessEqual(len(state.encode()), 255, canvas.path)
+
     def test_a_canvas_never_opens_the_file_of_another(self):
         Canvas = self.env["usl.knowledge.canvas"].with_user(self.member)
         with self.assertRaises(AccessError):

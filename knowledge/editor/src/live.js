@@ -7,7 +7,7 @@ import * as Y from "yjs";
 
 import { device } from "./keep.js";
 import { imageName, newId, textChange } from "./model.js";
-import { asCanvas, carry, combine, content } from "./pending.js";
+import { asCanvas, byTab, carry, combine, content } from "./pending.js";
 
 const SYNC = 0;
 const AWARENESS = 1;
@@ -53,14 +53,21 @@ export class LiveCanvas {
     static patience = 15000;
     /** How long to wait for what this device kept before connecting without it. */
     static reading = 3000;
+    /** Those of this page, also the ones left that still send. */
+    static all = new Set();
 
-    constructor(host, { pending, images } = {}) {
+    constructor(host, { pending, images, claims } = {}) {
         this.host = host;
         this.keep = host.keep || device;
         this.pending = pending || [];
         this.images = images || new Map();
         this.touched = nothing();
         this.lost = [];
+        // The same person may write in two tabs of a browser: what each wrote is
+        // sent by one page, and by another one when that page is gone.
+        this.tab = newId();
+        this.claims = claims || [];
+        this.ending = new AbortController();
         // What each card and arrow said when this person added or deleted it.
         this.own = new Map();
         this.sent = 0;
@@ -87,7 +94,7 @@ export class LiveCanvas {
                 for (const change of Object.values(touched.edges).filter(({ now }) => now)) {
                     change.ends = this.state.nodes.filter(({ id }) => id === change.now.fromNode || id === change.now.toNode);
                 }
-                this._hold({ canvas: host.key, epoch: this.epoch, update, ...touched });
+                this._hold({ canvas: host.key, epoch: this.epoch, tab: this.tab, update, ...touched });
             }
         });
         this.awareness.on("update", ({ added, updated, removed }, origin) => {
@@ -98,27 +105,58 @@ export class LiveCanvas {
         this.awareness.setLocalState({ user: host.user, cursor: null, drag: null, editing: null });
         this._online = () => this._connect();
         window.addEventListener("online", this._online);
-        // Only when this device refuses to keep anything: closing would lose it.
-        this._leaving = (event) => this.state.saved || this.state.kept || event.preventDefault();
+        // Only while something is neither on the server nor on this device yet.
+        this._leaving = (event) => this._held().some(({ loose }) => loose) && event.preventDefault();
         window.addEventListener("beforeunload", this._leaving);
+        // The person comes back to a canvas that was still sending: they see it now.
+        [...LiveCanvas.all].forEach((other) => other.host.key === host.key && other._hurry());
+        LiveCanvas.all.add(this);
         this._start(!pending);
     }
 
     // -- never lose a change ------------------------------------------------
 
     async _start(read) {
-        const found = read && this.host.key ? this.keep.read(this.host.key).then((kept) => this._adopt(kept)) : Promise.resolve();
+        this._claim(this.tab).catch(() => {});
+        const found = read && this.host.key ? this._find() : Promise.resolve();
         const settled = found.catch(() => {}).then(() => {
             this.settled = true;
             this._tell();
         });
+        // What the canvas before this one was still keeping.
+        Promise.all(this._held().map(({ row }) => row)).then(() => this._tell());
         // A slow device does not hold the canvas back: what it kept joins later.
         await within(settled, LiveCanvas.reading).catch(() => {});
         this.closed || this._connect();
     }
 
-    /** What an earlier visit left on this device. */
-    _adopt({ changes, images }) {
+    async _claim(tab, now) {
+        const release = await this.keep.claim(this.host.key, tab, { now, signal: this.ending.signal });
+        release && (this.closed ? release() : this.claims.push(release));
+        return Boolean(release) && !this.closed;
+    }
+
+    /** What earlier visits left on this device. */
+    async _find() {
+        const left = async () => {
+            const { changes, images } = await this.keep.read(this.host.key);
+            return [...new Set([...changes, ...images].map(({ tab }) => tab))];
+        };
+        const [mine, others] = [new Set(), []];
+        for (const tab of (await left()).filter((one) => one !== this.tab)) {
+            (await this._claim(tab, true)) ? mine.add(tab) : others.push(tab);
+        }
+        for (const tab of others) {
+            // Its page is still open. When it stops, what it did not send comes here.
+            this._claim(tab).then((got) => got && this._adopt(new Set([tab]))).catch(() => {});
+        }
+        mine.size && (await this._adopt(mine));
+    }
+
+    async _adopt(tabs) {
+        // Read again: the page that had them may have sent them just before.
+        const kept = await this.keep.read(this.host.key);
+        const [changes, images] = [kept.changes, kept.images].map((rows) => rows.filter(({ tab }) => tabs.has(tab)));
         if (this.closed) {
             return;
         }
@@ -128,12 +166,17 @@ export class LiveCanvas {
         changes.length + images.length && this._dropped(this.socket);
     }
 
+    /** All that the server has not confirmed; `loose` while this device does not have it either. */
+    _held() {
+        return [...this.pending, ...this.images.values()];
+    }
+
     /**
      * Whether everything is on the server, and if not, whether all of it is on
      * this device. Ends a canvas that was left with changes.
      */
     _tell() {
-        const held = [...this.pending, ...this.images.values()];
+        const held = this._held();
         const [saved, kept] = [!held.length, !held.some(({ loose }) => loose)];
         if (saved !== this.state.saved || kept !== this.state.kept) {
             this._set({ saved, kept });
@@ -153,14 +196,15 @@ export class LiveCanvas {
     }
 
     _store(store, item) {
-        const { canvas, epoch, update, nodes, edges, path, file } = item;
+        const { canvas, epoch, tab, update, nodes, edges, path, file } = item;
+        item.loose = true;
         if (!canvas) {
             return;
         }
         const offline = this.state.link !== "live";
         // Ask the browser not to clean this up when it runs short of space.
         offline && globalThis.navigator?.storage?.persist?.().catch(() => {});
-        const row = store === "images" ? { canvas, path, file } : { canvas, epoch, update, nodes, edges };
+        const row = store === "images" ? { canvas, tab, path, file } : { canvas, epoch, tab, update, nodes, edges };
         item.row = Promise.resolve(item.row)
             .then((known) => known ?? this.keep.add(store, row, offline))
             .catch(() => undefined)
@@ -176,12 +220,18 @@ export class LiveCanvas {
         rows.length && (await this.keep.remove(store, rows).catch(() => {}));
     }
 
+    /** What each tab did to each card and arrow. */
+    _combined(changes) {
+        return byTab(changes).flatMap((tab) => [...combine(tab, "nodes"), ...combine(tab, "edges")]);
+    }
+
     /** Send changes, and first what this person read on all they delete. */
     _write(changes, write) {
         const cards = {};
-        for (const [id, { was, now, seen }] of [...combine(changes, "nodes"), ...combine(changes, "edges")]) {
+        for (const [id, { was, now, seen }] of this._combined(changes)) {
             if (!now && (was || seen)) {
-                cards[id] = [was, seen].filter(Boolean).map(({ text, label, url, file }) => ({ text, label, url, file }));
+                const read = [was, seen].filter(Boolean).map(({ text, label, url, file }) => ({ text, label, url, file }));
+                cards[id] = (cards[id] || []).concat(read);
             }
         }
         if (Object.keys(cards).length) {
@@ -221,12 +271,8 @@ export class LiveCanvas {
 
     /** Whether this person is changing a card or an arrow, or an arrow of this card. */
     _changing(id) {
-        const arrows = combine(this.pending, "edges");
-        return (
-            this.awareness.getLocalState()?.editing === id ||
-            Boolean((combine(this.pending, "nodes").get(id) || arrows.get(id))?.now) ||
-            [...arrows.values()].some(({ now }) => now && (now.fromNode === id || now.toNode === id))
-        );
+        const mine = ([one, { now }]) => now && (one === id || now.fromNode === id || now.toNode === id);
+        return this.awareness.getLocalState()?.editing === id || this._combined(this.pending).some(mine);
     }
 
     /** Whether what undo just hid holds nothing that somebody else added. */
@@ -377,6 +423,11 @@ export class LiveCanvas {
         this._expectAnswer();
     }
 
+    _hurry() {
+        this.retry = 0;
+        this._connect();
+    }
+
     _dropped(socket) {
         if (!socket || this.socket !== socket) {
             return;
@@ -407,7 +458,7 @@ export class LiveCanvas {
             return;
         }
         // The first retry is immediate: a pass that expires must go unnoticed.
-        const delay = this.retry ? Math.min(500 * 2 ** this.retry, this.left ? 60000 : 10000) : 0;
+        const delay = this.retry ? Math.min(500 * 2 ** this.retry, 10000) : 0;
         if (this.retry) {
             this._set({ link: "offline" });
         }
@@ -467,7 +518,8 @@ export class LiveCanvas {
             if (this.epoch && this.epoch !== payload.epoch) {
                 // The server started a new history: mixing both would duplicate
                 // cards. The waiting changes are written again on the new one.
-                this.host.onReset({ pending: this.pending, images: this.images });
+                this.replaced = true;
+                this.host.onReset({ pending: this.pending, images: this.images, claims: this.claims });
                 return;
             }
             this.epoch = payload.epoch;
@@ -508,6 +560,7 @@ export class LiveCanvas {
             return;
         }
         this.closed = true;
+        LiveCanvas.all.delete(this);
         clearTimeout(this.timer);
         window.removeEventListener("online", this._online);
         window.removeEventListener("beforeunload", this._leaving);
@@ -517,7 +570,12 @@ export class LiveCanvas {
         this.socket?.close();
         this.undo.destroy();
         this.doc.destroy();
-        this.host.onEnd?.(this);
+        this.ending.abort();
+        if (!this.replaced) {
+            // The host may still save what waits: another page takes it after that.
+            const release = () => this.claims.forEach((letGo) => letGo());
+            Promise.resolve(this.host.onEnd?.(this)).then(release, release);
+        }
     }
 
     // -- edits --------------------------------------------------------------
@@ -639,7 +697,7 @@ export class LiveCanvas {
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, 480 / bitmap.width);
         const path = `${this.imageFolder}/${name}`;
-        const image = { canvas: this.host.key, path, file };
+        const image = { canvas: this.host.key, tab: this.tab, path, file };
         this.images.set(path, image);
         this._store("images", image);
         this.addNode({ id: newId(), type: "file", file: path, x, y, width: bitmap.width * scale, height: bitmap.height * scale });
@@ -652,7 +710,6 @@ export class LiveCanvas {
         }
         this.sending = true;
         clearTimeout(this.imageTimer);
-        this.imageTimer = null;
         // Those added meanwhile too; one that is refused does not hold the others.
         const tried = new Set();
         for (let image; (image = [...this.images.values()].find((one) => !tried.has(one))); tried.add(image)) {
@@ -661,10 +718,11 @@ export class LiveCanvas {
                 this.images.delete(image.path);
                 await this._forget("images", [image]);
             } catch {
-                this.imageTimer ??= setTimeout(() => this._sendImages(), 5000);
+                // Tried again below, with the others that failed.
             }
         }
         this.sending = false;
+        this.imageTimer = this.images.size && !this.closed ? setTimeout(() => this._sendImages(), 5000) : null;
         this._tell();
     }
 

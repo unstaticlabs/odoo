@@ -29,7 +29,8 @@ on the Odoo address, which the gateway sends here; set
 
 - An editor keeps each change on the device until this service says it is on the
   disk, also when the tab closes, the network is away or the server restarts. It
-  sends the rest at the next start of Odoo or Obsidian.
+  sends the rest at the next start of Odoo or Obsidian. What one tab wrote is sent
+  by one page at a time; when that page is gone, another one takes it over.
 - Each change goes to a journal in `USL_KNOWLEDGE_STATE/journal` before the file
   is written; a crash replays it. A journal is never rewritten; one
   that is damaged is set aside.
@@ -41,8 +42,11 @@ on the Odoo address, which the gateway sends here; set
   canvas and its images.
 - On a full disk canvases still open, nothing is confirmed, and the editors keep
   their changes until a save succeeds.
-- A file that is gone, emptied or damaged is written again, never read as "delete
-  everything".
+- A file that is gone or emptied is written again, never read as "delete
+  everything". One that holds something no canvas can show is left as it is until
+  somebody repairs it.
+- A file saved by another program is merged. A program that saves a version it read
+  before others changed it takes their changes back: only the journal holds them.
 - When two people change the same label, colour or position at once, the last one
   shows; the journal holds both.
 

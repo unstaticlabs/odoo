@@ -61,6 +61,22 @@ export const draft = {
 };
 
 export const device = {
+    /**
+     * What one tab wrote has one page that sends it: two would each write it
+     * again on a new history, and one would replace the other. Gives a function
+     * that lets it go, as closing the page does; null when `now` and another
+     * page has it.
+     */
+    claim(canvas, tab, { now, signal } = {}) {
+        const locks = globalThis.navigator?.locks;
+        if (!locks) {
+            return Promise.resolve(() => {});
+        }
+        return new Promise((answer, fail) => {
+            const options = now ? { ifAvailable: true } : { signal };
+            locks.request(`usl-canvas/${canvas}/${tab}`, options, (lock) => lock ? new Promise((release) => answer(release)) : answer(null)).catch(fail);
+        });
+    },
     async read(canvas) {
         const [changes, images] = await use(STORES, "readonly", (...stores) => stores.map((store) => store.index("canvas").getAll(canvas)));
         return { changes: changes.result, images: images.result };

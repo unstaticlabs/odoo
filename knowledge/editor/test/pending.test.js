@@ -65,3 +65,33 @@ test("what cannot be sent becomes a canvas file", () => {
     const file = JSON.parse(asCanvas([change("a", null, note("a", "mine", { ord: 3 })), change("b", note("b", "gone"), null)]));
     assert.deepEqual(file, { nodes: [note("a", "mine")], edges: [] });
 });
+
+test("two tabs are not one after the other", () => {
+    const of = (tab, was, now) => ({ ...change("a", was, now), tab });
+    const base = note("a", "start");
+    const both = [of(1, base, note("a", "start, one")), of(2, base, note("a", "start, two"))];
+    const texts = (nodes) => nodes.map(({ text }) => text).sort();
+    assert.deepEqual(texts(carry(both, theirs(base)).nodes), ["start, one", "start, two"]);
+    assert.deepEqual(texts(JSON.parse(asCanvas(both)).nodes), ["start, one", "start, two"]);
+    // The second one began with what the first one left: one note.
+    const after = [both[0], of(2, note("a", "start, one"), note("a", "start, one, two"))];
+    assert.deepEqual(texts(carry(after, theirs(base)).nodes), ["start, one, two"]);
+    assert.deepEqual(texts(carry(after, theirs()).nodes), ["start, one, two"]);
+    // It deleted the card the first one had written, or did not know about it.
+    assert.deepEqual(carry([both[0], of(2, note("a", "start, one"), null)], theirs(base)), { nodes: [], edges: [], gone: ["a"] });
+    assert.deepEqual(texts(carry([both[0], of(2, base, null)], theirs(base)).nodes), ["start, one"]);
+    assert.deepEqual(texts(carry([of(2, base, null), both[0]], theirs(base)).nodes), ["start, one"]);
+});
+
+test("a zone or an arrow two people named shows both names", () => {
+    const zone = (label) => ({ id: "z", type: "group", label, x: 0, y: 0, width: 9, height: 9 });
+    const named = [{ nodes: { z: { was: zone("Zone"), now: zone("Mine") } }, edges: { e: { was: arrow(), now: arrow("mine") } } }];
+    const there = (label, name) => ({ nodes: [a, b, zone(label)], edges: [arrow(name)] });
+    const names = ({ nodes, edges }) => [...nodes, ...edges].map(({ label }) => label);
+    assert.deepEqual(names(carry(named, there("Theirs", "theirs"))), ["Theirs / Mine", "theirs / mine"]);
+    assert.deepEqual(names(carry(named, there("Zone"))), ["Mine", "mine"]);
+    // Brought twice, or cleared.
+    assert.deepEqual(names(carry(named, there("Theirs / Mine", "theirs / mine"))), []);
+    const cleared = [{ nodes: {}, edges: { e: { was: arrow("old"), now: arrow() } } }];
+    assert.deepEqual(names(carry(cleared, there("Zone", "theirs"))), []);
+});
