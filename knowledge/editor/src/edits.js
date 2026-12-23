@@ -9,13 +9,16 @@ export const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
 const said = (task, field, user) =>
     user ? task.users.some(({ id }) => id === user.id) : field === "priority" ? String(task.priority) : task.deadline || false;
 
-/** A task as the person wants it. */
+/** A task as the person wants it. What the view of projects changes, such as a stage, shows once Odoo has it. */
 export function edited(task, { field, value, user }) {
     if (user) {
         const others = task.users.filter(({ id }) => id !== user.id);
         return { ...task, users: value ? [...others, user] : others };
     }
-    return field === "priority" ? { ...task, priority: Number(value) } : { ...task, deadline: value, late: false };
+    if (field === "priority") {
+        return { ...task, priority: Number(value) };
+    }
+    return field === "date_deadline" ? { ...task, deadline: value, late: false } : task;
 }
 
 /** What the cards do with the outbox. `t` writes the choice for when Odoo does not take it. */
