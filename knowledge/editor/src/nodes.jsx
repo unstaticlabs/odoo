@@ -35,6 +35,8 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
     const frame = useRef();
     const color = colorOf(node.color);
     const { shape, border, center } = node[LOOK] || {};
+    // The handles of a card that is small on the screen would leave no room to choose it or move it.
+    const roomy = useZoom((zoom) => shape === "point" || Math.max(node.width, node.height) * zoom >= 30);
     // One of the six colors tints the card; a color given in full is the color of the card.
     const solid = color && node.type !== "group" && color === node.color;
     const looks = [className, selected && "is-selected", color && "has-color", solid && "is-solid", colorOf(border) && "has-border", center && "is-center", /^(ellipse|diamond|text|point|pen)$/.test(shape) && `is-${shape}`];
@@ -47,7 +49,7 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
             {shape === "diamond" && <svg className="uk-diamond" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0.5L99.5 50 50 99.5 0.5 50z" /></svg>}
             {canWrite && shape !== "point" && !node[LOCK] && (
                 <NodeResizer
-                    isVisible={selected}
+                    isVisible={selected && roomy}
                     keepAspectRatio={shape === "pen"}
                     minWidth={80}
                     minHeight={minHeight}
@@ -64,7 +66,7 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
             {children}
             <Reactions id={id} node={node} />
             {Object.entries(SIDES).map(([side, position]) => (
-                <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
+                <Handle key={side} id={side} type="source" position={position} isConnectable={canWrite && roomy} className="uk-handle" title={t("Drag for an arrow, click for another card")} onClick={() => canWrite && addBeside(id, side, true)} />
             ))}
         </div>
     );
