@@ -418,6 +418,35 @@ test("a page that was left does not write over what is chosen when the canvas is
     assert.deepEqual([has(1)[1], has(2)[1], again.at(2)[1], device.size], [8, 9, 9, 0]);
 });
 
+test("a canvas open twice sends what is dropped in each, also after one is closed", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
+    const [one, two] = [open(), open()];
+    one.drop(1, 1, 8);
+    await settled();
+    two.drop(2, 1, 9);
+    await settled();
+    assert.deepEqual([has(1), has(2), device.size], [[1, 8], [1, 9], 0]);
+    two.stop();
+    one.drop(1, 1, 9);
+    await settled();
+    assert.deepEqual([has(1), odoo.calls.length, device.size], [[1, 9], 3, 0]);
+});
+
+test("a move that waited gives way to what somebody else chose meanwhile", async (t) => {
+    const { odoo, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
+    const page = open();
+    odoo.wait = ([{ id }]) => id === 1 && new Promise(() => {});
+    page.drop(1, 1, 8);
+    await settled();
+    page.drop(2, 1, 9);
+    // A colleague removes the milestone, and the card follows.
+    odoo.tasks[2].milestone = false;
+    page.put(2, 1, false);
+    t.mock.timers.tick(30000);
+    await settled();
+    assert.deepEqual([has(2), page.at(2)], [[1, false], [1, false]]);
+});
+
 test("a page that was left sends what waits, as long as nobody opens the canvas again", async (t) => {
     const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
     const page = open();

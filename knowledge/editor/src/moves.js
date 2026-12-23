@@ -19,7 +19,7 @@ const answered = (call, late) => {
     return Promise.race([call, limit]).finally(() => clearTimeout(timer));
 };
 
-/** The page that sends the moves of each canvas: one that was left still does, until the canvas is open again. */
+/** The pages that send the moves of each canvas: one that was left still does, until the canvas is open again. */
 const senders = new Map();
 let writes = 0;
 
@@ -46,10 +46,11 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
     const told = new Set();
     // Where a card was before a move that Odoo refused.
     const refused = new Map();
-    let [running, gone] = [false, false];
+    let running = false;
+    //   left      nobody looks at this page any more
     //   replaced  another page took over the moves of this canvas, with what the device keeps
     //   sent      the last move of each field of a card that Odoo was given, or had already
-    const sender = { replaced: false, sent: new Map() };
+    const sender = { left: false, replaced: false, sent: new Map() };
     let tries = 0;
     // How many choices were made here.
     let choices = 0;
@@ -147,12 +148,17 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         if (!ref) {
             return end(move);
         }
-        if (move.missed) {
+        const place = placeOf(move);
+        // Odoo did not answer, or the card followed somebody else while it waited: ask before writing.
+        if (move.missed || (place !== undefined && place !== move.known.at(-1))) {
             const turn = nextTurn();
             const [record] = await answered(host.readRecords([ref])).catch(() => []);
-            if (!record || move.due || sender.replaced) {
+            if (move.due || sender.replaced) {
                 // The person moved a card meanwhile: the queue starts again, perhaps on another page.
                 return;
+            }
+            if (!record) {
+                return miss(move);
             }
             const now = valueOf(record, field);
             const value = wanted(move);
@@ -177,7 +183,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         field === "milestone_id" && giveBelow(ref.id, value);
         const turn = nextTurn();
         const number = count(move);
-        const late = () => senders.get(host.key).overtaken(ref.id, field, value, number);
+        const late = () => senders.get(host.key).forEach((one) => one.overtaken(ref.id, field, value, number));
         const [record, error] = await answered(host.setField({ ...ref, field, value }), late).then((one) => [one], (reason) => [null, reason]);
         if (sender.replaced) {
             return error?.refused || late();
@@ -186,12 +192,13 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         if (move.known !== known) {
             // The person chose again meanwhile, perhaps after a parent.
             move.back = record ? move.back : back;
+            record || error.refused || miss(move);
         } else if (record) {
             end(move);
             wanted(move);
             // The card may still follow its parent a moment later.
             const then = choices;
-            move.given.length && setTimeout(() => gone || choices !== then || wanted(move), 2000);
+            move.given.length && setTimeout(() => sender.left || choices !== then || wanted(move), 2000);
             host.notify(t("Moved to “%s”", nameOf(record, field, t)), "success");
         } else if (error.refused) {
             end(move);
@@ -273,17 +280,18 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         /** Sends what waits, now and then every ten seconds, until the returned function is called. */
         start() {
             let timer = 0;
-            gone = false;
-            const other = senders.get(host.key);
-            if (other && other !== sender) {
+            sender.left = sender.replaced = false;
+            const pages = senders.get(host.key) || new Set();
+            // One that is still open, such as a second pane in Obsidian, sends its own moves.
+            for (const other of [...pages].filter(({ left }) => left)) {
                 other.replaced = true;
                 sender.sent = new Map([...other.sent, ...sender.sent]);
+                pages.delete(other);
             }
-            sender.replaced = false;
-            senders.set(host.key, sender);
+            senders.set(host.key, pages.add(sender));
             const again = async () => {
                 await run();
-                timer = gone ? 0 : setTimeout(again, 10000);
+                timer = sender.left ? 0 : setTimeout(again, 10000);
             };
             const kept = Object.keys(LINKS).map(async (field) => {
                 for (const [id, { known = [], chosen = known.slice(1), above = [], given = [] }] of await store.all(`${host.key}/${moveOf("", field)}`)) {
@@ -304,7 +312,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
                 again();
             });
             return () => {
-                gone = true;
+                sender.left = true;
                 clearTimeout(timer);
             };
         },
