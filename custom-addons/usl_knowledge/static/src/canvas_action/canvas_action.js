@@ -54,10 +54,11 @@ export class CanvasAction extends Component {
             this.editor = USLCanvasEditor.mount(this.root.el, this.host());
         });
         onWillUnmount(() => {
-            const { saved, link } = this.editor.live.getState();
+            const { live } = this.editor;
+            const { saved, link } = live.getState();
             this.editor.unmount();
             this.left = true;
-            if (!saved && link !== "live") {
+            if (!saved && !live.refused && link !== "live") {
                 this.notification.add(_t("Your changes to “%s” are kept on this device. They are sent as soon as Odoo answers.", this.info.name), { type: "info" });
             }
         });
@@ -81,6 +82,7 @@ export class CanvasAction extends Component {
             user: this.info.user,
             project: this.info.project,
             openSession: () => this.call("open_session"),
+            onEnd: (live) => live.getState().saved || tellRefused(this.notification, live),
             // In a new tab: this one holds the changes not sent yet.
             signIn: () => window.open(`/web/login?${new URLSearchParams({ redirect: window.location.pathname })}`, "_blank"),
             readStages: async () => this.info.stages,

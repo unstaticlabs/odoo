@@ -207,7 +207,7 @@ export class LiveCanvas {
     }
 
     _store(store, item) {
-        const { canvas, epoch, tab, turn, update, nodes, edges, path, file } = item;
+        const { canvas, epoch, tab, turn, update, nodes, edges, path, file, node } = item;
         item.loose = true;
         item.refused = false;
         if (!canvas) {
@@ -216,7 +216,7 @@ export class LiveCanvas {
         const offline = this.state.link !== "live";
         // Ask the browser not to clean this up when it runs short of space.
         offline && globalThis.navigator?.storage?.persist?.().catch(() => {});
-        const row = store === "images" ? { canvas, tab, path, file } : { canvas, epoch, tab, turn, update, nodes, edges };
+        const row = store === "images" ? { canvas, tab, path, file, node } : { canvas, epoch, tab, turn, update, nodes, edges };
         item.row = Promise.resolve(item.row)
             .then((known) => known ?? this.keep.add(store, row, offline))
             .catch(() => undefined)
