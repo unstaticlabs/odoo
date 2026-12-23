@@ -224197,7 +224197,7 @@
           "rationale": "Gives one project its Git repository: an address and a branch that no other project has. The live service makes a key and sends nothing before an administrator of the Git server accepts it. Then the canvases, images and notes of this one folder go there, and what the repository holds comes in, canvases card by card."
         },
         "rpc:usl.knowledge.repository.unlink": {
-          "rationale": "Stops the synchronisation of one project. Its canvases, its notes and the Git repository stay as they are, and adding the same repository again goes on from there."
+          "rationale": "Stops the synchronisation of one project. Its canvases, its notes and the Git repository stay as they are. The record stays without a project, so that no other project gets the folder, and a project that has canvases there can add the repository again."
         },
         "rpc:usl.knowledge.repository.write": {
           "rationale": "Changes the address or the branch of a repository, never its project. A synchronisation with the previous address stops, and the new one receives the canvases and images, never the notes or the past of the previous one. Both histories stay where they are."
@@ -224210,18 +224210,18 @@
       "reviewed_digests": {
         "cron:usl_knowledge.cron_repositories": "593a2b43a5a55c209c3dc3ba233b1f7e7cd7159d15a53a297b1d40925e0937af",
         "rpc:usl.knowledge.repository.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
-        "rpc:usl.knowledge.repository.action_sync": "b067e70a434b5b99d624dc081466bb05e1e807b1a961b3cf4d0c926878473de5",
+        "rpc:usl.knowledge.repository.action_sync": "9699f88a503404d04b55c8cb71242811df3dc50dc08990e4a5e67c113036447a",
         "rpc:usl.knowledge.repository.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:usl.knowledge.repository.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:usl.knowledge.repository.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:usl.knowledge.repository.create": "d1f56eb1b33d41d3cb1dba9cd4039fb127a0e7dd4036a1f97fe223e7dc8d3502",
+        "rpc:usl.knowledge.repository.create": "d54fb35c04adba81879826c3956408b5668e57385644cfcb5ed6f791cf72f1d8",
         "rpc:usl.knowledge.repository.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.knowledge.repository.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:usl.knowledge.repository.load": "1cb60f15bd8725efd98a7849ce72775f98d570530ad819f4a88f695cbbf05451",
         "rpc:usl.knowledge.repository.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
         "rpc:usl.knowledge.repository.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
         "rpc:usl.knowledge.repository.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
-        "rpc:usl.knowledge.repository.unlink": "e38acf616c8b4ef284e4d5d7c28e9f536bc5b23ef82e9cb394428ba5dd090dd6",
+        "rpc:usl.knowledge.repository.unlink": "9de34dd596c7be79534b534db6b247b22583c269b41ddf28a69712127323c326",
         "rpc:usl.knowledge.repository.update_field_translations": "ce6e0d0ead281fa9476ee00889ec0a771fa5d325be6b10b5baf6c36a8bf79382",
         "rpc:usl.knowledge.repository.web_override_translations": "5aaf1f75da0fa8582cce83724b382834112d4f74abe8fedbd7b78bd0afa67942",
         "rpc:usl.knowledge.repository.web_read_group": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
@@ -224311,7 +224311,7 @@
         "rpc:usl.knowledge.repository.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
         "rpc:usl.knowledge.repository.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:usl.knowledge.repository.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
-        "ui:usl_knowledge.action_repositories": "c7a5b2074de3cc39b58b6647e7c9d6602a5cb355ebc96d03b5ab1f9f80694c21"
+        "ui:usl_knowledge.action_repositories": "ef7060b22d41fe09e617be47980d54e3e60854dbd4f8e54e9e3d65022078c80d"
       }
     },
     {
@@ -224334,11 +224334,13 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.action_sync:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_create:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_unlink:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:sudo:1",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_unlink:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:2",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:3",
@@ -224404,6 +224406,9 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_create:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_unlink:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
@@ -224413,10 +224418,13 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_unlink:1": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:1": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:2": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:1": {
@@ -224434,29 +224442,31 @@
       },
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._project_folder:sudo:1": "5bb89c00ce157928eeedf387b937b2c3337fcfbd67889ed08aede3e37320337c",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._project_folder:sudo:2": "528d38396fa51707324e014528a88c9f40798b91d044b37cd4fa60acc613785e",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._project_folder:sudo:1": "51231471ff1e02a355afcb76180cc3c63443026936c10994207be67a39a676ae",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._project_folder:sudo:2": "3300e459cc76dd2431bd32987fd42f21804350d7e2b03b3f676e034f5d1370d6",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:2": "e3f4dadf24ab7235e2dbcff66cf39b762f34d4cc6ed05f4d2aa609abe7e08db3",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.unlink:sudo:2": "b38a6b532f098647d15b0e9f0f7642eb4548a653678dbe0fc0d56db665e2f1b9",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._add_canvases:orm_create:1": "dc43fb6764f325190336b97b8fea77a22b23e139000cf229f37503ef5bedbe24",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._add_canvases:orm_write:1": "6d9614473fe2f1b1e62543e1968ea35c606d92da64ade20bee8f148a25a8053c",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._add_canvases:orm_write:2": "85cf5d2fa3ac24df927297c6e191998fc762f478f9f411a638069d375d13e0d1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._add_canvases:sudo:1": "dc76b2953f4d1cff5c283fb5937746cbec3dc501f25d683d3af480f588941b41",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._check_address:orm_write:1": "cbff4161f90eb01e56ef4e491c0bac5d632e6fcd4b3cd39c95676ebc0d237c70",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._check_address:orm_write:1": "23e16490fcf0282a97349044c6e29fcd1ce7f15d049c833a000c7ed785f95447",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._cron_sync:orm_write:1": "fc17d11ce476506134bdc78163de3993fc750de486acc9e6293f14007eccd5b0",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:1": "e48384de15c776b7d7571a37c9960278a68d8753d27fc4d1800d5fab18db6387",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:2": "a4e077bbe5d7e3c9759262291dba0b6e657bf9b0a4ae83789f2889ab218bbce4",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:3": "c9908f22665ee82126d56286a9397675da4cc9e99fd4f93b45c3b3d4e059ee05",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:4": "56bde9f3df93a101654d1289b96a73a228c639a2dd0932e371eb6ffbf467e616",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:1": "6e62506e1ac20e65ba5c0f348806f7dd93a6eee5f70c5f03db9cdabba38b7d82",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:2": "db24c452ff46089140d00e8fd773acf3d42e646f3ff33be59da6d35093b7d5e9",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.action_sync:orm_write:1": "e48d1da1980c79baa6326413aca55ac5372837097d82f9472bc0d0d1de700f16",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_create:1": "cf3ef370fe493926ab6b3a5384256d743e89d80f44277c1cf3e9cb4d6263b504",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:1": "5d5b61ec6b86b2fa792715b19759813ef49d49022fecc8e4b1009172c72420cb",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:2": "8e986da9c0ac8709b736a798beebff10553b8be20eea3c80bf49644b607497f4",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:sudo:1": "0af8589d143705b2404bf6a0620c7d2be074bd893484b534b058ace2ac93b90d",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_unlink:1": "bd739182627ceb365c786de95c161fd24aa6814763ffed3bd76364daa14c6e02",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:1": "3009b03889227dd865adaa0521b5783c682300b24bd64771a0011cafd46ca9bc",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:1": "04824370c543a012d7caafd00fb9c7cc7f30b3b1ffe92ebd6917139ccc05fbbb",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:2": "ca4a91b99f08e4abf153f32559a08eda07722e82aa708abc5f478bf41091dfc0",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:3": "97796da89e46d64417c615f222ed34f9933df95278fe35dab9dc49712cd36d98",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:4": "af6cc2aae013678922478287d02df5eebfc143f2e58d7f886f6b6fef656bb04b",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:1": "12d21f1cd2a972add8531b906a5b7cc1cd55483f2aba4a233ba7934b3103214d",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:2": "e4c07e7cd96c6275cb244a1f58049a6cbc0ed5524a7715ddd3bf1160f40065b9",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.action_sync:orm_write:1": "f3b7349584a5c0c3b3383c6a291a666349fb6e1f72f507f12c304d9d1aa06625",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_create:1": "31154069bdd105457d732f0e7b3cbacf1952c4748ddefc1e013d7580efb65c5a",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_unlink:1": "bfd5b533d71c31e06e0e9c5e61aa9940f46e5c221b6369254a60332095be6ad1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:1": "76dcd7c0b95e969ade0891884a1c8acb2f6af619decb9759054a5fe6d5f9c25a",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:orm_write:2": "a8d0b334ae3395199b490a9fdc8d5950feffde1e1a31ccfa1b9b661c4adc73db",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.create:sudo:1": "87ea86793cf3654389e42e2c111fc6508b52484ba48dfbcdcb7427f73488ba43",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:1": "12144e0765aba28f77a20ba955a4bdfdc2c38b02aa211a1ff5123c36cfa4edd2",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:orm_write:2": "21d451d356eceb47e0582b1c62fe5752285a182c513c937b692f6dd466d6f58e",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.unlink:sudo:1": "12b277c3eb87c6671caa9ef73ba463e7393ec540e90c533905064b153fb87c4f",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:1": "ab05d4de53cd2a37c55d4c9daf42d5ed34b745b3b7c4773520027424ef2799ca",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:2": "b054c909fc8943949a0f0acd68a7861409084cb5e6f06ccec7037e8209a8ccbd",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository.write:orm_write:3": "4ea08e1dd4b424d28cd43d1ba5f2d2c9509ed86fa6591d42780c953a96b33a44",
