@@ -141,8 +141,7 @@ function useRecords(live, host, nodes, { link, visits }, fail) {
             document.removeEventListener("visibilitychange", back);
         };
     }, [live, load]);
-    const setPending = useCallback((key, pending) => setRecords((current) => ({ ...current, [key]: { ...current[key], pending } })), []);
-    return { records, keep, setPending, nextTurn: useCallback(() => ++asked.current, []) };
+    return { records, keep, nextTurn: useCallback(() => ++asked.current, []) };
 }
 
 function TaskPicker({ host, t, fail, onPick, onClose }) {
@@ -204,7 +203,7 @@ function Canvas({ live, host, element, t }) {
     const { nodes, edges, canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const { records, keep, setPending, nextTurn } = useRecords(live, host, nodes, state, fail);
+    const { records, keep, nextTurn } = useRecords(live, host, nodes, state, fail);
     const [items, setItems] = useState([]);
     const [selectedEdges, setSelectedEdges] = useState(new Set());
     const [editing, setEditing] = useState(null);
@@ -275,6 +274,8 @@ function Canvas({ live, host, element, t }) {
     }, [edges, byId, selectedEdges, edgeContext]);
 
     // -- zones --------------------------------------------------------------
+    // The cards whose move is on its way to Odoo, with the move to send after it.
+    const moving = useRef(new Map());
     const [mismatches, zoneCounts] = useMemo(() => {
         const wrong = {};
         const counts = {};
@@ -285,7 +286,7 @@ function Canvas({ live, host, element, t }) {
             if (zone) {
                 counts[zone.id] = (counts[zone.id] || 0) + 1;
             }
-            if (known && record?.stage && record.stage.id !== zone[ZONE].value && !held.current && !record.pending) {
+            if (known && record?.stage && record.stage.id !== zone[ZONE].value && !held.current && !moving.current.has(card.id)) {
                 const home = zonesOf(nodes, card[RECORD].model).find((z) => z[ZONE].value === record.stage.id);
                 wrong[card.id] = { zone, home };
             }
@@ -311,29 +312,47 @@ function Canvas({ live, host, element, t }) {
             if (!ref) {
                 return;
             }
-            const key = recordKey(ref);
-            setPending(key, true);
-            const turn = nextTurn();
-            try {
-                const record = await host.setField({ ...ref, field: zone[ZONE].field, value: zone[ZONE].value });
-                late.current.has(id) && setLate(id);
-                setPending(key, false);
-                keep([record], turn);
-                host.notify(t("Moved to “%s”", record.stage?.name), "success");
-            } catch (error) {
-                setPending(key, false);
-                if (error.refused) {
+            if (moving.current.has(id)) {
+                // One at a time, or Odoo could receive them in another order.
+                moving.current.set(id, { zone, back });
+                return;
+            }
+            const told = late.current.has(id);
+            for (let move = { zone, back }, next; move; move = next) {
+                moving.current.set(id, null);
+                // Before the answer: the page may be closed until then.
+                setLate(id, from);
+                const turn = nextTurn();
+                let record;
+                let error;
+                try {
+                    record = await host.setField({ ...ref, field: move.zone[ZONE].field, value: move.zone[ZONE].value });
+                    from = record.stage?.id ?? null;
+                } catch (reason) {
+                    error = reason;
+                }
+                next = moving.current.get(id);
+                if (next) {
+                    // Refused, the card goes back to where Odoo has it.
+                    next.back = record ? next.back : move.back;
+                    continue;
+                }
+                moving.current.delete(id);
+                keep(record ? [record] : [], turn);
+                if (record) {
                     setLate(id);
-                    back && live.move({ [id]: back });
+                    host.notify(t("Moved to “%s”", record.stage?.name), "success");
+                } else if (error.refused) {
+                    setLate(id);
+                    move.back && live.move({ [id]: move.back });
                     fail(error);
-                } else if (!late.current.has(id)) {
+                } else if (!told) {
                     // Odoo is away: the card stays where the person put it.
-                    setLate(id, from);
                     host.notify(t("Odoo does not answer. The card stays here, its stage will follow."));
                 }
             }
         },
-        [live, host, setLate, keep, setPending, nextTurn]
+        [live, host, setLate, keep, nextTurn]
     );
     useEffect(() => {
         if (!state.ready) {
@@ -341,21 +360,24 @@ function Canvas({ live, host, element, t }) {
         }
         let [timer, gone] = [0, false];
         const follow = async () => {
-            for (const [id, from] of late.current) {
-                const all = live.getState().nodes;
-                const card = all.find((node) => node.id === id);
-                const zone = card?.[RECORD] && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
-                if (!zone) {
-                    setLate(id);
+            for (const id of [...late.current.keys()]) {
+                const cards = () => live.getState().nodes;
+                const ref = cards().find((node) => node.id === id)?.[RECORD];
+                const turn = nextTurn();
+                const [record] = ref && !moving.current.has(id) ? await host.readRecords([ref]).catch(() => []) : [];
+                // Only now: the person may have moved the card meanwhile.
+                if ((ref && !record) || moving.current.has(id) || !late.current.has(id)) {
                     continue;
                 }
-                const [record] = await host.readRecords([card[RECORD]]).catch(() => []);
-                if (record && (record.stage?.id ?? null) === from) {
+                const card = cards().find((node) => node.id === id);
+                const zone = card?.[RECORD] && zonesUnder(cards(), card).find((z) => z[ZONE].field === "stage_id");
+                const from = late.current.get(id);
+                if (zone && record && (record.stage?.id ?? null) === from) {
                     await applyZone(id, zone, from);
-                } else if (record) {
+                } else {
                     // Somebody chose a stage since: it stays, and the card shows both.
                     setLate(id);
-                    keep([record]);
+                    keep(record ? [record] : [], turn);
                 }
             }
             timer = gone ? 0 : setTimeout(follow, 10000);
@@ -368,7 +390,7 @@ function Canvas({ live, host, element, t }) {
             gone = true;
             clearTimeout(timer);
         };
-    }, [live, host, applyZone, setLate, state.ready]);
+    }, [live, host, applyZone, setLate, keep, nextTurn, state.ready]);
     const putAway = useCallback(
         (id, home) => {
             const all = live.getState().nodes;
@@ -430,7 +452,7 @@ function Canvas({ live, host, element, t }) {
             const card = all.find((node) => node.id === id);
             const record = isRecord(card) && records[recordKey(card[RECORD])];
             const zone = record && !record.hidden && zonesUnder(all, card).find((z) => z[ZONE].field === "stage_id");
-            if (zone && record.stage?.id !== zone[ZONE].value) {
+            if (zone && (moving.current.has(id) || record.stage?.id !== zone[ZONE].value)) {
                 applyZone(id, zone, record.stage?.id ?? null, drag.start[id]);
             }
         }

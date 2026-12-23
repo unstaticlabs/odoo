@@ -211,6 +211,7 @@ const FileNode = memo(function FileNode({ id, data, selected }) {
     const [source, setSource] = useState(null);
     const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file || "");
     useEffect(() => {
+        setSource(null);
         if (!isImage) {
             return;
         }
