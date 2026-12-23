@@ -8,7 +8,7 @@ import {
     COLORS, LOOK, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, pictured,
     recordKey, textSize, touch, zonesOf, zonesUnder,
 } from "./model.js";
-import { draft } from "./keep.js";
+import { draft, openTitle } from "./keep.js";
 import { Button, CanvasContext, kindOf, nodeTypes, useZoom } from "./nodes.jsx";
 import { picture } from "./picture.js";
 
@@ -156,8 +156,24 @@ function useRecords(live, host, nodes, { link, visits }, fail) {
 
 function TaskPicker({ host, t, fail, onPick, onClose }) {
     const [query, setQuery] = useState("");
+    const title = useRef(null);
+    const type = (text) => {
+        setQuery(text);
+        title.current && draft.set(title.current.key, text);
+    };
     useEffect(() => {
-        draft.get(host.key).then((text) => setQuery((typed) => typed || text));
+        let gone = false;
+        openTitle(host.key).then((mine) => {
+            if (gone) {
+                return mine.letGo();
+            }
+            title.current = mine;
+            setQuery((typed) => typed || mine.text);
+        });
+        return () => {
+            gone = true;
+            title.current?.letGo();
+        };
     }, [host.key]);
     const [found, setFound] = useState([]);
     const [busy, setBusy] = useState(false);
@@ -183,7 +199,7 @@ function TaskPicker({ host, t, fail, onPick, onClose }) {
         setBusy(true);
         try {
             const record = await host.createRecord({ title: query.trim() });
-            draft.set(host.key, "");
+            title.current && draft.set(title.current.key, "");
             onPick(record);
         } catch (error) {
             setBusy(false);
@@ -192,7 +208,7 @@ function TaskPicker({ host, t, fail, onPick, onClose }) {
     };
     return (
         <div className="uk-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
-            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => (setQuery(event.target.value), draft.set(host.key, event.target.value))} />
+            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => type(event.target.value)} />
             <div className="uk-picker-list">
                 {found.map((record) => (
                     <Button key={record.id} onClick={() => onPick(record)}>

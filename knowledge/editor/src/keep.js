@@ -4,6 +4,9 @@
 //
 // Only IndexedDB: Chrome writes localStorage seconds later, a crash loses it.
 // canvas_action.js of the Odoo module reads these stores too.
+
+import { newId } from "./model.js";
+
 const STORES = ["changes", "images"];
 let opening;
 
@@ -65,6 +68,20 @@ export const draft = {
         use(["drafts"], "readwrite", (drafts) => (value ? drafts.put(value, key) : drafts.delete(key))).catch(() => {});
     },
 };
+
+/**
+ * The title of a task being typed. Each open window has its own, and takes over
+ * one that a closed tab left. `key` is where it is kept, `letGo` leaves it.
+ */
+export async function openTitle(canvas) {
+    const kept = [["", await draft.get(canvas)], ...(await draft.all(`${canvas}/title/`)).map(([id, text]) => [`/title/${id}`, text])];
+    for (const [end, text] of [...kept.filter(([, text]) => text), [`/title/${newId()}`, ""]]) {
+        const letGo = await device.claim(canvas, `title${end}`, { now: true });
+        if (letGo) {
+            return { key: canvas + end, text, letGo };
+        }
+    }
+}
 
 export const device = {
     /**

@@ -95,10 +95,18 @@ export default class UslCanvas extends Plugin {
         return this.odoo.canvas(id, method, ...args);
     }
 
-    /** Sends what was written offline and never sent, without opening the canvas. */
+    /**
+     * Sends what was written offline and never sent, without opening the canvas.
+     * What waits for another Odoo or another person is named, not forgotten.
+     */
     async sendUnsent() {
-        const mine = this.keyOf(this.known.uid, "");
-        for (const key of this.odoo.linked ? await waiting(mine) : []) {
+        const mine = this.odoo.linked ? this.keyOf(this.known.uid, "") : null;
+        const all = await waiting("");
+        const others = all.filter((key) => !mine || !key.startsWith(mine)).map((key) => key.split("/").slice(0, -2).join("/"));
+        for (const url of new Set(others)) {
+            new Notice(t("Changes that %s has not received wait on this device. Link this vault to it again, as the same person, to send them.", url), 0);
+        }
+        for (const key of all.filter((key) => mine && key.startsWith(mine))) {
             const id = Number(key.slice(mine.length));
             flush({
                 key,
@@ -219,6 +227,7 @@ export default class UslCanvas extends Plugin {
     }
 
     linkChanged() {
+        this.sendUnsent();
         this.tab.containerEl.isShown() && this.tab.display();
         this.app.workspace.getLeavesOfType(LIVE_VIEW).forEach(({ view }) => view.start?.());
     }

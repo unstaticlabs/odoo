@@ -172,6 +172,17 @@ after(async () => {
     }
 });
 
+test("a cut too short to be seen still counts as a new visit", { skip }, async () => {
+    const tab = await new Tab("Anna", "short").ready();
+    const { visits } = tab.live.getState();
+    const seen = new Set();
+    tab.live.subscribe(() => seen.add(tab.live.getState().link));
+    tab.live.socket.close();
+    await tab.until((state) => state.visits > visits, "no new visit");
+    assert.ok(!seen.has("offline"), "the page showed the cut");
+    await tab.kill();
+});
+
 test("a tab closed offline sends everything at the next visit, once", { skip }, async () => {
     let tab = await new Tab("anna", "closed").ready();
     tab.note("a", "before");
