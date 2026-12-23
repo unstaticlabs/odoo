@@ -44,16 +44,19 @@ export function TaskPicker({ host, t, fail, onPick, onClose }) {
             clearTimeout(timer);
         };
     }, [query]);
+    /** What was typed led to this task: the next search starts empty. */
+    const pick = (record) => {
+        typed.current = "";
+        title.current && draft.set(title.current.key, "");
+        onPick(record);
+    };
     const create = async () => {
         if (busy || !query.trim()) {
             return;
         }
         setBusy(true);
         try {
-            const record = await host.createRecord({ title: query.trim() });
-            typed.current = "";
-            title.current && draft.set(title.current.key, "");
-            onPick(record);
+            pick(await host.createRecord({ title: query.trim() }));
         } catch (error) {
             setBusy(false);
             fail(error);
@@ -64,7 +67,7 @@ export function TaskPicker({ host, t, fail, onPick, onClose }) {
             <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => type(event.target.value)} />
             <div className="uk-picker-list">
                 {found.map((record) => (
-                    <Button key={record.id} onClick={() => onPick(record)}>
+                    <Button key={record.id} onClick={() => pick(record)}>
                         <span>{record.name}</span>
                         <small>{record.stage?.name}</small>
                     </Button>
