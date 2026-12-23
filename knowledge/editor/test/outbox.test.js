@@ -16,19 +16,21 @@ function setup(t, tasks) {
     const odoo = { tasks: structuredClone(tasks), clock: 1, fail: null, gate: null, answers: true };
     // `others` says when somebody else last changed each field.
     for (const task of Object.values(odoo.tasks)) {
-        Object.assign(task, { deadline: false, priority: 0, users: [], since: 1, others: {}, ...task });
+        Object.assign(task, { deadline: false, priority: 0, users: [], since: 1, others: {}, mine: {}, ...task });
     }
     const write = (task, by, values) => {
         Object.assign(task, values, { since: ++odoo.clock });
-        by === OTHER && Object.keys(values).forEach((field) => (task.others[field] = task.since));
+        for (const field of Object.keys(values)) {
+            by === OTHER ? (task.others[field] = task.since) : (task.mine[field] ??= []).push(task.since);
+        }
     };
     const card = (id) => (odoo.tasks[id] ? { model: "project.task", id, name: `Task ${id}`, ...structuredClone(odoo.tasks[id]) } : { model: "project.task", id, hidden: true });
-    const apply = (task, { field, user, value, known, since }) => {
+    const apply = (task, { field, user, value, known, since, times }) => {
         const [now, name] = { user_ids: [task.users.some(({ id }) => id === user), "users"], date_deadline: [task.deadline, "deadline"], priority: [String(task.priority), "priority"] }[field];
         if (now === value) {
             return { result: "done" };
         }
-        if (task.others[name] > since || !known.includes(now)) {
+        if (task.others[name] > since || (task.mine[name] || []).filter((date) => date > since).length > times || !known.includes(now)) {
             return { result: "changed" };
         }
         if (task.locked) {
@@ -84,7 +86,9 @@ function setup(t, tasks) {
     };
     /** Somebody else, in Odoo. */
     const other = (id, values) => write(odoo.tasks[id], OTHER, values);
-    return { odoo, device, calls, told, store, open, other };
+    /** The same person, on another device. */
+    const elsewhere = (id, values) => write(odoo.tasks[id], ME, values);
+    return { odoo, device, calls, told, store, open, other, elsewhere };
 }
 const settled = async () => {
     for (let turn = 0; turn < 5; turn++) {
@@ -254,6 +258,17 @@ test("a choice whose answer was lost is not made again over somebody who went ba
     other(1, { deadline: "2030-01-10" });
     await page.box.send();
     assert.deepEqual([odoo.tasks[1].deadline, page.see(1).deadline, told.length], ["2030-01-10", "2030-01-10", 2]);
+});
+
+test("a choice whose answer was lost is not made again over the last one of the same person elsewhere", async (t) => {
+    const { odoo, told, open, elsewhere } = setup(t, { 1: { priority: 0 } });
+    const page = open();
+    odoo.answers = false;
+    await page.change(1, "priority", "1");
+    odoo.answers = true;
+    elsewhere(1, { priority: 0 });
+    await page.box.send();
+    assert.deepEqual([odoo.tasks[1].priority, page.see(1).priority, told.length], [0, 0, 2]);
 });
 
 test("what somebody else changed in another field does not matter", async (t) => {

@@ -451,7 +451,7 @@ class KnowledgeCanvas(models.Model):
         A choice may come long after it was made, or twice. `known` holds what this
         person saw there, then chose: Odoo may have received some of it without the
         page knowing. `since` is the date of the last change of the task that the page
-        knew.
+        knew, and `times` how often this person chose there after it.
         """
         self._check_person()
         # Also a task of a company that is not ticked now. The canvas it was chosen on does not matter.
@@ -459,13 +459,15 @@ class KnowledgeCanvas(models.Model):
         Task = reader.env["project.task"]
         mine = [("id", "in", [choice["id"] for choice in choices])]
         found = Task.search(mine)
-        others = self._changed_by_others(found, min(choice["since"] for choice in choices))
+        changes = self._changes(found, min(choice["since"] for choice in choices))
         answers = [{"result": "missing"}] * len(choices)
         # Taken off a task, this person may lose the right to do the rest: that comes last.
         for at, choice in sorted(enumerate(choices), key=lambda one: one[1].get("user") == self.env.uid and not one[1]["value"]):
             if choice["id"] in found._ids:
                 person = self.env["res.users"].sudo().browse(choice.get("user"))
-                changed = others.get((choice["id"], choice["field"], person.display_name), "") > choice["since"]
+                later = [who for date, who in changes[choice["id"], choice["field"], person.display_name] if date > choice["since"]]
+                # By somebody else, or by this person elsewhere: more often than they chose here.
+                changed = any(who != self.env.uid for who in later) or len(later) > choice.get("times", 1)
                 answers[at] = reader._change_task(Task.browse(choice["id"]), choice, changed)
         # This person may no longer see a task they are taken off.
         cards = {card["id"]: card for card in reader._task_cards(Task.search(mine))}
@@ -478,23 +480,23 @@ class KnowledgeCanvas(models.Model):
         ]
 
     @api.model
-    def _changed_by_others(self, tasks, since):
-        """When somebody else last changed each field of these tasks, from the history that Odoo keeps."""
+    def _changes(self, tasks, since):
+        """When each field of these tasks changed, and by whom, from the history that Odoo keeps."""
         changes = self.env["mail.tracking.value"].sudo().search([
             ("mail_message_id.model", "=", tasks._name),
             ("mail_message_id.res_id", "in", tasks.ids),
-            ("create_uid", "!=", self.env.uid),
-            ("create_date", ">", datetime.fromisoformat(since)),
-        ], order="create_date")
-        last = {}
+            # A search goes by whole seconds.
+            ("create_date", ">", datetime.fromisoformat(since) - timedelta(seconds=1)),
+        ])
+        found = defaultdict(list)
         for change in changes:
             names = {False}
             if change.field_id.name == "user_ids":
                 # Only those added or taken off.
                 names = set((change.old_value_char or "").split(", ")) ^ set((change.new_value_char or "").split(", "))
             for name in names:
-                last[change.mail_message_id.res_id, change.field_id.name, name] = str(change.create_date)
-        return last
+                found[change.mail_message_id.res_id, change.field_id.name, name].append((str(change.create_date), change.create_uid.id))
+        return found
 
     def _change_task(self, task, choice, changed):
         """Apply one choice, unless the task changed since: what somebody else chose stays."""

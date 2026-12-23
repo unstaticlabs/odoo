@@ -98,7 +98,7 @@ export function numberAt(column, { x, y }) {
 /** Once its cards are read, a zone holds these: the counts came a moment before. */
 export const counted = (zones, columns, loaded) =>
     zones.map((zone) => {
-        const ids = (column) => (columns[`${zone.id}:${column.key}`] || []).filter((id) => id !== null);
+        const ids = (column) => columns[`${zone.id}:${column.key}`] || [];
         return loaded.includes(zone.id)
             ? { ...zone, count: new Set(zone.columns.flatMap(ids)).size, columns: zone.columns.map((column) => ({ ...column, count: ids(column).length })) }
             : zone;
@@ -159,8 +159,8 @@ const upper = (rect, ratio) => ({ ...rect, height: Math.min(rect.height, rect.wi
 export const zoneView = (zone, size) => frame(upper(zone, Math.max(0.6, size.height / size.width)), size, { least: MIDDLE });
 export const columnView = (column, size) => frame(upper(column, 1.5), size, { least: NEAR + 0.05 });
 
-/** A card at the place number `at` of its column. Past the last card, the places in between stay empty. */
-const insert = (ids, id, at) => [...Array.from({ length: at }, (_, index) => ids[index] ?? null), id, ...ids.slice(at)];
+/** A card at the place number `at` of its column, or after the last one. */
+const insert = (ids, id, at) => [...ids.slice(0, at), id, ...ids.slice(at)];
 /** The columns Odoo gives, with the cards just moved, as [id, column], where they are in those on the screen. */
 export const putBack = (columns, before, cards) =>
     cards.reduce((now, [id, key]) => {
@@ -187,7 +187,7 @@ export function moved({ zones, columns }, zoneId, id, from, to, point) {
     const [left, reached] = [`${zoneId}:${from}`, `${zoneId}:${to}`];
     const there = columns[reached] || [];
     const added = there.includes(id) ? 0 : 1;
-    const at = numberAt(columnSize(there.filter((one) => one !== null).length + added), point);
+    const at = numberAt(columnSize(there.length + added), point);
     return {
         columns: { ...columns, [left]: (columns[left] || []).filter((one) => one !== id), [reached]: added ? insert(there, id, at) : there },
         zones: zones.map((zone) =>

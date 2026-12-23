@@ -59,7 +59,7 @@ export function outbox(host, store = draft) {
     /** What Odoo answers to each choice. One that makes it fail stays, and does not hold back the others. */
     const ask = async (choices) => {
         try {
-            return await host.changeTasks(choices.map(({ id, field, user, value, known, since }) => ({ id, field, user: user?.id, value, known, since })));
+            return await host.changeTasks(choices.map(({ id, field, user, value, known, since, times }) => ({ id, field, user: user?.id, value, known, since, times })));
         } catch (error) {
             if (!error.refused) {
                 throw error;
@@ -158,6 +158,7 @@ export function outbox(host, store = draft) {
                     ...choice,
                     known: [...new Set([...(was ? [...was.known, was.value] : []), seen])],
                     since: was?.since > choice.since ? was.since : choice.since,
+                    times: (was?.times || 0) + 1,
                 });
                 coming.set(key, after());
                 return change(key, after).then(() => coming.get(key)?.n === choice.n && coming.delete(key));

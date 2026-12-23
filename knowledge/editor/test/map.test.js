@@ -84,7 +84,7 @@ test("a moved card stays under the pointer", () => {
     const state = { zones: [zone(1, [45, 3])], columns: { "1:1": Array.from({ length: 45 }, (_, at) => at + 1), "1:2": [101, 102, 103] } };
     const [first, second] = layout(state.zones).zones[0].columns;
     for (const [from, to, id] of [[first, second, 5], [second, first, 101]]) {
-        for (const at of [0, 2, 12]) {
+        for (const at of [0, 2, 3]) {
             const place = slot(to, at);
             const point = { x: place.x - to.x + 130, y: place.y - to.y + 45 };
             assert.equal(numberAt(to, point), at);
@@ -97,10 +97,10 @@ test("a moved card stays under the pointer", () => {
             assert.deepEqual([slot(column, at).x - column.x, slot(column, at).y], [place.x - to.x, place.y]);
             // Odoo then gives the cards in its own order.
             const key = `1:${to.key}`;
-            const sorted = { ...after.columns, [key]: after.columns[key].filter(Boolean).sort((a, b) => a - b) };
+            const sorted = { ...after.columns, [key]: after.columns[key].toSorted((a, b) => a - b) };
             const put = putBack(sorted, after.columns, [[id, key]]);
             assert.equal(put[key].indexOf(id), at);
-            assert.deepEqual(put[key].filter(Boolean).sort((a, b) => a - b), sorted[key]);
+            assert.deepEqual(put[key].toSorted((a, b) => a - b), sorted[key]);
             // Or it did not take the move.
             assert.equal(putBack(state.columns, after.columns, [[id, key]]), state.columns);
         }
@@ -120,6 +120,14 @@ test("a card that changes column asks for that field, or for these assignees onl
     ]);
     assert.deepEqual(asks(card, "user_ids", from, nobody), [{ ...common, field: "user_ids", label: "Unassigned", user: lea, seen: true, value: false }]);
     assert.deepEqual(asks(card, "user_ids", nobody, to), [{ ...common, field: "user_ids", label: "Tom", user: tom, seen: false, value: true }]);
+});
+
+test("a card let go far below a short column comes after its last card", () => {
+    const state = { zones: [zone(1, [1, 3])], columns: { "1:1": [99], "1:2": [1, 2, 3] } };
+    const after = moved(state, 1, 99, "1", "2", { x: 130, y: 50 + 12 * 100 });
+    assert.deepEqual(after.columns["1:2"], [1, 2, 3, 99]);
+    // The others left it meanwhile.
+    assert.deepEqual(putBack({ "1:1": [], "1:2": [99, 1] }, after.columns, [[99, "1:2"]])["1:2"], [1, 99]);
 });
 
 test("a card let go under a full column stays in it", () => {
