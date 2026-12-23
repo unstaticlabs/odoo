@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { edgeSides, freeSlot, headHalf, insideGroup, onlyLink, pictured, textChange, textSize, zonesUnder } from "../src/model.js";
+import { edgeSides, freeSlot, headHalf, inkOn, insideGroup, onlyLink, pictured, textChange, textSize, zonesUnder } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
 const zone = (id, x, y, width, height, field, value) => ({
@@ -93,4 +93,8 @@ test("a picture is sharp, and never larger than a browser can draw", () => {
         const scale = pictureScale(width, height);
         assert.ok(Math.max(width, height) * scale <= 12000.5 && width * height * scale ** 2 <= 40.1e6 && scale >= 0.2);
     }
+});
+
+test("the ink stays readable on a color given in full", () => {
+    assert.deepEqual(["#ffe299", "#fff", "#1b1f3b", "#c2e5ffb3"].map(inkOn), ["#1e1e1e", "#1e1e1e", "#ffffff", "#1e1e1e"]);
 });

@@ -22,9 +22,11 @@ async function drawn(root, nodes, edges) {
     const picked = () => root.querySelector(".react-flow__node .is-selected, .react-flow__edge.selected");
     for (const end = Date.now() + 10000; Date.now() < end; await wait(50)) {
         if (has(".react-flow__node", nodes) && has(".react-flow__edge", edges) && !busy() && !picked()) {
-            return;
+            break;
         }
     }
+    // The text of a new card takes its size just before it is painted.
+    await Promise.race([new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))), wait(500)]);
 }
 
 /** An address that works inside a picture; nothing when the site keeps its image to itself. */

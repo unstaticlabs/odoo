@@ -4,8 +4,18 @@ export const COLORS = { 1: "#fb464c", 2: "#e9973f", 3: "#e0de71", 4: "#44cf6e", 
 export const RECORD = "x-odoo";
 export const ZONE = "x-odoo-zone";
 export const PREVIEW = "x-preview";
+// What JSON Canvas has no word for. Other apps keep both and draw a plain card or arrow.
+// A card: { shape: "ellipse" | "text" | "point", border: color, center: true, author: name }
+// An arrow: { path: "elbow" | "straight", offset: how far an elbow goes around, dashed: true, width: number }
+export const LOOK = "x-look";
 
 export const colorOf = (value) => COLORS[value] || (/^#[0-9a-f]{3,8}$/i.test(value || "") ? value : null);
+/** Black or white, whichever reads best on a color given in full. */
+export function inkOn(color) {
+    const hex = /^#[0-9a-f]{3,4}$/i.test(color) ? color.replace(/[0-9a-f]/gi, "$&$&") : color;
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#1e1e1e" : "#ffffff";
+}
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 /** A name no other image has, in letters every file system and address takes. */
 export function imageName({ name = "", type }) {
@@ -51,8 +61,10 @@ export const insideGroup = (nodes, group) =>
 
 /** What a picture of the chosen cards shows: those in a chosen zone too, and the arrows between them. */
 export function pictured(nodes, edges, chosen) {
-    const cards = new Set(chosen.flatMap((node) => (node.type === "group" ? [node, ...insideGroup(nodes, node)] : [node])).map(({ id }) => id));
-    return { nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
+    const all = chosen.flatMap((node) => (node.type === "group" ? [node, ...insideGroup(nodes, node)] : [node]));
+    const cards = new Set(all.map(({ id }) => id));
+    const width = Math.max(...all.map((node) => node.x + node.width)) - Math.min(...all.map((node) => node.x));
+    return { width, nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
 }
 
 export function freeSlot(nodes, zone, card, gap = 20) {

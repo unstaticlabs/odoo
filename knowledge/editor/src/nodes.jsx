@@ -1,10 +1,16 @@
-import { Handle, NodeResizer, Position } from "@xyflow/react";
+import { Handle, NodeResizer, Position, useViewportStore } from "@xyflow/react";
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { PREVIEW, RECORD, ZONE, colorOf, isRecord, recordKey } from "./model.js";
+import { LOOK, PREVIEW, RECORD, ZONE, colorOf, inkOn, isRecord, recordKey } from "./model.js";
 
 export const CanvasContext = createContext(null);
+/** What the zoom is, or was meant to be for the picture that is being made. */
+export function useZoom(read) {
+    const { pictureZoom } = useContext(CanvasContext);
+    return useViewportStore((view) => read(pictureZoom || view.transform[2]));
+}
 /** Odoo disables every other button of the page while it cannot be reached. */
 export const Button = (props) => <button type="button" data-available-offline="" {...props} />;
 const SIDES = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
@@ -13,12 +19,16 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
     const { live, canWrite, editors } = useContext(CanvasContext);
     const editor = editors[id];
     const color = colorOf(node.color);
+    const { shape, border, center } = node[LOOK] || {};
+    // One of the six colors tints the card; a color given in full is the color of the card.
+    const solid = color && node.type !== "group" && color === node.color;
+    const looks = [className, selected && "is-selected", color && "has-color", solid && "is-solid", colorOf(border) && "has-border", center && "is-center", /^(ellipse|text|point)$/.test(shape) && `is-${shape}`];
     return (
         <div
-            className={`uk-node ${className} ${selected ? "is-selected" : ""} ${color ? "has-color" : ""}`}
-            style={{ "--uk-color": color || undefined, "--uk-editor": editor?.color, outline: editor ? "2px solid var(--uk-editor)" : undefined }}
+            className={`uk-node ${looks.filter(Boolean).join(" ")}`}
+            style={{ "--uk-color": color || undefined, "--uk-ink": solid ? inkOn(color) : undefined, "--uk-border": colorOf(border) || undefined, "--uk-editor": editor?.color, outline: editor ? "2px solid var(--uk-editor)" : undefined }}
         >
-            {canWrite && (
+            {canWrite && shape !== "point" && (
                 <NodeResizer
                     isVisible={selected}
                     minWidth={80}
@@ -46,6 +56,7 @@ function TextEditor({ id, onDone }) {
     const field = useRef();
     const [value, setValue] = useState(() => live.text(id)?.toString() ?? "");
     const caret = useRef(null);
+    useFit(field, `${value}\n`);
     useEffect(() => {
         const text = live.text(id);
         if (!text) {
@@ -103,17 +114,34 @@ function TextEditor({ id, onDone }) {
     );
 }
 
+function Note({ node, onEdit }) {
+    const { t, canWrite } = useContext(CanvasContext);
+    const { author } = node[LOOK] || {};
+    const body = useRef();
+    useFit(body, node.text || " ");
+    return (
+        <>
+            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} onDoubleClick={onEdit}>
+                {node.text ? <Markdown text={node.text} /> : canWrite && !node.color && <span className="uk-hint">{t("Double-click to write")}</span>}
+            </div>
+            {author && <small className="uk-author">{author}</small>}
+        </>
+    );
+}
+
 const TextNode = memo(function TextNode({ id, data, selected }) {
-    const { t, canWrite, editing, setEditing } = useContext(CanvasContext);
+    const { canWrite, editing, setEditing } = useContext(CanvasContext);
     const isEditing = editing === id && canWrite;
+    if (data.node[LOOK]?.shape === "point") {
+        // The free end of a line.
+        return <Frame id={id} node={data.node} selected={selected} className="uk-text" />;
+    }
     return (
         <Frame id={id} node={data.node} selected={selected} className="uk-text">
             {isEditing ? (
                 <TextEditor id={id} onDone={() => setEditing((current) => (current === id ? null : current))} />
             ) : (
-                <div className="uk-body" onDoubleClick={() => canWrite && setEditing(id)}>
-                    {data.node.text ? <Markdown text={data.node.text} /> : canWrite && !data.node.color && <span className="uk-hint">{t("Double-click to write")}</span>}
-                </div>
+                <Note node={data.node} onEdit={() => canWrite && setEditing(id)} />
             )}
         </Frame>
     );
@@ -124,6 +152,10 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     const ref = data.node[RECORD];
     const record = records[recordKey(ref)];
     const mismatch = mismatches[id];
+    // The first line is the link, for apps without Odoo. What someone wrote below it is theirs.
+    const note = (data.node.text || "").split("\n").slice(1).join("\n").trim();
+    const body = useRef();
+    useFit(body, record && !record.hidden && JSON.stringify([record, note]));
     if (!record || record.hidden) {
         return (
             <Frame id={id} node={{}} selected={selected} className="uk-record is-hidden">
@@ -133,7 +165,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     }
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
-            <div className="uk-body">
+            <div ref={body} className="uk-body" data-sizes="12 34">
                 <Button className="uk-title nodrag" onClick={() => host.openRecord(record)} title={t("Open")}>
                     {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
                     {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
@@ -148,6 +180,7 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
                         <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
                     </div>
                 )}
+                {note && <div className="uk-note"><Markdown text={note} /></div>}
                 {record.fields?.length > 0 && (
                     <dl className="uk-fields">
                         {record.fields.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
@@ -166,6 +199,13 @@ const RecordNode = memo(function RecordNode({ id, data, selected }) {
     );
 });
 
+/** As large on the screen at every zoom, and never wider than the zone. */
+function GroupLabel({ width, ...props }) {
+    const zoom = useZoom((zoom) => zoom);
+    // From very far, a small zone has no room for its name.
+    return width * zoom > 45 && <div className="uk-group-label" style={{ transform: `scale(${1 / zoom})`, maxWidth: `${zoom * 100}%` }} {...props} />;
+}
+
 const GroupNode = memo(function GroupNode({ id, data, selected }) {
     const { t, live, host, canWrite, stages, zoneCounts } = useContext(CanvasContext);
     const { node } = data;
@@ -178,7 +218,7 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
     };
     return (
         <Frame id={id} node={node} selected={selected} className={`uk-group ${zone ? "is-zone" : ""}`} minHeight={80}>
-            <div className="uk-group-label" onDoubleClick={() => canWrite && edit(true)}>
+            <GroupLabel width={node.width} onDoubleClick={() => canWrite && edit(true)}>
                 {editing ? (
                     <input
                         className="nodrag"
@@ -196,11 +236,11 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
                 ) : (
                     <>
                         {zone && <span className={`uk-zone-mark ${stage ? "" : "is-lost"}`} title={stage ? `${stage.name} · ${t("Project: %s", host.project)}` : t("Stage linked to this zone was not found")}>{stage ? "⇄" : "⚠"}</span>}
-                        <span>{node.label || t("Untitled")}</span>
+                        <span className="uk-group-name">{node.label || t("Untitled")}</span>
                         {zone && <span className="uk-count">{zoneCounts[id] || 0}</span>}
                     </>
                 )}
-            </div>
+            </GroupLabel>
         </Frame>
     );
 });
@@ -255,11 +295,13 @@ const LinkNode = memo(function LinkNode({ id, data, selected }) {
     const { url = "", [PREVIEW]: preview = {} } = data.node;
     const [lost, setLost] = useState(null);
     const address = url.replace(/^https?:\/\/(www\.)?/i, "");
+    const body = useRef();
     const image = preview.image !== lost && /^https?:/i.test(preview.image || "") && preview.image;
+    useFit(body, !image && data.node);
     return (
-        <Frame id={id} node={data.node} selected={selected} className="uk-link">
+        <Frame id={id} node={data.node} selected={selected} className={`uk-link ${image ? "" : "is-plain"}`}>
             {image && <img src={image} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" onError={() => setLost(image)} />}
-            <div className="uk-body">
+            <div ref={body} className="uk-body" data-sizes="12 24">
                 <a className="uk-title nodrag" href={safeUrl(url) || undefined} target="_blank" rel="noopener noreferrer" title={url}>{preview.title || address.slice(0, 80)}</a>
                 {preview.text && <div className="uk-excerpt">{preview.text}</div>}
                 <small>🔗 {preview.text ? preview.site || address.split(/[/?#]/)[0] : address.slice(0, 80)}</small>

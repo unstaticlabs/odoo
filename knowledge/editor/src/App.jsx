@@ -1,15 +1,15 @@
 import {
     Background, BaseEdge, ConnectionMode, EdgeLabelRenderer, MarkerType, MiniMap, Panel,
-    ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, getBezierPath, useReactFlow,
+    ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, getBezierPath, getSmoothStepPath, getStraightPath, useReactFlow,
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
-    COLORS, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, pictured, recordKey,
-    textSize, zonesOf, zonesUnder,
+    COLORS, LOOK, PREVIEW, RECORD, ZONE, colorOf, edgeSides, freeSlot, headHalf, insideGroup, isRecord, isZone, newId, onlyLink, pictured,
+    recordKey, textSize, zonesOf, zonesUnder,
 } from "./model.js";
 import { draft } from "./keep.js";
-import { Button, CanvasContext, kindOf, nodeTypes } from "./nodes.jsx";
+import { Button, CanvasContext, kindOf, nodeTypes, useZoom } from "./nodes.jsx";
 import { picture } from "./picture.js";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
@@ -18,22 +18,27 @@ const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 const COPY_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⇧⌘C" : "Ctrl+Shift+C";
 
 function CanvasEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerStart, markerEnd, style, data, selected }) {
-    const [path, middleX, middleY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
+    const { path: way, offset, dashed } = data.edge[LOOK] || {};
+    const route = { straight: getStraightPath, elbow: getSmoothStepPath }[way] || getBezierPath;
+    const [path, middleX, middleY] = route({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, ...(way === "elbow" && { borderRadius: 24, offset: offset > 0 ? offset : 20 }) });
+    const drawn = { ...style, strokeDasharray: dashed ? "16 10" : undefined };
     // Two arrows drawn over each other, one each way: each is picked near its head.
-    const [half, x, y] = data.shared ? headHalf(path, markerStart && !markerEnd) : [null, middleX, middleY];
+    const [half, x, y] = data.shared && route === getBezierPath ? headHalf(path, markerStart && !markerEnd) : [null, middleX, middleY];
     const { live, canWrite, t } = data.context;
     const [editing, setEditing] = useState(false);
     const label = data.edge.label;
+    // Readable from further away, up to a point: a label must not hide its arrow.
+    const zoom = useZoom((zoom) => Math.min(1.5, Math.max(1, 1 / zoom)));
     return (
         <>
-            <BaseEdge id={id} path={path} markerStart={markerStart} markerEnd={markerEnd} style={half ? { ...style, pointerEvents: "none" } : style} interactionWidth={half ? 0 : 20} />
+            <BaseEdge id={id} path={path} markerStart={markerStart} markerEnd={markerEnd} style={half ? { ...drawn, pointerEvents: "none" } : drawn} interactionWidth={half ? 0 : 20} />
             {half && <path className="react-flow__edge-interaction" d={half} fill="none" strokeOpacity={0} strokeWidth={20} />}
             {(label || selected) && (
                 <EdgeLabelRenderer>
                     <div
                         data-edge={id}
                         className={`uk-edge-label nodrag nopan ${label ? "" : "is-empty"}`}
-                        style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
+                        style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${zoom})` }}
                         onDoubleClick={() => canWrite && setEditing(true)}
                     >
                         {editing ? (
@@ -212,8 +217,10 @@ function Canvas({ live, host, element, t }) {
     const [editing, setEditing] = useState(null);
     const [picking, setPicking] = useState(false);
     const [stages, setStages] = useState([]);
-    // While a picture is made: every card is drawn, and nothing looks selected.
-    const [copying, setCopying] = useState(false);
+    // While a picture is made: every card is drawn, nothing looks selected, and
+    // titles have the size they have when all of the picture is on the screen.
+    const [pictureZoom, setPictureZoom] = useState(null);
+    const copying = pictureZoom !== null;
     const held = useRef(null);
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
 
@@ -265,12 +272,14 @@ function Canvas({ live, host, element, t }) {
         return drawn.map(({ edge, sides: [fromSide, toSide], route }) => {
             const selected = selectedEdges.has(edge.id) && !copying;
             const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
-            const arrow = { type: MarkerType.ArrowClosed, color, width: 18, height: 18 };
+            const width = edge[LOOK]?.width > 0 ? Math.min(edge[LOOK].width, 20) : 3;
+            // As large on a thin line as on a thick one.
+            const arrow = { type: MarkerType.ArrowClosed, color, width: 26 / width + 5, height: 26 / width + 5 };
             return {
                 id: edge.id, type: "canvas", source: edge.fromNode, target: edge.toNode, sourceHandle: fromSide, targetHandle: toSide,
                 markerStart: edge.fromEnd === "arrow" ? arrow : undefined,
                 markerEnd: edge.toEnd === "none" ? undefined : arrow,
-                style: { stroke: color, strokeWidth: selected ? 4 : 2 },
+                style: { stroke: color, strokeWidth: selected ? width + 2 : width },
                 selected,
                 zIndex: selected ? 1 : 0,
                 data: { edge, context: edgeContext, shared: routes.get(route).length > 1 },
@@ -574,17 +583,18 @@ function Canvas({ live, host, element, t }) {
 
     const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
     const copyPicture = async () => {
-        setCopying(true);
+        const content = pictured(nodes, edges, chosen);
+        setPictureZoom(Math.min(1, 1200 / content.width));
         const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
         try {
             // The browser allows this only at once after the click or the key.
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(element.querySelector(".uk-canvas"), pictured(nodes, edges, chosen)) })]);
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(element.querySelector(".uk-canvas"), content) })]);
             host.notify(t("Copied as PNG"), "success");
         } catch (error) {
             console.error(error);
             fail(new Error(t("The picture could not be copied.")));
         } finally {
-            setCopying(false);
+            setPictureZoom(null);
         }
     };
 
@@ -644,8 +654,8 @@ function Canvas({ live, host, element, t }) {
 
     const editors = useMemo(() => Object.fromEntries(people.filter((p) => p.editing).map((p) => [p.editing, p.user])), [people]);
     const context = useMemo(
-        () => ({ live, host, t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway }),
-        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway]
+        () => ({ live, host, t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway, pictureZoom }),
+        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom]
     );
     const cut = lines.filter((line) => line.selected).map((line) => line.id);
     const fileInput = useRef();
