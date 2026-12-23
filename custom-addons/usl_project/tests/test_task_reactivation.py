@@ -66,6 +66,61 @@ class TestTaskReactivation(TransactionCase):
         archived.active = True
         self.assertEqual(len(archived.type_ids), 2)
 
+    def test_later_dragged_first_never_becomes_the_intake(self):
+        project = self.env["project.project"].create({"name": "Reordered board"})
+        later = project.type_ids.filtered(lambda stage: stage.usl_reactivation_role == "later")
+        later.sequence = -10
+        inbox = project.type_ids - later
+        self.assertEqual(project._get_default_task_stage(), inbox)
+        task = self.env["project.task"].create({
+            "name": "First task", "project_id": project.id, "user_ids": [Command.set(self.user_a.ids)],
+        })
+        self.assertEqual(task.stage_id, inbox)
+
+        personal_later = self._role_stage(self.user_a, "later")
+        personal_later.sequence = -10
+        intake = self.env["project.task.type"]._usl_personal_inboxes(self.user_a)[self.user_a.id]
+        self.assertNotEqual(intake, personal_later)
+        second = self.env["project.task"].create({
+            "name": "Second task", "project_id": project.id, "user_ids": [Command.set(self.user_a.ids)],
+        })
+        link = self.env["project.task.stage.personal"].search(
+            [("task_id", "=", second.id), ("user_id", "=", self.user_a.id)],
+        )
+        self.assertEqual(link.stage_id, intake)
+
+    def test_project_later_stage_from_the_api_keeps_the_personal_one(self):
+        self.user_a.group_ids += self.env.ref("project.group_project_manager")
+        self.env["project.task"].create({
+            "name": "Personal stages", "project_id": self.project.id,
+            "user_ids": [Command.set(self.user_a.ids)],
+        })
+        personal_later = self._role_stage(self.user_a, "later")
+        stage = self.env["project.task.type"].with_user(self.user_a).create({
+            "name": "Shared later",
+            "usl_reactivation_role": "later",
+            "project_ids": [Command.link(self.project.id)],
+        })
+        self.assertFalse(stage.user_id)
+        self.assertEqual(self._role_stage(self.user_a, "later"), personal_later)
+
+    def test_project_created_with_a_later_stage_keeps_the_personal_one(self):
+        self.user_a.group_ids += self.env.ref("project.group_project_manager")
+        self.env["project.task"].create({
+            "name": "Personal stages", "project_id": self.project.id,
+            "user_ids": [Command.set(self.user_a.ids)],
+        })
+        personal_later = self._role_stage(self.user_a, "later")
+        Project = self.env["project.project"].with_user(self.user_a)
+        later = {"name": "Later", "usl_reactivation_role": "later"}
+        created = Project.create({"name": "Nested Later", "type_ids": [Command.create(later)]})
+        existing = Project.create({"name": "Later added afterwards"})
+        existing.write({"type_ids": [Command.create({**later, "name": "Parked"})]})
+        nested = (created | existing).type_ids.filtered(lambda stage: stage.usl_reactivation_role == "later")
+        self.assertIn("Parked", nested.mapped("name"))
+        self.assertFalse(nested.user_id)
+        self.assertEqual(self._role_stage(self.user_a, "later"), personal_later)
+
     def test_column_help_follows_native_intake_and_explicit_creation(self):
         self.stage_a.usl_reactivation_role = "later"
         self.stage_b.sequence = -10
@@ -156,13 +211,13 @@ class TestTaskReactivation(TransactionCase):
 
     @freeze_time("2026-09-02 10:00:00")
     def test_shared_source_routes_each_project_to_its_own_inbox(self):
-        other_project, unconfigured_project = self.env["project.project"].create(
-            [{"name": "Other board"}, {"name": "Unconfigured board"}],
+        other_project, reordered_project = self.env["project.project"].create(
+            [{"name": "Other board"}, {"name": "Reordered board"}],
         )
         self.stage_a.write(
             {
                 "usl_reactivation_role": "later",
-                "project_ids": [Command.link(other_project.id), Command.link(unconfigured_project.id)],
+                "project_ids": [Command.link(other_project.id), Command.link(reordered_project.id)],
             },
         )
         self.stage_b.sequence = -10
@@ -179,17 +234,14 @@ class TestTaskReactivation(TransactionCase):
                 project_id=project.id,
                 planned_date_begin=datetime(2026, 9, 2, 9),
             )
-            for project in self.project | other_project | unconfigured_project
+            for project in self.project | other_project | reordered_project
         )
-        fallback = unconfigured_project._get_default_task_stage()
-        fallback.sequence = 50
+        inbox = reordered_project._get_default_task_stage()
+        inbox.sequence = 50
+        # A Later column ahead of the inbox does not become the intake.
         self.stage_a.sequence = -1
-        self.assertEqual(tasks._cron_usl_reactivate_later_tasks(), 2)
-        self.assertEqual(tasks.mapped("stage_id"), self.stage_b | other_inbox | self.stage_a)
-
-        tasks[2].project_id._get_default_task_stage().sequence = -20
-        tasks._cron_usl_reactivate_later_tasks()
-        self.assertEqual(tasks[2].stage_id, tasks[2].project_id._get_default_task_stage())
+        self.assertEqual(tasks._cron_usl_reactivate_later_tasks(), 3)
+        self.assertEqual(tasks.mapped("stage_id"), self.stage_b | other_inbox | inbox)
 
     @freeze_time("2026-09-02 10:00:00")
     def test_return_records_all_triggered_reasons_and_clears_on_manual_move(self):

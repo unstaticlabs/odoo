@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="obsidian_link" name="Link Obsidian">
+        <t t-call="web.login_layout">
+            <t t-if="back">
+                <meta http-equiv="refresh" t-attf-content="0;url={{ back }}"/>
+                <h4 class="text-center">Obsidian is linked</h4>
+                <p class="text-center text-muted">You can close this page and go back to Obsidian.</p>
+                <a class="btn btn-primary w-100" t-att-href="back">Open Obsidian</a>
+            </t>
+            <form t-else="" method="post">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input type="hidden" name="challenge" t-att-value="challenge"/>
+                <input type="hidden" name="vault" t-att-value="vault"/>
+                <h4 class="text-center">Link Obsidian to Odoo?</h4>
+                <p class="text-center">
+                    The vault <strong t-out="vault"/> will open shared canvases as <strong t-out="person.name"/>.
+                </p>
+                <p class="text-center text-muted">It gets access to your canvases and their tasks, and to a short preview of the Odoo records you can open, nothing else. You can remove it at any time in your preferences, under API keys.</p>
+                <button type="submit" class="btn btn-primary w-100">Link Obsidian</button>
+            </form>
+        </t>
+    </template>
+</odoo>

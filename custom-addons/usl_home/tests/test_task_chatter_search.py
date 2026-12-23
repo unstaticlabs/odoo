@@ -55,6 +55,20 @@ class TestTaskChatterSearch(TransactionCase):
         self.assertEqual(sources[0]["url"], "/mail/message/%s" % message.id)
         message.with_user(self.actor).check_access("read")
 
+    def test_pending_message_matches_its_text_and_not_its_markup(self):
+        task, _message = self._fixture()
+        task.with_user(self.actor).message_post(
+            body=Markup('<p class="o_zeppelin_marker">Gondola <span>rehearsal</span></p>'),
+            subtype_xmlid="mail.mt_comment",
+        )
+        Task = self.env["project.task"].with_user(self.actor)
+        for indexed in (False, True):
+            if indexed:
+                self.env["mail.message"]._cron_usl_index_task_messages()
+            with self.subTest(indexed=indexed):
+                self.assertEqual(Task.search([("usl_search_text", "ilike", "gondola")]), task)
+                self.assertFalse(Task.search([("usl_search_text", "ilike", "zeppelin")]))
+
     def test_source_names_author_date_and_kind(self):
         task, message = self._fixture()
         source = task.with_user(self.actor)._usl_matching_message_sources("heliograph Amber")[task.id]

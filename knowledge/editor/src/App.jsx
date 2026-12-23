@@ -1,0 +1,730 @@
+import { Background, ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+
+import { FACING, arrange, beside, bounds } from "./arrange.js";
+import { Finder, Help, SelectionBar, Toolbar, ZoomBar, toolOf } from "./bars.jsx";
+import { useDrag } from "./drag.js";
+import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
+import { CanvasEdge } from "./edges.jsx";
+import {
+    LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, isRecord, isZone, loosePoints, named, newId, onlyLink, pack, pictured,
+    recordKey, resized, textSize, touch, zonesOf, zonesUnder,
+} from "./model.js";
+import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
+import { TaskPicker } from "./picker.jsx";
+import { picture } from "./picture.js";
+import { useRecords } from "./records.js";
+import { useStages } from "./stages.js";
+
+// Leaves room for the status, the people and the tools drawn over the canvas.
+const ROOM = { top: "70px", bottom: "90px", left: "24px", right: "24px" };
+const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
+const COPY_KEYS = "⇧⌘C";
+/** Cards on the clipboard, as Obsidian's own canvas writes and reads them. */
+const CLIPBOARD = "obsidian/canvas";
+// What this page put there last, and the images: another project cannot read them.
+let copied = {};
+const isImage = (node) => node.type === "file" && /\.(png|jpe?g|gif|webp)$/i.test(node.file || "");
+const TASK_SIZE = [260, 90];
+const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const edgeTypes = { canvas: (props) => <Safe of={props.data.edge}><CanvasEdge {...props} /></Safe> };
+
+const loads = (source) =>
+    new Promise((answer) => {
+        const image = new Image();
+        image.referrerPolicy = "no-referrer";
+        image.onload = () => answer(true);
+        image.onerror = () => answer(false);
+        image.src = source;
+    });
+
+function usePeople(live) {
+    const [people, setPeople] = useState([]);
+    useEffect(() => {
+        let frame;
+        const update = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() =>
+                setPeople([...live.awareness.getStates()].filter(([id, state]) => id !== live.doc.clientID && state?.user).map(([id, state]) => ({ id, ...state })))
+            );
+        };
+        live.awareness.on("change", update);
+        update();
+        return () => {
+            cancelAnimationFrame(frame);
+            live.awareness.off("change", update);
+        };
+    }, [live]);
+    return people;
+}
+
+function Canvas({ live, host, element, t }) {
+    const flow = useReactFlow();
+    const state = useSyncExternalStore(live.subscribe, live.getState);
+    const { nodes, edges, canWrite } = state;
+    const people = usePeople(live);
+    const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
+    const known = useRecords(live, host, nodes, state, fail);
+    const { records, keep } = known;
+    const [items, setItems] = useState([]);
+    const [selectedEdges, setSelectedEdges] = useState(new Set());
+    const [writing, setEditing] = useState(null);
+    const [chosenTool, setTool] = useState("select");
+    // Without the right to write, only looking around is left.
+    const tool = canWrite || chosenTool === "hand" ? chosenTool : "select";
+    const [inks, setInks] = useState(INKS);
+    const [finding, setFinding] = useState(false);
+    const [helping, setHelping] = useState(false);
+    // While a picture is made: every card is drawn, nothing looks selected, and
+    // titles have the size they have when all of the picture is on the screen.
+    const [pictureZoom, setPictureZoom] = useState(null);
+    const copying = pictureZoom !== null;
+    const movable = canWrite && tool !== "hand";
+    const held = useRef(null);
+    // Cards about to be added that will be the chosen ones.
+    const picked = useRef(new Set());
+    const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
+    // Somebody else may delete the card, or turn it into a task.
+    const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
+    const { stages, mismatches, zoneCounts, applyZone, putAway, settle } = useStages(live, host, t, fail, state, known, held);
+
+    // -- what React Flow draws ----------------------------------------------
+    const remoteDrag = useMemo(() => Object.assign({}, ...people.map((person) => person.drag || {})), [people]);
+    useEffect(() => {
+        setItems((current) => {
+            const previous = new Map(current.map((item) => [item.id, item]));
+            const areas = nodes.filter((n) => n.type === "group").sort((a, b) => b.width * b.height - a.width * a.height);
+            const depth = new Map(areas.map((node, index) => [node.id, index - areas.length]));
+            return nodes.map((node, index) => {
+                const old = previous.get(node.id);
+                const mine = held.current?.positions[node.id];
+                const [x, y] = mine || remoteDrag[node.id] || [node.x, node.y];
+                const type = kindOf(node);
+                const zIndex = depth.get(node.id) ?? index + 1;
+                if (old && old.data.node === node && old.zIndex === zIndex && old.position.x === x && old.position.y === y && old.type === type && old.draggable === (movable && !node[LOCK])) {
+                    return old;
+                }
+                return {
+                    ...old,
+                    id: node.id,
+                    type,
+                    position: { x, y },
+                    width: node.width,
+                    height: node.height,
+                    data: { node },
+                    zIndex,
+                    draggable: movable && !node[LOCK],
+                    ...(!old && { selected: picked.current.has(node.id) }),
+                    dragHandle: type === "area" ? ".uk-group-label" : undefined,
+                    className: type === "area" ? "uk-shell-group" : node[LOOK]?.shape === "pen" ? "uk-shell-pen" : undefined,
+                };
+            });
+        });
+    }, [nodes, remoteDrag, movable]);
+
+    const edgeContext = useMemo(() => ({ live, canWrite, t }), [live, canWrite, t]);
+    const lines = useMemo(() => {
+        const drawn = edges
+            .filter((edge) => byId.has(edge.fromNode) && byId.has(edge.toNode))
+            .map((edge) => {
+                const [from, to] = [byId.get(edge.fromNode), byId.get(edge.toNode)];
+                const sides = edgeSides(edge, from, to);
+                const touches = [touch(from, sides[0], edge[LOOK]?.start), touch(to, sides[1], edge[LOOK]?.end)];
+                return { edge, sides, touches, route: [edge.fromNode + sides[0] + touches[0], edge.toNode + sides[1] + touches[1]].sort().join() };
+            });
+        const routes = Map.groupBy(drawn, ({ route }) => route);
+        return drawn.map(({ edge, sides: [fromSide, toSide], touches, route }) => {
+            const selected = selectedEdges.has(edge.id) && !copying;
+            const color = selected ? "var(--uk-accent)" : colorOf(edge.color) || "var(--uk-line)";
+            const width = edge[LOOK]?.width > 0 ? Math.min(edge[LOOK].width, 20) : 3;
+            // As large on a thin line as on a thick one.
+            const arrow = { type: MarkerType.ArrowClosed, color, width: 26 / width + 5, height: 26 / width + 5 };
+            return {
+                id: edge.id, type: "canvas", source: edge.fromNode, target: edge.toNode, sourceHandle: fromSide, targetHandle: toSide,
+                markerStart: edge.fromEnd === "arrow" ? arrow : undefined,
+                markerEnd: edge.toEnd === "none" ? undefined : arrow,
+                style: { stroke: color, strokeWidth: selected ? width + 2 : width },
+                selected,
+                reconnectable: selected && canWrite,
+                zIndex: selected ? 1 : 0,
+                data: { edge, touches, context: edgeContext, shared: routes.get(route).length > 1 },
+            };
+        });
+    }, [edges, byId, selectedEdges, copying, canWrite, edgeContext]);
+
+    /** The part of the canvas on the screen. */
+    const seen = () => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const [from, to] = [flow.screenToFlowPosition({ x, y }), flow.screenToFlowPosition({ x: x + width, y: y + height })];
+        return { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y };
+    };
+    const inView = (node) => {
+        const { x, y, width, height } = seen();
+        return node.x < x + width && node.x + node.width > x && node.y < y + height && node.y + node.height > y;
+    };
+
+    // -- choosing and changing -----------------------------------------------
+    const chosen = items.filter((item) => item.selected && byId.has(item.id)).map((item) => byId.get(item.id));
+    const cut = edges.filter((edge) => selectedEdges.has(edge.id));
+    const dragging = items.some((item) => item.dragging);
+    const choose = (ids) => {
+        picked.current = new Set(ids);
+        setSelectedEdges(new Set());
+        setItems((current) => current.map((item) => (item.selected === picked.current.has(item.id) ? item : { ...item, selected: picked.current.has(item.id) })));
+    };
+    /** Adds cards and arrows as one step to undo, and chooses the cards. */
+    const add = ({ nodes: cards = [], edges: arrows = [] }) => {
+        live.undo.stopCapturing();
+        choose(cards.map(({ id }) => id));
+        live.add({ nodes: cards, edges: arrows });
+    };
+    const write = (id) => setTimeout(() => setEditing(id));
+    const remove = (cards, arrows) => {
+        const gone = new Set([...cards.filter((node) => !node[LOCK]).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
+        const cutOff = edges.filter(({ id, fromNode, toNode }) => gone.has(id) || gone.has(fromNode) || gone.has(toNode)).map(({ id }) => id);
+        live.undo.stopCapturing();
+        live.remove([...cards.filter(({ id }) => gone.has(id)).map(({ id }) => id), ...loosePoints(nodes, edges, new Set(cutOff))], cutOff);
+    };
+    const move = (places) => {
+        live.undo.stopCapturing();
+        settle(places, Object.fromEntries(Object.keys(places).map((id) => [id, [byId.get(id).x, byId.get(id).y]])));
+    };
+    const nudge = ([dx, dy], far) => {
+        const step = far ? 50 : 10;
+        const all = new Set(chosen.filter((node) => !node[LOCK]).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
+        settle(Object.fromEntries([...all].map((n) => [n.id, [n.x + dx * step, n.y + dy * step]])), Object.fromEntries([...all].map((n) => [n.id, [n.x, n.y]])));
+    };
+    /** Copies keep the link of a zone only for a stage without a zone here. */
+    const place = (content, dx, dy) => {
+        const all = live.getState().nodes;
+        const made = copies(content, dx, dy, (zone) => !stages.some(({ id }) => id === zone.value) || all.some((node) => node[ZONE]?.value === zone.value));
+        add(made);
+        return made.nodes;
+    };
+    // Cards of another canvas wait here for the name Odoo gives them on this one.
+    const unnamed = useRef(new Set());
+    useEffect(() => {
+        for (const node of [...unnamed.current].map((id) => byId.get(id)).filter(Boolean)) {
+            const record = records[recordKey(node[RECORD])];
+            if (record) {
+                unnamed.current.delete(node.id);
+                record.label && live.complete(node.id, { text: named(node, record) });
+            }
+        }
+    }, [records, byId]);
+    /** Its readers may not know the tasks and the images of the canvas these come from. */
+    const placeStrangers = async (content, dx, dy, images) => {
+        const cards = place({ ...content, nodes: content.nodes.map((node) => (isRecord(node) ? { ...node, text: named(node) } : node)) }, dx, dy);
+        cards.filter(isRecord).forEach(({ id }) => unnamed.current.add(id));
+        const project = live.imageFolder?.split("/")[0];
+        const brought = await Promise.all(
+            cards.filter((node) => isImage(node) && node.file.split("/")[0] !== project).map(async (node) => {
+                // From another tab, the browser may still have it.
+                const file = (await images?.get(node.file)) || (await live.image(node.file));
+                return Boolean(file) && live.copyImage(node, file);
+            })
+        );
+        brought.includes(false) && fail(new Error(t("An image of another project does not show here. Copy the image itself, then paste it.")));
+    };
+    const duplicate = () => chosen.length && place(pack(nodes, edges, chosen), 30, 30);
+    const { guides, onDragStart, onDrag, onDragStop } = useDrag({
+        live, flow, nodes, held, setItems, inView,
+        drop({ start, positions, copy }) {
+            const [id] = Object.keys(start);
+            if (!copy) {
+                live.undo.stopCapturing();
+                settle(positions, start);
+            } else if (id) {
+                place(pack(nodes, edges, nodes.filter((node) => start[node.id])), positions[id][0] - start[id][0], positions[id][1] - start[id][1]);
+            }
+        },
+    });
+    /** Another card like this one, on one side of it. */
+    const addBeside = (id, side, tied) => {
+        const node = byId.get(id);
+        const shape = node[LOOK]?.shape;
+        const like = kindOf(node) === "text" && !/^(pen|point|text)$/.test(shape) ? { color: node.color, [LOOK]: dress(node, { author: undefined }) } : { [LOOK]: { center: true } };
+        const size = kindOf(node) === "text" && shape !== "point" ? node : { ...node, width: 200, height: 120 };
+        const next = { id: newId(), type: "text", text: "", ...beside(nodes, size, side, tied ? 80 : 20), ...like };
+        add({ nodes: [next], edges: tied ? [{ id: newId(), fromNode: id, fromSide: side, toNode: next.id, toSide: FACING[side] }] : [] });
+        write(next.id);
+    };
+
+    // -- adding -------------------------------------------------------------
+    const pointer = useRef(null);
+    const middle = () => {
+        const box = element.getBoundingClientRect();
+        return flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    };
+    const underPointer = () => (pointer.current ? flow.screenToFlowPosition(pointer.current) : middle());
+    const { draft, drawing } = useDrawing({
+        tool, flow,
+        finish(name, points) {
+            const made = drawn(name, points, inks[name], { nodes: live.getState().nodes, zoom: flow.getZoom(), t });
+            if (!made) {
+                return;
+            }
+            if (name === "pen") {
+                live.undo.stopCapturing();
+                return live.add(made);
+            }
+            add(made);
+            setTool("select");
+            name === "arrow" ? choose([]) || setSelectedEdges(new Set(made.edges.map(({ id }) => id))) : name === "zone" || write(made.nodes[0].id);
+        },
+    });
+    const cardOf = (record) => ({ text: `[${record.label.replace(/[[\]]/g, "")}](${record.url})`, [RECORD]: { model: record.model, id: record.id } });
+    const addRecord = (record) => {
+        const all = live.getState().nodes;
+        const home = zonesOf(all, record.model).find((zone) => zone[ZONE].value === record.stage?.id);
+        const point = middle();
+        const [width, height] = TASK_SIZE;
+        const card = { id: newId(), type: "text", width, height, x: point.x - width / 2, y: point.y - height / 2, ...cardOf(record) };
+        if (home) {
+            [card.x, card.y] = freeSlot(all, home, card);
+        }
+        add({ nodes: [card] });
+        keep([record]);
+        setTool("select");
+    };
+    const converting = useRef(new Set());
+    const convertOne = async (node) => {
+        if (converting.current.has(node.id)) {
+            // A second click, before Odoo answers the first one.
+            return;
+        }
+        converting.current.add(node.id);
+        try {
+            const title = (node.text || "").split("\n")[0].replace(/^[#>\-*\s]+/, "").trim();
+            const under = nodes.filter((n) => isZone(n)).length ? zonesUnder(nodes, { ...node, [RECORD]: { model: "project.task" } }) : [];
+            const record = await host.createRecord({ title, notes: node.text, stage: under[0]?.[ZONE].value });
+            const card = cardOf(record);
+            keep([record]);
+            const size = TASK_SIZE;
+            if (live.text(node.id)?.toString() === node.text && !live.isWrittenOn(node.id)) {
+                live.change(() => {
+                    live.replaceText(node.id, card.text);
+                    live.patch(live.nodes, node.id, { [RECORD]: card[RECORD], [LOOK]: undefined, color: undefined, size });
+                });
+            } else {
+                // Changed while Odoo answered, or about to: the note stays, next to its task.
+                live.addNode({ id: newId(), type: "text", x: node.x + node.width + 20, y: node.y, width: size[0], height: size[1], ...card });
+            }
+        } catch (error) {
+            fail(error);
+        } finally {
+            converting.current.delete(node.id);
+        }
+    };
+    const addFiles = async (files, point = middle()) => {
+        for (const file of [...files].filter((f) => f.type.startsWith("image/"))) {
+            try {
+                await live.addImage(file, point.x, point.y);
+                point = { x: point.x + 30, y: point.y + 30 };
+            } catch (error) {
+                const known = { size: t("“%s” is larger than 20 MB.", file.name), type: t("“%s” is not a PNG, JPEG, GIF or WebP image.", file.name) };
+                fail(known[error.message] ? new Error(known[error.message]) : error);
+            }
+        }
+    };
+
+    const addText = async (text) => {
+        const url = onlyLink(text);
+        const [width, height] = url ? [320, 90] : textSize(text);
+        const id = newId();
+        const point = underPointer();
+        let [x, y] = [Math.round(point.x - width / 2), Math.round(point.y - 30)];
+        while (live.getState().nodes.some((node) => node.x === x && node.y === y)) {
+            [x, y] = [x + 30, y + 30];
+        }
+        live.addNode({ id, x, y, width, height, ...(url ? { type: "link", url } : { type: "text", text }) });
+        if (!url) {
+            return;
+        }
+        try {
+            const { record, site } = await host.previewLink(url);
+            if (record?.hidden) {
+                host.notify(t("You do not have access to this Odoo record. The link is kept."));
+            } else if (record) {
+                keep([record]);
+                const content = (record.fields?.length || 0) * 19 + (record.excerpt ? textSize(record.excerpt)[1] - 10 : 0);
+                live.complete(id, { ...cardOf(record), type: "text", url: undefined, size: [320, Math.min(260, 80 + content)] });
+            } else if (site) {
+                const { image, ...words } = site;
+                const height = words.text ? 140 : 90;
+                Object.keys(words).length && live.complete(id, { [PREVIEW]: words, size: [320, height] });
+                // Some sites keep their pictures to themselves: no room for those.
+                if (image && (await loads(image))) {
+                    live.complete(id, { [PREVIEW]: site, size: [320, height + 170] });
+                }
+            }
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    const convert = async () => {
+        for (const node of chosen.filter((one) => kindOf(one) === "text" && one.text)) {
+            await convertOne(node);
+        }
+    };
+
+    const copyPicture = async () => {
+        const content = pictured(nodes, edges, chosen);
+        setPictureZoom(Math.min(1, 1200 / content.width));
+        const { ClipboardItem, navigator } = element.ownerDocument.defaultView;
+        try {
+            // The browser allows this only at once after the click or the key.
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(element.querySelector(".uk-canvas"), content) })]);
+            host.notify(t("Copied as PNG"), "success");
+        } catch (error) {
+            console.error(error);
+            fail(new Error(t("The picture could not be copied.")));
+        } finally {
+            setPictureZoom(null);
+        }
+    };
+
+    // -- keyboard and clipboard ---------------------------------------------
+    const fileInput = useRef();
+    const fit = () => flow.fitView({ duration: 300, padding: ROOM });
+    const goTo = (cards) => cards.length && flow.fitView({ nodes: cards.map(({ id }) => ({ id })), duration: 300, padding: ROOM, maxZoom: 1 });
+    const pick = (name) => (name === "image" ? fileInput.current.click() : setTool(name));
+    const order = (way) => {
+        const levels = nodes.map((node) => node.ord || 0);
+        const edge = way > 0 ? Math.max(...levels) + 1 : Math.min(...levels) - chosen.length;
+        live.change(() => chosen.forEach((node, index) => live.patch(live.nodes, node.id, { ord: edge + index })));
+    };
+    const lock = () => {
+        const on = !chosen.every((node) => node[LOCK]);
+        live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, { [LOCK]: on || undefined })));
+    };
+    const doing = {
+        convert, copyPicture, duplicate, lock, order,
+        arrange: (how) => move(arrange(how, nodes, chosen.filter((node) => !node[LOCK]))),
+        remove: () => remove(chosen, cut),
+        resizeText: (cards, size) => live.change(() => cards.forEach((node) => live.patch(live.nodes, node.id, resized(node, size)))),
+    };
+    /** With Ctrl or Cmd; the key alone says what it does. */
+    const commands = {
+        z: (event) => (event.shiftKey ? live.undo.redo() : live.undo.undo()),
+        y: () => live.undo.redo(),
+        d: duplicate,
+        a: () => choose(nodes.map(({ id }) => id)),
+        l: (event) => event.shiftKey && chosen.length && lock(),
+        Enter: () => chosen.length === 1 && addBeside(chosen[0].id, "right"),
+    };
+    useEffect(() => {
+        // Several canvases, a dialog or a note may be open around this one: only
+        // take what is typed here, or nowhere in particular while it is active.
+        const page = element.ownerDocument;
+        const ours = ({ target }) =>
+            (target === page.body || element.contains(target)) &&
+            !target.closest("input, textarea, select, [contenteditable=true]") &&
+            (host.isActive?.() ?? true);
+        const onKey = (event) => {
+            // On many keyboards, [ and ] need the Option key.
+            if (event.defaultPrevented || (event.altKey && !/^[[\]]$/.test(event.key)) || !ours(event)) {
+                return;
+            }
+            if (event.key === "Enter" && !event.metaKey && !event.ctrlKey && event.target.closest("button, a")) {
+                return;
+            }
+            const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+            const [only] = chosen.length === 1 ? chosen : [];
+            const run = (action) => (event.preventDefault(), action(event));
+            if (event.metaKey || event.ctrlKey) {
+                if (key === "f") {
+                    return run(() => setFinding(true));
+                }
+                if (key === "c" && event.shiftKey && chosen.length) {
+                    return run(() => copying || copyPicture());
+                }
+                return canWrite && commands[key] && !(key === "l" && !event.shiftKey) && run(commands[key]);
+            }
+            const focused = key === "Enter" && event.target.closest(".react-flow__node, .react-flow__edge")?.dataset.id;
+            if (focused && focused !== only?.id) {
+                return run(() => (choose([focused]), setSelectedEdges(new Set([focused]))));
+            }
+            const view = {
+                Escape: () => (setTool("select"), setFinding(false), setHelping(false), choose([])),
+                "?": () => setHelping(!helping), "+": () => flow.zoomIn({ duration: 150 }), "=": () => flow.zoomIn({ duration: 150 }), "-": () => flow.zoomOut({ duration: 150 }),
+                "!": fit, "@": () => goTo(chosen),
+            }[key] || (event.shiftKey && { Digit1: fit, Digit2: () => goTo(chosen), Digit0: () => flow.zoomTo(1, { duration: 150 }) }[event.code]);
+            if (view) {
+                return run(view);
+            }
+            if (!canWrite) {
+                return;
+            }
+            if (STEPS[key] && chosen.length) {
+                run(() => nudge(STEPS[key], event.shiftKey));
+            } else if (key === "Backspace" || key === "Delete") {
+                run(() => remove(chosen, cut));
+            } else if (key === "Enter" && only && kindOf(only) === "text" && !only[LOCK]) {
+                run(() => setEditing(only.id));
+            } else if ((key === "[" || key === "]") && chosen.length) {
+                run(() => order(key === "]" ? 1 : -1));
+            } else if (!event.shiftKey && toolOf(key)) {
+                run(() => pick(toolOf(key)));
+            }
+        };
+        const onCopy = (event) => {
+            // Text chosen on the page is what the person wants to copy.
+            if (!ours(event) || !chosen.length || String(page.getSelection())) {
+                return;
+            }
+            event.preventDefault();
+            // What is locked stays where it is, also in a zone that goes.
+            const cutting = event.type === "cut" && canWrite;
+            const free = ({ [LOCK]: locked }) => !(cutting && locked);
+            const content = pack(nodes.filter(free), edges, chosen.filter(free));
+            if (!content.nodes.length) {
+                return;
+            }
+            const cards = JSON.stringify(content);
+            copied = { cards, canvas: host.key, images: new Map(content.nodes.filter(isImage).map(({ file }) => [file, live.image(file)])) };
+            event.clipboardData.setData(CLIPBOARD, cards);
+            event.clipboardData.setData("text/plain", content.nodes.map((node) => node.text || node.label || node.url).filter(Boolean).join("\n\n"));
+            cutting && remove(content.nodes, cut);
+        };
+        const onPaste = (event) => {
+            if (!canWrite || !ours(event)) {
+                return;
+            }
+            const cards = event.clipboardData.getData(CLIPBOARD);
+            const files = [...event.clipboardData.files];
+            const text = event.clipboardData.getData("text/plain").trim();
+            // A copied file comes with its name; a copied table, with its picture.
+            const isFile = files.length && (!text || files.some((file) => text.normalize().includes(file.name.normalize())));
+            if (cards) {
+                event.preventDefault();
+                const content = JSON.parse(cards);
+                if (content.nodes?.length) {
+                    const [box, point] = [bounds(content.nodes), underPointer()];
+                    const [dx, dy] = [Math.round(point.x - box.x - box.width / 2), Math.round(point.y - box.y - box.height / 2)];
+                    const known = cards === copied.cards;
+                    known && copied.canvas === host.key ? place(content, dx, dy) : placeStrangers(content, dx, dy, known ? copied.images : undefined);
+                }
+            } else if (isFile || text) {
+                event.preventDefault();
+                isFile ? addFiles(files, underPointer()) : addText(text);
+            }
+        };
+        const listeners = { keydown: onKey, copy: onCopy, cut: onCopy, paste: onPaste };
+        Object.entries(listeners).forEach(([name, listener]) => page.addEventListener(name, listener));
+        return () => Object.entries(listeners).forEach(([name, listener]) => page.removeEventListener(name, listener));
+    });
+
+    // -- who else is here ---------------------------------------------------
+    const reconnecting = useRef(false);
+    const [followed, setFollowed] = useState(null);
+    const leader = people.find(({ id }) => id === followed);
+    useEffect(() => {
+        leader?.view && flow.fitBounds(leader.view, { padding: 0, duration: 200 });
+    }, [leader?.view]);
+    const lastShare = useRef({ cursor: 0, view: 0 });
+    const share = (what, value) => {
+        if (performance.now() - lastShare.current[what] > 40) {
+            lastShare.current[what] = performance.now();
+            live.share({ [what]: value() });
+        }
+    };
+
+    const editors = useMemo(() => Object.fromEntries(people.filter((p) => p.editing).map((p) => [p.editing, p.user])), [people]);
+    const latestBeside = useRef(addBeside);
+    latestBeside.current = addBeside;
+    const quick = useCallback((...args) => latestBeside.current(...args), []);
+    const context = useMemo(
+        () => ({ live, host, t, canWrite, records, stages, editors, editing, setEditing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick }),
+        [live, host, t, canWrite, records, stages, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick]
+    );
+    const stuck = !state.saved && live.refused;
+    const download = () => live.download(host.project || "canvas");
+    // A moment without a word: most devices take a few milliseconds.
+    const loose = !state.kept && !state.saved && state.link !== "live";
+    const [unkept, setUnkept] = useState(false);
+    useEffect(() => {
+        const timer = setTimeout(() => setUnkept(loose), loose ? 1000 : 0);
+        return () => clearTimeout(timer);
+    }, [loose]);
+    const status = state.problem
+        ? t("The file cannot be read. Your changes are kept, and written once it is repaired.")
+        : loose && unkept
+          ? t("Not sent yet. Keep this tab open: this browser cannot keep your changes.")
+          : state.expired
+            ? t("Your Odoo session has expired. Your changes are kept on this device.")
+            : state.link === "offline"
+              ? t("Offline. Your changes are kept on this device and will be sent.")
+              : state.link === "denied"
+                ? t("You no longer have access to this canvas.")
+                : state.link === "connecting"
+                  ? t("Connecting…")
+                  : !canWrite
+                    ? t("Read only")
+                    : state.saved
+                      ? t("Saved")
+                      : t("Saving…");
+
+    return (
+        <CanvasContext.Provider value={context}>
+            <ReactFlow
+                className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""}`}
+                {...drawing}
+                nodes={copying ? items.map((item) => (item.selected ? { ...item, selected: false } : item)) : items}
+                edges={lines}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={(changes) => setItems((current) => changes.applyTo(current))}
+                onEdgesChange={(changes) => {
+                    const chosenEdges = changes.getByType("select");
+                    chosenEdges.length &&
+                        setSelectedEdges((current) => {
+                            const next = new Set(current);
+                            chosenEdges.forEach(({ id, selected }) => (selected ? next.add(id) : next.delete(id)));
+                            return next;
+                        });
+                }}
+                onNodeDragStart={onDragStart}
+                onNodeDrag={onDrag}
+                onNodeDragStop={onDragStop}
+                onSelectionDragStart={(event, dragged) => onDragStart(event, dragged[0], dragged)}
+                onSelectionDrag={(event, dragged) => onDrag(event, dragged[0])}
+                onSelectionDragStop={onDragStop}
+                onConnect={({ source, target, sourceHandle, targetHandle }) =>
+                    source !== target && live.addEdge({ id: newId(), fromNode: source, fromSide: sourceHandle, toNode: target, toSide: targetHandle })
+                }
+                onConnectEnd={(_, { fromNode, fromHandle, toNode, to }) => {
+                    // Let go over nothing: a new card, at the end of the arrow.
+                    if (fromNode && !toNode && !reconnecting.current) {
+                        const side = fromHandle.id;
+                        const { width, height } = byId.get(fromNode.id);
+                        const [w, h] = kindOf(byId.get(fromNode.id)) === "text" && width > 40 ? [width, height] : [200, 120];
+                        const card = { id: newId(), type: "text", text: "", width: w, height: h, x: to.x - (side === "left" ? w : side === "right" ? 0 : w / 2), y: to.y - (side === "top" ? h : side === "bottom" ? 0 : h / 2), [LOOK]: { center: true } };
+                        add({ nodes: [card], edges: [{ id: newId(), fromNode: fromNode.id, fromSide: side, toNode: card.id, toSide: FACING[side] }] });
+                        write(card.id);
+                    }
+                }}
+                onReconnectStart={() => (reconnecting.current = true)}
+                onReconnectEnd={() => (reconnecting.current = false)}
+                onReconnect={({ id, data }, { source, sourceHandle, target, targetHandle }) =>
+                    source !== target && live.patch(live.edges, id, { fromNode: source, fromSide: sourceHandle, toNode: target, toSide: targetHandle, [LOOK]: dress(data.edge, { start: undefined, end: undefined }) })
+                }
+                onFocus={({ target }) => {
+                    // With Tab, a card outside the screen comes into it.
+                    const node = target.matches(".react-flow__node:focus-visible") && byId.get(target.dataset.id);
+                    node && !inView(node) && flow.setCenter(node.x + node.width / 2, node.y + node.height / 2, { zoom: flow.getZoom(), duration: 200 });
+                }}
+                onPointerDown={() => followed && setFollowed(null)}
+                onPointerMove={(event) => {
+                    pointer.current = { x: event.clientX, y: event.clientY };
+                    share("cursor", () => flow.screenToFlowPosition(pointer.current));
+                }}
+                onPointerLeave={() => {
+                    pointer.current = null;
+                    live.share({ cursor: null });
+                }}
+                // Not while following somebody: two people who follow each other would never stop.
+                onMove={() => people.length && !leader && share("view", seen)}
+                onMoveEnd={() => people.length && !leader && live.share({ view: seen() })}
+                onClick={(event) => {
+                    const note = host.openNote && event.target.closest("[data-note]");
+                    note && host.openNote(note.dataset.note, event);
+                }}
+                onDoubleClick={(event) => {
+                    if (canWrite && event.target.classList.contains("react-flow__pane")) {
+                        const { x, y } = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+                        const note = drawn("note", [[x, y]], inks.note, { nodes, zoom: 1, t });
+                        add(note);
+                        write(note.nodes[0].id);
+                    }
+                }}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                    event.preventDefault();
+                    canWrite && addFiles(event.dataTransfer.files, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+                }}
+                connectionMode={ConnectionMode.Loose}
+                connectionRadius={30}
+                connectOnClick={false}
+                deleteKeyCode={null}
+                multiSelectionKeyCode={["Shift", "Meta", "Control"]}
+                selectionKeyCode={null}
+                // Its arrow keys move a card on this screen only.
+                disableKeyboardA11y
+                zIndexMode="manual"
+                elevateNodesOnSelect={false}
+                onlyRenderVisibleElements={nodes.length > 150 && !copying}
+                minZoom={0.05}
+                maxZoom={4}
+                panOnScroll={!TOUCH}
+                selectionOnDrag={!TOUCH && tool !== "hand"}
+                panOnDrag={TOUCH || tool === "hand" ? true : [1, 2]}
+                selectionMode={SelectionMode.Partial}
+                zoomOnDoubleClick={false}
+                nodesConnectable={canWrite}
+                proOptions={{ hideAttribution: false }}
+            >
+                <FirstView ready={state.ready && items.length > 0} />
+                <Background gap={24} size={1.5} />
+                <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
+                <ViewportPortal>
+                    <Draft draft={draft} ink={inks[tool]} />
+                    {guides.length > 0 && <svg className="uk-draft">{guides.map(([x1, y1, x2, y2]) => <line key={`${x1},${y1},${x2}`} {...{ x1, y1, x2, y2 }} />)}</svg>}
+                    {people.filter((person) => person.cursor).map((person) => (
+                        <div key={person.id} className="uk-cursor" style={{ transform: `translate(${person.cursor.x}px, ${person.cursor.y}px)`, "--uk-editor": person.user.color }}>
+                            <svg width="18" height="18" viewBox="0 0 18 18"><path d="M1 1l6 15 2.4-6.2L16 7z" /></svg>
+                            <span>{person.user.name}</span>
+                        </div>
+                    ))}
+                </ViewportPortal>
+                {state.ready && canWrite && !nodes.length && !draft && <Panel position="top-center" className="uk-hint">{t("Double-click to write a note, paste a link or an Odoo task, or pick a tool below.")}</Panel>}
+                <Panel position="top-left" className="uk-status" role="status">
+                    <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${state.saved ? "" : "is-busy"}`} />
+                    {status}
+                    {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
+                    {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
+                    {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
+                </Panel>
+                <Panel position="top-right" className="uk-people">
+                    {[{ id: 0, user: host.user }, ...people].map(({ id, user }) => (
+                        <Button key={id} disabled={!id} aria-pressed={id !== 0 && id === followed} title={id ? t("Follow %s", user.name) : user.name} style={{ background: user.color }} onClick={() => setFollowed(id === followed ? null : id)}>{user.name.slice(0, 1).toUpperCase()}</Button>
+                    ))}
+                </Panel>
+                <Panel position="bottom-left" className="uk-corner">
+                    {helping && <Help t={t} />}
+                    {finding && <Finder t={t} nodes={nodes} records={records} onClose={() => setFinding(false)} onPick={(node) => (choose([node.id]), goTo([node]))} />}
+                    <ZoomBar {...{ t, flow, fit, finding, setFinding, helping, setHelping }} />
+                </Panel>
+                {canWrite && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
+                    <SelectionBar {...{ t, chosen, cut, live, stages, doing, copying }} project={host.project} copyKeys={COPY_KEYS} />
+                )}
+                {canWrite && (
+                    <Panel position="bottom-center" className="uk-bottom">
+                        {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
+                        <Toolbar {...{ t, tool, setTool, inks }} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => live.undo.undo()} redo={() => live.undo.redo()} />
+                        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
+                    </Panel>
+                )}
+            </ReactFlow>
+        </CanvasContext.Provider>
+    );
+}
+
+function FirstView({ ready }) {
+    const flow = useReactFlow();
+    const done = useRef(false);
+    useEffect(() => {
+        if (ready && !done.current) {
+            done.current = true;
+            requestAnimationFrame(() => flow.fitView({ padding: ROOM, maxZoom: 1 }));
+        }
+    }, [ready]);
+    return null;
+}
+
+export const App = (props) => (
+    <ReactFlowProvider>
+        <Canvas {...props} />
+    </ReactFlowProvider>
+);

@@ -1,0 +1,24 @@
+"""The real live service for the editor's tests, with passes named after people."""
+
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../services/usl-knowledge-live"))
+os.environ.setdefault("USL_KNOWLEDGE_ODOO_URL", "http://odoo.test")
+
+import app  # noqa: E402
+import rooms  # noqa: E402
+import uvicorn  # noqa: E402
+
+rooms.SAVE_IDLE, rooms.SAVE_MAX = 0.05, 0.2
+
+
+def ask_odoo(token):
+    # A pass cannot hold a slash.
+    person, _, path = token.replace("~", "/").partition(".")
+    return {"aud": "canvas", "path": f"{path}.canvas", "name": person, "login": person, "write": person != "reader", "exp": time.time() + 900}
+
+
+app._ask_odoo = ask_odoo
+uvicorn.run(app.app, port=int(sys.argv[1]), log_level="error", ws="websockets")

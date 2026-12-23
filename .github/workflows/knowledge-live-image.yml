@@ -1,0 +1,106 @@
+# Build, test and publish the live canvas service (services/usl-knowledge-live).
+#
+# It is released on its own and never through the Odoo distribution release,
+# which replaces its volumes: this service keeps the canvases. It publishes when
+# a change lands on 19-usl-staging; a server adopts an image only when its gitops
+# stack is pinned to the digest.
+name: Live canvas image
+
+on:
+  push:
+    branches: [19-usl-staging]
+    paths:
+      - services/usl-knowledge-live/**
+      - .github/workflows/knowledge-live-image.yml
+  pull_request:
+    paths:
+      - services/usl-knowledge-live/**
+      - .github/workflows/knowledge-live-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-live-image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/unstaticlabs/usl-knowledge-live
+
+jobs:
+  test:
+    name: Test the live canvas service
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Run the tests in the image build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: services/usl-knowledge-live/Dockerfile
+          target: test
+          platforms: linux/amd64
+          push: false
+
+  publish:
+    name: Publish the image
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: publish
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: services/usl-knowledge-live/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Attest the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true
+
+      - name: Report the digest to pin in gitops
+        env:
+          DIGEST: ${{ steps.publish.outputs.digest }}
+        run: |
+          printf '### Live canvas image\n\n`%s:%s@%s`\n' "$IMAGE" "$GITHUB_SHA" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"

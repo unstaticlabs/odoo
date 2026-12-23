@@ -32,7 +32,7 @@ Tika 3/4 server and client pair fails text extraction.
 
 ## Patch inventory
 
-Patch level `scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1` has twelve bounded feature groups:
+Patch level `scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
 
 1. `paperless_ai/semantic_api.py` adds the authenticated, read-only
    `POST /api/documents/scoped_search/` endpoint. One request carries the
@@ -104,6 +104,15 @@ Patch level `scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-b
 12. Learned tags can use an optional minimum model score. Paperless stores a
     receipt for each automatic addition. Classification and undo preserve
     subsequent manual changes.
+13. `paperless_usl_gotenberg.py` keeps archived Office and email PDFs valid on
+    Gotenberg 9, which replaced the PDF/A form fields of Gotenberg 8. It takes
+    the API version from `USL_PAPERLESS_GOTENBERG_API_MAJOR` (`8` or `9`), or
+    else from the `USL_PAPERLESS_GOTENBERG_IMAGE` tag, so changing the Gotenberg
+    version does not require a new Paperless image. Every email archive,
+    text-only emails included, passes through one merge. On Gotenberg 9 that
+    merge reads the residual-violation header and refuses a PDF that is not
+    PDF/A. The image build runs `tests/test_gotenberg_contract.py` against the
+    patched mail parser.
 
 `tests/test_workflow_ai_disabled.py` proves that the workflow action cannot be
 saved and that a stored instance never generates.

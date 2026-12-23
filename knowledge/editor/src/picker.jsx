@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from "react";
+
+import { draft, openTitle } from "./keep.js";
+import { Button } from "./nodes.jsx";
+
+export function TaskPicker({ host, t, fail, onPick, onClose }) {
+    const [query, setQuery] = useState("");
+    const title = useRef(null);
+    const typed = useRef("");
+    const type = (text) => {
+        setQuery(text);
+        typed.current = text;
+        title.current && draft.set(title.current.key, text);
+    };
+    useEffect(() => {
+        let gone = false;
+        openTitle(host.key, () => typed.current).then((mine) => {
+            typed.current && draft.set(mine.key, typed.current);
+            if (gone) {
+                return mine.letGo();
+            }
+            title.current = mine;
+            typed.current || setQuery(mine.text);
+        });
+        return () => {
+            gone = true;
+            title.current?.letGo();
+        };
+    }, [host.key]);
+    const [found, setFound] = useState([]);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        let stale = false;
+        const timer = setTimeout(async () => {
+            try {
+                const answer = await host.searchRecords(query.trim());
+                stale || setFound(answer);
+            } catch (error) {
+                stale || fail(error);
+            }
+        }, 180);
+        return () => {
+            stale = true;
+            clearTimeout(timer);
+        };
+    }, [query]);
+    const create = async () => {
+        if (busy || !query.trim()) {
+            return;
+        }
+        setBusy(true);
+        try {
+            const record = await host.createRecord({ title: query.trim() });
+            typed.current = "";
+            title.current && draft.set(title.current.key, "");
+            onPick(record);
+        } catch (error) {
+            setBusy(false);
+            fail(error);
+        }
+    };
+    return (
+        <div className="uk-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
+            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => type(event.target.value)} />
+            <div className="uk-picker-list">
+                {found.map((record) => (
+                    <Button key={record.id} onClick={() => onPick(record)}>
+                        <span>{record.name}</span>
+                        <small>{record.stage?.name}</small>
+                    </Button>
+                ))}
+                {!found.length && <p>{t("No task found")}</p>}
+            </div>
+            {query.trim() && <Button className="uk-create" disabled={busy} onClick={create}>＋ {t("Create the task “%s”", query.trim())}</Button>}
+        </div>
+    );
+}

@@ -1,0 +1,351 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* usl_knowledge
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server saas~19.3\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 19:17+0000\n"
+"PO-Revision-Date: 2026-12-22 19:17+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: usl_knowledge
+#: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_record_record_unique
+msgid "A record is listed once per canvas."
+msgstr "Une fiche n’apparaît qu’une fois par canvas."
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__active
+msgid "Active"
+msgstr "Actif"
+
+#. module: usl_knowledge
+#: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_path_unique
+msgid "Another canvas already uses this file."
+msgstr "Un autre canvas utilise déjà ce fichier."
+
+#. module: usl_knowledge
+#: model:ir.actions.client,name:usl_knowledge.action_canvas
+#: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__canvas_id
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
+msgid "Canvas"
+msgstr "Canvas"
+
+#. module: usl_knowledge
+#: model:ir.actions.act_window,name:usl_knowledge.action_canvases
+msgid "Canvases"
+msgstr "Canvas"
+
+#. module: usl_knowledge
+#: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
+msgid "Create the first canvas"
+msgstr "Créer le premier canvas"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__create_uid
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__create_date
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Delete them"
+msgstr "Les supprimer"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__display_name
+msgid "Display Name"
+msgstr "Nom affiché"
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Download my changes"
+msgstr "Télécharger mes modifications"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__path
+msgid "File"
+msgstr "Fichier"
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_ir_http
+msgid "HTTP Routing"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_project__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_task__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__id
+msgid "ID"
+msgstr "ID"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid ""
+"It gets access to your canvases and their tasks, nothing else. You can "
+"remove it at any time in your preferences, under API keys."
+msgstr ""
+"Il aura accès à vos canvas et à leurs tâches, rien d’autre. Vous pouvez "
+"retirer cet accès à tout moment dans vos préférences, sous Clés API."
+
+#. module: usl_knowledge
+#: model:ir.ui.menu,name:usl_knowledge.menu_root
+msgid "Knowledge"
+msgstr "Connaissances"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__write_uid
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__write_uid
+msgid "Last Updated by"
+msgstr "Dernière mise à jour par"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__write_date
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__write_date
+msgid "Last Updated on"
+msgstr "Dernière mise à jour le"
+
+#. module: usl_knowledge
+#: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
+msgid "Lay out ideas, images and tasks on one board, and edit it together."
+msgstr ""
+"Disposez idées, images et tâches sur un même tableau, et modifiez-le à "
+"plusieurs."
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Link Obsidian"
+msgstr "Relier Obsidian"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Link Obsidian to Odoo?"
+msgstr "Relier Obsidian à Odoo ?"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "Live canvases are not set up on this server."
+msgstr "Les canvas en direct ne sont pas configurés sur ce serveur."
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__name
+msgid "Name"
+msgstr "Nom"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Obsidian is linked"
+msgstr "Obsidian est relié"
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "Open Obsidian"
+msgstr "Ouvrir Obsidian"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__path
+msgid "Path of the Obsidian file in the shared Git repository."
+msgstr "Chemin du fichier Obsidian dans le dépôt Git partagé."
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_project_project
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__project_id
+msgid "Project"
+msgstr "Projet"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__record_ids
+msgid "Record"
+msgstr "Fiche"
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_usl_knowledge_record
+msgid "Record Shown on a Canvas"
+msgstr "Fiche affichée sur un canvas"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__res_id
+msgid "Res"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__res_model
+msgid "Res Model"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__sequence
+msgid "Sequence"
+msgstr "Séquence"
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_usl_knowledge_canvas
+msgid "Shared Canvas"
+msgstr "Canvas partagé"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/controllers/obsidian.py:0
+msgid "Start again from Obsidian."
+msgstr "Recommencez depuis Obsidian."
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_project_task
+msgid "Task"
+msgstr "Tâche"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "The file of a canvas cannot be changed."
+msgstr "Le fichier d’un canvas ne peut pas être changé."
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "The vault"
+msgstr "Le coffre"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/controllers/obsidian.py:0
+msgid "This link has expired. Start again from Obsidian."
+msgstr "Ce lien a expiré. Recommencez depuis Obsidian."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This task is not available to you."
+msgstr "Vous n’avez pas accès à cette tâche."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This zone cannot change anything in Odoo."
+msgstr "Cette zone ne peut rien modifier dans Odoo."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This zone is linked to a stage that no longer exists in the project."
+msgstr "Cette zone est liée à une étape qui n’existe plus dans le projet."
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_project_task__display_name
+msgid ""
+"Use these keywords in the title to set new tasks:\n"
+"\n"
+"            #tags Set tags on the task\n"
+"            @user Assign the task to a user\n"
+"            ! Set the task a medium priority\n"
+"            !! Set the task a high priority\n"
+"            !!! Set the task a urgent priority\n"
+"\n"
+"            Make sure to use the right format and order e.g. Improve the configuration screen #feature #v16 @Mitchell !"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_project__usl_canvas_ids
+msgid "Usl Canvas"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_project_task__usl_canvas_count
+msgid "Usl Canvas Count"
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_form
+msgid "Vision"
+msgstr "Vision"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__project_id
+msgid "Whoever can open the project can open its canvases."
+msgstr "Toute personne qui a accès au projet a accès à ses canvas."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "Write a title first."
+msgstr "Saisissez d’abord un titre."
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "You can close this page and go back to Obsidian."
+msgstr "Vous pouvez fermer cette page et revenir dans Obsidian."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "You can no longer change a canvas. What you wrote there was not sent."
+msgstr "Vous ne pouvez plus modifier un canvas. Ce que vous y avez écrit n’a pas été envoyé."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+msgid "Your changes to “%s” are kept on this device. They are sent as soon as Odoo answers."
+msgstr "Vos modifications de « %s » sont gardées sur cet appareil. Elles partent dès qu’Odoo répond."
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
+msgid "will open shared canvases as"
+msgstr "ouvrira les canvas partagés en tant que"
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid ""
+"“%(task)s” belongs to another project, so this zone cannot change its stage."
+msgstr ""
+"« %(task)s » appartient à un autre projet : cette zone ne peut pas changer "
+"son étape."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "“%s” is not a usable canvas file path."
+msgstr "« %s » n’est pas un chemin de fichier canvas utilisable."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "A canvas stays in its project: its images are in the folder of this project."
+msgstr "Un canvas reste dans son projet : ses images sont dans le dossier de ce projet."
+
+#. module: usl_knowledge
+#: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_folder_unique
+msgid "This folder was just taken. Try again."
+msgstr "Ce dossier vient d’être pris. Réessayez."
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__folder
+msgid "Folder"
+msgstr "Dossier"
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__folder
+msgid "Set on the first canvas of a folder, so that two projects never take the same one at the same moment."
+msgstr "Rempli sur le premier canvas d’un dossier, pour que deux projets ne prennent jamais le même au même moment."

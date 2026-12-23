@@ -190,7 +190,7 @@ class B2cImportBatchMaterialise(models.Model):
         created for a contact without one.
         """
         self.ensure_one()
-        values = row.values or {}
+        values = row._values_with_recipient()
         provider = row.provider
         external = (values.get("customer_external_id") or "").strip()
         identity_key = external or (values.get("customer_email") or "").strip() or (
@@ -340,7 +340,7 @@ class B2cImportBatchMaterialise(models.Model):
     def _commerce_order(self, row, partner, money):
         """Return the canonical order the channels agree on."""
         self.ensure_one()
-        values = row.values or {}
+        values = row._values_with_recipient()
         channel = self._channels()[row.provider]
         currency = self._currency(values)
         order = self._trusted("b2c.order").create(

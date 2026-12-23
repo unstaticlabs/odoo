@@ -57,6 +57,8 @@ package-lock.json
 package.json
 !custom-addons/usl_sign/static/worker-build/package-lock.json
 !custom-addons/usl_sign/static/worker-build/package.json
+!knowledge/editor/package-lock.json
+!knowledge/editor/package.json
 .husky
 
 # various virtualenv
