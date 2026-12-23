@@ -6,7 +6,7 @@ import { bounds, ways } from "./arrange.js";
 
 import { Icon } from "./icons.jsx";
 import { PRIORITIES } from "./edits.js";
-import { COLORS, EMOJIS, LOCK, LOOK, PREVIEW, REACT, RECORD, ZONE, dress, isRecord, react, reactions, recordKey } from "./model.js";
+import { COLORS, EMOJIS, LOCK, LOOK, PREVIEW, RECORD, ZONE, dress, gave, isRecord, react, recordKey } from "./model.js";
 import { Button, kindOf } from "./nodes.jsx";
 
 const APPLE = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -314,8 +314,8 @@ export function SelectionBar({ t, chosen, cut, live, me, stages, tasks, project,
                     <Menu label={t("React")} face={<Icon name="smile" />}>
                         <div className="uk-row">
                             {EMOJIS.map((emoji) => {
-                                const given = chosen.every((node) => reactions(node).some(([one, names]) => one === emoji && names.includes(me)));
-                                return <Button key={emoji} aria-pressed={given} onClick={() => cards((node) => (given === Boolean(node[REACT + me]?.includes(emoji)) ? react(node, me, emoji) : {}))}>{emoji}</Button>;
+                                const given = chosen.every((node) => gave(node, me, emoji));
+                                return <Button key={emoji} aria-pressed={given} onClick={() => cards((node) => (given === gave(node, me, emoji) ? react(node, me, emoji) : {}))}>{emoji}</Button>;
                             })}
                         </div>
                     </Menu>

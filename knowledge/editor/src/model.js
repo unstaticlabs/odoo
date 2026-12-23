@@ -33,23 +33,27 @@ export function inkOn(color) {
     return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#1e1e1e" : "#ffffff";
 }
 /** One key a person, so that two people who react at once both count. */
-export const REACT = "x-react:";
+const REACT = "x-react:";
 export const EMOJIS = ["👍", "❤️", "🎉", "⭐", "🔥", "❓", "👎", "✅"];
 /** Map each emoji on a card to the names of those who put it there. */
 export function reactions(node) {
     const given = new Map();
     for (const [key, chosen] of Object.entries(node)) {
         if (key.startsWith(REACT) && Array.isArray(chosen)) {
-            chosen.filter((emoji) => EMOJIS.includes(emoji)).forEach((emoji) => given.set(emoji, [...(given.get(emoji) || []), key.slice(REACT.length)]));
+            const name = key.slice(REACT.length).replace(/^\d+ /, "");
+            chosen.filter((emoji) => EMOJIS.includes(emoji)).forEach((emoji) => given.set(emoji, [...(given.get(emoji) || []), name]));
         }
     }
     return [...given];
 }
+/** Where the card has the emojis of a person: `x-react:5 Anna`. The number says who, also under another name. */
+const keyOf = (node, { id, name }) => Object.keys(node).find((key) => key.startsWith(`${REACT}${id} `)) || `${REACT}${id} ${name}`;
+export const gave = (node, user, emoji) => Boolean(node[keyOf(node, user)]?.includes(emoji));
 /** What changes on a card when somebody gives an emoji, or takes it back. */
-export function react(node, name, emoji) {
-    const mine = node[REACT + name] || [];
-    const now = mine.includes(emoji) ? mine.filter((one) => one !== emoji) : [...mine, emoji];
-    return { [REACT + name]: now.length ? now : undefined };
+export function react(node, user, emoji) {
+    const key = keyOf(node, user);
+    const now = gave(node, user, emoji) ? node[key].filter((one) => one !== emoji) : [...(node[key] || []), emoji];
+    return { [key]: now.length ? now : undefined };
 }
 const unvoted = (node) => Object.fromEntries(Object.entries(node).filter(([key]) => !key.startsWith(REACT)));
 

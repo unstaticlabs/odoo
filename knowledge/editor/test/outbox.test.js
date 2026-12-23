@@ -171,6 +171,31 @@ test("a page closed while a date is typed, or by a session that expired, leaves 
     assert.deepEqual([odoo.tasks[1].deadline, odoo.tasks[2].deadline, device.size], ["2031-05-06", "2031-05-07", 0]);
 });
 
+test("a slow page never applies an older choice after a newer one of another page", async (t) => {
+    const { odoo, device, open } = setup(t, { 1: {} });
+    // As the browser does: one page after the other.
+    let turn = Promise.resolve();
+    const request = (_name, action) => (turn = turn.then(action, action));
+    Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
+    t.after(() => delete navigator.locks);
+    const [slow, quick] = [open(), open()];
+    await settled();
+    let answer;
+    odoo.gate = new Promise((ok) => (answer = ok));
+    slow.change(1, "priority", "1");
+    slow.box.send();
+    await settled();
+    odoo.gate = null;
+    quick.change(1, "priority", "0");
+    quick.box.send();
+    await settled();
+    answer();
+    await settled();
+    t.mock.timers.tick(15000);
+    await settled();
+    assert.deepEqual([odoo.tasks[1].priority, device.size], [0, 0]);
+});
+
 test("an open page sends what another page left meanwhile", async (t) => {
     const { odoo, device, open } = setup(t, { 1: {} });
     const page = open();

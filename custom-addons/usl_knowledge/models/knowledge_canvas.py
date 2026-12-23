@@ -199,7 +199,7 @@ class KnowledgeCanvas(models.Model):
             "name": self.name,
             "project": self.project_id.display_name,
             "uid": user.id,
-            "user": {"name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
+            "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
             "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
         }
 

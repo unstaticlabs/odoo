@@ -188,14 +188,18 @@ test("Enter continues a list, and ends it on an empty line", () => {
 
 test("each person gives an emoji once, and takes it back", () => {
     let node = { id: "n", type: "text", text: "idea", x: 0, y: 0, width: 10, height: 10 };
-    const give = (name, emoji) => (node = Object.fromEntries(Object.entries({ ...node, ...react(node, name, emoji) }).filter(([, value]) => value !== undefined)));
-    give("Anna", "👍");
-    give("Bob", "👍");
-    give("Anna", "⭐");
+    const give = (user, emoji) => (node = Object.fromEntries(Object.entries({ ...node, ...react(node, user, emoji) }).filter(([, value]) => value !== undefined)));
+    const [anna, bob] = [{ id: 5, name: "Anna" }, { id: 51, name: "Bob" }];
+    give(anna, "👍");
+    give(bob, "👍");
+    give(anna, "⭐");
     assert.deepEqual(reactions(node), [["👍", ["Anna", "Bob"]], ["⭐", ["Anna"]]]);
     assert.deepEqual(reactions(copies({ nodes: [node] }, 0, 0).nodes[0]), [], "a copy has votes");
-    ["👍", "⭐"].forEach((emoji) => give("Anna", emoji));
-    assert.deepEqual(reactions(node), [["👍", ["Bob"]]]);
+    // Another Anna, and the first one under her new name.
+    give({ id: 7, name: "Anna" }, "👍");
+    assert.deepEqual(reactions(node)[0], ["👍", ["Anna", "Bob", "Anna"]]);
+    ["👍", "⭐"].forEach((emoji) => give({ id: 5, name: "Anna B" }, emoji));
+    assert.deepEqual(reactions(node), [["👍", ["Bob", "Anna"]]]);
     assert.deepEqual(reactions({ "x-react:Eve": "👍", "x-react:Mallory": ["<b>"] }), []);
 });
 

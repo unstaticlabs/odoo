@@ -382,12 +382,17 @@ class Room:
         if self.keeping:
             return
         self.save()
+        self.keeping = asyncio.create_task(self._keep())
 
-        def kept(_task) -> None:
+    async def _keep(self) -> None:
+        try:
+            for pause in (0.2, 1, 3, 0):
+                await self.store.commit(self.path)
+                if self.path not in self.store.pending:
+                    return
+                await asyncio.sleep(pause)
+        finally:
             self.keeping = None
-
-        self.keeping = asyncio.create_task(self.store.commit(self.path))
-        self.keeping.add_done_callback(kept)
 
     def save_due(self) -> bool:
         if self.dirty_since is None:

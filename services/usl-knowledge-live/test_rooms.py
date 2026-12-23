@@ -139,6 +139,28 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("a moment ago", json.dumps(await self.store.version("V.canvas", version["id"])))
         self.assertNotIn("a moment ago", room.file.read_text("utf-8"))
 
+    async def test_what_a_restored_version_replaces_survives_a_failure_of_git(self):
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("V.canvas")
+        anna, bob = rooms.Client(None, ANNA, can_write=True), rooms.Client(None, BOB, can_write=True)
+        self.edit(room, bob, lambda nodes: nodes["n2"]["text"].insert(0, "Bob wrote this a moment ago. "))
+        git, fails = self.store.git, [True]
+
+        async def failing(*arguments, **options):
+            if arguments[0] == "commit" and fails.pop(0):
+                fails.append(False)
+                raise rooms.GitError(128, "no space left")
+            return await git(*arguments, **options)
+
+        with patch.object(self.store, "git", failing), self.assertLogs("usl.knowledge.live"):
+            room.receive(anna, rooms.json_message({"type": "replacing"}))
+            self.edit(room, anna, lambda nodes: nodes["n2"]["text"].clear())
+            await room.keeping
+        self.assertTrue(room.save())
+        [version, _] = (await self.store.versions("V.canvas"))["versions"]
+        self.assertIn("a moment ago", json.dumps(await self.store.version("V.canvas", version["id"])))
+
     async def test_reader_cannot_write(self):
         room = self.store.room("V.canvas")
         self.edit(room, rooms.Client(None, BOB, can_write=False), lambda nodes: nodes["n2"].update({"color": "3"}))

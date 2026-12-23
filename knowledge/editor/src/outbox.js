@@ -10,6 +10,8 @@ import { translator } from "./words.js";
 const PAUSE = 15000;
 
 const hidden = () => globalThis.document?.hidden;
+/** One page at a time: Odoo gets the choices in the order they were made. */
+const alone = (name, action) => (globalThis.navigator?.locks ? navigator.locks.request(`usl-canvas/${name}`, action) : action());
 
 /** `host` has the `key` of the person, `changeTasks` and `notify`, which may keep a message until it is closed. */
 export function outbox(host, store = draft) {
@@ -166,7 +168,7 @@ export function outbox(host, store = draft) {
         send() {
             clearTimeout(typing);
             typing = 0;
-            const done = last.then(pass).finally(() => {
+            const done = last.then(() => alone(kept, pass)).finally(() => {
                 clearTimeout(again);
                 again = readers.size || waiting.length ? setTimeout(later, PAUSE) : 0;
             });

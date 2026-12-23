@@ -98,11 +98,12 @@ export default class UslCanvas extends Plugin {
 
     /** What this person chose on the cards of tasks, for all canvases of this vault. */
     choices() {
-        const { uid } = this.known;
+        // Those chosen now: the address or the person may change while something waits.
+        const [mine, key] = ["", 0].map((id) => this.keyOf(this.known.uid, id));
         return choices({
-            key: this.keyOf(uid, "").slice(0, -1),
+            key: mine.slice(0, -1),
             lang: t.lang(),
-            changeTasks: (chosen) => this.canvas(this.keyOf(uid, 0), 0, "change_tasks", chosen),
+            changeTasks: (chosen) => this.canvas(key, 0, "change_tasks", chosen),
             notify: (message, stays) => new Notice(message, stays ? 0 : undefined),
         });
     }

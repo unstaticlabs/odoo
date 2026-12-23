@@ -306,13 +306,14 @@ function Canvas({ live, host, element, t }) {
     };
     // A notification of Odoo leads to one of them.
     const wanted = useRef(host.comment);
+    const shown = state.ready && (items.length > 0 || !nodes.length);
     useEffect(() => {
-        const found = items.length > 0 && comments.find(({ id }) => id === wanted.current);
+        const found = shown && comments.find(({ id }) => id === wanted.current);
         if (found) {
             wanted.current = null;
             setTimeout(() => openComment(found), 400);
         }
-    }, [comments, items]);
+    }, [comments, shown]);
 
     // -- adding -------------------------------------------------------------
     const pointer = useRef(null);
@@ -781,7 +782,7 @@ function Canvas({ live, host, element, t }) {
                 nodesFocusable={!presenting}
                 proOptions={{ hideAttribution: false }}
             >
-                <FirstView ready={state.ready && (items.length > 0 || !nodes.length)} empty={!nodes.length} />
+                <FirstView ready={shown} empty={!nodes.length} />
                 <Background gap={24} size={1.5} />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
@@ -836,7 +837,7 @@ function Canvas({ live, host, element, t }) {
                 {past && !presenting && <Panel position="bottom-center" className="uk-bottom"><PastBar {...{ t, past }} restore={now.canWrite && restore} close={() => showVersion(null)} /></Panel>}
                 {canWrite && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
                     <SelectionBar
-                        {...{ t, chosen, cut, live, stages, doing, copying }} me={host.user.name}
+                        {...{ t, chosen, cut, live, stages, doing, copying }} me={host.user}
                         tasks={chosen.map((node) => records[recordKey(node[RECORD] || {})]).filter((record) => record?.users)}
                         project={host.project} copyKeys={COPY_KEYS}
                     />

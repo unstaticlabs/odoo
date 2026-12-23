@@ -4,7 +4,7 @@ import { Component, createContext, memo, useContext, useEffect, useLayoutEffect,
 import { Stroke } from "./draw.jsx";
 import { useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, inkOn, isRecord, react, reactions, recordKey, nextItem } from "./model.js";
+import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, gave, inkOn, isRecord, react, reactions, recordKey, nextItem } from "./model.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
@@ -22,7 +22,7 @@ const Reactions = ({ id, node }) => {
     return given.length > 0 && (
         <div className="uk-reactions nodrag">
             {given.map(([emoji, names]) => (
-                <Button key={emoji} title={names.join("\n")} disabled={!canWrite} aria-pressed={names.includes(host.user.name)} onClick={() => live.patch(live.nodes, id, react(node, host.user.name, emoji))}>{emoji} {names.length}</Button>
+                <Button key={emoji} title={names.join("\n")} disabled={!canWrite} aria-pressed={gave(node, host.user, emoji)} onClick={() => live.patch(live.nodes, id, react(node, host.user, emoji))}>{emoji} {names.length}</Button>
             ))}
         </div>
     );
