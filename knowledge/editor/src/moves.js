@@ -16,23 +16,31 @@ const answered = (call) => {
     return Promise.race([call, late]).finally(() => clearTimeout(timer));
 };
 
+/** The page that sends the moves of each canvas: one that was left still does, until the canvas is open again. */
+const senders = new Map();
+
 /** `store` is where this device keeps the moves that Odoo has not received. */
 export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }) {
     // The moves that Odoo has not received, one for each field of a card. They also
     // follow after the page was closed, the next time the canvas is open here.
     //   known   what this person saw, then chose: any other value that Odoo has is
     //           the choice of somebody else
+    //   chosen  what this person chose
     //   above   the parents of the task
     //   given   the milestones chosen for them since: Odoo may give them to the task too
     //   back    where the card was
     //   missed  Odoo did not answer
     //   due     to send now
+    //   tried   when it was sent last
     const waiting = new Map();
     // The cards whose person knows that Odoo will follow.
     const told = new Set();
     // Where a card was before a move that Odoo refused.
     const refused = new Map();
     let [running, gone] = [false, false];
+    // `replaced`: another page took over the moves of this canvas, with what the device keeps.
+    const sender = { replaced: false };
+    let tries = 0;
     // How many choices were made here.
     let choices = 0;
     // Whether the moves kept by this device were read: nothing goes before them.
@@ -42,10 +50,12 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
     const isMoving = (id, field) => waiting.get(moveOf(id, field))?.missed === false;
 
     // One by one: another tab keeps its own moves of this canvas.
-    const save = ({ id, field, known, above, given }) => store.set(`${host.key}/${moveOf(id, field)}`, { known, above, given });
-    const end = ({ id, field }) => {
+    const put = ({ id, field }, value) => sender.replaced || store.set(`${host.key}/${moveOf(id, field)}`, value);
+    const save = (move) => put(move, { known: move.known, chosen: move.chosen, above: move.above, given: move.given });
+    const end = (move) => {
+        const { id, field } = move;
         waiting.delete(moveOf(id, field));
-        store.set(`${host.key}/${moveOf(id, field)}`);
+        put(move);
         [...waiting.values()].some((move) => move.id === id) || told.delete(id);
     };
     const miss = (move) => {
@@ -174,9 +184,14 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         // All the cards of one drop first.
         await null;
         // A task before its subtasks: what was chosen for them comes after what they inherit.
-        const next = () => [...waiting.values()].filter(({ due }) => due).sort((a, b) => a.above.length - b.above.length)[0];
-        for (let move = next(); move; move = next()) {
+        // Then the one that waits for longest, or a request without an answer would come first each time.
+        const next = () => {
+            const due = [...waiting.values()].filter((move) => move.due).sort((a, b) => a.tried - b.tried);
+            return due.find((move) => !parentsOf(move).some((one) => one.due)) || due[0];
+        };
+        for (let move = next(); move && !sender.replaced; move = next()) {
             move.due = false;
+            move.tried = ++tries;
             parentsOf(move).some(({ due }) => !due) ? miss(move) : await send(move);
         }
         running = false;
@@ -190,10 +205,10 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         const key = moveOf(id, field);
         const above = record.above || [];
         const now = valueOf(record, field);
-        const move = waiting.get(key) || { id, field, known: [], above, given: parentsOf({ field, above }).flatMap(({ known }) => known.slice(1)) };
+        const move = waiting.get(key) || { id, field, known: [], chosen: [], above, given: parentsOf({ field, above }).flatMap(({ chosen }) => chosen), tried: 0 };
         // Odoo seems to have it already: ask before writing it.
         const missed = now === value && !waiting.has(key);
-        Object.assign(move, { known: [...move.known, now, before ?? now, value], back: move.back || back, missed });
+        Object.assign(move, { known: [...move.known, now, before ?? now, value], chosen: [...move.chosen, value], back: move.back || back, missed });
         waiting.set(key, move);
         choices++;
         save(move);
@@ -207,7 +222,7 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         for (const [move, was] of before) {
             const value = placeOf(move);
             if (value !== undefined && value !== was) {
-                move.known = [...move.known, value];
+                Object.assign(move, { known: [...move.known, value], chosen: [...move.chosen, value] });
                 save(move);
             }
         }
@@ -222,20 +237,24 @@ export function zoneMoves({ live, host, t, fail, keep, nextTurn, store = draft }
         start() {
             let timer = 0;
             gone = false;
+            const other = senders.get(host.key);
+            other && other !== sender && (other.replaced = true);
+            sender.replaced = false;
+            senders.set(host.key, sender);
             const again = async () => {
                 await run();
                 timer = gone ? 0 : setTimeout(again, 10000);
             };
             const kept = Object.keys(LINKS).map(async (field) => {
-                for (const [id, { known = [], above = [], given = [] }] of await store.all(`${host.key}/${moveOf("", field)}`)) {
+                for (const [id, { known = [], chosen = known.slice(1), above = [], given = [] }] of await store.all(`${host.key}/${moveOf("", field)}`)) {
                     const key = moveOf(id, field);
                     const before = known.map((one) => one ?? false);
                     const move = waiting.get(key);
                     if (move) {
                         // Dropped again since the page is open.
-                        Object.assign(move, { known: [...before, ...move.known], given: [...given, ...move.given] });
+                        Object.assign(move, { known: [...before, ...move.known], chosen: [...chosen, ...move.chosen], given: [...given, ...move.given] });
                     } else {
-                        waiting.set(key, { id, field, known: before, above, given, missed: true });
+                        waiting.set(key, { id, field, known: before, chosen, above, given, missed: true, tried: 0 });
                         told.add(id);
                     }
                 }

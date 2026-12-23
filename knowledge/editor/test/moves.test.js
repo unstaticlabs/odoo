@@ -42,9 +42,7 @@ function setup(t, tasks) {
             if (odoo.away) {
                 throw new Error("away");
             }
-            if (odoo.hangs) {
-                await new Promise(() => {});
-            }
+            await odoo.wait?.(args);
             return action(...args);
         };
         const host = {
@@ -383,10 +381,10 @@ test("a drop counts also when the page does not know yet what somebody else chan
 test("a request without an answer does not hold the others", async (t) => {
     const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
     const page = open();
-    odoo.hangs = true;
+    odoo.wait = () => new Promise(() => {});
     page.drop(1, 1, 8);
     await settled();
-    odoo.hangs = false;
+    odoo.wait = null;
     page.drop(2, 1, 9);
     await settled();
     assert.deepEqual([has(2)[1], device.size], [7, 2]);
@@ -394,6 +392,62 @@ test("a request without an answer does not hold the others", async (t) => {
         await later(t);
     }
     assert.deepEqual([has(1)[1], has(2)[1], page.told.at(0), device.size], [8, 9, "Odoo does not answer. The card stays here, Odoo will follow.", 0]);
+});
+
+test("a page that was left does not write over what is chosen when the canvas is open again", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
+    const page = open();
+    await settled();
+    let answer;
+    odoo.wait = () => new Promise((go) => (answer = go));
+    page.dropAll([[1, 1, 8], [2, 1, 8]]);
+    await settled();
+    page.stop();
+    // The first one is on its way, the second one still waits.
+    odoo.wait = null;
+    const again = open(page.places());
+    await settled();
+    again.drop(2, 1, 9);
+    await settled();
+    answer();
+    await settled();
+    await later(t);
+    assert.deepEqual([has(1)[1], has(2)[1], again.at(2)[1], device.size], [8, 9, 9, 0]);
+});
+
+test("a page that was left sends what waits, as long as nobody opens the canvas again", async (t) => {
+    const { odoo, device, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
+    const page = open();
+    page.dropAll([[1, 1, 8], [2, 1, 9]]);
+    page.stop();
+    await settled();
+    assert.deepEqual([has(1)[1], has(2)[1], device.size, odoo.calls.length], [8, 9, 0, 2]);
+});
+
+test("where the parent was does not hide the choice of somebody else", async (t) => {
+    const { odoo, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 8, parent: 1 } });
+    odoo.away = true;
+    const page = open();
+    page.drop(1, 1, 9);
+    page.drop(2, 1, false);
+    await settled();
+    odoo.tasks[2].milestone = 7;
+    odoo.tasks[1].milestone = 8;
+    odoo.away = false;
+    await later(t);
+    assert.equal(has(2)[1], 7);
+});
+
+test("a card whose requests never get an answer does not hold the others", async (t) => {
+    const { odoo, open, has } = setup(t, { 1: { stage: 1, milestone: 7 }, 2: { stage: 1, milestone: 7 } });
+    const page = open();
+    odoo.wait = (args) => JSON.stringify(args).includes('"id":1') && new Promise(() => {});
+    page.drop(1, 1, 8);
+    page.drop(2, 1, 9);
+    for (let turn = 0; turn < 8; turn++) {
+        await later(t);
+    }
+    assert.deepEqual([has(1)[1], has(2)[1]], [7, 9]);
 });
 
 test("whatever happens on the way, Odoo ends with what one person chose last", async (t) => {
