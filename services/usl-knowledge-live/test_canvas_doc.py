@@ -93,6 +93,19 @@ class MergeTest(unittest.TestCase):
         [merged] = c.merge_versions(c.parse(""), mine, theirs)["nodes"]
         self.assertEqual(sorted(merged["text"].split()), sorted("Affiche du studio port en bleu".split()))
 
+    def test_what_both_sides_wrote_at_the_same_place_stays_once(self):
+        cases = [
+            ("The plan", "The plan for spring", "The plan for spring and summer", "The plan for spring and summer"),
+            ("The plan", "The plan for spring", "The plan for springtime", "The plan for springtime"),
+            ("one", "live one two", "one two", "live one two"),
+            ("one", "one two", "one three", "one two three"),
+        ]
+        for old, one, other, wanted in cases:
+            for mine, theirs in ((one, other), (other, one)):
+                versions = [{"nodes": [{"id": "a", "type": "text", "text": text, "x": 0, "y": 0, "width": 9, "height": 9}], "edges": []} for text in (old, mine, theirs)]
+                [merged] = c.merge_versions(*versions)["nodes"]
+                self.assertIn(merged["text"], (wanted, "one three two") if "three" in wanted else (wanted,))
+
     def test_a_value_no_canvas_can_show_never_enters_the_document(self):
         for odd in ({"ord": "first"}, {"x": "left"}, {"width": None}):
             doc, base = load()

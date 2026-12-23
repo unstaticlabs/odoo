@@ -54,8 +54,12 @@ class TestRepository(TransactionCase):
             self.assertEqual(self.Repository._address(given), kept)
         repository = self.link(url="https://github.com/demo/studio")
         self.assertEqual(repository.key_page, "https://github.com/demo/studio/settings/keys/new")
-        self.assertEqual(repository.submodule, "git submodule add git@github.com:demo/studio.git Studio")
-        self.assertEqual(self.asked[-1], [{"folder": "Studio", "url": "git@github.com:demo/studio.git", "branch": "main", "deleted": []}])
+        self.assertEqual(repository.submodule, "git submodule add -b main git@github.com:demo/studio.git Studio")
+        self.assertEqual(self.asked[-1], [{"folder": "Studio", "url": "git@github.com:demo/studio.git", "branch": "main", "again": True, "deleted": []}])
+        self.Repository._sync()
+        self.assertFalse(self.asked[-1][0]["again"], "only when somebody asks for it")
+        repository.branch = "team"
+        self.assertIn("-b team ", repository.submodule)
 
     def test_only_an_address_that_a_key_opens(self):
         for url in ("ext::sh -c id", "--upload-pack=id", "/data/files", "file:///data", "git@host", "git@github.com:a/b c", "https://user:secret@example.com/a/b"):
@@ -151,6 +155,27 @@ class TestRepository(TransactionCase):
         self.assertEqual(self.asked[-1][0]["branch"], "team")
         repository.unlink()
         self.assertEqual(self.asked[-1], [])
+
+    def test_a_removed_repository_keeps_its_folder(self):
+        removed = self.link()
+        removed.unlink()
+        other = self.link(project_id=self.other.id)
+        self.assertEqual(other.folder, "Studio 2")
+        # Also when the project went first.
+        self.other.unlink()
+        self.assertFalse(other.project_id)
+        self.Repository._sync()
+        self.assertEqual(self.asked[-1], [])
+        third = self.env["project.project"].create({"name": "Studio"})
+        canvases = self.env["usl.knowledge.canvas"].create([{"name": "V", "project_id": third.id}, {"name": "V"}])
+        self.assertEqual(canvases.mapped("path"), ["Studio 3/V.canvas", "Canvas/V.canvas"])
+        # Added again to a project that has canvases there, it is the same folder.
+        first = self.link(project_id=third.id)
+        first.unlink()
+        again = self.link(project_id=third.id)
+        self.assertEqual((again.folder, first.exists()), ("Studio 3", self.Repository))
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.link(project_id=False)
 
     def test_only_an_administrator_sees_them(self):
         repository = self.link()

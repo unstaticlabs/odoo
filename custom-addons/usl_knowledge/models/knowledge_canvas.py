@@ -77,7 +77,7 @@ class KnowledgeCanvas(models.Model):
 
         A folder has one project: who opens a canvas can show the images of its folder.
         """
-        if repository := self.env["usl.knowledge.repository"].sudo().search([("project_id", "=", project.id)]):
+        if project and (repository := self.env["usl.knowledge.repository"].sudo().search([("project_id", "=", project.id)])):
             return repository.folder
         # The same one after the project has another name.
         if project and (first := self.sudo().with_context(active_test=False).search([("project_id", "=", project.id)], order="id", limit=1)):

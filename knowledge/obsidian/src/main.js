@@ -137,12 +137,18 @@ export default class UslCanvas extends Plugin {
         const modules = await this.app.vault.adapter.read(".gitmodules").catch(() => "");
         // Git puts a path that holds ";" or "#" between quotes.
         const paths = [...modules.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)].map(([, path]) => path.replace(/^"(.*)"$/, "$1").replace(/\\(.)/g, "$1"));
-        this.folders = new Map(paths.map((path) => [path.split("/").pop(), path]));
+        this.folders = new Map();
+        for (const path of paths) {
+            const name = path.split("/").pop();
+            this.folders.set(name, [...(this.folders.get(name) ?? []), path]);
+        }
     }
 
     fileOf({ path }) {
         const [folder, ...rest] = path.split("/");
-        return [this.folders.get(folder) ?? folder, ...rest].join("/");
+        const files = (this.folders.get(folder) ?? [folder]).map((place) => [place, ...rest].join("/"));
+        // Two submodules may end with the same name: the one that has this canvas.
+        return files.find((file) => this.app.vault.getAbstractFileByPath(file)) ?? files[0];
     }
 
     shared(path) {

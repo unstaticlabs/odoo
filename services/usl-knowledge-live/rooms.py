@@ -671,7 +671,9 @@ class Store:
                     room.retry_at = now + SAVE_MAX
                     _logger.exception("Canvas %s could not be saved", path)
             for path, entry in list(self.pending.items()):
-                if now - entry["last"] >= COMMIT_IDLE or now - entry["since"] >= COMMIT_MAX:
+                due = now - entry["last"] >= COMMIT_IDLE or now - entry["since"] >= COMMIT_MAX
+                # A large merge holds the lock for a while: the canvases of the others are still saved.
+                if due and not self.git_lock.locked():
                     await self.commit(path)
 
     async def close(self) -> None:

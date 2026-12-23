@@ -71,11 +71,13 @@ Git server every minute, and right after a commit:
   `USL_KNOWLEDGE_STATE/repositories`.
 - A canvas changed on both sides merges card by card, live for those who have it
   open. A canvas or an image deleted in Git stays. A canvas deleted in Odoo leaves
-  the repository; its state and its past versions stay.
+  the repository; its state and its past versions stay. One deleted before Git had it
+  never goes there: it moves to `USL_KNOWLEDGE_STATE/deleted`, with its images.
 - Other files, such as notes, are always what Git says.
-- A canvas that cannot be read, for example with the marks of a conflict, is left
-  out and named in Odoo, as is a file whose name is too long for this disk. The rest
-  goes on, and a repaired version gets in.
+- A version of a canvas that cannot be read, for example with the marks of a
+  conflict, is replaced by the one from here, and the commit names it. One that has no
+  other version is left out and named in Odoo, as is a file whose name is too long for
+  this disk. The rest goes on, and a repaired version gets in.
 - The merge is written in one step (`_merge`): after a stop or a full disk, the next
   one starts again from the last commit.
 - Another repository at the address gets the canvases and the images only. The

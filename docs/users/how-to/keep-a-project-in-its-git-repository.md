@@ -34,7 +34,7 @@ the settings of Odoo.
 5. Back in Odoo, click **Synchronise**. The yellow message goes away.
 
 The canvases already in the repository appear in the project. Those of the project
-go to the repository.
+go to the repository, except the ones you deleted before.
 
 ## Open it in your Obsidian vault
 
@@ -55,6 +55,8 @@ Obsidian Git plugin do it.
   Git.
 - **A canvas renamed in Git** is there twice, under both names. Delete the old one
   from Odoo.
+- **A canvas that nobody can open any more**, often after a merge made by hand, takes
+  the version of Odoo again. The commit says so, and Git keeps the other version.
 - **A note** is always what Git says.
 
 ## When something is to settle
@@ -68,9 +70,9 @@ and leaves as soon as the repository answers.
 | Read only | Tick the right to write for this key |
 | Address not found | Check the address of the repository |
 | Branch not found | Check the name of the branch |
-| File left out | Git holds a version of this canvas that nobody can open, often after a merge made by hand, or the name of the file is too long. Repair or rename the file and push it again. The rest is up to date |
+| File left out | Nobody can open this canvas as Git holds it, or the name of the file is too long. Repair or rename the file and push it again. The rest is up to date |
 | Git does not answer | Nothing: Odoo tries again by itself |
-| Too large | Take the large files out of the repository, for example videos |
+| Too large | Take the large files out of the repository, for example videos, then click **Synchronise** |
 | Git server changed | Ask whoever runs the Git server why it shows another identity, then remove the repository in Odoo and add it again |
 
 You can change the address of a repository. The canvases of the project go to the

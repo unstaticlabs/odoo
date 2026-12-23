@@ -35,7 +35,7 @@ paramètres d’Odoo.
 5. Dans Odoo, cliquez sur **Synchroniser**. Le message jaune disparaît.
 
 Les canvas déjà dans le dépôt apparaissent dans le projet. Ceux du projet partent
-dans le dépôt.
+dans le dépôt, sauf ceux que vous avez supprimés avant.
 
 ## L’ouvrir dans votre coffre Obsidian
 
@@ -56,6 +56,8 @@ envoyez-les comme d’habitude, ou laissez un plugin Git d’Obsidian le faire.
   versions passées restent dans Git.
 - **Un canvas renommé dans Git** s’y trouve deux fois, sous les deux noms. Supprimez
   l’ancien depuis Odoo.
+- **Un canvas que personne ne peut plus ouvrir**, souvent après une fusion faite à la
+  main, reprend la version d’Odoo. Le commit le dit, et Git garde l’autre version.
 - **Une note** est toujours celle de Git.
 
 ## Quand il y a quelque chose à régler
@@ -69,9 +71,9 @@ temps, et part dès que le dépôt répond.
 | Lecture seule | Cochez le droit d’écrire pour cette clé |
 | Adresse introuvable | Vérifiez l’adresse du dépôt |
 | Branche introuvable | Vérifiez le nom de la branche |
-| Fichier mis de côté | Git contient une version de ce canvas que personne ne peut ouvrir, souvent après une fusion faite à la main, ou le nom du fichier est trop long. Réparez ou renommez le fichier et renvoyez-le. Le reste est à jour |
+| Fichier mis de côté | Personne ne peut ouvrir ce canvas tel que Git le contient, ou le nom du fichier est trop long. Réparez ou renommez le fichier et renvoyez-le. Le reste est à jour |
 | Git ne répond pas | Rien : Odoo réessaie tout seul |
-| Trop volumineux | Retirez du dépôt les gros fichiers, par exemple les vidéos |
+| Trop volumineux | Retirez du dépôt les gros fichiers, par exemple les vidéos, puis cliquez sur **Synchroniser** |
 | Serveur Git changé | Demandez à la personne qui gère le serveur Git pourquoi il montre une autre identité, puis retirez le dépôt dans Odoo et ajoutez-le à nouveau |
 
 Vous pouvez changer l’adresse d’un dépôt. Les canvas du projet partent vers la

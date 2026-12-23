@@ -211,6 +211,16 @@ def _common(one: str, other: str) -> str:
     return "".join(word for block in blocks for word in words[block.a : block.a + block.size])
 
 
+def _agreed(old: str, one: str, other: str) -> str:
+    """The old text, with what both sides wrote at the same place in it."""
+    wrote = {(first, last): new for first, last, new in _differences(old, one)}
+    for first, last, new in reversed(list(_differences(old, other))):
+        if (first, last) in wrote:
+            short, long = sorted([wrote[first, last], new], key=len)
+            old = old[:first] + (short if long.startswith(short) else _common(short, long)) + old[last:]
+    return old
+
+
 def _edit_text(text: Text, new: str) -> None:
     old = str(text)
     # Shared text is indexed in UTF-8 bytes; apply changes from the end.
@@ -360,14 +370,15 @@ def merge_versions(old: dict, mine: dict, theirs: dict) -> dict:
     """Merge two versions of a file that both come from `old`, as two people would."""
     # What both sides already agree on is not a change to merge twice.
     other = {item["id"]: item for item in [*theirs["nodes"], *theirs["edges"]]}
-    known = {item["id"] for item in [*old["nodes"], *old["edges"]]}
+    known = {item["id"]: item for item in [*old["nodes"], *old["edges"]]}
     agreed = {}
     for item in [*mine["nodes"], *mine["edges"]]:
         if item["id"] in other:
             same = {key: value for key, value in item.items() if other[item["id"]].get(key) == value}
-            if item["id"] not in known and "text" in item:
-                # Two texts of one card, with no version they come from: all of both stays.
-                same["text"] = _common(item["text"], other[item["id"]].get("text") or "")
+            if "text" in item and "text" not in same:
+                texts = [version.get("text") or "" for version in (known.get(item["id"], {}), item, other[item["id"]])]
+                # Without a version that both come from, all of both stays.
+                same["text"] = _agreed(*texts) if item["id"] in known else _common(*texts[1:])
             agreed[item["id"]] = same
     start = dict(old)
     for kind in ("nodes", "edges"):

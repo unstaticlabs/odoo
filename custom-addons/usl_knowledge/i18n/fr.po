@@ -104,6 +104,14 @@ msgid "Canvases"
 msgstr "Canvas"
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_repository.py:0
+msgid ""
+"Choose the project whose canvases and notes the repository holds."
+msgstr ""
+"Choisissez le projet dont le dépôt contient les canvas et les notes."
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__submodule
 msgid "Command"
 msgstr "Commande"
@@ -521,10 +529,10 @@ msgstr "Le projet « %s » a déjà ce dépôt. Un dépôt contient un seul proj
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
 "The repository takes too long to copy. Take its large files out, for "
-"example videos."
+"example videos. Then synchronise."
 msgstr ""
 "Le dépôt est trop long à copier. Retirez-en les gros fichiers, par exemple "
-"les vidéos."
+"les vidéos. Puis synchronisez."
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.obsidian_link
