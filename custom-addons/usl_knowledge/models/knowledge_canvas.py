@@ -182,7 +182,7 @@ class KnowledgeCanvas(models.Model):
 
     def _known_to_readers(self, task):
         """Whoever opens this canvas can open this task in Odoo too."""
-        return task.project_id == self.project_id and task.company_id == self.project_id.company_id
+        return task.project_id == self.project_id and task.company_id in (self.project_id.company_id, self.env["res.company"])
 
     @api.model
     def _card(self, record):
