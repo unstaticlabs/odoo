@@ -180,12 +180,16 @@ class KnowledgeCanvas(models.Model):
         # The address this person uses: a copy of a database keeps the address of the original in its settings.
         return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
 
+    def _known_to_readers(self, task):
+        """Whoever opens this canvas can open this task in Odoo too."""
+        return task.project_id == self.project_id and task.company_id == self.project_id.company_id
+
     @api.model
     def _card(self, record):
         model = record._name if "." in record._name else f"m-{record._name}"
         # The label goes in the file, for everyone on the canvas and in Git. It
         # names only what whoever opens this canvas can open in Odoo too.
-        shared = record._name == "project.task" and record.project_id == self.project_id and record.company_id == self.project_id.company_id
+        shared = record._name == "project.task" and self._known_to_readers(record)
         return {
             "model": record._name,
             "id": record.id,

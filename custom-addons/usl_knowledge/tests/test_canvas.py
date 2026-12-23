@@ -234,6 +234,12 @@ class TestCanvas(TransactionCase):
         self.private_canvas.read_records(self.refs(self.task), True)
         [event] = self.announced(lambda: self.task.write({"stage_id": self.stages[0].id}))
         self.assertEqual((sorted(event["paths"]), event["still"]), (sorted([self.canvas.path, self.private_canvas.path]), [self.private_canvas.path]))
+        # Nor does it move for whoever is not in the company of the task.
+        self.project.company_id = False
+        self.task.company_id = self.env.company
+        [event] = self.announced(lambda: self.task.write({"stage_id": self.stages[1].id}))
+        self.assertEqual(sorted(event["still"]), sorted([self.canvas.path, self.private_canvas.path]))
+        self.project.company_id = self.env.company
         # A list from before the card was added comes late: the card is still followed.
         self.private_canvas.read_records([], True)
         self.assertEqual(self.private_canvas.record_ids.mapped("res_id"), self.task.ids)

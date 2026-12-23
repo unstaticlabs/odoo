@@ -44,7 +44,7 @@ class ProjectTask(models.Model):
                 event = events.setdefault(task.id, {"model": "project.task", "id": task.id, "field": None, "value": None, "at": 0})
                 # Where the card stays in place: it was just dropped there, or the
                 # canvas has readers who may not know the stage of this task.
-                still = canvases[task.id].filtered(lambda canvas, project=task.project_id: canvas.path == origin or canvas.project_id != project)
+                still = canvases[task.id].filtered(lambda canvas, task=task: canvas.path == origin or not canvas._known_to_readers(task))
                 event.update(paths=canvases[task.id].mapped("path"), still=still.mapped("path"))
                 if stage:
                     # Each change goes on its own: the service keeps the latest one.
