@@ -47,6 +47,23 @@ class TestTaskReportSearch(TransactionCase):
                     report.formatted_read_group(in_project & Domain(domain), ["project_id"], ["__count"])[0]["__count"], 1,
                 )
 
+    def test_a_parent_title_finds_its_children_in_tasks_analysis(self):
+        middle, leaf = self.env["project.task"].create([
+            {"name": name, "project_id": self.project.id, "user_ids": [Command.link(self.actor.id)]}
+            for name in ("[QA Report] Copper lid", "[QA Report] Handle")
+        ])
+        middle.parent_id = self.task
+        leaf.parent_id = middle
+        self.env.flush_all()
+        for text, expected in (
+            ("Copper kettle", self.task | middle),
+            ("Copper lid", self.task | middle | leaf),
+        ):
+            with self.subTest(text=text):
+                report, domain = self._typed_domain(text)
+                found = report.search(Domain("project_id", "=", self.project.id) & Domain(domain))
+                self.assertEqual(found.task_id, expected)
+
     def test_a_text_search_in_tasks_analysis_runs_without_jit(self):
         """Compiling this broad search costs seconds: every way to read the report avoids it."""
         cr = self.env.cr

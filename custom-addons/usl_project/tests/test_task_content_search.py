@@ -71,6 +71,21 @@ class TestTaskContentSearch(TransactionCase):
         task = self._task(project_id=project.id)
         self.assertEqual(self._matches("Jade heliograph"), task)
 
+    def test_a_parent_title_finds_its_children_at_each_level(self):
+        root = self._task(name="[QA Search] Opal sextant")
+        middle = self._task(name="[QA Search] Ruby sextant", parent_id=root.id)
+        leaf = self._task(parent_id=middle.id)
+        self.assertEqual(self._matches("Opal sextant"), root | middle)
+        # The title of a child finds its parent too, and nothing further away.
+        self.assertEqual(self._matches("Ruby sextant"), root | middle | leaf)
+        self.assertEqual(
+            self.env["project.task"].with_user(self.actor).search([
+                ("project_id", "=", self.project.id),
+                ("usl_search_text", "not ilike", "Opal sextant"),
+            ]),
+            leaf,
+        )
+
     def test_unreadable_project_name_cannot_influence_readable_task_match(self):
         project = self.env["project.project"].create({
             "name": "[QA Search] Vermilion heliograph", "privacy_visibility": "followers",
