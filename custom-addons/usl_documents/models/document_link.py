@@ -480,6 +480,8 @@ class UslDocumentLink(models.Model):
             "usl.document"
         ]
         result = super().write(vals)
-        if documents:
+        if documents and not (
+            self.env.su and self.env.context.get("usl_documents_defer_access_sync")
+        ):
             documents._recompute_linked_record_access(sync_permissions=True)
         return result

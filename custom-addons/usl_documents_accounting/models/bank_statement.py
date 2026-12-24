@@ -137,7 +137,10 @@ class AccountBankStatement(models.Model):
                 # Without the file, the document of the statement can get it.
                 matches = (
                     evidence._documents_with_same_file()
-                    or evidence._linked_documents()
+                    or evidence._linked_documents().filtered(
+                        lambda item, company=statement.company_id: item.company_id
+                        in (company, item.company_id.browse()),
+                    )
                 ).with_env(self.env)._filtered_access("read")
             statement.bank_evidence_match_ids = matches.ids
 
@@ -506,20 +509,21 @@ class AccountBankIngestionFile(models.Model):
         if operation.state in ("failed", "duplicate"):
             self._fail_bank_evidence(f"see upload {operation.id}")
             return
+        if operation.state in ("pending", "uploading", "processing"):
+            # Also for a new version: its document has the file only afterwards.
+            return
         document = (
             operation.document_id
             or operation.target_document_id
             or self.paperless_document_id
         )
         if not document:
-            if operation.state not in ("pending", "uploading", "processing"):
-                raise UserError(
-                    _(
-                        "Documents does not follow this upload any more. Choose "
-                        "Retry Documents to send the official statement again.",
-                    ),
-                )
-            return
+            raise UserError(
+                _(
+                    "Documents does not follow this upload any more. Choose "
+                    "Retry Documents to send the official statement again.",
+                ),
+            )
         if not self._may_use_document(
             document, operation, change=bool(operation.target_document_id),
         ):
@@ -1063,7 +1067,9 @@ class UslDocument(models.Model):
         """Make this document the evidence of the failed statement.
 
         This is the decision of an administrator: it gives the level itself, and
-        the archive of the statement then finds accounting evidence.
+        the archive of the statement then finds accounting evidence. As for each
+        choice of evidence, the other links of the statement are deactivated.
+        Paperless gets the readers only when the statement can use the document.
         """
         self.ensure_one()
         self._require_manager()
@@ -1083,18 +1089,41 @@ class UslDocument(models.Model):
             self.write({"confidentiality": "accounting", "accounting_evidence": True})
         evidence = statement.accepted_evidence_id.sudo()
         evidence.paperless_requested_by_id = self.env.user
-        self.link_to_record(
+        self.with_context(usl_documents_defer_access_sync=True).link_to_record(
             statement._name,
             statement.id,
             version_id=self._version_with_checksum(evidence.sha256).paperless_version_id,
             policy_role="evidence",
             policy_reason="managed_bank_statement_evidence",
         )
+        others = self.env["usl.document.link"].sudo().search(
+            [
+                ("res_model", "=", statement._name),
+                ("res_id", "=", statement.id),
+                ("active", "=", True),
+                ("document_id", "!=", self.id),
+            ],
+        )
+        if others:
+            others.with_context(usl_documents_defer_access_sync=True).write(
+                {"active": False},
+            )
+            statement.message_post(
+                body=_(
+                    "An administrator chose the document of the official statement. "
+                    "%(count)s other link(s) were deactivated without deleting "
+                    "their documents.",
+                    count=len(others),
+                ),
+            )
         evidence._process_bank_evidence_archive()
         if evidence.paperless_archive_state not in ("processing", "archived"):
             raise UserError(
                 evidence.paperless_archive_error or evidence._ask_administrator_message(),
             )
+        (self.sudo() | others.document_id)._recompute_linked_record_access(
+            sync_permissions=True,
+        )
         return {"type": "ir.actions.client", "tag": "soft_reload"}
 
 

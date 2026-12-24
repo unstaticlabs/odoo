@@ -1,6 +1,6 @@
 import datetime as dt
 import hashlib
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from itertools import product
 from unittest.mock import patch
 
@@ -1392,6 +1392,7 @@ class TestAccountingDocumentContexts(TransactionCase):
         statement, first_file, _content = self._bank_evidence_fixture()
         administrator = self._changing_accountant()
         other_company = self.env["res.company"].sudo().create({"name": "Other synthetic"})
+        administrator.company_ids += other_company
         company = {"company_id": first_file.company_id.id}
         senders = {
             "plain accountant": self._plain_accountant(),
@@ -1500,6 +1501,167 @@ class TestAccountingDocumentContexts(TransactionCase):
                     self.assertEqual(source_file.paperless_archive_state, "archived")
                     self.assertEqual(source_file.paperless_document_id, document)
                     self.assertTrue(document._is_accounting_evidence())
+                else:
+                    statement.invalidate_recordset()
+                    self.assertFalse(
+                        statement.with_user(administrator).with_context(
+                            allowed_company_ids=administrator.company_ids.ids,
+                        ).bank_evidence_match_ids,
+                    )
+                savepoint.rollback()
+
+    def test_the_button_uses_only_the_document_that_was_picked(self):
+        """Two linked documents, each pick, each order, and nothing by halves."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        plain, administrator = self._plain_accountant(), self._changing_accountant()
+        for corrected, order, pick, chosen in product(
+            (False, True), ((0, 1), (1, 0)), (0, 1), (False, True),
+        ):
+            with (
+                self.subTest(corrected=corrected, order=order, pick=pick, chosen=chosen),
+                self.cr.savepoint() as savepoint,
+            ):
+                checksum = "e" * 64 if corrected else source_file.sha256
+                documents = [
+                    self._archived_document(
+                        source_file, checksum=checksum, paperless_id=98001 + number,
+                    )
+                    for number in range(2)
+                ]
+                with self._paperless(source_file):
+                    for number in order:
+                        documents[number].with_user(administrator).link_to_record(
+                            statement._name, statement.id, version_id="bank-version-1",
+                        )
+                    if chosen:
+                        documents[order[0]].with_user(administrator).write(
+                            {"confidentiality": "private"},
+                        )
+                self.env.flush_all()
+                sent = self._send(statement, source_file, "person", plain)
+                self.assertEqual(source_file.paperless_archive_state, "failed")
+                sent["update_version"].assert_not_called()
+                used, other = documents[pick], documents[1 - pick]
+                links = used.link_ids | other.link_ids
+
+                def state(records=used | other, links=links):
+                    self.env.flush_all()
+                    self.env.invalidate_all()
+                    names = ["active", "version_id"]
+                    return self._policy(records), links.sudo().read(names)
+
+                # When the document cannot be used, nothing changes and nothing
+                # is sent.
+                before = state()
+                busy = patch.object(
+                    type(source_file), "_lock_document", side_effect=LockError("Busy"),
+                )
+                offline = {"update_version": PaperlessUnavailable("Offline")}
+                with (
+                    self._paperless(source_file, **offline) as calls,
+                    nullcontext() if corrected else busy,
+                    self.assertRaises(UserError),
+                    self.cr.savepoint(),
+                ):
+                    self._choose_document(used, statement, administrator)
+                self.assertEqual(state(), before)
+                calls["set_document_permissions"].assert_not_called()
+                calls["update_document_metadata"].assert_not_called()
+
+                other_before = state(other, links.browse())[0][0]
+                version = "98009" if corrected else "bank-version-1"
+
+                def archive(paperless_id, version=version, used=used):
+                    self.assertEqual(paperless_id, used.paperless_id)
+                    return {
+                        "id": paperless_id,
+                        "title": "Statement",
+                        "tags": used.tag_ids.mapped("paperless_id"),
+                        "versions": [
+                            {"id": "bank-version-1", "checksum": checksum,
+                             "is_root": True},
+                            {"id": version, "checksum": source_file.sha256},
+                        ],
+                    }
+
+                with self._paperless(source_file) as calls:
+                    calls["get_document"].side_effect = archive
+                    self._choose_document(used, statement, administrator)
+                    self._run_queues()
+                self.assertEqual(source_file.paperless_archive_state, "archived")
+                self.assertEqual(source_file.paperless_document_id, used)
+                self.assertEqual(source_file.paperless_version, version)
+                self.assertTrue(used._is_accounting_evidence())
+                self.assertEqual(calls["update_version"].call_count, int(corrected))
+                if corrected:
+                    self.assertEqual(
+                        calls["update_version"].call_args.args[0], used.paperless_id,
+                    )
+                link = links.filtered("active")
+                self.assertEqual((link.document_id, link.version_id), (used, version))
+                other_after = state(other, links.browse())[0][0]
+                self.assertFalse(other_after.pop("link_ids"))
+                other_before.pop("link_ids")
+                self.assertEqual(other_after, other_before)
+
+                after = state()
+                with (
+                    self._paperless(source_file) as calls,
+                    self.assertRaises(UserError),
+                    self.cr.savepoint(),
+                ):
+                    self._choose_document(used, statement, administrator)
+                self.assertEqual(state(), after)
+                calls["update_version"].assert_not_called()
+                self.assertEqual(source_file.paperless_archive_state, "archived")
+                savepoint.rollback()
+
+    def test_a_corrected_file_waits_while_paperless_works(self):
+        statement, first_file, _content = self._bank_evidence_fixture()
+        plain, administrator = self._plain_accountant(), self._changing_accountant()
+        self._send(statement, first_file, "person", plain)
+        with self._paperless(first_file):
+            self._run_queues()
+        document = first_file.paperless_document_id
+        source_file = self._corrected_file(statement, first_file, plain)
+        payload = {
+            "id": 98001,
+            "title": "Statement",
+            "tags": document.tag_ids.mapped("paperless_id"),
+            "versions": [
+                {"id": 98001, "checksum": first_file.sha256, "is_root": True},
+                {"id": 98002, "checksum": source_file.sha256},
+            ],
+        }
+        for button, first in product((False, True), ("documents", "statement")):
+            with (
+                self.subTest(button=button, first=first),
+                self.cr.savepoint() as savepoint,
+            ):
+                if button:
+                    with self._paperless(first_file):
+                        document.with_user(administrator).write(
+                            {"confidentiality": "private"},
+                        )
+                self._send(statement, source_file, "person", plain)
+                if button:
+                    self._assert_neutral_failure(source_file)
+                    with self._paperless(source_file):
+                        self._choose_document(document, statement, administrator)
+                for wait in (
+                    {"task": {"status": "started"}},
+                    {"task": PaperlessUnavailable("Offline")},
+                    {"get_document": PaperlessUnavailable("Offline")},
+                ):
+                    with self._paperless(source_file, **wait):
+                        self._run_queues(first)
+                    self.assertEqual(source_file.paperless_archive_state, "processing")
+                with self._paperless(source_file, get_document=payload):
+                    self._run_queues(first)
+                    self._run_queues(first)
+                self.assertEqual(source_file.paperless_archive_state, "archived")
+                self.assertEqual(source_file.paperless_document_id, document)
+                self.assertEqual(source_file.paperless_version, "98002")
                 savepoint.rollback()
 
     def test_the_document_itself_refuses_the_level_of_a_statement(self):

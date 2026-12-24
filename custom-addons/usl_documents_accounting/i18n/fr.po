@@ -492,6 +492,12 @@ msgstr "Plusieurs enregistrements Documents contenant exactement le PDF officiel
 #. module: usl_documents_accounting
 #. odoo-python
 #: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "An administrator chose the document of the official statement. %(count)s other link(s) were deactivated without deleting their documents."
+msgstr "Un administrateur a choisi le document du relevé officiel. %(count)s autre(s) lien(s) ont été désactivés sans supprimer leurs documents."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents evidence repaired: the exact official statement version was retained and %(count)s conflicting link(s) were deactivated without deleting their documents."
 msgstr "Justificatif Documents réparé : la version exacte du relevé officiel a été conservée et %(count)s lien(s) en conflit ont été désactivés sans supprimer leurs documents."
 
@@ -543,8 +549,8 @@ msgstr "Utiliser ce document"
 
 #. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
-msgid "This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. Continue?"
-msgstr "Ce document devient le justificatif du relevé bancaire. Il prend le niveau « Justificatif comptable » : les personnes qui peuvent lire les justificatifs comptables pourront l’ouvrir. Continuer ?"
+msgid "This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. If the statement has a link to another document, that link is deactivated, and the other document stays in Documents. Continue?"
+msgstr "Ce document devient le justificatif du relevé bancaire. Il prend le niveau « Justificatif comptable » : les personnes qui peuvent lire les justificatifs comptables pourront l’ouvrir. Si le relevé a un lien vers un autre document, ce lien est désactivé et l’autre document reste dans Documents. Continuer ?"
 
 #. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents

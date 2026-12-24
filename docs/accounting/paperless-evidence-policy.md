@@ -124,8 +124,10 @@ never changes the level, the tags, or the readers of that document. The rights
 of the person who sends the statement make no difference. The rule applies to a
 first send, a retry, the queue, a corrected file, and a link that exists already.
 The statement then shows a failure, and an accountant who is also a Documents
-administrator selects **Use this document** on the statement. A document of
-another company never changes.
+administrator selects **Use this document** on the statement. The statement then
+uses that document only. Its links to other documents are deactivated, and those
+documents stay in Documents. If the statement cannot use the selected document,
+nothing changes. A document of another company never changes.
 
 Bank-statement certification requires the accepted PDF to be available in
 Paperless, classified as accounting evidence for the same company, linked to
