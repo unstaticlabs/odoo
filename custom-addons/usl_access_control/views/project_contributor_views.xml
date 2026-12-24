@@ -19,4 +19,16 @@
             </form>
         </field>
     </record>
+
+    <!-- Who may write to the project by email is a setting, on a model that is closed to this role. -->
+    <record id="view_project_contributor" model="ir.ui.view">
+        <field name="name">project.project.form.project.contributor</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <field name="alias_contact" position="attributes">
+                <attribute name="groups">!usl_access_control.group_project_contributor</attribute>
+            </field>
+        </field>
+    </record>
 </odoo>

@@ -77,10 +77,18 @@ READ = WORK | {
 # Odoo writes these itself, on the activities and the favorites of this role. They tell nothing.
 PLAIN = {"ir.actions.actions", "ir.model"}
 # What a message or an activity they see can be about.
-DOCUMENTS = ("project.project", "project.task", "project.update", "project.milestone", "discuss.channel")
+DOCUMENTS = (
+    "project.project", "project.task", "project.update", "project.milestone", "discuss.channel", "usl.knowledge.comment",
+)
 # Odoo adds people here with every right, and whoever is added becomes readable or is written to.
 PEOPLE = {"discuss.channel.member": "partner_id", "mail.followers": "partner_id", "mail.message": "partner_ids"}
 MENUS = ("usl_home.menu_usl_home_root", "project.menu_main_pm", "usl_knowledge.menu_root")
+
+
+def check_private(records, field, operation):
+    # Odoo looks for the name of the groups in its message, and fails on a group that is left out.
+    if field.groups == OTHERS and not records.has_field_access(field, operation):
+        raise AccessError(records.env._("You can only see the name, the email and the phone of a contact."))
 
 
 class Base(models.AbstractModel):
@@ -155,16 +163,68 @@ class Base(models.AbstractModel):
         return super()._prepare_create_values(vals_list)
 
     def _validate_fields(self, field_names, excluded_names=()):
-        # A write gives its values here, once they are set.
-        if isinstance(field_names, dict) and self._usl_is_contributor():
-            for _name, linked in self._usl_links(field_names):
-                self._usl_check_linked(linked)
+        if self._usl_is_contributor():
+            if isinstance(field_names, dict):
+                # A write gives its values here, once they are set.
+                for _name, linked in self._usl_links(field_names):
+                    self._usl_check_linked(linked)
+            else:
+                field_names = set(field_names)
+            if not self.env.su:
+                self._usl_check_documents(set(field_names))
         return super()._validate_fields(field_names, excluded_names)
+
+    def _usl_check_documents(self, names):
+        """Refuse an activity or a file on a record this person cannot read: Odoo would show the name of that record."""
+        for name, field in self._fields.items():
+            if field.type != "many2one_reference":
+                continue
+            model = self._fields[field.model_field]
+            if names.isdisjoint({name, model.name, *(path.partition(".")[0] for path in self.pool.field_depends[model])}):
+                continue
+            for one in self:
+                if one[name] and one[model.name] in self.env:
+                    self.env[one[model.name]].browse(one[name]).check_access("read")
 
     def _update_cache(self, values, validate=True):
         if self._usl_is_contributor():
             values = self._usl_without_closed_links(values)
         return super()._update_cache(values, validate)
+
+    def _usl_closed(self, linked):
+        """Those of these linked records that this person cannot read."""
+        return linked.browse() if linked._name in PLAIN else linked - linked.sudo(False)._filtered_access("read")
+
+    # Reading, saving and filling a form all give their values here.
+    def _read_format(self, fnames, load="_classic_read"):
+        """Leave out a link to a record that is closed to them, and what comes from this record."""
+        rows = super()._read_format(fnames, load)
+        if self.env.su or not rows or not self._usl_is_contributor():
+            return rows
+        records = self.sudo().browse(row["id"] for row in rows)
+        for name in fnames:
+            field = self._fields[name]
+            link = name if field.type == "many2one" else not field.store and field.related and field.related.partition(".")[0]
+            if not link or self._fields[link].type != "many2one":
+                continue
+            if closed := self._usl_closed(records[link]):
+                for record, row in zip(records, rows):
+                    if record[link] & closed:
+                        row[name] = [] if field.type in ("one2many", "many2many") else False
+        return rows
+
+    def _web_read_group_groupby_formatter(self, groupby_spec, values):
+        formatter = super()._web_read_group_groupby_formatter(groupby_spec, values)
+        linked = [value for value in values if isinstance(value, models.BaseModel) and value]
+        if not linked or self.env.su or not self._usl_is_contributor():
+            return formatter
+        closed = set(self._usl_closed(linked[0].browse({value.id for value in linked}))._ids)
+
+        def formatter_without_closed(value):
+            shown, domain = formatter(value)
+            return ((value.id, self.env._("No access")) if isinstance(value, models.BaseModel) and value.id in closed else shown), domain
+
+        return formatter_without_closed
 
     def _usl_on_closed_documents(self, model_field):
         """Those in a form, not saved yet, that are on a record this person cannot read."""
@@ -179,7 +239,7 @@ class Base(models.AbstractModel):
         """On no record, or on one this person can read."""
         return Domain.OR([Domain(model_field, "=", False), *(
             Domain(model_field, "=", model) & Domain("res_id", "in", self.env[model].with_context(active_test=False)._search([]))
-            for model in DOCUMENTS
+            for model in DOCUMENTS if model in self.env
         )])
 
     # Who Odoo proposes to write to: no new contact, and nobody who has left the project.
@@ -273,8 +333,25 @@ class MailThread(models.AbstractModel):
         return people.sudo(False)._filtered_access("read").with_env(people.env) if self._usl_is_contributor() else people
 
 
+class ProjectProject(models.Model):
+    _inherit = "project.project"
+
+    def _compute_google_map_iframe(self):
+        # The map is the address of the customer.
+        if self._usl_is_contributor():
+            self.google_map_iframe = False
+        else:
+            super()._compute_google_map_iframe()
+
+
 class ProjectTask(models.Model):
     _inherit = "project.task"
+
+    @api.model
+    def get_unusual_days(self, date_from, date_to=None):
+        # The calendar asks which days the company does not work. It gets the dates and nothing else.
+        tasks = self.sudo() if self._usl_is_contributor() else self
+        return super(ProjectTask, tasks).get_unusual_days(date_from, date_to)
 
     def write(self, vals):
         # The form sends back the sales order item that Odoo proposes.
@@ -309,15 +386,21 @@ class HrEmployee(models.Model):
         return super().get_formview_action(access_uid=access_uid)
 
 
+class ResCompany(models.Model):
+    _inherit = "res.company"
+
+    @api.model
+    def check_field_access(self, field, operation):
+        check_private(self, field, operation)
+        super().check_field_access(field, operation)
+
+
 class ResUsers(models.Model):
     _inherit = "res.users"
 
     @api.model
     def check_field_access(self, field, operation):
-        # A user has the fields of their contact.
-        if field.groups == OTHERS:
-            Partner = self.env["res.partner"]
-            Partner.check_field_access(Partner._fields[field.name], operation)
+        check_private(self, field, operation)
         super().check_field_access(field, operation)
 
     @api.model
@@ -404,9 +487,7 @@ class ResPartner(models.Model):
 
     @api.model
     def check_field_access(self, field, operation):
-        # Odoo looks for the name of the groups in its message, and fails on a group that is left out.
-        if field.groups == OTHERS and not self.has_field_access(field, operation):
-            raise AccessError(self.env._("You can only see the name, the email and the phone of a contact."))
+        check_private(self, field, operation)
         super().check_field_access(field, operation)
 
     @api.model

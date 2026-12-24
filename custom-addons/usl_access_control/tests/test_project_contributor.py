@@ -70,6 +70,30 @@ class TestProjectContributor(TransactionCase):
         with self.assertRaises(AccessError):
             self.secret.with_user(self.contributor).web_read({"name": {}})
 
+    def test_opens_each_page_of_their_projects(self):
+        """A page reads all its fields at once: one that asks for a closed model does not open at all."""
+        self.client.write({"street": "1 Private street", "city": "Privateville"})
+        self.env["project.update"].create({"name": "Week 1", "status": "on_track", "project_id": self.shared.id})
+        self.env["project.milestone"].create({"name": "Launch", "project_id": self.shared.id})
+        self.task.partner_id = self.client
+        models = ["project.project", "project.task", "project.update", "project.milestone", "res.partner"]
+        if "usl.knowledge.canvas" in self.env:
+            self.env["usl.knowledge.canvas"].create({"name": "Board", "project_id": self.shared.id})
+            models.append("usl.knowledge.canvas")
+        for model in models:
+            record = self.seen(model)[:1]
+            self.assertTrue(record, model)
+            for kind in ("form", "list", "kanban"):
+                view = self.called(self.env[model], "get_views", [[False, kind]])["views"][kind]
+                page = etree.fromstring(view["arch"])
+                shown = {node.get("name") for node in page.iter("field") if not any(up.tag == "field" for up in node.iterancestors())}
+                spec = {name: {"fields": {"display_name": {}}} if self.env[model]._fields[name].relational else {} for name in shown}
+                with self.subTest(model=model, kind=kind):
+                    said = self.called(self.env[model].browse(record.id), "web_read", spec)
+                    self.assertNotIn("Private", str(said))
+        days = self.called(self.env["project.task"], "get_unusual_days", "2026-12-21", "2026-12-27")
+        self.assertEqual((days["2026-12-23"], days["2026-12-27"]), (False, True))
+
     def test_canvases_and_notes_follow_the_project(self):
         shared, hidden = self.env["usl.knowledge.canvas"].create([
             {"name": "Shared board", "project_id": self.shared.id}, {"name": "Hidden board", "project_id": self.hidden.id},
@@ -89,6 +113,22 @@ class TestProjectContributor(TransactionCase):
         self.assertFalse(note._known_in(self.shared))
         self.shared.message_unsubscribe(partner_ids=self.contributor.partner_id.ids)
         self.assertTrue(note._known_in(self.shared))
+
+    def test_talks_on_the_canvases_of_their_projects(self):
+        if "usl.knowledge.comment" not in self.env:
+            self.skipTest("Knowledge is not installed")
+        said = {"message_type": "comment", "subtype_xmlid": "mail.mt_comment"}
+        for project, told in ((self.shared, True), (self.hidden, False)):
+            canvas = self.env["usl.knowledge.canvas"].create({"name": "Board", "project_id": project.id})
+            comment = self.env["usl.knowledge.comment"].create({"name": "Here", "canvas_id": canvas.id})
+            message = comment.message_post(body="Look", partner_ids=self.contributor.partner_id.ids, **said)
+            self.assertEqual(bool(self.seen("mail.message", [("id", "=", message.id)])), told)
+            if told:
+                self.called(comment, "message_post", body="Seen", **said)
+                self.assertEqual(len(comment.message_ids.filtered(lambda one: one.message_type == "comment")), 2)
+            else:
+                with self.assertRaises(AccessError):
+                    self.called(comment, "message_post", body="Seen", **said)
 
     def test_nothing_else_of_the_company(self):
         self.assertFalse(READ - set(self.env.registry), "A model of the role does not exist")
@@ -218,6 +258,55 @@ class TestProjectContributor(TransactionCase):
             })
             self.assertNotIn("Secret product", str(said))
             self.assertFalse(self.env[model].browse(said[0]["id"]).sale_line_id)
+
+    def test_what_others_linked_does_not_give_a_name(self):
+        """Somebody else may link what this person cannot open. They read their record, without that link."""
+        self.task.parent_id = self.secret
+        self.task.depend_on_ids = self.secret
+        names = ["name", "parent_id", "depend_on_ids"]
+        if "sale_line_id" in self.task._fields:
+            order = self.env["sale.order"].create({"partner_id": self.client.id, "order_line": [Command.create({
+                "product_id": self.env["product.product"].create({"name": "Unseen product", "type": "service"}).id,
+            })]})
+            self.shared.write({"allow_billable": True, "sale_line_id": order.order_line.id})
+            self.task.sale_line_id = order.order_line
+            names += ["sale_line_id", "project_sale_order_id"]
+            self.assertFalse(self.called(self.shared, "read", ["sale_line_id"])[0]["sale_line_id"])
+        self.assertTrue(self.task.with_user(self.colleague).read(["parent_id"])[0]["parent_id"])
+        [row] = self.called(self.task, "read", names)
+        self.assertEqual({name for name in names if row[name]}, {"name"})
+        [row] = self.called(self.task, "web_read", {name: {"fields": {"display_name": {}}} if name != "name" else {} for name in names})
+        self.assertEqual({name for name in names if row[name]}, {"name"})
+        for name in names[1:]:
+            if self.task._fields[name].store:
+                groups = self.called(self.env["project.task"], "formatted_read_group", [("id", "=", self.task.id)], [name], ["__count"])
+                self.assertNotIn("Unseen", str(groups))
+                self.assertEqual(sum(group["__count"] for group in groups), 1)
+
+    def test_an_activity_does_not_move_to_a_closed_record(self):
+        """Odoo writes the name of the record on the activity, and tells whoever it is assigned to."""
+        activity = self.task.activity_schedule("mail.mail_activity_data_todo", user_id=self.contributor.id)
+        for closed in (self.secret, self.hidden, self.stranger):
+            to = {"res_model_id": self.env["ir.model"]._get_id(closed._name), "res_id": closed.id}
+            for vals in (to, {**to, "user_id": self.colleague.id}):
+                with self.assertRaises(AccessError, msg=closed):
+                    self.called(activity, "web_save", vals, {"res_name": {}})
+        self.assertEqual(activity.res_name, "Seen")
+        self.called(activity, "web_save", {"summary": "Later", "date_deadline": "2030-01-01"}, {"summary": {}})
+        self.called(activity, "web_save", {"res_model_id": self.env["ir.model"]._get_id("project.project"), "res_id": self.shared.id}, {})
+        self.assertEqual(activity.res_name, "Shared")
+
+    def test_hears_only_what_is_for_them(self):
+        """The subject of a notification says what somebody else is told."""
+        for record in (self.task, self.secret):
+            record.message_post(
+                body="Between us", subject="Unseen subject", message_type="comment", subtype_xmlid="mail.mt_comment",
+                partner_ids=(self.colleague | self.contributor).partner_id.ids,
+            )
+        self.assertEqual(self.seen("mail.notification").res_partner_id, self.contributor.partner_id)
+        channel = self.env["discuss.channel"].create({"name": "Unseen channel", "channel_type": "channel"})
+        channel.add_members(partner_ids=self.colleague.partner_id.ids)
+        self.assertNotIn(channel, self.seen("discuss.channel.member").sudo().channel_id)
 
     def test_a_form_about_a_closed_record_does_not_name_it(self):
         """The name of the record of a message or of an activity is found from its model and its number."""

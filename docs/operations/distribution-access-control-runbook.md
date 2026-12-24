@@ -70,6 +70,11 @@ can read orders, contacts, products and taxes, and each new module adds more:
   (`_usl_without_closed_links` and `_usl_check_linked`, on the links that
   `_usl_links` finds). Odoo shows the name behind a link without a check, and
   shows them whoever follows their projects.
+- A link that somebody else made to a record closed to them reads as empty, on a
+  form, in a list and in what comes through that link (`_read_format`). A group of
+  records says **No access** in place of its name.
+- They cannot move an activity or a file to a record they cannot open
+  (`_usl_check_documents`).
 - They are notified of nothing on a record they cannot open, even when they still
   follow it from before they got the role. They read no message and no activity
   about it either, even one written to them or by them (`_access_domain`).
