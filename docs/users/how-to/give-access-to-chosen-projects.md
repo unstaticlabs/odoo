@@ -41,8 +41,9 @@ them from the followers to close it.
 | Send messages and files, plan activities, assign a colleague | Chat with a colleague, but no company channel |
 | See the customers and followers of the project and its tasks | No other contact |
 
-They also see the name and the email address of every colleague, and the name of every
-project tag. They cannot create a project or change its settings or its stages. They
+They also see the name, the email address and the phone number of every colleague, and
+the name of every project tag. The address, the VAT number and the notes of a contact stay
+hidden from them. They cannot create a project or change its settings or its stages. They
 have no Agent or API key, and cannot link Obsidian.
 
 Do not give them the Git repository that holds the notes and canvases of all projects:

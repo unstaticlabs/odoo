@@ -6,9 +6,11 @@ The record rules of the role then keep it to its own projects.
 """
 
 from odoo import api, fields, models, tools
+from odoo.exceptions import AccessError
 from odoo.fields import Command, Domain
 
 CONTRIBUTOR = "usl_access_control.group_project_contributor"
+OTHERS = f"!{CONTRIBUTOR}"
 
 # What this role changes, on top of reading it.
 WORK = frozenset({
@@ -74,6 +76,8 @@ READ = WORK | {
 }
 # Odoo writes these itself, on the activities and the favorites of this role. They tell nothing.
 PLAIN = {"ir.actions.actions", "ir.model"}
+# What a message or an activity they see can be about.
+DOCUMENTS = ("project.project", "project.task", "project.update", "project.milestone", "discuss.channel")
 # Odoo adds people here with every right, and whoever is added becomes readable or is written to.
 PEOPLE = {"discuss.channel.member": "partner_id", "mail.followers": "partner_id", "mail.message": "partner_ids"}
 MENUS = ("usl_home.menu_usl_home_root", "project.menu_main_pm", "usl_knowledge.menu_root")
@@ -94,22 +98,33 @@ class Base(models.AbstractModel):
         """
         for name, value in vals.items():
             field = self._fields.get(name)
-            if not value or not field or not field.relational or field.comodel_name in PLAIN or (self.env.su and name != PEOPLE.get(self._name)):
+            if not field or not field.relational or field.comodel_name in PLAIN or (self.env.su and name != PEOPLE.get(self._name)):
                 continue
-            ids = []
             if isinstance(value, models.BaseModel):
-                ids = value.ids
+                ids = value._ids
             elif field.type == "many2one":
-                ids = [value[0] if isinstance(value, (list, tuple)) else value]
+                # The number may come alone, in a pair or in the values of a form: the field knows.
+                ids = [field.convert_to_cache(value, self.browse(), validate=False)]
             else:
-                for one in value:
-                    if isinstance(one, int):
+                ids = []
+                for one in value or ():
+                    if not isinstance(one, (list, tuple, dict)):
                         ids.append(one)
-                    elif not isinstance(one, dict):
-                        ids += one[2] if one[0] == Command.SET else [one[1]] if one[0] in (Command.LINK, Command.UPDATE) else []
-            linked = self.env[field.comodel_name].sudo(False).browse(id_ for id_ in ids if isinstance(id_, int))
-            if linked:
-                yield name, linked
+                    elif not isinstance(one, dict) and one[0] == Command.SET:
+                        ids += one[2] or ()
+                    elif not isinstance(one, dict) and one[0] in (Command.LINK, Command.UPDATE):
+                        ids.append(one[1])
+            if ids := [*self._usl_numbers(ids)]:
+                yield name, self.env[field.comodel_name].sudo(False).browse(ids)
+
+    def _usl_numbers(self, ids):
+        """The numbers of the saved records among these, however they are written."""
+        for id_ in ids:
+            while isinstance(id_, api.NewId):
+                id_ = id_.origin
+            # A form gives such a name to a line that is not saved yet.
+            if id_ and not (isinstance(id_, str) and id_.startswith("virtual_")):
+                yield int(id_)
 
     def _usl_without_closed_links(self, vals):
         """Refuse a record this person cannot read. Leave out one of a model closed to them: Odoo proposed it."""
@@ -119,14 +134,23 @@ class Base(models.AbstractModel):
                 closed.add(name)
             else:
                 # A form sends again what the record already had.
-                (linked - self._origin.sudo()[name]).check_access("read")
+                self._usl_check_linked(linked - self._origin.sudo()[name])
         return {name: value for name, value in vals.items() if name not in closed}
+
+    def _usl_check_linked(self, linked):
+        if self.env.su and linked._name == "res.partner":
+            # Odoo adds the followers of the project to its tasks, also those of another company.
+            linked = linked.filtered(lambda person: not person.sudo().usl_takes_part)
+        linked.check_access("read")
 
     # Creating, writing and filling a form all go through these three.
     def _prepare_create_values(self, vals_list):
         if self._usl_is_contributor():
-            given = {key.removeprefix("default_"): value for key, value in self.env.context.items() if key.startswith("default_")}
-            self._usl_without_closed_links(given)
+            defaults = {name: value for name, value in self.env.context.items() if name.startswith("default_")}
+            kept = self._usl_without_closed_links({name.removeprefix("default_"): value for name, value in defaults.items()})
+            closed = {name for name in defaults if name.removeprefix("default_") not in kept}
+            if closed:
+                self = self.with_context({name: value for name, value in self.env.context.items() if name not in closed})  # noqa: PLW0642
             vals_list = [self._usl_without_closed_links(vals) for vals in vals_list]
         return super()._prepare_create_values(vals_list)
 
@@ -134,13 +158,46 @@ class Base(models.AbstractModel):
         # A write gives its values here, once they are set.
         if isinstance(field_names, dict) and self._usl_is_contributor():
             for _name, linked in self._usl_links(field_names):
-                linked.check_access("read")
+                self._usl_check_linked(linked)
         return super()._validate_fields(field_names, excluded_names)
 
     def _update_cache(self, values, validate=True):
         if self._usl_is_contributor():
             values = self._usl_without_closed_links(values)
         return super()._update_cache(values, validate)
+
+    def _usl_on_closed_documents(self, model_field):
+        """Those in a form, not saved yet, that are on a record this person cannot read."""
+        if not self._usl_is_contributor():
+            return self.browse()
+        return self.filtered(lambda one: (
+            not one.id and one.res_id and one[model_field] in self.env
+            and not self.env[one[model_field]].sudo(False).browse(one.res_id).has_access("read")
+        ))
+
+    def _usl_on_open_documents(self, model_field):
+        """On no record, or on one this person can read."""
+        return Domain.OR([Domain(model_field, "=", False), *(
+            Domain(model_field, "=", model) & Domain("res_id", "in", self.env[model].with_context(active_test=False)._search([]))
+            for model in DOCUMENTS
+        )])
+
+    # Who Odoo proposes to write to: no new contact, and nobody who has left the project.
+    def _message_get_suggested_recipients_batch(self, reply_discussion=False, reply_message=None, no_create=True, **kwargs):
+        if self._usl_is_contributor():
+            no_create = True
+            if reply_message and not reply_message.author_id.has_access("read"):
+                reply_message = None
+        return super()._message_get_suggested_recipients_batch(
+            reply_discussion=reply_discussion, reply_message=reply_message, no_create=no_create, **kwargs,
+        )
+
+    def _sort_suggested_messages(self, messages):
+        messages = super()._sort_suggested_messages(messages)
+        if self._usl_is_contributor():
+            authors = messages.author_id._filtered_access("read")
+            return messages.filtered(lambda message: message.author_id <= authors)
+        return messages
 
 
 class IrModelAccess(models.Model):
@@ -213,7 +270,7 @@ class MailThread(models.AbstractModel):
     def _partner_find_from_emails_single(self, emails, *args, **kwargs):
         # An address typed at random must not give the name behind it.
         people = super()._partner_find_from_emails_single(emails, *args, **kwargs)
-        return people._filtered_access("read") if self._usl_is_contributor() else people
+        return people.sudo(False)._filtered_access("read").with_env(people.env) if self._usl_is_contributor() else people
 
 
 class ProjectTask(models.Model):
@@ -256,9 +313,51 @@ class ResUsers(models.Model):
     _inherit = "res.users"
 
     @api.model
+    def check_field_access(self, field, operation):
+        # A user has the fields of their contact.
+        if field.groups == OTHERS:
+            Partner = self.env["res.partner"]
+            Partner.check_field_access(Partner._fields[field.name], operation)
+        super().check_field_access(field, operation)
+
+    @api.model
     def sign_oca_request_user_count(self):
         # Every page asks. They sign from the link of an email, as somebody outside the company does.
         return [] if self._usl_is_contributor() else super().sign_oca_request_user_count()
+
+
+class MailMessage(models.Model):
+    _inherit = "mail.message"
+
+    @api.model
+    def _access_domain(self, operation):
+        """Not what was said to them, or by them, on a record that is closed to them now."""
+        domain = super()._access_domain(operation)
+        return domain & self._usl_on_open_documents("model") if self._usl_is_contributor() and not self.env.su else domain
+
+    def _compute_record_name(self):
+        closed = self._usl_on_closed_documents("model")
+        closed.record_name = False
+        super(MailMessage, self - closed)._compute_record_name()
+
+    def _compute_channel_id(self):
+        closed = self._usl_on_closed_documents("model")
+        closed.channel_id = False
+        super(MailMessage, self - closed)._compute_channel_id()
+
+
+class MailActivity(models.Model):
+    _inherit = "mail.activity"
+
+    @api.model
+    def _access_domain(self, operation):
+        domain = super()._access_domain(operation)
+        return domain & self._usl_on_open_documents("res_model") if self._usl_is_contributor() and not self.env.su else domain
+
+    def _compute_res_name(self):
+        closed = self._usl_on_closed_documents("res_model")
+        closed.res_name = False
+        super(MailActivity, self - closed)._compute_res_name()
 
 
 class MailFollowers(models.Model):
@@ -289,10 +388,56 @@ class MailFollowers(models.Model):
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
+    # This role reaches somebody by their name, their email and their phone. The rest is private.
+    city = fields.Char(groups=OTHERS)
+    comment = fields.Html(groups=OTHERS)
+    ref = fields.Char(groups=OTHERS)
+    street = fields.Char(groups=OTHERS)
+    street2 = fields.Char(groups=OTHERS)
+    vat = fields.Char(groups=OTHERS)
+    zip = fields.Char(groups=OTHERS)
+
     usl_takes_part = fields.Boolean(
         "Customer or follower of a project or a task that the current person can read", groups=fields.NO_ACCESS,
         compute="_compute_usl_takes_part", search="_search_usl_takes_part", compute_sudo=True,
     )
+
+    @api.model
+    def check_field_access(self, field, operation):
+        # Odoo looks for the name of the groups in its message, and fails on a group that is left out.
+        if field.groups == OTHERS and not self.has_field_access(field, operation):
+            raise AccessError(self.env._("You can only see the name, the email and the phone of a contact."))
+        super().check_field_access(field, operation)
+
+    @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        return (*super()._get_view_cache_key(view_id, view_type, **options), self._usl_is_contributor())
+
+    @api.model
+    def _get_view(self, view_id=None, view_type="form", **options):
+        if view_type == "form" and self._usl_is_contributor():
+            view_id = self.env.ref("usl_access_control.view_partner_contributor").id
+        return super()._get_view(view_id, view_type, **options)
+
+    def _compute_display_name(self):
+        if not self._usl_is_contributor():
+            super()._compute_display_name()
+            return
+        plain = self.with_context(show_address=False, show_vat=False)
+        super(ResPartner, plain)._compute_display_name()
+        for partner, named in zip(self, plain):
+            partner.display_name = named.display_name
+
+    @api.model
+    def _search_display_name(self, operator, value):
+        domain = super()._search_display_name(operator, value)
+        if not self._usl_is_contributor() or self.env.su:
+            return domain
+        # Odoo also looks for a name in the references and the VAT numbers.
+        nothing = Domain.TRUE if operator in Domain.NEGATIVE_OPERATORS else Domain.FALSE
+        return Domain(domain).map_conditions(
+            lambda condition: nothing if condition.field_expr in ("ref", "vat") else condition,
+        )
 
     @api.depends_context("uid")
     def _compute_usl_takes_part(self):

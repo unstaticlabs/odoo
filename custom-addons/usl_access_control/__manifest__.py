@@ -32,6 +32,7 @@
         "views/audit_event_views.xml",
         "views/res_users_views.xml",
         "views/protected_action_views.xml",
+        "views/project_contributor_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

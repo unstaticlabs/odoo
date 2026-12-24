@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_contributor" model="ir.ui.view">
+        <field name="name">res.partner.form.project.contributor</field>
+        <field name="model">res.partner</field>
+        <field name="priority">1000</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <sheet>
+                    <field name="avatar_128" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <field name="email" widget="email"/>
+                        <field name="phone" widget="phone"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

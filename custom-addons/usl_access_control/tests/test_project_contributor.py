@@ -1,3 +1,5 @@
+from lxml import etree
+
 from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.service.model import call_kw
@@ -80,6 +82,10 @@ class TestProjectContributor(TransactionCase):
         # Other employees open this project, not everybody in the shared one.
         self.hidden.privacy_visibility = "employees"
         note = self.env["usl.knowledge.canvas"].create({"name": "Plan", "kind": "note", "project_id": self.hidden.id})
+        self.assertFalse(note._known_in(self.shared))
+        self.hidden.message_subscribe(partner_ids=self.contributor.partner_id.ids)
+        self.assertTrue(note._known_in(self.shared), "Invited to both, they open the note")
+        self.hidden.message_unsubscribe(partner_ids=self.contributor.partner_id.ids)
         self.assertFalse(note._known_in(self.shared))
         self.shared.message_unsubscribe(partner_ids=self.contributor.partner_id.ids)
         self.assertTrue(note._known_in(self.shared))
@@ -167,6 +173,7 @@ class TestProjectContributor(TransactionCase):
         self.task.depend_on_ids = False
         for vals in (
             {"partner_id": self.stranger.id}, {"parent_id": self.secret.id}, {"displayed_image_id": photo.id},
+            {"partner_id": {"id": self.stranger.id}}, {"parent_id": {"id": self.secret.id}},
             {"depend_on_ids": [Command.link(self.secret.id)]}, {"depend_on_ids": [Command.set(self.secret.ids)]},
             {"child_ids": [Command.create({"name": "Part", "partner_id": self.stranger.id})]},
             {"child_ids": [Command.update(self.task.id, {"partner_id": self.stranger.id})]},
@@ -176,11 +183,13 @@ class TestProjectContributor(TransactionCase):
                     self.called(task, "web_save", vals, named)
                 with self.assertRaises(AccessError, msg=vals):
                     self.called(task, "onchange", vals, [], {**named, **{name: {} for name in vals if name not in named}})
-            with self.assertRaises(AccessError, msg=vals):
+            # Odoo cannot create a task whose parent is given this way.
+            with self.assertRaises((AccessError, TypeError), msg=vals):
                 self.called(todo, "create", [{"name": "New", **vals}])
         for method, args in (("web_save", [[], {"name": "New"}, named]), ("onchange", [[], {}, [], named])):
-            with self.assertRaises(AccessError):
-                call_kw(todo.browse(), method, args, {"context": {"default_partner_id": self.stranger.id}})
+            for number in (self.stranger.id, {"id": self.stranger.id}):
+                with self.assertRaises(AccessError):
+                    call_kw(todo.browse(), method, args, {"context": {"default_partner_id": number}})
         self.assertFalse(self.secret.child_ids)
         # What somebody else linked stays in the form, and the rest is saved.
         self.task.parent_id = self.secret
@@ -202,6 +211,34 @@ class TestProjectContributor(TransactionCase):
             said = self.called(self.task, method, {"name": "Sold", "sale_line_id": order.order_line.id}, *args)
             self.assertNotIn("Secret product", str(said))
         self.assertFalse(self.task.sale_line_id)
+        for model in ("project.task", "project.milestone"):
+            vals = {"name": "Sold", "project_id": self.shared.id}
+            said = call_kw(self.env[model].with_user(self.contributor), "web_save", [[], vals, named], {
+                "context": {"default_sale_line_id": order.order_line.id},
+            })
+            self.assertNotIn("Secret product", str(said))
+            self.assertFalse(self.env[model].browse(said[0]["id"]).sale_line_id)
+
+    def test_a_form_about_a_closed_record_does_not_name_it(self):
+        """The name of the record of a message or of an activity is found from its model and its number."""
+        cases = (
+            ("mail.activity", "res_model", "res_name"), ("mail.message", "model", "record_name"),
+            ("mail.message", "model", "channel_id"),
+        )
+        channel = self.env["discuss.channel"].create({"name": "Unseen channel", "channel_type": "channel"})
+        for model, on, name in cases:
+            Model = self.env[model].with_user(self.contributor)
+            spec = {on: {}, "res_id": {}, name: {"fields": {"display_name": {}}} if name == "channel_id" else {}}
+            for closed in (self.secret, self.hidden, channel):
+                about = {on: closed._name, "res_id": closed.id}
+                for args, context in (([[], about, [], spec], {}), ([[], {}, [], spec], {f"default_{k}": v for k, v in about.items()})):
+                    self.forget()
+                    said = call_kw(Model, "onchange", args, {"context": context})
+                    self.assertNotIn("Unseen", str(said), (model, name, closed))
+                    self.assertNotIn("Hidden", str(said), (model, name, closed))
+            if name != "channel_id":
+                said = call_kw(Model, "onchange", [[], {on: "project.task", "res_id": self.task.id}, [], spec], {})
+                self.assertEqual(said["value"][name], "Seen")
 
     def test_nobody_becomes_readable_by_following(self):
         """Their own project shows them its followers, so they cannot add somebody they do not know."""
@@ -221,6 +258,65 @@ class TestProjectContributor(TransactionCase):
         self.assertEqual(found, self.client)
         self.called(self.task, "message_subscribe", partner_ids=(self.client | self.colleague.partner_id).ids)
         self.assertIn(self.client, self.task.message_partner_ids)
+
+    def test_answers_somebody_who_left_the_project(self):
+        """The message stays on the task. Its author is no contact of theirs any more."""
+        message = self.task.message_post(
+            body="From outside", message_type="email", subtype_xmlid="mail.mt_comment",
+            author_id=self.stranger.id, incoming_email_cc="unknown@example.invalid",
+        )
+        self.task.message_unsubscribe(partner_ids=self.stranger.ids)
+        for answer in ({"reply_discussion": True}, {"reply_message": message.with_user(self.contributor)}):
+            self.forget()
+            task = self.task.with_user(self.contributor)
+            proposed = task._message_get_suggested_recipients(no_create=False, **answer)
+            self.assertNotIn(self.stranger.name, str(proposed))
+        self.assertFalse(self.env["res.partner"].search([("email", "=", "unknown@example.invalid")]))
+        with self.assertRaises(AccessError):
+            self.called(self.task, "message_post", body="x", author_id=self.stranger.id)
+
+    def test_writes_by_email(self):
+        """The mail gateway writes with every right, in the name of who sent the email."""
+        Task = self.env["project.task"].with_user(self.contributor).sudo()
+        email = {
+            "from": self.contributor.email, "email_from": self.contributor.email, "author_id": self.contributor.partner_id.id,
+            "to": "project@example.invalid", "cc": self.stranger.email, "subject": "By email", "body": "Hello", "message_id": "<1@example.invalid>",
+        }
+        email["recipients"] = email["cc"]
+        task = Task.browse(Task.message_new(email, {"project_id": self.shared.id}).id)
+        self.assertEqual((task.name, task.project_id), ("By email", self.shared))
+        self.task.with_user(self.contributor).sudo().message_update({**email, "subject": "Re"})
+        self.assertNotIn(self.stranger, (task | self.task).message_partner_ids)
+
+    def test_a_follower_of_another_company_does_not_block_a_task(self):
+        elsewhere = self.env["res.partner"].create({"name": "Far", "company_id": self.env["res.company"].create({"name": "Far"}).id})
+        self.shared.message_subscribe(partner_ids=elsewhere.ids)
+        [task] = self.called(self.env["project.task"], "create", [{"name": "New", "project_id": self.shared.id}])
+        self.assertIn(elsewhere, self.env["project.task"].browse(task).message_partner_ids)
+
+    def test_reaches_people_and_reads_nothing_else_of_them(self):
+        private = {
+            "street": "1 Private street", "street2": "Floor 9", "zip": "99999", "city": "Privateville",
+            "vat": "PRIVATE-VAT", "ref": "PRIVATE-REF", "comment": "<p>Private note</p>",
+        }
+        person = self.colleague.partner_id
+        person.with_context(no_vat_validation=True).write({**private, "phone": "+33300000000"})
+        views = self.called(self.env["res.partner"], "get_views", [[False, kind] for kind in ("form", "list", "kanban", "search")])
+        fields = {node.get("name") for view in views["views"].values() for node in etree.fromstring(view["arch"]).iter("field")}
+        self.assertFalse(fields & set(private))
+        spec = {name: {} for name in ("name", "email", "phone")}
+        self.assertEqual(self.called(person, "web_read", spec)[0]["phone"], "+33300000000")
+        for record in (person, self.colleague):
+            for name in (*private, "contact_address"):
+                with self.assertRaises(AccessError, msg=name):
+                    self.called(record, "web_read", {name: {}})
+        with self.assertRaises(AccessError):
+            self.seen("project.task", [("message_partner_ids.street", "ilike", "Private")])
+        for text in ("PRIVATE-REF", "PRIVATE-VAT"):
+            self.assertFalse(self.called(self.env["res.partner"], "name_search", text))
+        named = person.with_user(self.contributor).with_context(show_address=True, show_vat=True).display_name
+        self.assertEqual(named, person.name)
+        self.assertEqual(person.with_user(self.colleague).street, "1 Private street")
 
     def test_no_address_opens_a_hidden_task(self):
         """This address holds a token that opens the task to whoever has it."""
@@ -266,9 +362,10 @@ class TestProjectContributor(TransactionCase):
                     body="Between us", message_type="comment", subtype_xmlid="mail.mt_comment", partner_ids=mentioned,
                 )
                 self.assertEqual(person.partner_id in message.notified_partner_ids, told, (record, mentioned))
-            message.partner_ids = False
             self.forget()
             self.assertEqual(message.with_user(person).has_access("read"), told, record)
+            found = self.env["mail.message"].with_user(person).search([("id", "=", message.id)])
+            self.assertEqual(bool(found), told, record)
         self.forget()
         self.secret.user_ids = person
         self.assertFalse(self.secret.message_ids.notified_partner_ids & person.partner_id)
@@ -286,9 +383,12 @@ class TestProjectContributor(TransactionCase):
             self.assertTrue(self.contributor.with_user(self.contributor)._init_odoobot())
 
     def test_leaves_a_project(self):
+        activity = self.task.activity_schedule("mail.mail_activity_data_todo", summary="Ours", user_id=self.contributor.id)
+        self.assertEqual(self.seen("mail.activity", [("id", "=", activity.id)]), activity)
         self.called(self.shared, "message_unsubscribe", partner_ids=self.contributor.partner_id.ids)
-        self.refused(self.shared)
-        self.refused(self.task)
+        for record in (self.shared, self.task, activity):
+            self.refused(record)
+        self.assertFalse(self.seen("mail.activity", [("id", "=", activity.id)]))
 
     def test_menus_and_channels(self):
         menus = self.env["ir.ui.menu"].browse(self.env["ir.ui.menu"].with_user(self.contributor)._visible_menu_ids())

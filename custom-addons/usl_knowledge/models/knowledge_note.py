@@ -278,7 +278,8 @@ class KnowledgeNote(models.Model):
         if mine == project:
             return True
         # Some employees only open the projects they are invited to.
-        limited = any(user.has_group("usl_access_control.group_project_contributor") for user in project.sudo().message_partner_ids.user_ids)
+        others = (project.sudo().message_partner_ids - mine.message_partner_ids).user_ids
+        limited = any(user.has_group("usl_access_control.group_project_contributor") for user in others)
         return not limited and mine.privacy_visibility in ("employees", "portal") and mine.company_id in (project.company_id, self.env["res.company"])
 
     def _edits(self, path):

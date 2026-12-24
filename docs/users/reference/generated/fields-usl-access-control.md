@@ -31,7 +31,14 @@ false
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
+| **City** (`city`) | char |  |  |
+| **Notes** (`comment`) | html |  |  |
+| **Reference** (`ref`) | char |  |  |
+| **Street** (`street`) | char |  |  |
+| **Street2** (`street2`) | char |  |  |
 | **Customer or follower of a project or a task that the current person can read** (`usl_takes_part`) | boolean |  |  |
+| **Tax ID** (`vat`) | char |  | You can use '/' to indicate that the customer has no Tax ID. |
+| **Zip** (`zip`) | char |  |  |
 
 ## User
 
@@ -39,6 +46,11 @@ false
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
+| **City** (`city`) | char |  |  |
+| **Notes** (`comment`) | html |  |  |
+| **Reference** (`ref`) | char |  |  |
+| **Street** (`street`) | char |  |  |
+| **Street2** (`street2`) | char |  |  |
 | **Effective Distribution access** (`usl_access_summary`) | char |  |  |
 | **Irreversible Actions** (`usl_has_irreversible_actions`) | boolean |  |  |
 | **Identity classification** (`usl_identity_classification`) | selection |  | Values: **Active Pocket ID-managed user**, **Historical identity; login disabled**, **Portal or external identity**, **Obsolete or duplicate; decision required**, **Sealed emergency administrator**, **Autonomous Agent**. |
@@ -47,6 +59,8 @@ false
 | **Usl Owned Agent Count** (`usl_owned_agent_count`) | integer |  |  |
 | **Agents** (`usl_owned_agent_ids`) | one2many → `usl.agent` |  |  |
 | **Customer or follower of a project or a task that the current person can read** (`usl_takes_part`) | boolean |  |  |
+| **Tax ID** (`vat`) | char |  | You can use '/' to indicate that the customer has no Tax ID. |
+| **Zip** (`zip`) | char |  |  |
 
 ## Autonomous Agent
 

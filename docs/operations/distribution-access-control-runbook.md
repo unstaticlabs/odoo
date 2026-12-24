@@ -67,10 +67,15 @@ can read orders, contacts, products and taxes, and each new module adds more:
 
 - A Contributor links a record only to what they can read, in every write, default
   and onchange, and adds only such people to a record or a message
-  (`_usl_checked_links`). Odoo shows the name behind a link without a check, and
+  (`_usl_without_closed_links` and `_usl_check_linked`, on the links that
+  `_usl_links` finds). Odoo shows the name behind a link without a check, and
   shows them whoever follows their projects.
 - They are notified of nothing on a record they cannot open, even when they still
-  follow it from before they got the role.
+  follow it from before they got the role. They read no message and no activity
+  about it either, even one written to them or by them (`_access_domain`).
+- Of a contact they can open, they see the name, the email and the phone. The
+  address, the VAT number, the reference and the internal note are fields for the
+  other employees, with `groups` on the field, and the form is their own.
 
 A Contributor has no Agent: they cannot create one, and one they already own
 reaches nothing.

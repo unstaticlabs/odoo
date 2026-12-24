@@ -45,8 +45,9 @@ Retirez-la des abonnés pour le refermer.
 | Envoyer des messages et des fichiers, planifier des activités, assigner un collègue | Discuter avec un collègue, mais aucun canal de la société |
 | Voir les clients et les abonnés du projet et de ses tâches | Aucun autre contact |
 
-Il voit aussi le nom et l’adresse e-mail de tous ses collègues, et le nom de toutes les
-étiquettes de projet. Il ne peut ni créer un projet, ni changer ses réglages ou ses
+Il voit aussi le nom, l’adresse e-mail et le numéro de téléphone de tous ses collègues, et
+le nom de toutes les étiquettes de projet. L’adresse, le numéro de TVA et les notes d’un
+contact lui restent cachés. Il ne peut ni créer un projet, ni changer ses réglages ou ses
 étapes. Il n’a ni agent ni clé API, et ne peut pas relier Obsidian.
 
 Ne lui donnez pas le dépôt Git qui contient les notes et les canvas de tous les

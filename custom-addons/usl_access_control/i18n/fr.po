@@ -1599,3 +1599,9 @@ msgstr "Contributeur de projet"
 #: model:res.groups,comment:usl_access_control.group_project_contributor
 msgid "An employee who works only in the projects they are invited to: their tasks, notes and canvases. Nothing else of the company, whatever their other groups allow."
 msgstr "Un employé qui ne travaille que dans les projets où il est invité : leurs tâches, leurs notes et leurs canvas. Rien d’autre de la société, quoi que permettent ses autres groupes."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/project_contributor.py:0
+msgid "You can only see the name, the email and the phone of a contact."
+msgstr "Vous pouvez seulement voir le nom, l’e-mail et le téléphone d’un contact."
