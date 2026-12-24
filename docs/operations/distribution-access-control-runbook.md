@@ -57,10 +57,13 @@ gives the steps. Its Pocket ID profile is `project_contributor`.
 The other roles add rights. This one takes them away, because every internal user
 can read orders, contacts, products and taxes, and each new module adds more:
 
+- The other groups of the person do not count while they have the role
+  (`_compute_all_group_ids`), except the few in `KEPT`, which give no right. They
+  count again when the role is taken off.
 - `project_contributor.py` lists the models the role reads (`READ`) and changes
-  (`WORK`). A model absent from the lists is refused, whatever the other groups of
-  the user allow. A page that needs one more model fails with an access error: add
-  the model, and a rule when its rows are not all theirs.
+  (`WORK`). A model absent from the lists is refused. A page that needs one more
+  model fails with an access error: add the model, and a rule when its rows are not
+  all theirs.
 - The `rule_contributor_*` record rules keep each listed model to the projects the
   person follows. They have no group, so they narrow every other rule. For another
   user they are always true.

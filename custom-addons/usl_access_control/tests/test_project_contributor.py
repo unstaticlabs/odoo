@@ -1,3 +1,5 @@
+import re
+
 from lxml import etree
 
 from odoo import Command, fields
@@ -345,6 +347,42 @@ class TestProjectContributor(TransactionCase):
         self.assertEqual(sorted(following.mapped("name")), ["Part", self.task.name])
         self.assertEqual([task.sale_line_id for task in following], [line, line])
         self.assertEqual(following.recurrence_id, self.task.recurrence_id)
+
+    def test_the_other_groups_of_the_person_do_not_count(self):
+        def rights():
+            self.forget()
+            env = self.env(user=self.contributor)
+            return {
+                "models": {mode: env["ir.model.access"]._get_allowed_models(mode) for mode in ("read", "write", "create", "unlink")},
+                # The numbers of the groups come in any order.
+                "records": {
+                    (model, mode): sorted(re.findall(r"[\w.]+", repr(env["ir.rule"]._compute_domain(model, mode))))
+                    for model in READ for mode in ("read", "write", "unlink")
+                },
+                "fields": {
+                    f"{model}.{name}" for model in READ for name, field in env[model]._fields.items()
+                    if env[model].has_field_access(field, "read")
+                },
+                "menus": env["ir.ui.menu"]._visible_menu_ids(),
+            }
+
+        alone = rights()
+        stage = self.env["project.task.type"].create({"name": "Doing", "project_ids": self.shared.ids})
+        kinds = self.env.ref("base.group_user") + self.env.ref("base.group_portal") + self.env.ref("base.group_public")
+        outside = kinds[1:] + self.env.ref("usl_access_control.group_ai_agent") + self.env.ref("base.group_system")
+        others = self.env["res.groups"].search([]).filtered(lambda group: group.privilege_id and not group.all_implied_ids & outside)
+        self.assertGreater(len(others), 20)
+        self.contributor.group_ids += others - self.env.ref("usl_access_control.group_irreversible_actions")
+        self.assertIn(self.env.ref("account.group_account_manager"), self.contributor.group_ids)
+        together = rights()
+        for kind, before in alone.items():
+            with self.subTest(kind=kind):
+                self.assertEqual(together[kind], before)
+        self.client.credit_limit = 1234
+        with self.assertRaises(AccessError):
+            self.called(self.client, "read", ["credit_limit"])
+        self.refused(stage, "write")
+        self.assertEqual(self.called(stage, "read", ["name"])[0]["name"], "Doing")
 
     def test_changes_the_repetition_of_their_own_tasks_only(self):
         repeat = {"recurring_task": True, "repeat_type": "forever", "repeat_interval": 1, "repeat_unit": "week", "date_deadline": "2030-01-01"}

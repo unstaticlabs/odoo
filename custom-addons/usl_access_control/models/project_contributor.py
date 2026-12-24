@@ -82,6 +82,8 @@ DOCUMENTS = (
 )
 # Odoo adds people here with every right, and whoever is added becomes readable or is written to.
 PEOPLE = {"discuss.channel.member": "partner_id", "mail.followers": "partner_id", "mail.message": "partner_ids"}
+# The only other groups of the person that count: they say what the person is and what a page shows, and give no right.
+KEPT = ("base.group_multi_company", "mail.group_mail_notification_type_inbox", "usl_access_control.group_ai_agent")
 MENUS = ("usl_home.menu_usl_home_root", "project.menu_main_pm", "usl_knowledge.menu_root")
 
 
@@ -433,6 +435,19 @@ class ResCompany(models.Model):
 
 class ResUsers(models.Model):
     _inherit = "res.users"
+
+    @api.depends("group_ids.all_implied_ids")
+    def _compute_all_group_ids(self):
+        """Every right comes from here: to models, records, fields, views and menus."""
+        super()._compute_all_group_ids()
+        named = self.env["res.groups"]._get_group_definitions()
+        # An upgrade adds users to groups before it creates this one.
+        if not (contributor := named.get_id(CONTRIBUTOR)):
+            return
+        role = {*self.env["res.groups"].browse(contributor).all_implied_ids._ids, *map(named.get_id, KEPT)}
+        for user in self:
+            if contributor in user.all_group_ids._origin._ids:
+                user.all_group_ids = user.all_group_ids.filtered(lambda group: group._origin.id in role)
 
     @api.model
     def check_field_access(self, field, operation):
