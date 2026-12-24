@@ -1369712,7 +1369712,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1784,
+          "line": 1785,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1370080,7 +1370080,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1789,
+          "line": 1790,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1370702,7 +1370702,7 @@
       ],
       "sources": [
         {
-          "line": 1768,
+          "line": 1769,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1388555,7 +1388555,7 @@
       ],
       "sources": [
         {
-          "line": 1723,
+          "line": 1724,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1390775,7 +1390775,7 @@
       ],
       "sources": [
         {
-          "line": 1794,
+          "line": 1795,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1394473,7 +1394473,7 @@
         "rpc:usl.document.ensure_one",
         "rpc:usl.document.sudo"
       ],
-      "digest": "758d8bf8dd559fd1bc140a4da278246c85c986dcfa8efbed253a09e84c868b79",
+      "digest": "694c3647444efe44dfa668d901dbb7e743f3b2bb385aec982fcb3daa6c8f8ac8",
       "guards": [],
       "key": "rpc:usl.document.restore_from_trash",
       "kind": "rpc",
@@ -1394484,7 +1394484,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "9213d0245e1abc6ca5b53cff3a6bdde523b052c331ff4d0530efe0a8f9b015dc",
+      "runtime_digest": "231b91a2141ad55c50f35ba098457628f9e1872bf53e67f653d4f1ebefe32401",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1400282,7 +1400282,7 @@
       ],
       "sources": [
         {
-          "line": 1832,
+          "line": 1833,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1707979,7 +1707979,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1768,
+          "line": 1769,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1707997,7 +1707997,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1768,
+          "line": 1769,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708051,7 +1708051,7 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 1723,
+          "line": 1724,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708069,7 +1708069,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1723,
+          "line": 1724,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708087,7 +1708087,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1723,
+          "line": 1724,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708105,7 +1708105,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1723,
+          "line": 1724,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708126,7 +1708126,7 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 1794,
+          "line": 1795,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708147,7 +1708147,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1794,
+          "line": 1795,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708168,13 +1708168,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1794,
+          "line": 1795,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
     },
     {
-      "digest": "fa6de9ee1cd8ec403a831302d35f7895f21645482874eefeaab4cc1aa9109196",
+      "digest": "b9a90b5e6a4eb1ce74dd726744f2a1a92e23c7f474bc768afe7e26494c7de51f",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.restore_from_trash:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1708192,7 +1708192,7 @@
       ]
     },
     {
-      "digest": "cbbafde520643373c1c456e02f0ea785e0bbb759dc91f16925fb974467c8eac9",
+      "digest": "e8a3fbbc18cba4b5b51f2f9d11c29257a79825934b54b0d5b22ad6e05aba00fc",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.restore_from_trash:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1708210,7 +1708210,7 @@
       ]
     },
     {
-      "digest": "4888b62c1e31815599f1db3eadfdc87c8d7d6c2532b3adeae2d436b08f8263e9",
+      "digest": "d80a25184fb7b332fcce7a734871652c52ce1d08a2d7ec17e05851de69fc22e9",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.restore_from_trash:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1708276,7 +1708276,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1832,
+          "line": 1833,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1792786,7 +1792786,7 @@
       "manifest_sha256": "0adca6eff804b0e7868c60ea02cf785fed1a64da332e208bacd480237a7e83b9",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "6c0d688852ad679238cd7112fe9ceb1e213d1cbdd7e3c95d736f48c417bdf44d",
+      "source_sha256": "c8792c1d113b3cd20cc31a61a764255c92b774b7723a07231461d3960a466410",
       "version": "saas~19.3.1.12.0"
     },
     {
@@ -1792828,7 +1792828,7 @@
       "manifest_sha256": "e3d8d0cdf6b146e77f173656b63dac451f447253cb3cad355ec2077fc27ea6ee",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "145d673e93b0358ac1ea9202c402862c0dae39e6884569395634a5e0a017ce16",
+      "source_sha256": "4ef2bf54f6c555d51dd303dd2f6a5966cf0f9b5f4e3bb567ba8f6b6588b85e72",
       "version": "saas~19.3.1.0.21"
     },
     {
@@ -1792919,7 +1792919,7 @@
       "manifest_sha256": "b3db8f4d1acfff6b387bef1d2375195acae92abc3f0541845615d45670d0da17",
       "name": "web",
       "origin": "native",
-      "source_sha256": "cf8bc586157d006332766a1c47e4cd4dd62f77d7a0139769ec37e6e3392b697e",
+      "source_sha256": "85520835c3b9aa95b16639d44ec661a3f098d5397e3ff1cfb21bd5cb2711c31d",
       "version": ""
     },
     {
