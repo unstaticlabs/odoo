@@ -1,0 +1,213 @@
+import json
+import time
+from unittest.mock import patch
+
+import requests
+
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import HttpCase, tagged
+
+from odoo.addons.usl_knowledge.models import live_service
+from odoo.addons.usl_knowledge.models.knowledge_note import links, plain
+
+from .test_canvas import CanvasCase
+
+
+class NoteCase(CanvasCase):
+    """The same two projects, with a few notes."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Files = cls.env["usl.knowledge.canvas"]
+        cls.kiln = cls.note("Kiln", "# Kiln\n\nIt heats to 1240 degrees.")
+        cls.week = cls.note("Week", "See [[Kiln]] first.\n\nThen [the kiln](Kiln.md#Heat) again.")
+        cls.secret = cls.note("Secret", "Only for us: [[Kiln]].", project=cls.private)
+
+    @classmethod
+    def note(cls, name, text="", place="", project=None):
+        note = cls.Files.create({"name": name, "kind": "note", "place": place, "project_id": (project or cls.project).id})
+        note.text = text
+        return note
+
+    def setUp(self):
+        super().setUp()
+        self.moved = []
+        mover = patch.object(live_service, "move", lambda env, old, new, edits: self.moved.append((old, new, edits)))
+        mover.start()
+        self.addCleanup(mover.stop)
+
+    def report(self, **files):
+        return self.Files._take_report([{"path": path, "text": text, "at": 1798000000} for path, text in files.items()])
+
+
+@tagged("post_install", "-at_install")
+class TestNote(NoteCase):
+    def test_a_note_has_the_name_of_its_file(self):
+        self.assertEqual((self.kiln.path, self.kiln.kind, self.kiln.place), ("Demo studio/Kiln.md", "note", ""))
+        self.assertEqual((self.canvas.kind, self.canvas.path), ("canvas", "Demo studio/Vision.canvas"))
+        note = self.note("Budget: 50% / 100%?", place=" Meetings / 20:27/../")
+        self.assertEqual((note.path, note.name, note.place), ("Demo studio/Meetings/20 27/Budget 50 100.md", "Budget 50 100", "Meetings/20 27"))
+        self.assertEqual(self.note("kiln").name, "kiln 2")
+        self.assertEqual(self.note("Vision").path, "Demo studio/Vision.md", "a note next to a canvas of the same name")
+        self.assertEqual(self.note("").with_context(lang="en_US").name, "Untitled")
+
+    def test_only_who_opens_the_project_sees_a_note(self):
+        Files = self.Files.with_user(self.outsider)
+        self.assertEqual(Files.search([("kind", "=", "note")]), self.kiln | self.week)
+        self.assertFalse(Files.search([("search_text", "ilike", "Only for us")]))
+        for method in ("open_info", "open_session", "read_mentions"):
+            with self.assertRaises(AccessError):
+                getattr(self.secret.with_user(self.outsider), method)()
+        with self.assertRaises(AccessError):
+            self.secret.with_user(self.outsider).name = "Known"
+        kiln = self.kiln.with_user(self.outsider)
+        self.assertEqual([one["name"] for one in kiln.read_mentions()], ["Week"])
+        self.assertEqual(kiln.resolve(["Secret", "Nowhere"]), [False, False])
+        # Its projects are those of whoever asks.
+        self.private.message_subscribe(self.member.partner_id.ids)
+        self.assertEqual({one["name"] for one in self.kiln.with_user(self.member).read_mentions()}, {"Week", "Secret"})
+
+    def test_links_of_a_note(self):
+        text = "\n".join([
+            "[[One]] ![[Two#Part|two]] [[Three\\|in a table]] [[#Here]]",
+            "[four](Four.md) [five](<With space/Five.md#x>) [six](six%20(b).md \"Title\") [web](https://example.com/a.md) [odoo](/odoo/1)",
+            "`[[Not this]]` ``[[nor`this]]``",
+            "```", "[[Nor this]]", "```",
+            "[[Seven|`code`]]",
+        ])
+        found = list(links(text))
+        self.assertEqual([link.target for link in found], ["One", "Two", "Three", "Seven", "Four.md", "With space/Five.md", "six (b).md"])
+        self.assertEqual(
+            [link.rename("New/Name") for link in found],
+            ["[[New/Name]]", "[[New/Name#Part|two]]", "[[New/Name\\|in a table]]", "[[New/Name|`code`]]", "](New/Name)", "](<New/Name#x>)", "](New/Name \"Title\")"],
+        )
+        self.assertTrue(all(link.markup in text for link in found))
+
+    def test_a_link_leads_where_obsidian_goes(self):
+        near = self.note("Kiln", place="Rooms")
+        beside = self.note("Shelf", place="Rooms")
+        other = self.note("Kiln", project=self.env["project.project"].create({"name": "Other"}))
+        cases = {
+            (self.week, "Kiln"): self.kiln,
+            (self.week, "kiln.md"): self.kiln,
+            (beside, "Kiln"): near,
+            (beside, "../Kiln.md"): self.kiln,
+            (self.week, "Rooms/Kiln"): near,
+            (self.week, "Demo studio/Rooms/Kiln"): near,
+            (self.week, "vault/shared/Demo studio/Kiln"): self.kiln,
+            (self.week, "Other/Kiln"): other,
+            (self.week, "Vision.canvas"): self.canvas,
+            (self.week, "Vision"): self.Files,
+            (self.week, "Elsewhere/Kiln"): self.Files,
+        }
+        for (note, target), wanted in cases.items():
+            self.assertEqual(self.Files._find([target], note.path)[target], wanted, f"{note.path}: {target}")
+        # Accents written in one letter or in two are the same name.
+        summer = self.note("Été")
+        self.assertEqual(self.week.resolve(["E\u0301te\u0301"])[0]["id"], summer.id)
+
+    def test_links_follow_a_new_name(self):
+        secret = self.secret.with_user(self.member)
+        self.kiln.with_user(self.member).name = "Big kiln (blue)"
+        self.assertEqual((self.kiln.path, self.kiln.name), ("Demo studio/Big kiln (blue).md", "Big kiln (blue)"))
+        [(old, new, edits)] = self.moved
+        self.assertEqual((old, new), ("Demo studio/Kiln.md", self.kiln.path))
+        self.assertCountEqual(edits, [
+            {"path": self.week.path, "old": "[[Kiln]]", "new": "[[Big kiln (blue)]]"},
+            {"path": self.week.path, "old": "](Kiln.md#Heat)", "new": "](Big%20kiln%20%28blue%29.md#Heat)"},
+            # Also for those who can open it: the person who renames does not know.
+            {"path": self.secret.path, "old": "[[Kiln]]", "new": "[[Big kiln (blue)]]"},
+        ])
+        with self.assertRaises(AccessError):
+            secret.read(["name"])
+        self.assertEqual(self.week.text, "See [[Big kiln (blue)]] first.\n\nThen [the kiln](Big%20kiln%20%28blue%29.md#Heat) again.")
+        self.assertEqual(self.week.resolve(["Big kiln (blue)"])[0]["id"], self.kiln.id)
+
+    def test_links_follow_to_another_folder(self):
+        shelf = self.note("Shelf", "[up](../Kiln.md) [[Kiln]] [[Demo studio/Kiln]] [near](Lamp.md)", place="Rooms")
+        self.note("Lamp", place="Rooms")
+        self.kiln.place = "Heat/Big"
+        self.assertEqual(self.kiln.path, "Demo studio/Heat/Big/Kiln.md")
+        self.assertEqual(shelf.text, "[up](../Heat/Big/Kiln.md) [[Kiln]] [[Demo studio/Heat/Big/Kiln]] [near](Lamp.md)")
+        shelf.place = ""
+        self.assertEqual(shelf.text.split(" ")[0], "[up](Heat/Big/Kiln.md)")
+        self.assertEqual(self.moved[-1][:2], ("Demo studio/Rooms/Shelf.md", "Demo studio/Shelf.md"))
+        # The new name is not enough any more when another note has it.
+        self.note("Oven")
+        self.kiln.name = "Oven"
+        self.assertIn("[[Demo studio/Heat/Big/Oven]]", self.week.text)
+
+    def test_a_name_that_is_taken_changes_nothing(self):
+        for name in ("Week", "week"):
+            with self.assertRaisesRegex(UserError, "(?i)week"):
+                self.kiln.name = name
+        with self.assertRaises(UserError):
+            self.kiln.place = "/".join(["A long folder " * 5] * 4)
+        self.assertFalse(self.moved)
+        self.kiln.name = "Kiln"
+        self.assertFalse(self.moved, "the same name")
+        self.kiln.name = "KILN"
+        self.assertEqual(self.moved[0][:2], ("Demo studio/Kiln.md", "Demo studio/KILN.md"))
+
+    def test_nothing_moves_when_the_service_does_not_answer(self):
+        self.doCleanups()
+        away = {"side_effect": requests.ConnectionError("away")}
+        for answer in (away, {"return_value": self.answer(409)}, {"return_value": self.answer(503)}):
+            with (
+                patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live"}), patch.object(requests, "post", **answer),
+                self.assertLogs("odoo.addons.usl_knowledge", "WARNING") if answer.get("return_value", self.answer(500)).status_code != 409 else self.assertNoLogs("odoo.addons.usl_knowledge", "WARNING"),
+                self.assertRaises(UserError), self.cr.savepoint(),
+            ):
+                self.kiln.name = "Oven"
+            self.assertEqual((self.kiln.path, self.week.text[:12]), ("Demo studio/Kiln.md", "See [[Kiln]]"))
+
+    def answer(self, status):
+        answer = requests.Response()
+        answer.status_code = status
+        return answer
+
+    def test_what_files_say_reaches_odoo(self):
+        later = self.report(**{
+            "Demo studio/Kiln.md": "It heats to 1300.", "Demo studio/Ideas/New.md": "Hello",
+            "Nobody/Lost.md": "?", "Loose.md": "?", "Demo studio/Vision.canvas": "Two words",
+        })
+        self.assertEqual(later, ["Nobody/Lost.md"])
+        self.assertEqual((self.kiln.text, str(self.kiln.changed_at)), ("It heats to 1300.", "2026-12-23 04:26:40"))
+        new = self.Files.search([("path", "=", "Demo studio/Ideas/New.md")])
+        self.assertEqual((new.name, new.place, new.project_id, new.text), ("New", "Ideas", self.project, "Hello"))
+        self.assertEqual(self.canvas.text, "Two words")
+        # A note that is gone leaves; made again, it is the same one.
+        self.report(**{new.path: None, self.canvas.path: None})
+        self.assertEqual((new.active, new.project_id, self.canvas.active), (False, self.env["project.project"], True))
+        self.assertIn(new, self.Files._deleted_in("Demo studio"))
+        self.report(**{new.path: "Back"})
+        self.assertEqual((new.active, new.project_id, new.text), (True, self.project, "Back"))
+
+    def test_a_note_renamed_in_obsidian_stays_the_same(self):
+        self.report(**{"Demo studio/Kiln.md": None, "Demo studio/Rooms/Oven.md": self.kiln.text, "Demo studio/Empty.md": ""})
+        self.assertEqual((self.kiln.path, self.kiln.name, self.kiln.place), ("Demo studio/Rooms/Oven.md", "Oven", "Rooms"))
+        self.assertTrue(self.kiln.active)
+        # Never into the project of somebody else.
+        self.report(**{"Private/Oven.md": self.kiln.text, self.kiln.path: None})
+        self.assertFalse(self.kiln.active)
+        self.assertEqual(self.Files.search([("path", "=", "Private/Oven.md")]).project_id, self.private)
+
+    def test_a_card_shows_words(self):
+        text = "---\ntags: [a]\n---\n# Title\n\n> [!note] **Bold** and _soft_ words\n- [x] See [[Folder/Kiln|the kiln]] or [this](a.md)\n\n```js\ncode()\n```\n![[image.png]]\n| a | b |\n|---|---|\n| snake_case | 2 * 3 |"
+        self.assertEqual(plain(text), "Bold and soft words\nSee the kiln or this\ncode()\na b\nsnake_case 2 * 3")
+
+
+@tagged("post_install", "-at_install")
+class TestReport(HttpCase, NoteCase):
+    def test_only_the_live_service_reports(self):
+        def send(token):
+            call = {"params": {"token": token, "notes": [{"path": self.kiln.path, "text": "Changed", "at": time.time()}]}}
+            return self.url_open("/usl_knowledge/notes", json.dumps(call), headers={"Content-Type": "application/json"}).json()["result"]
+
+        for token in ("", "wrong", live_service._sign(self.env, {"aud": "canvas"}, 60)):
+            self.assertEqual(send(token), {"known": False})
+        self.assertNotEqual(self.kiln.text, "Changed")
+        self.assertEqual(send(live_service._sign(self.env, {"aud": "report"}, 60)), {"known": True, "later": []})
+        self.kiln.invalidate_recordset()
+        self.assertEqual(self.kiln.text, "Changed")

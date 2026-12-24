@@ -55,7 +55,7 @@ class ObsidianLink(http.Controller):
 
     @http.route("/usl_knowledge/obsidian/canvases", type="jsonrpc", auth="usl_knowledge", save_session=False)
     def canvases(self):
-        canvases = request.env["usl.knowledge.canvas"].search([])
+        canvases = request.env["usl.knowledge.canvas"].search([("kind", "=", "canvas")])
         return {
             "user": request.env.user.name,
             "uid": request.env.uid,

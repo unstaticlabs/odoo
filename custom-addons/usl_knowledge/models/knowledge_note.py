@@ -1,0 +1,281 @@
+"""Notes: the copy of their text that Odoo searches, and the links between them.
+
+The file is the truth. The live service sends its text here each time it changes, so
+that Odoo can search it, show where a note is mentioned, and rename a note together
+with the links that lead to it.
+"""
+
+import re
+from collections import namedtuple
+from datetime import UTC, datetime
+from posixpath import dirname, normpath, relpath
+from unicodedata import normalize
+from urllib.parse import quote, unquote, urlsplit
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.fields import Domain
+
+from . import live_service
+from .knowledge_canvas import ENDS
+
+CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
+# [[Target#Heading|Text]] and [Text](Target.md#Heading "Title").
+WIKI = re.compile(r"(?P<before>\[\[)(?P<target>[^\[\]|#^\\\n]+)(?P<after>[^\[\]\n]*\]\])")
+MARKDOWN = re.compile(r"(?P<before>\]\()(?P<target><[^<>\n]+>|(?:[^()\s<>]|\([^()\s<>]*\))+)(?P<after>(?:[ \t]+\"[^\"\n]*\")?\))")
+# The live service keeps the state of a file under its path, on disks that take names of 255 bytes.
+PATH_BYTES = 220
+# What a card and a mention show of a note.
+EXCERPT = 240
+
+Link = namedtuple("Link", "markup target rename line")
+
+
+def without_code(text):
+    """The same text, at the same places, with nothing in its code that looks like a link."""
+    return CODE.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
+
+
+def links(text):
+    """The links of a note to other files. `rename` gives the same link to another target."""
+    text = text or ""
+    readable = without_code(text)
+
+    def link(found, target, written):
+        # As the text has it: the part shown may hold code.
+        before, after = text[found.start():found.start("target")], text[found.end("target"):found.end()]
+        return Link(text[found.start():found.end()], target, lambda new: before + written(new) + after, line_of(text, found.start()))
+
+    for found in WIKI.finditer(readable):
+        yield link(found, found["target"].strip(), str)
+    for found in MARKDOWN.finditer(readable):
+        address, hash_, heading = found["target"].strip("<>").partition("#")
+        parts = urlsplit(address)
+        if not address or parts.scheme or parts.netloc or address.startswith("/"):
+            continue
+        rest = hash_ + heading
+        if found["target"].startswith("<"):
+            yield link(found, unquote(address), lambda new, rest=rest: f"<{new}{rest}>")
+        else:
+            yield link(found, unquote(address), lambda new, rest=rest: quote(new) + rest)
+
+
+def line_of(text, at):
+    start = text.rfind("\n", 0, at) + 1
+    end = text.find("\n", at)
+    return text[start:end if end >= 0 else None].strip()
+
+
+def link_key(target):
+    """The name of a file as links find it: without its folder, capitals or accents written in two ways."""
+    name = normalize("NFC", target).split("/")[-1].strip().lower()
+    return name if name.endswith(tuple(ENDS.values())) else f"{name}.md"
+
+
+def plain(text):
+    """The words of a note, for a card: without its properties, its title and the marks of Markdown."""
+    text = re.sub(r"\A---\n.*?\n---\n", "", text or "", flags=re.S)
+    text = re.sub(r"^#{1,6}[ \t]+.*\n?", "", text.lstrip(), count=1) if text.lstrip().startswith("# ") else text
+    text = re.sub(r"!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)|^(?:`{3,}|~{3,})[^\n]*$|<!--.*?-->|%%.*?%%", "", text, flags=re.M | re.S)
+    text = re.sub(r"\[\[(?:[^\]|\n]*\|)?([^\]\n]*)\]\]", r"\1", text)
+    text = re.sub(r"\[([^\]\n]*)\]\([^)\n]*\)", r"\1", text)
+    text = re.sub(r"^[ \t]*(?:#{1,6}|>|[-*+](?:[ \t]\[.\])?|\d+[.)])[ \t]+(?:\[![\w-]+\][+-]?)?|^[ \t|:-]+$|[*_`~=]{2,}|(?<!\w)[*_`](?=\S)|(?<=\S)[*_`](?!\w)", "", text, flags=re.M)
+    lines = (re.sub(r"[ \t|]+", " ", line).strip() for line in text.split("\n"))
+    return "\n".join(line for line in lines if line)
+
+
+class KnowledgeNote(models.Model):
+    _inherit = "usl.knowledge.canvas"
+
+    place = fields.Char(
+        "Folder", compute="_compute_place", store=True, precompute=True, readonly=False,
+        help="The folder of the file, inside the one of its project.",
+    )
+    link_key = fields.Char(compute="_compute_place", store=True, precompute=True, index=True)
+    text = fields.Text(readonly=True, copy=False, index="trigram", help="What the file says, for searches. The file is the truth.")
+    changed_at = fields.Datetime("Last change", readonly=True, copy=False, index=True, default=fields.Datetime.now)
+    excerpt = fields.Text(compute="_compute_excerpt")
+
+    @api.depends("path")
+    def _compute_place(self):
+        for file in self:
+            file.place = "/".join((file.path or "").split("/")[1:-1])
+            file.link_key = link_key(file.path or "")
+
+    @api.depends("text")
+    def _compute_excerpt(self):
+        for file in self:
+            file.excerpt = plain((file.text or "")[:4000])[:EXCERPT]
+
+    @api.model
+    def _stem(self, path):
+        return path.split("/")[-1].removesuffix(ENDS["note"])
+
+    @api.model
+    def _places(self, place):
+        """The folders that somebody typed, as names any disk takes."""
+        return [name for part in (place or "").split("/") if (name := self._file_name(part, ""))]
+
+    # -- links ----------------------------------------------------------------
+
+    @api.model
+    def _nearest(self, files, target, source):
+        """The file a link leads to, as Obsidian chooses between several of the same name.
+
+        `source` is the path of the note that has the link. A vault may keep the shared
+        folder deeper: a link then also names the folders above it.
+        """
+        wanted = normalize("NFC", target).strip().lower()
+        wanted = wanted if wanted.endswith(tuple(ENDS.values())) else f"{wanted}.md"
+        here = dirname(source.lower())
+        beside = normpath(f"{here}/{wanted}")
+        parts = [part for part in wanted.split("/") if part not in ("", ".", "..")]
+
+        def leads(file):
+            path = normalize("NFC", file.path).lower()
+            own = path.split("/")
+            shared = min(len(own), len(parts))
+            return path == beside or (not wanted.startswith(".") and own[-shared:] == parts[-shared:])
+
+        def distance(file):
+            path = normalize("NFC", file.path).lower()
+            return path != beside, dirname(path) != here, path.split("/")[0] != here.split("/")[0], path.count("/"), path
+
+        return min(filter(leads, files), key=distance, default=files.browse())
+
+    @api.model
+    def _find(self, targets, source):
+        """What each link leads to, among the files this person can open."""
+        files = self.search([("link_key", "in", list({link_key(target) for target in targets}))]).grouped("link_key")
+        return {target: self._nearest(files.get(link_key(target), self.browse()), target, source) for target in targets}
+
+    def _linking(self):
+        """The files with a link to this one, and these links."""
+        self.ensure_one()
+        stem = self.path.split("/")[-1].removesuffix(ENDS["note"])
+        texts = Domain.OR([Domain("text", "ilike", text) for text in {stem, quote(stem)}])
+        twins = self.search([("link_key", "=", self.link_key)])
+        for file in self.search(texts & Domain("id", "!=", self.id), order="changed_at desc, id desc"):
+            leading = [link for link in links(file.text) if link_key(link.target) == self.link_key and self._nearest(twins, link.target, file.path) == self]
+            if leading:
+                yield file, leading
+
+    def resolve(self, targets):
+        """Tell the editor where its links lead. One that leads nowhere and one that is hidden look the same."""
+        self._enter()
+        found = self._find(targets, self.path)
+        return [self._link_card(found[target]) for target in targets]
+
+    @api.model
+    def _link_card(self, file):
+        return bool(file) and {"id": file.id, "name": file.name, "kind": file.kind, "project": file.project_id.display_name}
+
+    def read_mentions(self):
+        """The notes and canvases this person can open that have a link to this one, and where."""
+        self._enter()
+        return [{**self._link_card(file), "excerpt": plain(found[0].line)[:EXCERPT]} for file, found in self._linking()]
+
+    # -- name and folder ------------------------------------------------------
+
+    def _move(self, name, place):
+        """Give a note another name or folder, and the same to the links that lead to it."""
+        self.ensure_one()
+        self.check_access("write")
+        folder, old = self.path.split("/")[0], self.path
+        path = "/".join([folder, *self._places(place), self._file_name(name, _("Untitled"))]) + ENDS["note"]
+        if path == old:
+            return
+        if len(quote(path, safe="").encode()) > PATH_BYTES:
+            raise UserError(_("This name is too long for a file. Choose a shorter one."))
+        others = {used for used in self._used_paths(folder) if used != old.lower()}
+        if path.lower() in others:
+            raise UserError(_("“%s” is the name of another note in this folder, or of one that was deleted. Choose another name.", self._stem(path)))
+        # Also in a note this person cannot open: its link would lead nowhere.
+        everywhere = self.sudo()
+        edits = everywhere._edits(path)
+        everywhere.write({"path": path, "name": self._stem(path)})
+        for file, changes in edits.items():
+            for change in changes:
+                file.text = file.text.replace(change["old"], change["new"])
+        self.env.flush_all()
+        live_service.move(self.env, old, path, [
+            {"path": path if file == self else file.path, **change} for file, changes in edits.items() for change in changes
+        ])
+
+    def _edits(self, path):
+        """What to replace in each file for its links to follow this note to `path`."""
+        edits = {}
+
+        def rename(file, link, target):
+            if target != link.target and {"old": link.markup, "new": link.rename(target)} not in edits.setdefault(file, []):
+                edits[file].append({"old": link.markup, "new": link.rename(target)})
+
+        namesakes = self.search([("link_key", "=", link_key(path)), ("id", "!=", self.id)])
+        for file, found in self._linking():
+            for link in found:
+                rename(file, link, self._target(link.target, file.path, path, namesakes))
+        # The links of the note itself that start from its folder.
+        if dirname(path) != dirname(self.path):
+            for link in links(self.text):
+                end = "" if link.target.lower().endswith(tuple(ENDS.values())) else ENDS["note"]
+                beside = normpath(f"{dirname(self.path)}/{link.target}{end}")
+                if "/" in link.target and self.search_count([("path", "=", beside)], limit=1):
+                    rename(self, link, relpath(beside, dirname(path)).removesuffix(end))
+        return edits
+
+    def _target(self, target, source, path, namesakes):
+        """The new target of a link that had this one, written the same way."""
+        has_end = target.lower().endswith(ENDS["note"])
+        shown = path if has_end else path.removesuffix(ENDS["note"])
+        old = self.path if has_end else self.path.removesuffix(ENDS["note"])
+        if "/" not in target:
+            here = {dirname(file.path) for file in namesakes}
+            # Alone with this name, or the only one next to the note that has the link.
+            alone = not namesakes or (dirname(path) == dirname(source) and dirname(source) not in here)
+            return shown.split("/")[-1] if alone else shown
+        if normpath(f"{dirname(source)}/{target}").lower() == old.lower():
+            return relpath(shown, dirname(source))
+        # With the folders above the shared one, if the link names them.
+        return target[: -len(old)] + shown if target.lower().endswith(old.lower()) else shown
+
+    # -- what the live service reports ----------------------------------------
+
+    @api.model
+    def _take_report(self, files):
+        """Keep what files say. Return the paths nobody can open yet: their folder has no project.
+
+        A note renamed in Obsidian or in Git is a file that is gone and a new one with the
+        same text: it stays the same note here.
+        """
+        Files = self.sudo().with_context(active_test=False)
+        said = {file["path"]: file for file in files if file["path"].endswith(tuple(ENDS.values())) and "/" in file["path"]}
+        known = {file.path: file for file in Files.search([("path", "in", list(said))])}
+        # A canvas that is no longer in Git stays: see the live service.
+        gone = [known[path] for path, file in said.items() if file["text"] is None and path in known and known[path].kind == "note" and known[path].project_id]
+        later, new = [], []
+        for path, file in said.items():
+            if file["text"] is None:
+                continue
+            at = datetime.fromtimestamp(file["at"], UTC).replace(tzinfo=None, microsecond=0)
+            values = {"text": file["text"], "changed_at": at}
+            here = known.get(path)
+            if not here:
+                same = (note for note in gone if file["text"].strip() and note.text == file["text"] and note.path.split("/")[0] == path.split("/")[0])
+                if path.endswith(ENDS["note"]) and (here := next(same, None)):
+                    gone.remove(here)
+                    here.write({"path": path, "name": self._stem(path)})
+            if here and here.project_id:
+                if here.text != file["text"]:
+                    here.write(values)
+                continue
+            project = Files._folder_project(path.split("/")[0])
+            if not project:
+                later.append(path)
+            elif here:
+                here.write({**values, "active": True, "project_id": project.id})
+            else:
+                new.append({"name": path.split("/")[-1].removesuffix(ENDS["canvas"]), "project_id": project.id, "path": path, **values})
+        for note in gone:
+            note.write({"active": False, "project_id": False})
+        Files.create(new)
+        return later

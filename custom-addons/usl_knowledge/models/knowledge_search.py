@@ -1,0 +1,264 @@
+"""Search in notes and canvases: the words and near spellings first, then the meaning.
+
+The words are searched with the list itself. The meaning takes a model that may be slow
+or away: the page asks for it afterwards, and adds what it finds under the rest.
+Both give a relevance between 0 and 1.
+"""
+
+import json
+import re
+
+from odoo import api, fields, models
+from odoo.fields import Domain
+from odoo.tools import SQL, split_every
+
+from odoo.addons.usl_home.models.task_semantics import _configured_model, _embeddings
+
+from .knowledge_note import EXCERPT, plain
+
+# A name this near to what was typed is offered, for example with a letter missing.
+NEAR_SPELLING = 0.45
+# Measured with BGE-M3 on short notes, questions in French and in English: answers are at
+# 0.47 and more, other subjects below. FAR is shown as 0.45, NEAR and more as 0.9.
+FAR, NEAR = 0.46, 0.7
+BEHIND_BEST = 0.12
+# A passage is one idea for the model: a section, or a part of a long one.
+PASSAGE, SHORT = 1500, 200
+BATCH = 32
+
+
+def words(query):
+    return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", query)
+
+
+def passages(name, text):
+    """Cut a note at its headings, as (headings above, text), without its properties."""
+    text = re.sub(r"\A---\n.*?\n---\n", "", text or "", flags=re.S)
+    found, above, lines, fenced = [], [], [], False
+
+    def close():
+        content = "\n".join(lines).strip()
+        lines.clear()
+        parts = [""]
+        for paragraph in re.split(r"\n{2,}", content):
+            if parts[-1] and len(parts[-1]) + len(paragraph) > PASSAGE:
+                parts.append("")
+            parts[-1] = f"{parts[-1]}\n\n{paragraph}".strip()
+        for part in filter(None, parts):
+            heading = " > ".join([name, *(title for _level, title in above if title != name)])
+            if found and len(part) < SHORT and len(found[-1][1]) < SHORT and found[-1][0].startswith(name):
+                # Too little to tell a subject alone. Its heading goes with it.
+                title = f"{above[-1][1]}\n" if above and found[-1][0] != heading else ""
+                found[-1] = (found[-1][0], f"{found[-1][1]}\n\n{title}{part}")
+            else:
+                found.append((heading, part))
+
+    for line in text.split("\n"):
+        fenced ^= bool(re.match(r"\s*(?:```|~~~)", line))
+        heading = not fenced and re.match(r"(#{1,6})[ \t]+(.+?)[ \t#]*$", line)
+        if heading:
+            close()
+            above[:] = [(level, title) for level, title in above if level < len(heading[1])] + [(len(heading[1]), heading[2])]
+        else:
+            lines.append(line)
+    close()
+    return found or [(name, "")]
+
+
+class KnowledgeSearch(models.Model):
+    _inherit = "usl.knowledge.canvas"
+
+    search_text = fields.Char("Notes and canvases", store=False, search="_search_search_text")
+    relevance = fields.Float(compute="_compute_relevance", help="How well this answers the search, from 0 to 1.")
+    # Its passages are from an earlier text.
+    to_read = fields.Boolean(default=True, copy=False)
+
+    def write(self, vals):
+        if vals.keys() & {"name", "text", "project_id"}:
+            vals["to_read"] = True
+        return super().write(vals)
+
+    @api.model
+    def _search_search_text(self, operator, value):
+        if operator not in ("ilike", "="):
+            return NotImplemented
+        query = " ".join((value or "").split())
+        said = [Domain("name", "ilike", word) | Domain("text", "ilike", word) for word in words(query)]
+        found = Domain.AND(said) if said else Domain("name", "ilike", query) | Domain("text", "ilike", query)
+        if self.env.registry.has_trigram and sum(char.isalpha() for char in query) >= 4:
+            near = SQL(
+                "SELECT id FROM usl_knowledge_canvas WHERE strict_word_similarity(%s, %s) >= %s",
+                self._folded(SQL("%s", query)), self._folded(SQL("name")), NEAR_SPELLING,
+            )
+            found |= Domain("id", "in", near)
+        return found
+
+    @api.model
+    def _folded(self, value):
+        return self.env.registry.unaccent(SQL("lower(%s::text)", value))
+
+    @api.model
+    def _relevance(self, table, query):
+        """How well the words of a file answer, as SQL: in its name first, then in its text."""
+        name, text = (self._folded(SQL("coalesce(%s, '')", column)) for column in (table.name, table.text))
+        whole = self._folded(SQL("%s", query))
+        every = [self._folded(SQL("%s", word)) for word in words(query)] or [whole]
+        near = SQL("strict_word_similarity(%s, %s)", whole, name) if self.env.registry.has_trigram else SQL("0.5")
+        return SQL(
+            """CASE WHEN %(name)s = %(whole)s THEN 1 WHEN starts_with(%(name)s, %(whole)s) THEN 0.95
+                    WHEN strpos(%(name)s, %(whole)s) > 0 THEN 0.9 WHEN %(all_in_name)s THEN 0.85
+                    WHEN strpos(%(text)s, %(whole)s) > 0 THEN 0.75 WHEN %(all_in_text)s THEN 0.65
+                    ELSE 0.6 * %(near)s END""",
+            name=name, text=text, whole=whole, near=near,
+            all_in_name=SQL(" AND ").join(SQL("strpos(%s, %s) > 0", name, word) for word in every),
+            all_in_text=SQL(" AND ").join(SQL("strpos(%s || ' ' || %s, %s) > 0", name, text, word) for word in every),
+        )
+
+    def _related(self):
+        """What the page found by meaning: the relevance and the passage of each file."""
+        return {row[0]: row[1:] for row in json.loads(self.env.context.get("usl_knowledge_related") or "[]")}
+
+    @api.depends_context("usl_knowledge_query", "usl_knowledge_related")
+    def _compute_relevance(self):
+        related, query = self._related(), self.env.context.get("usl_knowledge_query")
+        scores = {}
+        if query and (saved := self.filtered("id")):
+            asked = self.sudo().with_context(active_test=False)._search([("id", "in", saved.ids)])
+            scores = dict(self.env.execute_query(asked.select(asked.table.id, self._relevance(asked.table, query))))
+        for file in self:
+            file.relevance = related[file.id][0] if file.id in related else scores.get(file.id, 0)
+
+    @api.depends_context("usl_knowledge_query", "usl_knowledge_related")
+    def _compute_excerpt(self):
+        super()._compute_excerpt()
+        related, query = self._related(), self.env.context.get("usl_knowledge_query")
+        for file in self:
+            if file.id in related:
+                passage = self.env["usl.knowledge.passage"].sudo().browse(related[file.id][1]).exists()
+                if passage.canvas_id == file:
+                    file.excerpt = plain(passage.text)[:EXCERPT]
+            elif query and file.text:
+                file.excerpt = self._around(plain(file.text), query) or file.excerpt
+
+    @api.model
+    def _around(self, text, query):
+        """The part of a text where the search is found."""
+        for wanted in (query, *sorted(words(query), key=len, reverse=True)):
+            # Folded letter by letter, to cut the text at the same place.
+            if found := re.search(re.escape(wanted), text, re.I):
+                start = max(0, found.start() - 60)
+                start = text.rfind(" ", 0, start) + 1 if start else 0
+                return ("…" if start else "") + " ".join(text[start:start + EXCERPT].split())
+        return ""
+
+    # -- the views of Odoo, in the order of relevance ---------------------------
+
+    @api.model
+    def _searched(self, domain, order):
+        """This model and the order of the results, when the domain has a search."""
+        asked = " ".join(str(one.value) for one in Domain(domain or []).iter_conditions() if one.field_expr == "search_text")
+        return (self.with_context(usl_knowledge_query=asked), "relevance desc, changed_at desc, id desc") if asked else (self, order)
+
+    @api.model
+    def web_search_read(self, domain, specification, offset=0, limit=None, order=None, count_limit=None):
+        model, order = self._searched(domain, order)
+        return super(KnowledgeSearch, model).web_search_read(domain, specification, offset=offset, limit=limit, order=order, count_limit=count_limit)
+
+    def _order_field_to_sql(self, table, field_expr, direction, nulls):
+        if field_expr != "relevance":
+            return super()._order_field_to_sql(table, field_expr, direction, nulls)
+        related = self._related()
+        # Those found by meaning come after the others: they were not there a moment ago.
+        after = SQL("coalesce(array_position(%s::int[], %s), 0)", list(related), table.id)
+        return SQL("%s, %s %s", after, self._relevance(table, self.env.context.get("usl_knowledge_query") or ""), direction)
+
+    # -- meaning --------------------------------------------------------------
+
+    @api.model
+    def search_related(self, domain, limit=8):
+        """The files whose meaning is near a search and that its words did not find.
+
+        Returns [id, relevance, passage] for each, the nearest first: the page adds them to
+        its domain, and gives them back in its context, as JSON. None: this server cannot tell.
+        """
+        self.check_access("read")
+        domain = Domain(domain)
+        query = " ".join(str(one.value) for one in domain.iter_conditions() if one.field_expr == "search_text").strip()
+        model = _configured_model()
+        if not query or not model or not self.env["usl.knowledge.passage"]._has_vectors():
+            return None
+        vectors = _embeddings(model, [query[:500]], interactive=True)
+        if vectors is None:
+            return None
+        rest = domain.map_conditions(lambda one: Domain.TRUE if one.field_expr == "search_text" else one)
+        # Only then the nearest: a file this person cannot open never takes the place of another.
+        allowed = self._search(rest & ~Domain("id", "in", self._search(domain)))
+        rows = self.env.execute_query(SQL(
+            """WITH query AS MATERIALIZED (SELECT %s::vector AS vector),
+                    near AS MATERIALIZED (
+                        SELECT DISTINCT ON (passage.canvas_id) passage.canvas_id, passage.id, 1 - (passage.embedding <=> query.vector) AS likeness
+                          FROM usl_knowledge_passage passage, query
+                         WHERE passage.embedding_model = %s AND passage.canvas_id IN %s
+                         ORDER BY passage.canvas_id, likeness DESC)
+               SELECT canvas_id, id, likeness FROM near
+                WHERE likeness >= %s AND likeness >= (SELECT max(likeness) FROM near) - %s
+                ORDER BY likeness DESC, canvas_id LIMIT %s""",
+            str(vectors[0]), model[2], allowed.subselect(), FAR, BEHIND_BEST, limit,
+        ))
+        return [[canvas, round(0.45 + 0.45 * min(1, (likeness - FAR) / (NEAR - FAR)), 2), passage] for canvas, passage, likeness in rows]
+
+
+class KnowledgePassage(models.Model):
+    """A part of a note or of a canvas, with the vector of its meaning."""
+
+    _name = "usl.knowledge.passage"
+    _description = "Part of a Note, Searched by Meaning"
+    _order = "canvas_id, id"
+
+    canvas_id = fields.Many2one("usl.knowledge.canvas", required=True, index=True, ondelete="cascade")
+    heading = fields.Char(required=True)
+    text = fields.Text()
+
+    def init(self):
+        super().init()
+        self.env.cr.execute("SELECT to_regtype('vector') IS NOT NULL")
+        if self.env.cr.fetchone()[0]:
+            self.env.cr.execute("""
+                ALTER TABLE usl_knowledge_passage
+                ADD COLUMN IF NOT EXISTS embedding vector(1024), ADD COLUMN IF NOT EXISTS embedding_model text
+            """)
+
+    @api.model
+    def _has_vectors(self):
+        self.env.cr.execute("""
+            SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'usl_knowledge_passage'::regclass
+                           AND attname = 'embedding' AND NOT attisdropped AND atttypid = to_regtype('vector'))
+        """)
+        return self.env.cr.fetchone()[0]
+
+    @api.model
+    def _cron_read(self):
+        """Cut what changed into passages, then ask the model for the meaning of the new ones."""
+        model = _configured_model()
+        if not model or not self._has_vectors():
+            return
+        Files = self.env["usl.knowledge.canvas"].with_context(active_test=False)
+        for file in Files.search([("to_read", "=", True)], limit=200):
+            wanted = passages(file.name, file.text) if file.project_id else []
+            kept = self.search([("canvas_id", "=", file.id)])
+            # A passage that did not change keeps its vector.
+            same = {(passage.heading, passage.text or ""): passage for passage in kept}
+            (kept - self.union(*(same[one] for one in wanted if one in same))).unlink()
+            self.create([{"canvas_id": file.id, "heading": heading, "text": text} for heading, text in wanted if (heading, text) not in same])
+            file.to_read = False
+        self.env.flush_all()
+        rows = self.env.execute_query(SQL("SELECT id, heading, text FROM usl_knowledge_passage WHERE embedding_model IS DISTINCT FROM %s ORDER BY id DESC LIMIT %s", model[2], 10 * BATCH))
+        for some in split_every(BATCH, rows):
+            vectors = _embeddings(model, [f"{heading}\n\n{text or ''}"[:2048] for _id, heading, text in some])
+            if vectors is None:
+                return
+            for (passage, _heading, _text), vector in zip(some, vectors):
+                self.env.cr.execute("UPDATE usl_knowledge_passage SET embedding = %s::vector, embedding_model = %s WHERE id = %s", (str(vector), model[2], passage))
+            left = self.env.execute_query(SQL("SELECT count(*) FROM usl_knowledge_passage WHERE embedding_model IS DISTINCT FROM %s", model[2]))[0][0]
+            if not self.env["ir.cron"]._commit_progress(len(some), remaining=left):
+                return

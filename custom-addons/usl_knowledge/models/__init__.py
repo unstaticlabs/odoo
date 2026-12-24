@@ -1,5 +1,7 @@
 from . import ir_http
 from . import knowledge_canvas
+from . import knowledge_note
+from . import knowledge_search
 from . import knowledge_comment
 from . import knowledge_repository
 from . import live_service

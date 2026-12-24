@@ -31,13 +31,15 @@ NOTES = ("description", "comment", "note", "notes", "narration")
 PREVIEW_FIELDS = 6
 # What a zone can change on a task, and where its project keeps the choices.
 ZONE_FIELDS = {"stage_id": "type_ids", "milestone_id": "milestone_ids"}
+# A canvas and a note are both files of the shared repository, told apart by their end.
+ENDS = {"note": ".md", "canvas": ".canvas"}
 # How late the list of the records on a canvas may reach Odoo.
 LATE_LIST = timedelta(minutes=2)
 
 
 class KnowledgeCanvas(models.Model):
     _name = "usl.knowledge.canvas"
-    _description = "Shared Canvas"
+    _description = "Shared Note or Canvas"
     _order = "sequence, name, id"
 
     name = fields.Char(required=True)
@@ -45,7 +47,7 @@ class KnowledgeCanvas(models.Model):
     active = fields.Boolean(default=True)
     project_id = fields.Many2one(
         "project.project", index=True, ondelete="set null",
-        help="Whoever can open the project can open its canvases.",
+        help="Whoever can open the project can open its notes and its canvases.",
     )
     deleted_from_id = fields.Many2one(
         "project.project", string="Deleted from", ondelete="set null", copy=False, readonly=True,
@@ -55,22 +57,31 @@ class KnowledgeCanvas(models.Model):
         string="File", required=True, copy=False, readonly=True,
         help="Path of the Obsidian file in the shared Git repository.",
     )
+    kind = fields.Selection(
+        [("note", "Note"), ("canvas", "Canvas")], compute="_compute_kind", store=True, precompute=True,
+        readonly=False, required=True,
+    )
     folder = fields.Char(
         copy=False, readonly=True,
-        help="Set on the first canvas of a folder, so that two projects never take the same one at the same moment.",
+        help="Set on the first file of a folder, so that two projects never take the same one at the same moment.",
     )
     record_ids = fields.One2many("usl.knowledge.record", "canvas_id")
 
     _path_unique = models.Constraint("UNIQUE(path)", "Another canvas already uses this file.")
     _folder_unique = models.Constraint("UNIQUE(folder)", "This folder was just taken. Try again.")
 
+    @api.depends("path")
+    def _compute_kind(self):
+        for file in self:
+            file.kind = "note" if (file.path or "").endswith(ENDS["note"]) else "canvas"
+
     @api.model
-    def _file_name(self, name):
+    def _file_name(self, name, otherwise="Canvas"):
         # Characters Obsidian or Android refuse in a file name, or that break links.
         name = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^%\[\]\x00-\x1f]', " ", name or "")).strip(" .")
         # A disk takes names of 255 bytes, and the live service names files after
         # the folder and the canvas together, with a date or a number behind.
-        return name.encode()[:96].decode(errors="ignore").strip(" .") or "Canvas"
+        return name.encode()[:96].decode(errors="ignore").strip(" .") or otherwise
 
     @api.model
     def _free(self, stem, end, used):
@@ -97,10 +108,11 @@ class KnowledgeCanvas(models.Model):
         return self._free(name, "", {path.split("/")[0] for path in used} - own)
 
     @api.model
-    def _new_path(self, project, name, given):
-        """Return a file no canvas has ever used."""
+    def _new_path(self, project, name, given, kind="canvas", place=""):
+        """Return a file no other one has ever used."""
         folder = self._project_folder(project, given)
-        return self._free(f"{folder}/{self._file_name(name)}", ".canvas", self._used_paths(folder) | given)
+        stem = "/".join([folder, *self._places(place), self._file_name(name, _("Untitled") if kind == "note" else "Canvas")])
+        return self._free(stem, ENDS[kind], self._used_paths(folder) | given)
 
     @api.model
     def _deleted_in(self, folder):
@@ -135,8 +147,12 @@ class KnowledgeCanvas(models.Model):
             project = self.env["project.project"].browse(vals.get("project_id"))
             if not self.env.su:
                 vals["deleted_from_id"] = False
+            kind, place = vals.pop("kind", None) or self.env.context.get("default_kind") or "canvas", vals.pop("place", "")
             if not self.env.su or not vals.get("path"):
-                vals["path"] = self._new_path(project, vals.get("name"), given)
+                vals["path"] = self._new_path(project, vals.get("name"), given, kind, place)
+            if vals["path"].endswith(ENDS["note"]):
+                # A note has the name of its file, as in Obsidian.
+                vals["name"] = self._stem(vals["path"])
             # Searched as written: the database does not lower every letter as Python does.
             folder = vals["path"].split("/")[0]
             taken = {path.split("/")[0] for path in self._used_paths(folder) | given}
@@ -146,16 +162,24 @@ class KnowledgeCanvas(models.Model):
 
     def write(self, vals):
         if vals.keys() & {"path", "folder", "deleted_from_id"} and not self.env.su:
-            raise AccessError(_("The file of a canvas cannot be changed."))
+            raise AccessError(_("Odoo chooses the file of a note or of a canvas."))
         if vals.get("project_id") and not self.env.su and any(canvas.project_id.id != vals["project_id"] for canvas in self):
             # Its images stay in the folder of its project, with those of the other canvases.
-            raise UserError(_("A canvas stays in its project: its images are in the folder of this project."))
+            raise UserError(_("Notes and canvases stay in their project: their images are in the folder of this project."))
         if not vals.get("project_id", True):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")
             for project, canvases in self.filtered("project_id").grouped("project_id").items():
                 super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
-        return super().write(vals)
+        if "path" not in vals:
+            name, place = vals.get("name"), vals.pop("place", None)
+            for note in self.filtered(lambda file: file.kind == "note" and file.project_id) if name or place is not None else ():
+                note._move(name or note.name, note.place if place is None else place)
+            if name and (notes := self.filtered(lambda file: file.kind == "note")):
+                vals.pop("name")
+                super(KnowledgeCanvas, self - notes).write({"name": name})
+        vals.pop("kind", None)
+        return super().write(vals) if vals else True
 
     def unlink(self):
         """Take the canvas away from everyone.
@@ -175,8 +199,8 @@ class KnowledgeCanvas(models.Model):
     def _check_path(self):
         for canvas in self:
             parts = canvas.path.split("/")
-            if not canvas.path.endswith(".canvas") or any(not part or part.startswith(".") for part in parts):
-                raise ValidationError(_("“%s” is not a usable canvas file path.", canvas.path))
+            if not canvas.path.endswith(tuple(ENDS.values())) or any(not part or part.startswith(".") for part in parts):
+                raise ValidationError(_("“%s” is not a usable file path.", canvas.path))
 
     def action_open(self):
         self.ensure_one()

@@ -176,7 +176,7 @@ class KnowledgeMap(models.AbstractModel):
         declared = self._declared(field, projects)
         boards = {}
         if self.env["usl.knowledge.canvas"].has_access("read"):
-            for canvas in self.env["usl.knowledge.canvas"].with_context(active_test=True).search([("project_id", "in", projects.ids)]):
+            for canvas in self.env["usl.knowledge.canvas"].with_context(active_test=True).search([("kind", "=", "canvas"), ("project_id", "in", projects.ids)]):
                 boards.setdefault(canvas.project_id.id, []).append({"id": canvas.id, "name": canvas.name})
         by_id = {project.id: project for project in projects}
         zones = []
