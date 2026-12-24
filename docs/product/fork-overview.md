@@ -223,6 +223,12 @@ tests pass without it.
   section ids change, not only when their count or first app changes, so a
   same-count replacement (a favorite project swapped for another) updates it
   immediately. Test: `addons/web/static/tests/webclient/navbar.test.js`.
+- `addons/web/static/src/views/pivot/pivot_model.js` (`load`, one line): a pivot
+  asks for the definition of a property without the interval of its date.
+  Upstream asks for `properties.due:month`, so a pivot that opens with such a
+  row or column stops with an error. `saas-19.3` and `master` had this defect on
+  2026-12-24. The test on date properties in `report_link.test.js` fails without
+  the line: remove the patch when it passes on the upstream version.
 
 ### Saving on leaving the page — `web`
 
