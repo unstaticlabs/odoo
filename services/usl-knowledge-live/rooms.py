@@ -670,6 +670,10 @@ class Store:
                 place = move["to"]
         return None if place and (path in self.rooms or self._named(path)) else place
 
+    def came_from(self, path: str) -> str | None:
+        """The name before the last move that gave this one."""
+        return next((move["from"] for move in reversed(self.moves) if move["to"] == path), None)
+
     def used_again(self, path: str) -> None:
         """Another file has the name that one left: what happens to it says nothing of the former one."""
         if over := [move for move in self.moves if move["from"] == path and not move.get("over")]:
@@ -719,7 +723,8 @@ class Store:
         last = next((move for move in reversed(self.moves) if path in (move["from"], move["to"])), None)
         if last and last["from"] == path:
             return bool(last.get("untold")) or signed < last.get("told", last["at"]) + MOVING
-        return bool(last) and signed < last["at"] - 1
+        # Another file may have had this name: Odoo means that one until it knows of both moves.
+        return bool(last) and (self.is_untold(path) or signed < last.get("told", last["at"] - 1))
 
     async def move(self, source: str, target: str, edits: list[dict], apart: list[str] = (), new: bool = False) -> None:
         """Give a canvas or a note another path, with its history, and change what other files say of it.

@@ -32,8 +32,9 @@ TRANSFER = 1800.0
 # How long Odoo waits for the outcome before it shows what is known so far.
 ANSWER = 12.0
 THEIRS = "refs/usl/theirs"
-# How much of its text a note keeps when it only has another name.
-RENAMED = "--find-renames=80%"
+# How much of its text a note keeps when it only has another name. That name may be the
+# one that another note leaves at the same time.
+RENAMED = ("--break-rewrites", "--find-renames=80%")
 # The last version that the Git server and this folder both had.
 BOTH = "refs/usl/both"
 # The address that the history of a folder comes from.
@@ -390,22 +391,34 @@ class Repositories:
         both = await self._ask(folder, "rev-parse", "--verify", "--quiet", BOTH)
         if not theirs or not both or both == theirs:
             return names
-        said = await self.store.git("diff-tree", "-r", "-z", RENAMED, "--diff-filter=R", "--name-status", both, theirs, at=folder)
+        # Git says that a note was copied when its former name has something else now.
+        said = await self.store.git("diff-tree", "-r", "-z", *RENAMED, "--diff-filter=RC", "--name-status", both, theirs, at=folder)
         _states, olds, news = (said.split("\0")[start::3] for start in range(3))
         here, there = await self._files(folder, "HEAD"), await self._files(folder, theirs)
-        for old, new in zip(olds, news, strict=False):
+        # Never from a project to another one: other people read it.
+        pairs = {old: new for old, new in zip(olds, news, strict=False) if is_note(old) and is_note(new) and len({path_of(folder, name).split("/")[0] for name in (old, new)}) == 1}
+        order: list[str] = []
+        for old in pairs:
+            chain = []
+            while old in pairs and old not in order and old not in chain:
+                chain.append(old)
+                old = pairs[old]
+            # The one that leaves a name goes before the one that takes it.
+            order += reversed(chain)
+        for old in order:
+            new = pairs[old]
             source, target = path_of(folder, old), path_of(folder, new)
-            # Never from a project to another one: other people read it.
-            if not (is_note(old) and is_note(new) and source.split("/")[0] == target.split("/")[0]):
-                continue
-            if old in here and new not in here and (source in self.store.rooms or here[old] != there[new]):
+            # The merge alone would give a note the text of another one that has its name now.
+            tied = old in there or new in pairs
+            if old in here and new not in here and (tied or source in self.store.rooms or here[old] != there[new]):
                 try:
                     await self.store.take_name(source, target)
                 except (Conflict, ValueError, OSError):
                     _logger.warning("%s does not follow its new name in Git, %s", source, target, exc_info=True)
                     continue
+                here[new] = here.pop(old)
                 names[old] = new
-            elif new in here and self.store.moved_to(source) == target:
+            elif new in here and (self.store.moved_to(source) == target or tied and self.store.came_from(target) == source):
                 # Before a stop.
                 names[old] = new
         return names
@@ -442,7 +455,8 @@ class Repositories:
 
         ours, both = [await self._ask(folder, "rev-parse", "--verify", "--quiet", version) for version in ("HEAD", BOTH)]
         base = await self._ask(folder, "merge-base", ours, theirs) if ours and theirs else None
-        here, there, then = [named(await self._files(folder, version)) for version in (ours, theirs, base)]
+        here, there, then = [await self._files(folder, version) for version in (ours, theirs, base)]
+        then = named(then)
         same_address = ours and await self._ask(folder, "config", "--get", ORIGIN) == link["url"]
         goes_on = not both or bool(theirs and await after(both, theirs))
         # The first time, or for another repository, or one whose history was changed.
@@ -458,9 +472,10 @@ class Repositories:
             written = await self._written(folder)
             known = then | {name: file for name, file in here.items() if name not in written}
         mine = {name: file for name, file in here.items() if shared(name) and file[0] != SUBMODULE}
-        # Files that Git had, and that have another name here: they are not put back.
+        # Files that Git had, and that have another name here: they are not put back. One that
+        # has its name from Git is not among them: its former name is now for another file.
         had = then | (await self._files(folder, both) if both and same_address else {})
-        moved = {name: to for name in had.keys() & there.keys() - here.keys() if shared(name) and (to := store.moved_to(path_of(folder, name)))}
+        moved = {name: to for name in had.keys() & there.keys() - here.keys() - names.keys() if shared(name) and (to := store.moved_to(path_of(folder, name)))}
         rest, their_rest = [{name: file for name, file in side.items() if not shared(name)} for side in (here, there)]
         deleted = {name_of(folder, path) for path in link["deleted"]}
         # Once it is gone, only somebody who made it again in Git brings it back, never a page left open.

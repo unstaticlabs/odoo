@@ -1332,6 +1332,63 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.in_git(), ["Thought.md"])
         self.assertEqual(self.sent_as("Thought.md"), text.replace("line 3\n", "line 3 from Odoo\n").replace("line 9\n", "line 9 in Git\n"))
 
+    async def test_notes_that_take_the_names_of_each_other_in_one_push(self):
+        plan, draft = ("".join(f"{word}, line {number} of this note\n" for number in range(20)) for word in ("plan", "draft"))
+        remote = self.links.remote
+
+        async def refusing(folder, *arguments):
+            if arguments[0] == "push":
+                raise RuntimeError("away")
+            return await remote(folder, *arguments)
+
+        self.push({"README.md": "hello\n"})
+        for case, opened, refused in ((1, True, False), (2, True, True), (3, False, False)):
+            with self.subTest(opened=opened, refused=refused):
+                self.pull()
+                first, second, old = names = [f"{name}{case}.md" for name in ("Plan", "Draft", "Old")]
+                self.push({first: plan, second: draft})
+                await self.link()
+                pages = [Page(self.store.room(f"Studio/{name}")) for name in (first, second)] if opened else []
+                for page in pages:
+                    page.type(" from Odoo", "line 3")
+                self.push({first: draft.replace("line 9 ", "line 9 in Git "), second: None, old: plan})
+                if refused:
+                    # The next synchronisation finds them with their new names.
+                    with patch.object(self.links, "remote", refusing):
+                        self.assertTrue((await self.link())["problem"])
+                self.assertIsNone((await self.link())["problem"])
+                self.assertEqual({*names} & {*self.in_git()}, {first, old})
+                after = " from Odoo" if opened else ""
+                self.assertEqual(self.sent_as(old), plan.replace("line 3", f"line 3{after}"))
+                self.assertEqual(self.sent_as(first), draft.replace("line 3", f"line 3{after}").replace("line 9 ", "line 9 in Git "))
+                # That is how Odoo keeps the comments and the versions of each with its text.
+                self.assertEqual(self.store.names_before(f"Studio/{old}"), [f"Studio/{first}"])
+                self.assertEqual(self.store.names_before(f"Studio/{first}")[:1], [f"Studio/{second}"])
+                # Odoo gives a pass for this name to people who had the former note open: it is for that one until Odoo knows.
+                self.assertTrue(self.store.left(f"Studio/{first}", time.time() + 60))
+                for name in (old, first):
+                    self.store.told(f"Studio/{name}", self.store.names_before(f"Studio/{name}"))
+                self.assertEqual([self.store.left(f"Studio/{first}", time.time() + late) for late in (-1, 1)], [True, False])
+
+    async def test_a_new_note_takes_the_name_that_another_one_leaves_in_one_push(self):
+        text = "".join(f"line {number} of this note\n" for number in range(20))
+        self.push({"Idea.md": text})
+        await self.link()
+        self.push({"Idea.md": "".join(f"something else, {number}\n" for number in range(30)), "Old.md": text})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual((self.sent_as("Old.md"), self.store.names_before("Studio/Old.md")), (text, ["Studio/Idea.md"]))
+        self.assertIn("something else, 7", self.note())
+
+    async def test_two_notes_that_swap_their_names_in_one_push(self):
+        """Git does not say which one was free first: each name then has the text that it has in Git."""
+        one, two = ("".join(f"{word}, line {number} of this note\n" for number in range(20)) for word in ("one", "two"))
+        self.push({"One.md": one, "Two.md": two})
+        await self.link()
+        Page(self.store.room("Studio/One.md"))
+        self.push({"One.md": two, "Two.md": one})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual((self.sent_as("One.md"), self.sent_as("Two.md"), self.store.moves), (two, one, []))
+
     async def test_a_note_made_here_goes_to_git_and_one_made_on_both_sides_has_both(self):
         self.push({"README.md": "hello\n"})
         await self.link()
