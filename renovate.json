@@ -30,12 +30,12 @@
     },
     {
       "customType": "regex",
-      "description": "The image tag that the Pocket ID workflow publishes, <upstream version>-usl<n>. Gitops Renovate watches this tag, so it must follow the upstream version.",
+      "description": "The image tag that the Pocket ID workflow publishes, <upstream version>-usl<run number>. Gitops Renovate watches this tag, so it must follow the upstream version.",
       "managerFilePatterns": [
         "/^\\.github/workflows/pocket-id-image\\.yml$/"
       ],
       "matchStrings": [
-        "TAG: (?<currentValue>\\d+\\.\\d+\\.\\d+)-usl\\d+"
+        "TAG: (?<currentValue>\\d+\\.\\d+\\.\\d+)-usl"
       ],
       "depNameTemplate": "pocket-id/pocket-id",
       "datasourceTemplate": "github-tags",
