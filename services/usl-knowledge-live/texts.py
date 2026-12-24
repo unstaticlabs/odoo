@@ -11,12 +11,17 @@ from pycrdt import Text
 _LINE, _WORD = r".*\n|.+", r"\s*\S+|\s+"
 # The code of a note, as Odoo leaves it out when it looks for links.
 _CODE = re.compile(r"^(?P<fence>`{3,}+(?![^`\n]*`)|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t\r]*\n).)+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
-# How long two texts may be compared: about a second at most. What people change takes far less.
-WORK = 6_000_000
+# How long a merge may compare texts, about a second each: whole texts, then only what is near.
+LIMITS = 6_000_000, 20_000
+NEAR = 50
 
 
 class Compared(SequenceMatcher):
-    """What two texts share. It stops looking when no work is `left`: the rest is what each one wrote."""
+    """What two texts share, within the limits that are `left` to the whole merge.
+
+    Where every line has something new, comparing whole texts takes minutes. Looking a few words
+    ahead then finds what each line has more. What is not compared at all stays from both sides.
+    """
 
     def __init__(self, old: list[str], new: list[str], left: list[int], **how) -> None:
         super().__init__(None, old, new, **how)
@@ -24,8 +29,16 @@ class Compared(SequenceMatcher):
         self.costs = [0, *accumulate(1 + len(self.b2j.get(part, ())) for part in old)]
 
     def find_longest_match(self, alo, ahi, blo, bhi):
-        self.left[0] -= self.costs[ahi] - self.costs[alo]
-        return super().find_longest_match(alo, ahi, blo, bhi) if self.left[0] > 0 else Match(alo, blo, 0)
+        work = self.costs[ahi] - self.costs[alo]
+        if work < self.left[0]:
+            self.left[0] -= work
+            return super().find_longest_match(alo, ahi, blo, bhi)
+        if not self.left[1] or alo == ahi or blo == bhi:
+            return Match(alo, blo, 0)
+        self.left[1] -= 1
+        near = SequenceMatcher(None, self.a[alo : min(ahi, alo + NEAR)], self.b[blo : min(bhi, blo + NEAR)], autojunk=False)
+        first, new_first, size = near.find_longest_match()
+        return Match(alo + first, blo + new_first, size)
 
 
 def _compare(old: str, new: str, unit: str, left: list[int]):
@@ -51,7 +64,7 @@ def differences(old: str, new: str, left: list[int] | None = None) -> list[tuple
     Never letter by letter: two sentences that say different things share letters
     by chance, and putting those together would leave neither.
     """
-    changes, left = [], left or [WORK]
+    changes, left = [], left or [*LIMITS]
     for start, end, wanted in _compare(old, new, _LINE, left):
         for first, last, said in _compare(old[start:end], wanted, _WORD, left):
             if changes and changes[-1][1] == start + first:
@@ -85,7 +98,7 @@ def merge_texts(old: str, one: str, other: str, left: list[int] | None = None) -
         return other
     if other == old:
         return one
-    left = left or [WORK]
+    left = left or [*LIMITS]
     changes = sorted([(*change, 0) for change in differences(old, one, left)] + [(*change, 1) for change in differences(old, other, left)])
     result, place = "", 0
     while changes:
@@ -128,14 +141,31 @@ def _both(one: str, other: str, old: str, left: list[int]) -> str:
 
 def edit_text(text: Text, new: str) -> None:
     old = str(text)
-    # Shared text is indexed in UTF-8 bytes; apply changes from the end.
-    for start, end, wanted in reversed(differences(old, new)):
-        first = len(old[:start].encode())
-        last = len(old[:end].encode())
-        if last > first:
-            del text[first:last]
+    _write(text, old, differences(old, new))
+
+
+def _write(text: Text, old: str, changes: list[tuple[int, int, str]]) -> None:
+    places, done, first = [], 0, 0
+    # Shared text is indexed in UTF-8 bytes.
+    for start, end, wanted in changes:
+        first += len(old[done:start].encode())
+        places.append((first, size := len(old[start:end].encode()), wanted.encode()))
+        done, first = end, first + size
+
+    def write(changes: list[tuple[int, int, bytes]], moved: int) -> None:
+        """The one in the middle first: each change cuts the text in two, and copies half of it."""
+        if not changes:
+            return
+        middle = len(changes) // 2
+        first, size, wanted = changes[middle]
+        if size:
+            del text[first + moved : first + moved + size]
         if wanted:
-            text.insert(first, wanted)
+            text.insert(first + moved, wanted.decode())
+        write(changes[middle + 1 :], moved + len(wanted) - size)
+        write(changes[:middle], moved)
+
+    write(places, 0)
 
 
 def replace_all(text: Text, changes: dict[str, str]) -> bool:
@@ -148,8 +178,5 @@ def replace_all(text: Text, changes: dict[str, str]) -> bool:
     wanted = "|".join(re.escape(old) for old in sorted(changes, key=len, reverse=True) if old)
     # What a link shows may be code: only where it starts tells.
     links = [link for link in re.finditer(wanted, said) if not any(start <= link.start() < end for start, end in code)] if wanted else []
-    for link in reversed(links):
-        first = len(said[: link.start()].encode())
-        del text[first : first + len(link[0].encode())]
-        text.insert(first, changes[link[0]])
+    _write(text, said, [(*link.span(), changes[link[0]]) for link in links])
     return bool(links)
