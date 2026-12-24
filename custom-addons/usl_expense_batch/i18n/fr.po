@@ -164,7 +164,7 @@ msgstr "Note de frais approuvée avec %(count)s dépenses."
 #: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__readiness_state
 #: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__readiness_state
 msgid "Batch readiness"
-msgstr "Préparation de la note"
+msgstr "Préparation du lot"
 
 #. module: usl_expense_batch
 #. odoo-python
@@ -380,6 +380,7 @@ msgstr "Statut de la dépense"
 #: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__expense_ids
 #: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__expense_ids
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_add_wizard__expense_ids
 msgid "Expenses"
 msgstr "Dépenses"
 
@@ -1177,34 +1178,48 @@ msgid "The selected expense exceptions will be replaced. Their previous values r
 msgstr "Les exceptions sélectionnées seront remplacées. Leurs anciennes valeurs restent dans la piste d’audit et ne sont restaurées que si elles correspondent encore à la dernière valeur appliquée par le lot."
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__account_context_source__product
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__analytic_context_source__product
 msgid "Category default"
 msgstr "Valeur par défaut de la catégorie"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__account_context_source__batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__analytic_context_source__batch
 msgid "Batch context"
 msgstr "Contexte du lot"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__account_context_source__explicit
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__analytic_context_source__explicit
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__batch_context_status__exception
 msgid "Expense exception"
 msgstr "Exception de la dépense"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__account_context_source__inferred
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__analytic_context_source__inferred
 msgid "Suggested"
 msgstr "Suggéré"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__account_context_source__legacy
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__analytic_context_source__legacy
 msgid "Existing value"
 msgstr "Valeur existante"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__batch_context_status__inherited
 msgid "Uses Batch context"
 msgstr "Utilise le contexte du lot"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__batch_context_status__stale
 msgid "Batch context changed"
 msgstr "Contexte du lot modifié"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__batch_context_status__fixed
 msgid "Existing accounting preserved"
 msgstr "Comptabilité existante conservée"
 
@@ -1234,6 +1249,7 @@ msgid "Information"
 msgstr "Information"
 
 #. module: usl_expense_batch
+#: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__batch_attention_level__warning
 msgid "Needs attention"
 msgstr "Attention requise"
 
@@ -1367,6 +1383,7 @@ msgstr "Archivé"
 
 #. module: usl_expense_batch
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_hr_expense_list_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_add_wizard__batch_id
 msgid "Batch"
 msgstr "Lot"
 
@@ -2304,3 +2321,68 @@ msgstr "Catégorie"
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_create_wizard_form
 msgid "e.g. SBFH — Canada 2026"
 msgstr "ex. : SBFH — Canada 2026"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,help:usl_expense_batch.field_usl_expense_batch__account_override_id
+msgid "When configured, this account replaces category defaults on draft expenses unless the expense has an explicit account exception."
+msgstr "Si ce compte est renseigné, il remplace les comptes par défaut des catégories sur les dépenses en brouillon, sauf si la dépense a une exception de compte explicite."
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__apply_context_button_label
+msgid "Apply Context Button Label"
+msgstr "Libellé du bouton d’application du contexte"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__archived_document_count
+msgid "Archived Documents"
+msgstr "Documents archivés"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__document_archive_failure_count
+msgid "Document archive issues"
+msgstr "Documents à vérifier"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__document_archive_pending_count
+msgid "Documents processing"
+msgstr "Documents en cours de traitement"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch__readiness_summary
+msgid "Readiness Summary"
+msgstr "Synthèse de l’état de préparation"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_context_apply_wizard__preview_line
+msgid "Preview Line"
+msgstr "Ligne d’aperçu"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__candidate_count
+msgid "Candidate Count"
+msgstr "Nombre de dépenses proposées"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__context_change_count
+msgid "Context Change Count"
+msgstr "Nombre de changements de contexte"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__context_exception_count
+msgid "Context Exception Count"
+msgstr "Nombre d’exceptions au contexte"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__context_skipped_count
+msgid "Context Skipped Count"
+msgstr "Nombre de dépenses sans application du contexte"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__duplicate_batch_warning
+msgid "Duplicate Batch Warning"
+msgstr "Avertissement de doublon de lot"
+
+#. module: usl_expense_batch
+#: model:ir.model.fields,field_description:usl_expense_batch.field_usl_expense_batch_create_wizard__outside_date_warning
+msgid "Outside Date Warning"
+msgstr "Avertissement de date hors période"

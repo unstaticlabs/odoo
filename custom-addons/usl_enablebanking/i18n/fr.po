@@ -669,7 +669,7 @@ msgstr ""
 #. module: usl_enablebanking
 #: model:ir.model.fields,field_description:usl_enablebanking.field_usl_enablebanking_account__provider_ids
 msgid "Provider"
-msgstr "Fournisseur"
+msgstr "Prestataire"
 
 #. module: usl_enablebanking
 #: model_terms:ir.ui.view,arch_db:usl_enablebanking.account_form

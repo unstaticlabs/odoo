@@ -2,11 +2,22 @@
 <odoo>
     <template id="portal_my_security" inherit_id="portal.portal_my_security" name="Pocket ID portal security">
         <xpath expr="//section[@name='portal_change_password']/form" position="attributes">
-            <attribute name="t-if">not usl_uses_only_pocketid</attribute>
+            <attribute name="t-if">not usl_password_disabled_reason</attribute>
         </xpath>
         <xpath expr="//section[@name='portal_change_password']/form" position="after">
+            <div t-if="usl_password_disabled_reason and not get_error(errors, 'password')"
+                class="alert alert-info" role="status" t-out="usl_password_disabled_reason"/>
+        </xpath>
+        <!-- Odoo confirms this request with the password, and these people have none. -->
+        <xpath expr="//section[@name='portal_deactivate_account']/button" position="attributes">
+            <attribute name="t-if">not usl_uses_only_pocketid</attribute>
+        </xpath>
+        <xpath expr="//div[@id='portal_deactivate_account_modal']" position="attributes">
+            <attribute name="t-if">not usl_uses_only_pocketid</attribute>
+        </xpath>
+        <xpath expr="//section[@name='portal_deactivate_account']/button" position="after">
             <div t-if="usl_uses_only_pocketid" class="alert alert-info" role="status">
-                You sign in with Pocket ID. Change your password, passkeys, and second factor in Pocket ID.
+                You sign in with Pocket ID, so you cannot delete your account here. To delete it, contact an administrator.
             </div>
         </xpath>
     </template>
