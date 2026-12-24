@@ -304,9 +304,17 @@ stay the same, and it cannot be attached to a record that has another level.
 Only a person who can edit a document can make its level stricter. A copy in
 another company never holds an upload.
 
+A link that a person makes by hand closes the held uploads of that record, and
+adds the related records as **Attach to this record** does. If the uploader
+cannot read the linked document, their upload closes without its name or its
+level. The accounting entry of a posted expense gets the receipt that Documents
+already links to that expense, without another decision.
+
 When two people send the same file at the same time, one upload goes to
 Paperless and the other waits in **Needs attention**. If the first upload fails,
-the second one is marked **Failed** and asks for the file again. **Upload new
+the second one is marked **Failed** and asks for the file again. An upload that
+stays in **Sending to Documents** for more than 6 hours no longer holds the
+others. **Upload new
 version** does not look for a copy in other documents: it always adds the file
 to the open document.
 

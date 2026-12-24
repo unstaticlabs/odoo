@@ -425,13 +425,14 @@ class IrAttachment(models.Model):
                     "status_label": status_label,
                     "operation_id": operation.id,
                     "document_id": visible_document.id or False,
-                    # The explanation for the uploader can name a document that
-                    # this reader cannot see.
+                    # Name the matching document only to those who can see it.
                     "error": (
-                        False
-                        if state == "duplicate" and not visible_document
-                        else operation.error_message or False
-                    ),
+                        operation._held_explanation(visible_document)
+                        if visible_document
+                        else False
+                    )
+                    if state == "duplicate"
+                    else operation.error_message or False,
                 }
                 if visible_document and state == "archived":
                     res_model = attachment.res_model or operation.res_model
@@ -487,7 +488,7 @@ class IrAttachment(models.Model):
         document = (
             operation.document_id or operation.target_document_id
             if operation.state == "archived"
-            else operation._held_document()
+            else operation and operation._held_document()
         )
         if not document:
             raise UserError(_("This attachment is not yet available in Documents."))

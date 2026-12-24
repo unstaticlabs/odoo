@@ -673,6 +673,24 @@ class TestTesePayroll(AccountTestInvoicingCommon):
             ),
         )
 
+    def test_reconcile_leaves_a_held_upload_to_a_person(self):
+        """A held upload is not archived, so the job links nothing for it."""
+        payslip, document, _wizard, patches = self._linked_archived_payslip()
+        self._attach_pdf(payslip)
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", payslip.attachment_id.id)],
+        )
+        operation.write({"state": "duplicate", "target_document_id": document.id})
+        with patches[0], patches[1], patches[2], patches[3]:
+            payslip.sudo()._reconcile_archived_payslip_document()
+        self.assertEqual(operation.state, "duplicate")
+        self.assertFalse(
+            document.sudo().link_ids.filtered(
+                lambda link: link.res_model == payslip._name
+                and link.res_id == payslip.id,
+            ),
+        )
+
     def test_reconcile_skips_a_failing_payslip_and_keeps_the_pass_clean(self):
         """One record that cannot be classified is skipped, never raised.
 

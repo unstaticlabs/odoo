@@ -281,7 +281,9 @@ upload instead: the operation waits in the state `duplicate`, and
 `action_attach_existing` links the existing root to the source record. The root
 then takes the stricter confidentiality of the two, and keeps its access scope.
 The held operation finds the existing root again for each reader, through that
-reader's own access. A match on content alone in Trash refuses the upload when
+reader's own access. It stores neither the root nor its title, because the root
+can become restricted later; when it closes, it stores the root only if its
+uploader can read it. A match on content alone in Trash refuses the upload when
 the person can read that document. If the same file is still on its way to
 Paperless, a queued attachment waits and an interactive upload is held. Including target record IDs in the metadata
 hash was also rejected because it would force a redundant archive upload for

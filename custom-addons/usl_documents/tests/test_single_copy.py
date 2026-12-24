@@ -9,6 +9,7 @@ from uuid import uuid4
 from odoo import Command, api
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.addons.usl_documents.models.paperless_client import PaperlessClient
@@ -22,8 +23,11 @@ class TestSingleCopy(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # The assertions compare English text, whatever the default language is.
+        cls.env = cls.env(context={**cls.env.context, "lang": "en_US"})
         cls.company = cls.env.company
         cls.manager = cls.env.ref("base.user_admin")
+        cls.manager.lang = "en_US"
         cls.user = cls._person("copy-user", "project.group_project_user")
         cls.colleague = cls._person("copy-colleague", "project.group_project_user")
         cls.partner = cls.env["res.partner"].create(
@@ -50,6 +54,7 @@ class TestSingleCopy(TransactionCase):
             cls.env,
             login=login,
             name=login,
+            lang="en_US",
             company_id=cls.company.id,
             company_ids=[Command.set(cls.company.ids)],
             groups=",".join(("usl_documents.group_documents_user", *groups)),
@@ -266,6 +271,7 @@ class TestSingleCopy(TransactionCase):
             self.assertEqual(operation.state, "duplicate")
             # The queue explains it in the language of the uploader.
             self.assertIn("une deuxième fois", operation.error_message)
+            self.assertNotIn(document.name, operation.error_message)
 
             def issues(user):
                 self.task.invalidate_recordset()
@@ -302,8 +308,13 @@ class TestSingleCopy(TransactionCase):
         attachment, operation = self._queued_attachment(self.task, hr_person)
         with self._archive():
             operation._process_native_attachment()
-        self.assertEqual(operation.document_id, document)
-        self.assertIn("Secret name", operation.error_message)
+        own = (
+            self.env["ir.attachment"]
+            .with_user(hr_person)
+            .get_keep_in_documents_details(attachment.ids)[str(attachment.id)]
+        )
+        self.assertEqual(own["document_id"], document.id)
+        self.assertIn("Secret name", own["error"])
         detail = (
             self.env["ir.attachment"]
             .with_user(self.colleague)
@@ -369,6 +380,180 @@ class TestSingleCopy(TransactionCase):
         with self._archive() as upload, self.assertRaisesRegex(UserError, "in Trash"):
             self._upload()
         upload.assert_not_called()
+
+    # What the uploader learns -----------------------------------------------
+
+    def _stored(self, operation, user):
+        """Read the raw fields in a new request, as any client can do."""
+        self.env.invalidate_all()
+        self.env.transaction.invalidate_access_cache()
+        return operation.with_user(user).read(
+            ["state", "document_id", "target_document_id", "error_message"],
+        )[0]
+
+    def _assert_settled_without_a_name(self, document, *held):
+        self.env.invalidate_all()
+        self.assertIn(("project.task", self.task.id), self._links(document))
+        self.assertFalse(document.with_user(self.colleague).has_access("read"))
+        for operation in held:
+            stored = self._stored(operation, self.colleague)
+            self.assertEqual(stored["state"], "archived")
+            self.assertFalse(stored["document_id"])
+            values = operation.with_user(self.colleague)._workspace_values()
+            self.assertNotIn("Restricted", str(stored) + str(values))
+            self.assertFalse(values["document_id"])
+            self.assertEqual(values["confidentiality"], "internal")
+
+    def _settle_by_hand(self, level):
+        if level == "hr":
+            self.user.group_ids += self.env.ref("usl_documents.group_documents_hr")
+        document = self._restricted_document(level, self.user)
+        with self._archive():
+            result = self._upload(self.colleague, self.task)
+            attachment, queued = self._queued_attachment(self.task, self.colleague)
+            queued._process_native_attachment()
+            document.with_user(self.user).link_to_record("project.task", self.task.id)
+        self._assert_settled_without_a_name(
+            document, self._operation(result, self.colleague), queued,
+        )
+        detail = (
+            self.env["ir.attachment"]
+            .with_user(self.colleague)
+            .get_keep_in_documents_details(attachment.ids)[str(attachment.id)]
+        )
+        self.assertNotIn("Restricted", str(detail))
+        with self.assertRaises(UserError):
+            attachment.with_user(self.colleague).action_open_in_documents()
+        self.assertNotIn(("project.project", self.project.id), self._links(document))
+
+    def test_a_link_to_an_hr_document_keeps_the_rights_of_the_uploader(self):
+        self._settle_by_hand("hr")
+
+    def test_a_link_to_a_private_document_keeps_the_rights_of_the_uploader(self):
+        self._settle_by_hand("private")
+
+    def test_a_held_message_never_stores_the_name_of_the_document(self):
+        document = self._document(name="Restricted later")
+        with self._archive():
+            result = self._upload(record=self.task)
+            _attachment, queued = self._queued_attachment(self.task)
+            queued._process_native_attachment()
+        self.assertIn("Restricted later", result["message"])
+        operations = self._operation(result) | queued.with_user(self.user)
+        for operation in operations:
+            self.assertIn("Restricted later", operation._workspace_values()["error"])
+        document.with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr", "access_scope": "company"},
+        )
+        for operation in operations:
+            stored = self._stored(operation, self.user)
+            self.assertNotIn("Restricted later", str(stored))
+            self.assertNotIn("Restricted later", str(operation._workspace_values()))
+
+    def test_a_followed_upload_stores_no_name(self):
+        with self._archive():
+            self._upload()
+            second = self._upload(self.colleague, self.task)
+        self._document(name="Restricted later")
+        held = self._operation(second, self.colleague)
+        held.sudo()._follow_first_upload()
+        self.assertFalse(held.sudo().context_json.get("waits_for_upload"))
+        self.assertNotIn("Restricted later", str(self._stored(held, self.colleague)))
+        self.assertIn("Restricted later", held._workspace_values()["error"])
+
+    def test_a_file_in_trash_is_only_mentioned_to_its_readers(self):
+        with self._archive():
+            first = self._upload(confidentiality="private")
+            _attachment, queued = self._queued_attachment(self.task, self.colleague)
+        own = self._operation(first).sudo()
+        fingerprint = own.metadata_hash
+        own.unlink()
+        document = self._restricted_document(
+            "private",
+            self.user,
+            metadata_hash=fingerprint,
+            availability_state="trashed",
+        )
+        with self._archive() as upload:
+            with self.assertRaisesRegex(UserError, "in Trash"):
+                self._upload(confidentiality="private")
+            upload.assert_not_called()
+            result = self._upload(self.colleague, confidentiality="private")
+            upload.assert_called_once()
+            self.assertEqual(result["state"], "processing")
+        self._operation(result, self.colleague).sudo().unlink()
+        document.sudo().with_context(usl_documents_cache_write=True).write(
+            {"metadata_hash": queued.metadata_hash},
+        )
+        with self._archive() as upload:
+            queued._process_native_attachment()
+            upload.assert_called_once()
+        self.assertEqual(queued.state, "processing")
+        self.assertFalse(queued.review_reason)
+
+    def test_a_link_made_by_hand_links_the_project_too(self):
+        document = self._document()
+        with self._archive():
+            self._upload(record=self.task)
+            document.with_user(self.user).link_to_record("project.task", self.task.id)
+        self.assertEqual(
+            self._links(document),
+            {
+                ("project.task", self.task.id),
+                ("project.project", self.project.id),
+            },
+        )
+
+    # Waiting ----------------------------------------------------------------
+
+    def test_an_upload_that_stopped_while_sending_blocks_nobody(self):
+        with self._archive():
+            first = self._upload()
+            second = self._upload(self.colleague, self.task)
+        stopped = self._operation(first).sudo()
+        stopped.state = "uploading"
+        stopped.flush_recordset()
+        held = self._operation(second, self.colleague)
+        self.assertTrue(held._workspace_values()["waiting"])
+        self.env.cr.execute(
+            "UPDATE usl_document_operation SET write_date = write_date"
+            " - interval '7 hours' WHERE id = %s",
+            [stopped.id],
+        )
+        self.env.invalidate_all()
+        self.assertEqual(held._workspace_values()["state"], "failed")
+        with self._archive() as upload:
+            again = self._upload(self.colleague, self.task)
+        upload.assert_called_once()
+        self.assertEqual(again["state"], "processing")
+
+    def test_one_bad_upload_does_not_stop_the_others(self):
+        with self._archive():
+            self._upload()
+            broken = self._upload(self.colleague, self.task)
+            good = self._upload(self.manager, self.task)
+        self._document()
+        Operation = type(self.env["usl.document.operation"])
+        outcome = Operation._waiting_outcome
+
+        def one_fails(operation):
+            if operation.id == broken["operation_id"]:
+                operation.env.cr.execute("SELECT 1 / 0")
+            return outcome(operation)
+
+        held = self.env["usl.document.operation"].sudo().browse(
+            [broken["operation_id"], good["operation_id"]],
+        )
+        with (
+            patch.object(Operation, "_waiting_outcome", one_fails),
+            self.assertLogs("odoo.addons.usl_documents", "WARNING"),
+            mute_logger("odoo.sql_db"),
+        ):
+            held._follow_first_upload()
+        self.assertEqual(
+            [bool(item.context_json.get("waits_for_upload")) for item in held],
+            [True, False],
+        )
 
     # Deletion ---------------------------------------------------------------
 

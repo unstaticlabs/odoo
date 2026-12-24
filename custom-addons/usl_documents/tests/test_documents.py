@@ -5612,7 +5612,8 @@ class TestDocuments(TransactionCase):
             operation.poll()
 
         self.assertEqual(operation.state, "duplicate")
-        self.assertEqual(operation.document_id, document)
+        self.assertFalse(operation.document_id)
+        self.assertEqual(operation._held_document(), document)
         self.assertIn("already contains it", operation.error_message)
         self.assertEqual(document.metadata_hash, "a" * 64)
         self.assertFalse(document.link_ids)

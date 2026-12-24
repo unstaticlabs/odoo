@@ -112,8 +112,9 @@ class UslDocumentOperation(models.Model):
             vals.setdefault("processing_started_at", False)
         return super().write(vals)
 
-    def _processing_is_stale(self, *, now=None):
-        self.ensure_one()
+    @api.model
+    def _processing_deadline(self, *, now=None):
+        """Return the time before which a running upload counts as stopped."""
         timeout_minutes = max(
             5,
             self.env["ir.config_parameter"].sudo().get_int(
@@ -121,12 +122,12 @@ class UslDocumentOperation(models.Model):
                 360,
             ),
         )
+        return (now or fields.Datetime.now()) - timedelta(minutes=timeout_minutes)
+
+    def _processing_is_stale(self, *, now=None):
+        self.ensure_one()
         started_at = self.processing_started_at or self.create_date
-        return bool(
-            started_at
-            and started_at
-            <= (now or fields.Datetime.now()) - timedelta(minutes=timeout_minutes),
-        )
+        return bool(started_at and started_at <= self._processing_deadline(now=now))
 
     def _fail_stale_processing(self):
         self.ensure_one()
@@ -143,9 +144,12 @@ class UslDocumentOperation(models.Model):
         )
 
     def _confidentiality_values(self):
-        """Give the level read back from the archive, or the one to apply."""
+        """Give the level read back from the archive, or the requested one.
+
+        The level of a document belongs to those who can read the document.
+        """
         self.ensure_one()
-        document = self.document_id.sudo()
+        document = self.document_id._filtered_access("read").sudo()
         if self.state == "archived" and document:
             return document.with_context(
                 lang=self.env.lang,
@@ -198,13 +202,7 @@ class UslDocumentOperation(models.Model):
             operation.checksum, operation.company_id,
         )
         if documents:
-            visible = documents.with_user(self.env.user)._filtered_access("read")[:1]
-            return {
-                "document_id": visible.id,
-                "error_message": visible._held_message(
-                    record_level=operation.res_model and operation.confidentiality,
-                ),
-            }
+            return {"error_message": Document._held_stored_message()}
         self.env.cr.execute(
             """
             SELECT EXISTS (
@@ -244,11 +242,31 @@ class UslDocumentOperation(models.Model):
                 lang=operation.user_id.lang or self.env.lang,
                 allowed_company_ids=operation.company_id.ids,
             )
-            values = as_uploader._waiting_outcome()
-            if values:
-                context = dict(operation.context_json)
-                context.pop("waits_for_upload")
-                operation.sudo().write({**values, "context_json": context})
+            try:
+                with self.env.cr.savepoint():
+                    values = as_uploader._waiting_outcome()
+                    if values:
+                        context = dict(operation.context_json)
+                        context.pop("waits_for_upload")
+                        operation.sudo().write({**values, "context_json": context})
+            except Exception:  # noqa: BLE001 - isolate independent queue items
+                _logger.warning(
+                    "Held upload %s could not be followed", operation.id, exc_info=True,
+                )
+
+    def _held_explanation(self, document):
+        """Explain a held upload to the current reader.
+
+        ``document`` is what this reader can see. Its name is never stored: a
+        document can become restricted after the upload.
+        """
+        self.ensure_one()
+        if not document:
+            return self.error_message
+        operation = self.sudo()
+        return document._held_message(
+            record_level=operation.res_model and operation.confidentiality,
+        )
 
     def _held_source_record(self):
         """Return the readable record this file was meant for, or False."""
@@ -290,7 +308,11 @@ class UslDocumentOperation(models.Model):
                 "duplicate": _("Needs attention"),
                 "failed": _("Failed"),
             }[state],
-            "error": outcome.get("error_message", self.error_message),
+            "error": (
+                self._held_explanation(existing)
+                if held and existing
+                else outcome.get("error_message", self.error_message)
+            ),
             # The workspace asks again while another upload sends the file.
             "waiting": bool(
                 held
@@ -370,22 +392,14 @@ class UslDocumentOperation(models.Model):
             )
         if document._level_conflicts_with(self.confidentiality):
             raise UserError(document._held_message(record_level=self.confidentiality))
-        context = self.sudo().context_json or {}
-        policy = self._link_policy()
         version = document.sudo()._version_with_checksum(self.checksum)
-        targets = {(record._name, record.id): policy["policy_role"]}
-        for target in context.get("related_records") or []:
-            key = (target["model"], int(target["id"]))
-            related = self.env[key[0]].browse(key[1]).exists()
-            if related and related.has_access("read"):
-                targets[key] = target.get("document_role") or policy["policy_role"]
-        for (res_model, res_id), role in targets.items():
-            document.link_to_record(
-                res_model,
-                res_id,
-                version_id=version.paperless_version_id or None,
-                **{**policy, "policy_role": role},
-            )
+        # The link settles this upload, with the related records that it names.
+        document.link_to_record(
+            record._name,
+            record.id,
+            version_id=version.paperless_version_id or None,
+            **self._link_policy(),
+        )
         # A document that belongs to the record keeps its own level or takes
         # the stricter one of this upload; tell the person which one applies.
         return {

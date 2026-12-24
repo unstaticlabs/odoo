@@ -111,6 +111,20 @@ class DocumentLinkMixin(models.AbstractModel):
                 pending_by_record if state in pending_states else failures_by_record
             )
             target[record_id] = target.get(record_id, 0) + count
+        # A held upload names no document. It is an issue of the record only for
+        # a person who can see the matching document, so who can act on it.
+        for operation in Operation.search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "in", self.ids),
+                ("acknowledged", "=", False),
+                ("state", "=", "duplicate"),
+                ("source_attachment_id", "=", False),
+                *([] if is_manager else [("user_id", "=", self.env.uid)]),
+            ],
+        ) if self.ids else Operation:
+            if operation._held_document():
+                failures_by_record[operation.res_id] += 1
         for record in self:
             record.document_archive_pending_count = pending_by_record.get(record.id, 0)
             record.document_archive_failure_count = failures_by_record.get(
@@ -215,6 +229,14 @@ class DocumentLinkMixin(models.AbstractModel):
         self.ensure_one()
         return [{"model": self._name, "id": self.id}]
 
+    def _document_evidence_origins(self):
+        """Return the records whose files Odoo copies to this record."""
+        return []
+
+    def _document_evidence_copies(self):
+        """Return the records to which Odoo copies the files of this record."""
+        return []
+
     def _document_archive_context(self, attachment=None):
         """Describe business meaning without calling Paperless."""
         self.ensure_one()
@@ -295,6 +317,10 @@ class AccountMove(models.Model):
     _name = "account.move"
     _inherit = ["account.move", "usl.document.link.mixin"]
 
+    def _document_evidence_origins(self):
+        """A posted expense copies its receipt to its accounting entry."""
+        return [*super()._document_evidence_origins(), *self.expense_ids]
+
     def _document_archive_policy(self, attachment):
         policy = super()._document_archive_policy(attachment)
         if policy["archive_mode"] == "never":
@@ -341,6 +367,9 @@ class AccountMove(models.Model):
 class HrExpense(models.Model):
     _name = "hr.expense"
     _inherit = ["hr.expense", "usl.document.link.mixin"]
+
+    def _document_evidence_copies(self):
+        return [*super()._document_evidence_copies(), *self.account_move_id]
 
     def _document_archive_policy(self, attachment):
         policy = super()._document_archive_policy(attachment)

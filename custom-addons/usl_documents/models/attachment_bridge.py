@@ -873,7 +873,9 @@ class UslDocumentOperation(models.Model):
                 company=self.company_id,
                 availability_state="trashed",
             )
-            if trashed:
+            if trashed and trashed._readable_by(
+                self._archive_context_access_user(), self.company_id,
+            ):
                 archive_context = self.env["usl.document"]._prepare_archive_context(
                     source_record,
                     attachment,

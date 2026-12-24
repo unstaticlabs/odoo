@@ -144,7 +144,8 @@ class UslTesePayslip(models.Model):
         operation = operation_model.search(
             [
                 ("source_attachment_id", "=", payslip.attachment_id.id),
-                ("state", "in", ("archived", "duplicate")),
+                # A held upload is in no document yet: a person decides first.
+                ("state", "=", "archived"),
                 "|",
                 ("document_id", "!=", False),
                 ("target_document_id", "!=", False),
