@@ -557,7 +557,8 @@ Documents sidebar does not list. Open it with this path on the Odoo host:
 Read the message and select **Dismiss**. Only a Document User who sent the file
 or a Document Administrator can do this, and the company of the file must be
 selected. The view shows the 20 newest items; reload it after you dismiss some.
-It stays empty while Paperless does not answer.
+If the view is empty, check the selected companies, check that you are a
+Document Administrator, and clear the search.
 
 ## Rollout of the production planner
 
