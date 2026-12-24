@@ -28,6 +28,8 @@ on the Odoo address, which the gateway sends here; set
 A board from afar shows small versions of its images (`/image?size=256` or `1024`).
 `pictures.py` makes them when an image arrives or on the first request, and keeps them in
 `USL_KNOWLEDGE_STATE/pictures`, which can be emptied at any time.
+A process of its own opens the images, one at a time: when one takes too much memory, that
+process stops and the service goes on.
 
 ## Nothing written is lost
 

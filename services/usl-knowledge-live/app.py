@@ -133,16 +133,16 @@ async def image(request) -> Response:
                 # One after the other: a page asks for all of them at once.
                 async with reading_versions:
                     content = await store.then(name, version)
-            if content is None:
-                # An image may arrive after the first version that shows it.
-                if not target.is_file():
-                    return Response(status_code=404)
-                content = target.read_bytes()
-            kind = IMAGE_TYPES[target.suffix.lower()]
+            # An image may arrive after the first version that shows it.
+            if content is None and not target.is_file():
+                return Response(status_code=404)
+            kind, small = IMAGE_TYPES[target.suffix.lower()], None
             if (size := int(request.query_params.get("size", 0))) in pictures.SIZES:
-                whole = content
-                content = await pictures.smaller(store.state_root / "pictures", whole, size)
-                kind = kind if content is whole else "image/webp"
+                small = await pictures.smaller(store.state_root / "pictures", content or target, size)
+            if small:
+                content, kind = small, "image/webp"
+            elif content is None:
+                content = target.read_bytes()
             headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
             return Response(content, media_type=kind, headers=headers)
         if not claims.get("write"):
@@ -224,6 +224,7 @@ async def lifespan(app):
     yield
     for task in tasks:
         task.cancel()
+    pictures.stop()
     await store.close()
 
 
