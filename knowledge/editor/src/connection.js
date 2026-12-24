@@ -61,7 +61,8 @@ export class Live {
         });
         this.awareness.setLocalState({ user: host.user });
         this._online = () => this._connect();
-        window.addEventListener("online", this._online);
+        // Back on this page: the session or the access may be back too.
+        ["online", "focus"].forEach((event) => window.addEventListener(event, this._online));
         // Only while something is neither on the server nor on this device yet.
         this._leaving = (event) => this._held().some(({ loose }) => loose) && event.preventDefault();
         window.addEventListener("beforeunload", this._leaving);
@@ -445,7 +446,7 @@ export class Live {
         this.closed = true;
         Live.all.delete(this);
         clearTimeout(this.timer);
-        window.removeEventListener("online", this._online);
+        ["online", "focus"].forEach((event) => window.removeEventListener(event, this._online));
         window.removeEventListener("beforeunload", this._leaving);
         this.awareness.destroy();
         clearTimeout(this.imageTimer);

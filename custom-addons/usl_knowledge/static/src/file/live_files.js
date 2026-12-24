@@ -14,7 +14,7 @@ function readable(error) {
     const expired = error.data?.name === "odoo.http.session.SessionExpiredException";
     // Without an answer from Odoo, nothing is refused: the editor tries again.
     const refused = Boolean(error.data) && !expired;
-    return Object.assign(new Error(error.data?.message || error.message), { denied, expired, refused });
+    return Object.assign(new Error(error.data ? error.data.message : _t("Odoo does not answer. Try again.")), { denied, expired, refused });
 }
 
 /** Who this page is for: another tab may sign in as somebody else meanwhile. */

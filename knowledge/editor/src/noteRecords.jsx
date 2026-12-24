@@ -45,7 +45,12 @@ function Spot({ spot: { url, inline, name }, record, known, t, open, doing }) {
         return <a className="un-link" href={url} target="_blank" rel="noopener noreferrer">{name || url}</a>;
     }
     if (!record || record.hidden) {
-        return <span className={inline ? "uk-chip" : "uk-live"} title={record ? t("Not available to you") : undefined}><span className="uk-quiet">{name || url}</span></span>;
+        const Room = inline ? "span" : "div";
+        return (
+            <Room className={inline ? "uk-chip" : "uk-live"} title={record ? t("Not available to you") : undefined}>
+                {record ? <span className="uk-quiet">{name || url}</span> : <a className="un-link" href={url} target="_blank" rel="noopener noreferrer">{name || url}</a>}
+            </Room>
+        );
     }
     const Shown = inline ? Inline : Whole;
     return <Shown {...{ record, t, doing }} onOpen={() => open(record)} />;
@@ -69,19 +74,23 @@ export function useNoteRecords(live, host, page, state, canWrite, t, fail) {
         const urls = unknown.split("\n");
         const turn = known.nextTurn();
         let timer;
+        let left = false;
         const ask = async () => {
             try {
                 const found = await host.readLinks(urls);
                 known.keep(found.filter(Boolean), turn);
                 setRefs((now) => ({ ...now, ...Object.fromEntries(urls.map((url, at) => [url, found[at] && { model: found[at].model, id: found[at].id }])) }));
             } catch {
-                // The names in the text show meanwhile.
-                timer = setTimeout(ask, 15000);
+                // The links of the text show meanwhile.
+                timer = left ? undefined : setTimeout(ask, 15000);
             }
         };
         ask();
-        return () => clearTimeout(timer);
-    }, [unknown, online]);
+        return () => {
+            left = true;
+            clearTimeout(timer);
+        };
+    }, [unknown, online, state.visits]);
     const open = useCallback(async (record) => {
         await host.openRecord(record);
         known.reload([record]);

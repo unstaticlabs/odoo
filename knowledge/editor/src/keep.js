@@ -3,7 +3,7 @@
 // or simply Odoo or Obsidian, is open.
 //
 // Only IndexedDB: Chrome writes localStorage seconds later, a crash loses it.
-// canvas_action.js of the Odoo module reads these stores too.
+// live_files.js of the Odoo module reads these stores too.
 
 import { newId } from "./model.js";
 

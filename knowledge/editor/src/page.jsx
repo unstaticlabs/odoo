@@ -36,15 +36,24 @@ function Still({ value, hooks, t }) {
 }
 
 /** The name of the note, which is the one of its file. What is typed stays on this device until Odoo has it. */
-function Name({ host, canWrite, t, onDone }) {
+function Name({ host, canWrite, visits, t, onDone }) {
     const { name } = host;
     const [typed, setTyped] = useState(null);
     const [error, setError] = useState("");
     const field = useRef();
     const sending = useRef(false);
     const key = `${host.key}/name`;
+    // Typed on an earlier visit, or while Odoo did not answer: it goes with the next connection.
+    const waits = useRef(false);
+    const [found, setFound] = useState(false);
     useEffect(() => {
-        draft.get(key).then((kept) => kept && setTyped((now) => now ?? kept));
+        draft.get(key).then((kept) => {
+            if (kept) {
+                waits.current = true;
+                setTyped((now) => now ?? kept);
+                setFound(true);
+            }
+        });
         host.isNew && canWrite && field.current.select();
     }, []);
     const type = (value) => {
@@ -68,10 +77,18 @@ function Name({ host, canWrite, t, onDone }) {
             setTyped((now) => (now === typed ? null : now));
             draft.change(key, (kept) => (kept === typed ? "" : kept)).catch(() => {});
         } catch (reason) {
-            setError(reason.message);
+            waits.current = !reason.refused;
+            setError(reason.refused ? reason.message : t("Odoo does not answer. This name is kept on this device and will be sent."));
         }
         sending.current = false;
     };
+    useEffect(() => {
+        if (waits.current && canWrite) {
+            waits.current = false;
+            setError("");
+            send();
+        }
+    }, [found, canWrite, visits]);
     const onKeyDown = (event) => {
         if (event.key === "Enter" || (event.key === "ArrowDown" && !event.shiftKey)) {
             event.preventDefault();
@@ -199,7 +216,7 @@ export function NotePage({ live, before, host, page, t }) {
         <article className="uk-canvas uk-page"><div className="uk-spread">
             <div className="uk-sheet">
                 <header>
-                    <Name {...{ host, t }} canWrite={host.canWrite} onDone={() => page.editor?.focus()} />
+                    <Name visits={state.visits} {...{ host, t }} canWrite={host.canWrite} onDone={() => page.editor?.focus()} />
                     <div className="uk-people">
                         {people.map(({ id, user }) => <span key={id} role="img" aria-label={user.name} title={user.name} style={{ background: user.color }}>{user.name.slice(0, 1).toUpperCase()}</span>)}
                     </div>

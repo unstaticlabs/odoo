@@ -98,6 +98,7 @@ const FR = {
     "Connecting…": "Connexion…",
     "Offline. Your changes are kept on this device and will be sent.": "Hors ligne. Vos modifications sont gardées sur cet appareil et seront envoyées.",
     "Not sent yet. Keep this tab open: this browser cannot keep your changes.": "Pas encore envoyé. Laissez cet onglet ouvert : ce navigateur ne peut pas garder vos modifications.",
+    "Odoo does not answer. This name is kept on this device and will be sent.": "Odoo ne répond pas. Ce nom est gardé sur cet appareil et sera envoyé.",
     "Your Odoo session has expired. Your changes are kept on this device.": "Votre session Odoo a expiré. Vos modifications sont gardées sur cet appareil.",
     "Download my changes": "Télécharger mes modifications",
     "Odoo does not answer. The card stays here, Odoo will follow.": "Odoo ne répond pas. La carte reste ici, Odoo suivra.",

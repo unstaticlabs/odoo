@@ -10,7 +10,7 @@
 .uk-page-menu { position: relative; }
 .uk-page header .uk-menu > button, .uk-page .uk-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--un-muted); }
 .uk-page header .uk-menu > button:hover, .uk-page .uk-close:hover { background: color-mix(in srgb, var(--uk-ink) 6%, transparent); }
-.uk-page .uk-menu > button path { stroke-width: 3; }
+.uk-page header .uk-menu > button path { stroke-width: 3; }
 .uk-page .uk-menu-list { right: 0; left: auto; z-index: 20; transform: none; }
 .uk-page .uk-menu-list > button { min-height: 34px; border: 0; border-radius: 6px; background: none; }
 .uk-page .uk-menu-list > button:hover { background: color-mix(in srgb, var(--uk-ink) 6%, transparent); }

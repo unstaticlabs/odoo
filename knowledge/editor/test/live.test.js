@@ -732,6 +732,21 @@ test("without access any more, everything is given back", { skip }, async () => 
     assert.match(path, /^Kept\/photo-[0-9a-f]{16}\.png$/);
 });
 
+test("with the access back, what waited is sent as soon as the person comes back", { skip }, async () => {
+    const tab = await new Tab("anna", "back").ready();
+    const { openSession } = tab.live.host;
+    tab.live.host.openSession = async () => Promise.reject(Object.assign(new Error("no"), { denied: true }));
+    tab.live._dropped(tab.live.socket);
+    await tab.until((state) => state.link === "denied", "still open");
+    tab.note("a", "written just before");
+    tab.live.host.openSession = openSession;
+    assert.equal(tab.live.getState().saved, false);
+    window.dispatchEvent(new Event("focus"));
+    await tab.saved();
+    assert.equal(tab.live.getState().link, "live");
+    tab.live.end();
+});
+
 test("with only the right to read left, everything is given back too", { skip }, async () => {
     for (const closed of [false, true]) {
         const name = `reading-${closed}`;
