@@ -432,7 +432,12 @@ class PocketIDTwoStepLogin(TwoStepHome):
         if session.get("pre_uid") and not session.uid:
             user = request.env["res.users"].browse(session["pre_uid"])
             if not user._usl_is_pending_sign_in_current():
-                for key in ("pre_login", "pre_uid", PENDING_SIGN_IN_SESSION_KEY):
+                for key in (
+                    "pre_login",
+                    "pre_uid",
+                    PENDING_SIGN_IN_SESSION_KEY,
+                    EMERGENCY_SESSION_KEY,
+                ):
                     session.pop(key, None)
                 parameters = {"sso_error": "account_changed"}
                 if redirect:

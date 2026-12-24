@@ -71,6 +71,32 @@ class TestIdentityCheck(HttpCase):
             self.user._crypt_context().verify(NEW_PASSWORD, self.env.cr.fetchone()[0]),
         )
 
+    def test_add_passkey_to_the_current_person(self):
+        """The action always concerns the person who is signed in."""
+        users = self.env["res.users"].with_context(no_reset_password=True)
+        portal, other = users.create([{
+            "login": f"{name}@example.invalid",
+            "name": name,
+            "password": PASSWORD,
+            "group_ids": [Command.set(self.env.ref(group).ids)],
+            **values,
+        } for name, group, values in (
+            ("identity.portal", "base.group_portal", {}),
+            ("identity.other", "base.group_user", {
+                "usl_identity_classification": "active", "usl_pocketid_access": True,
+            }),
+        )])
+        self.authenticate(portal.login, PASSWORD)
+        for name, ids in (
+            ("own", portal.ids), ("other", other.ids), ("local", self.user.ids),
+            ("absent", [other.id + 1000]),
+        ):
+            with self.subTest(account=name):
+                answer = self._rpc("res.users", "action_create_passkey", ids)
+                self.assertEqual(
+                    answer.get("result", {}).get("res_model"), "res.users.identitycheck",
+                )
+
     @mute_logger("odoo.http")
     def test_a_refused_action_does_not_ask_for_the_identity(self):
         self.authenticate(self.admin.login, PASSWORD)

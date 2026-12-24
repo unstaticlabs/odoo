@@ -21,6 +21,7 @@ from ..policy import (
     desired_login_policy,
     emergency_window_active,
     is_sso_only,
+    stored_login_policy,
 )
 
 _BASE_PROFILE_DEFINITIONS = {
@@ -106,9 +107,8 @@ def _refuse_local_password(users):
 
 
 def _refuse_local_passkey(users):
-    if is_sso_only(users.env) or any(
-        user._usl_is_pocketid_governed() for user in users
-    ):
+    # The action always adds a passkey to the current user.
+    if is_sso_only(users.env) or users.env.user._usl_is_pocketid_governed():
         raise ValidationError(
             _(
                 "Pocket ID-managed users must register and use passkeys "
@@ -1182,17 +1182,54 @@ class ResUsers(models.Model):
                 request.session.pop(PENDING_SIGN_IN_SESSION_KEY, None)
         return auth_info
 
-    def _usl_pending_sign_in_token(self):
-        """Summarize the values that a session of this user depends on."""
+    def _usl_pending_sign_in_values(self):
+        """Return the values that decide how this person can sign in."""
         self.ensure_one()
-        return self._session_token_hash_compute(
-            PENDING_SIGN_IN_SESSION_KEY, self._session_token_get_values(),
+        user = self.sudo()
+        provider = self.env.ref("usl_pocketid.provider_pocketid").sudo()
+        return (
+            ("login_policy", stored_login_policy(self.env)),
+            ("mfa_type", self._mfa_type()),
+            ("pocketid_access", user.usl_pocketid_access),
+            ("identity_classification", user.usl_identity_classification),
+            ("oauth_provider", user.oauth_provider_id.id),
+            ("pocketid_enabled", provider.enabled),
+            ("break_glass", user.usl_local_break_glass),
+        )
+
+    def _usl_pending_sign_in_token(self):
+        """Summarize the values that a sign-in of this user depends on."""
+        self.ensure_one()
+        session_values = self._session_token_get_values()
+        return session_values and self._session_token_hash_compute(
+            PENDING_SIGN_IN_SESSION_KEY,
+            (*session_values, *self._usl_pending_sign_in_values()),
         )
 
     def _usl_is_pending_sign_in_current(self):
+        self.ensure_one()
         token = request.session.get(PENDING_SIGN_IN_SESSION_KEY)
         current = self._usl_pending_sign_in_token()
-        return bool(token and current and consteq(token, current))
+        if not (token and current and consteq(token, current)):
+            return False
+        # With SSO only, the other way in is an emergency session that is open.
+        return (
+            not is_sso_only(self.env)
+            or self._usl_is_pocketid_governed()
+            or self._usl_has_emergency_session()
+        )
+
+    def _usl_is_second_step(self, credential):
+        """Tell if ``credential`` ends a sign-in whose first step was accepted."""
+        self.ensure_one()
+        return bool(
+            request
+            and not request.session.uid
+            and request.session.get("pre_uid") == self.id
+            and self._mfa_type()
+            and credential.get("type") == self._mfa_type()
+            and self._usl_is_pending_sign_in_current(),
+        )
 
     def _check_credentials(self, credential, env):
         # Odoo calls this method on an empty recordset for the current user.
@@ -1202,6 +1239,9 @@ class ResUsers(models.Model):
             "usl_pocketid.provider_pocketid",
             raise_if_not_found=False,
         ).sudo()
+        if self._usl_is_second_step(credential):
+            # The first step applied the rules below, and nothing changed.
+            return super()._check_credentials(credential, env)
         sso_only = is_sso_only(self.env)
         is_pocketid_governed = self._usl_is_pocketid_governed()
         is_pocketid_oauth = (

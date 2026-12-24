@@ -184,9 +184,12 @@ make authentication tests pass.
   the emergency administrator can change the password only in an open emergency
   session, and otherwise reads that passwords are disabled.
 - Sign-in in two steps: a sign-in with a second factor starts again when the
-  account changed between the two steps, for example with a new password. The
-  person returns to the sign-in page. This also applies to a trusted device. A
-  passkey signs in with one step.
+  account changed between the two steps, for example with a new password, a new
+  sign-in policy, or a change of the Pocket ID access. The person returns to the
+  sign-in page. This also applies to a trusted device. A passkey signs in with
+  one step. A person who signs in with Pocket ID and also has a second factor in
+  Odoo enters that code after Pocket ID. With the SSO-only policy, the emergency
+  administrator ends the second step before the emergency window closes.
 - Pocket ID outage: existing Odoo sessions continue until normal expiry or
   revocation and new SSO login fails closed. Emergency access requires an
   incident-approved deployment flag and an expiry of at most one hour; the
