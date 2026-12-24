@@ -76,3 +76,18 @@ test("a card narrower than its border does not stop the drawing", () => {
     const pen = { beginPath() {}, stroke() {}, ellipse: (x, y, wide, high) => assert.ok(wide >= 0 && high >= 0, `${wide} x ${high}`) };
     paint(pen, { x: 0, y: 0, width: 0, height: 60, round: true, fill: "rgba(0, 0, 0, 0)", stroke: "#000", thick: 3, opacity: 1, paths: [], images: [], texts: [] }, 0.1);
 });
+
+test("a line drawn by hand is thicker when its card is larger, and a long title is cut as on the card", () => {
+    const calls = [];
+    const pen = new Proxy({}, { get: (_, name) => (...args) => (calls.push([name, ...args]), {}), set: () => true });
+    const shape = {};
+    paint(pen, {
+        x: 10, y: 20, width: 300, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [],
+        paths: [{ shape, scale: [10, 10], fill: "none", stroke: "#000", thick: 2 }],
+        texts: [{ color: "#000", font: "14px serif", opacity: 1, step: 14, bars: [[0, 0, 100, 5]], room: [0, 0, 300, 40] }],
+    }, 0.1);
+    const names = calls.map(([name]) => name);
+    assert.ok(names.indexOf("scale") < names.indexOf("stroke"));
+    assert.deepEqual(calls.filter(([name]) => name === "rect"), [["rect", 10, 20, 300, 200], ["rect", 0, 0, 300, 40]]);
+    assert.equal(names.filter((name) => name === "save").length, names.filter((name) => name === "restore").length);
+});

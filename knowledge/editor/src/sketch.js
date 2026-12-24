@@ -98,18 +98,31 @@ function read(shell) {
     for (let text; (text = walk.nextNode()); ) {
         const { color, font } = page.defaultView.getComputedStyle(text.parentElement);
         range.selectNode(text);
-        const bars = Array.from(range.getClientRects(), within).map(([x, y, w, h]) => [x, y + h * 0.3, w, h * 0.4]);
+        const boxes = Array.from(range.getClientRects(), within);
+        const bars = boxes.map(([x, y, w, h]) => [x, y + h * 0.3, w, h * 0.4]);
+        let [holder, opacity] = [card, 1];
+        for (let around = text.parentElement; around !== card; around = around.parentElement) {
+            const style = page.defaultView.getComputedStyle(around);
+            opacity *= style.opacity;
+            holder === card && style.overflowX !== "visible" && (holder = around);
+        }
+        // The page cuts what is longer, such as the title of a link.
+        const [left, top, wide, high] = within(holder.getBoundingClientRect());
+        const room = boxes.some(([x, y, w, h]) => x + w > left + wide + 1 || y + h > top + high + 1) && [left, top, wide, high];
         const step = Number(text.parentElement.closest(LINED)?.closest("[data-step]")?.dataset.step) || Infinity;
         let lines;
-        bars.length && texts.push({ color, font, step, bars, lines: () => (lines ??= written(text, inside(shell))) });
+        bars.length && texts.push({ color, font, opacity, step, bars, room, lines: () => (lines ??= written(text, inside(shell))) });
     }
     const images = Array.from(card.querySelectorAll("img:not([hidden])"), (image) => ({ image, box: within(image.getBoundingClientRect()), fit: page.defaultView.getComputedStyle(image).objectFit }));
     const paths = Array.from(card.querySelectorAll(".uk-diamond path, .uk-stroke path:last-child"), (path) => {
         const { width: wide, height: high } = path.ownerSVGElement.viewBox.baseVal;
-        const { fill, stroke, strokeWidth } = page.defaultView.getComputedStyle(path);
+        const { fill, stroke, strokeWidth, vectorEffect } = page.defaultView.getComputedStyle(path);
+        const size = new DOMMatrix([width / wide, 0, 0, height / high, 0, 0]);
+        // Drawn larger, a line made by hand is thicker, and the frame of a shape is not.
+        const fixed = vectorEffect === "non-scaling-stroke";
         const shape = new Path2D();
-        shape.addPath(new Path2D(path.getAttribute("d")), new DOMMatrix([width / wide, 0, 0, height / high, 0, 0]));
-        return { shape, fill, stroke, thick: parseFloat(strokeWidth) };
+        shape.addPath(new Path2D(path.getAttribute("d")), fixed ? size : new DOMMatrix());
+        return { shape, scale: fixed ? [1, 1] : [size.a, size.d], fill, stroke, thick: parseFloat(strokeWidth) };
     });
     return {
         shell, x: place.e, y: place.f, width, height, texts, images, paths,
@@ -155,16 +168,18 @@ export function paint(pen, card, zoom) {
         }
     }
     if (card.paths.length) {
-        pen.save();
-        pen.translate(x, y);
         for (const path of card.paths) {
+            pen.save();
+            pen.translate(x, y);
+            pen.scale(...path.scale);
             pen.fillStyle = path.fill;
             path.fill === "none" || pen.fill(path.shape);
             pen.strokeStyle = path.stroke;
             pen.lineWidth = path.thick;
+            pen.lineCap = pen.lineJoin = "round";
             pen.stroke(path.shape);
+            pen.restore();
         }
-        pen.restore();
     }
     for (const { image, fit, box } of card.images) {
         if (image.complete && image.naturalWidth) {
@@ -180,21 +195,28 @@ export function paint(pen, card, zoom) {
     pen.rect(x, y, width, height);
     pen.clip();
     pen.translate(x, y);
-    for (const { color, font, step, bars, lines } of card.texts) {
+    for (const { color, font, opacity, step, bars, room, lines } of card.texts) {
+        if (room) {
+            pen.save();
+            pen.beginPath();
+            pen.rect(...room);
+            pen.clip();
+        }
         pen.fillStyle = color;
         if (readable(step, zoom)) {
-            pen.globalAlpha = card.opacity;
+            pen.globalAlpha = opacity * card.opacity;
             pen.font = font;
             const { fontBoundingBoxAscent: rise } = pen.measureText("");
             for (const line of lines()) {
                 pen.fillText(line.said, line.x, line.y + rise);
             }
         } else {
-            pen.globalAlpha = 0.3 * card.opacity;
+            pen.globalAlpha = 0.3 * opacity * card.opacity;
             for (const bar of bars) {
                 pen.fillRect(...bar);
             }
         }
+        room && pen.restore();
     }
     pen.restore();
 }
