@@ -144,7 +144,10 @@ class GotenbergContract(unittest.TestCase):
             for keyword in call.keywords:
                 if keyword.arg == "convert_to_pdfa":
                     self.assertIs(ast.literal_eval(keyword.value), False)
+        # Upstream copied the unchecked PDF with read_bytes() up to 3.5 and
+        # with shutil.copyfile() since 3.6.
         self.assertNotIn("mail_pdf_file.read_bytes()", ast.unparse(generate))
+        self.assertNotIn("copyfile(mail_pdf_file", ast.unparse(generate))
 
     def test_managed_version_9_without_archive_profile_only_merges(self):
         with patch.dict(os.environ, {"USL_PAPERLESS_GOTENBERG_API_MAJOR": "9"}, clear=True):

@@ -13756,6 +13756,16 @@ msgstr "Écritures comptabilisées sur la période : %(count)s."
 #. module: rebuild_account_migration
 #. odoo-python
 #: code:addons/rebuild_account_migration/models/closing_evaluators.py:0
+msgid ""
+"Enter the code of the Current Year Earnings account for this company, then "
+"refresh the controls."
+msgstr ""
+"Renseignez le code du compte Bénéfices de l’exercice en cours de cette "
+"société, puis actualisez les contrôles."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_evaluators.py:0
 msgid "The FEC export tool is unavailable."
 msgstr "L’assistant d’export FEC est indisponible."
 
@@ -13809,6 +13819,17 @@ msgstr "Société de clôture"
 #: code:addons/rebuild_account_migration/models/closing.py:0
 msgid "Blockers: %(blocks)s. Technical failures: %(errors)s. Warnings: %(warnings)s. Information: %(info)s. Passed: %(passed)s, including %(exports)s export availability checks. Not applicable: %(na)s."
 msgstr "Blocages : %(blocks)s. Échecs techniques : %(errors)s. Avertissements : %(warnings)s. Informations : %(info)s. Contrôles réussis : %(passed)s, dont %(exports)s sur la disponibilité des exports. Sans objet : %(na)s."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_l10n_fr_fec_export_wizard__rebuild_export_company_ids
+msgid "Exported Companies"
+msgstr "Sociétés exportées"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/fec_export_wizard.py:0
+msgid "The company to export is unknown. Open the FEC export again and select Generate."
+msgstr "La société à exporter est inconnue. Rouvrez l’export FEC et sélectionnez Générer."
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_l10n_fr_fec_export_wizard__rebuild_period_entry_count

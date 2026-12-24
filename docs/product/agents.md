@@ -194,6 +194,37 @@ ordinary mutations while retaining approved collaboration methods. This is a
 catalogue aid for clients; Odoo still authenticates and authorizes every call,
 including record- and argument-specific checks.
 
+### Feedback about the MCP
+
+An Agent reports an MCP problem with `usl.agent.submit_mcp_feedback`. The method
+creates one task and one note in a single destination, and the Agent needs no
+Project access. The Agent cannot choose the destination. Nobody is assigned to
+the task.
+
+What the Agent can do afterwards depends on the destination:
+
+- **Ordinary project.** The Agent does not follow the task, so the report gives
+  it no new access. It can read the task only if it, or its owner through the
+  delegation, can already read the project.
+- **Product Feedback board** (module `usl_feedback`). The board accepts only a
+  card with a reporter, so the Agent is the reporter and follows the card, as
+  any reporter does. It can read the card and withdraw it, if its own
+  application access permits these calls. The feedback assistant does not start.
+  The card category comes from the report: `bug` gives Bug, `usability` gives
+  UX, and `feature_request` and `documentation_gap` give Improvement.
+
+The operator sets the destination with two database IDs in the environment of
+the Odoo service:
+
+- `USL_MCP_FEEDBACK_PROJECT_ID`: the project.
+- `USL_MCP_FEEDBACK_STAGE_ID`: a stage that lists this project.
+
+There is no default. Odoo refuses the feedback if an ID is missing, if the
+project or the stage is archived, or if the stage does not list the project. It
+also refuses a feedback board other than the Product Feedback board. You can
+rename both. To move the feedback to another project, change the two IDs
+together. The deployed values are in the GitOps repository.
+
 ## Correcting and archiving work
 
 An Agent edits an existing activity natively (`mail.activity.write` or

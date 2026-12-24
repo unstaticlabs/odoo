@@ -387,7 +387,7 @@ class KnowledgeNote(models.Model):
         Files.create(new)._list_records()
         return {"later": later, "new": unknown}
 
-    def _deleted_since(self):
+    def _gone_since(self):
         return (self.deleted_at or self.write_date).replace(tzinfo=UTC).timestamp()
 
     def _is_made_again(self, text, at, stays=None):
@@ -397,7 +397,7 @@ class KnowledgeNote(models.Model):
         what was deleted, the file of a note stays on the disk too, as the one of a canvas: its time tells.
         What a canvas said was not kept before notes came.
         """
-        if self.kind == "note" and (not self.changed_at or (stays or 0) >= self._deleted_since()):
+        if self.kind == "note" and (not self.changed_at or (stays or 0) >= self._gone_since()):
             return True
         after = at >= (self.deleted_at or self.write_date).replace(microsecond=0)
         return after and (self.kind == "note" or bool(self.text)) and (self.text or "") != text

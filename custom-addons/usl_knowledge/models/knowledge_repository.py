@@ -194,7 +194,7 @@ class KnowledgeRepository(models.Model):
                 "folder": each.folder or "", "url": each.url, "branch": each.branch, "again": again,
                 "deleted": deleted.mapped("path"),
                 # What somebody still wrote after that is not lost: the note comes back.
-                "since": {note.path: note._deleted_since() for note in deleted if note.kind == "note"},
+                "since": {note.path: note._gone_since() for note in deleted if note.kind == "note"},
             }
             for each in repositories for deleted in [Canvas._deleted_in(each.folder)]
         ]

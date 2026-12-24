@@ -89,6 +89,13 @@ class DocumentLinkMixin(models.AbstractModel):
                 ("res_id", "in", self.ids),
                 ("acknowledged", "=", False),
                 ("state", "in", list(pending_states | failure_states)),
+                # An upload held because the archive already has the file added
+                # nothing to the record. Only its uploader can dismiss it, in
+                # Documents, so it is not a failure of the record.
+                "|", "|",
+                ("state", "!=", "duplicate"),
+                ("source_attachment_id", "!=", False),
+                ("document_id", "!=", False),
             ],
             ["res_id", "state"],
             ["__count"],

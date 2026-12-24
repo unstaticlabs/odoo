@@ -24,11 +24,16 @@
             "usl_home/static/src/record_link/**/*",
             "usl_home/static/src/project_search/**/*",
         ],
+        # The graph and pivot views are in this bundle: a patch of them must load with it.
+        "web.assets_backend_lazy": [
+            "usl_home/static/src/report_link/**/*",
+        ],
         "web.assets_unit_tests": [
             "usl_home/static/tests/home.test.js",
             "usl_home/static/tests/home_history.test.js",
             "usl_home/static/tests/all_activities.test.js",
             "usl_home/static/tests/record_link.test.js",
+            "usl_home/static/tests/report_link.test.js",
             "usl_home/static/tests/content_search.test.js",
             "usl_home/static/tests/project_content_search.test.js",
         ],

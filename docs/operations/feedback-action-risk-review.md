@@ -102,3 +102,24 @@ checks retain a ten-second delay. Desktop and mobile HOOT exercise the native
 palette, a preserved underlying modal, draft generation, clipboard capacity
 and absence of mobile input refocus. Live provider latency is not measured by
 these offline fixtures.
+
+## MCP feedback destination, reviewed 2026-12-24
+
+`usl.agent.submit_mcp_feedback` and its six internal sinks change. No action is
+added or removed. The entry point stays `operational` and the sinks stay
+`system_internal`, because only this method reaches them.
+
+- The entry still accepts only an active governed Agent, and it still refuses
+  unknown fields.
+- The two elevated reads load the project and the stage that the operator
+  configures. The caller cannot name a destination, and a stage that does not
+  list the project is refused.
+- The elevated create removes the `default_*` keys of the caller. The code, not
+  the caller, sets the feedback path flag, and only for the Product Feedback
+  board. Any other feedback board is refused.
+- The method assigns nobody. On an ordinary project it also removes the Agent
+  from the followers, so the report gives no new access. On the Product Feedback
+  board the Agent is the reporter and follows its card.
+- The note stays an internal note with the name of the Agent, which is escaped.
+
+`TestAutonomousAgents` runs these cases, the caller context included.

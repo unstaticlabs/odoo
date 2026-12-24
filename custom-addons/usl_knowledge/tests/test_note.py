@@ -291,7 +291,7 @@ class TestNote(NoteCase):
         """Somebody changed it in Git before the deletion, and sent that after it."""
         self.report(**{self.kiln.path: "Heat"})
         self.kiln.unlink()
-        since = self.kiln._deleted_since()
+        since = self.kiln._gone_since()
         said = {"path": self.kiln.path, "text": "Heat, from the train", "at": since - 300}
         for more in ({}, {"stays": since - 60}):
             self.Files._take_report([{**said, **more}])

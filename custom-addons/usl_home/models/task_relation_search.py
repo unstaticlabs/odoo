@@ -2,7 +2,7 @@
 
 from odoo import api, fields, models
 from odoo.fields import Domain
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
 
 from odoo.addons.usl_project.models.content_index import Projection
@@ -17,6 +17,22 @@ class ProjectTask(models.Model):
     usl_search_sources = fields.Json(help=(
         "Readable chatter and immediate parent/project description evidence for the explicit search_source_query context."
     ))
+
+    # The grouped list travels to the browser as a domain, so "listed through its
+    # parent" needs a name the server can evaluate again when the list loads.
+    usl_search_parent_description = fields.Char(
+        string="Parent task description", store=False, readonly=True,
+        search="_search_usl_search_parent_description",
+        help="Use an ilike content domain. It matches tasks whose immediate parent description contains the text.",
+    )
+
+    @api.model
+    def _search_usl_search_parent_description(self, operator, value):
+        if operator not in {"ilike", "not ilike"}:
+            raise ValidationError(self.env._("Use a text search for the parent task description."))
+        text = _query_text(value, self.env)
+        domain = self._usl_relation_content_domain(text, ("parent_id",)) if text else Domain.FALSE
+        return company_domain(self) & (~domain if operator.startswith("not ") else domain)
 
     def _usl_description_relations(self, relations=None):
         for relation, model, projection in (
@@ -65,22 +81,22 @@ class ProjectTask(models.Model):
                 & target._usl_indexed_projection_domain(projection, query)).ids
         return []
 
-    @api.model
-    def _usl_project_only_predicate(self, query):
-        """What the grouped list evaluates on the server: no own match and no matching parent.
+    @staticmethod
+    def _usl_project_only_predicate(query):
+        """No own match and not listed through the parent, as a domain that can travel.
 
-        A parent matched by its description is itself an own match, so a task
-        listed through its parent always has an own-matching parent.
+        A parent that matches by title, chatter or activity does not remove its
+        child here: only an own match or the parent's description lists a child.
         """
-        own = Domain("usl_search_text", "ilike", query)
-        return Domain("usl_search_text", "not ilike", query) & Domain("parent_id", "not any", own)
+        return [("usl_search_text", "not ilike", query), ("usl_search_parent_description", "not ilike", query)]
 
     @api.model
-    def _usl_project_only_domain(self, query, listed_ids=None, own_ids=None):
+    def _usl_project_only_domain(self, query, listed_ids=None):
         """Tasks reached only through their project's description, not listed one by one.
 
-        On the first page every listed row is known, so ``listed_ids`` excludes
-        them directly; later pages exclude the full own-or-parent match set.
+        On the first page every listed row is known, children reached through
+        their parent included, so ``listed_ids`` alone excludes them; later pages
+        exclude the full own-or-parent match set.
         """
         text = _query_text(query, self.env)
         specification = next(((target, projection) for edge, target, projection
@@ -91,17 +107,17 @@ class ProjectTask(models.Model):
         projects = target._search(company_domain(target) & target._usl_indexed_projection_domain(projection, text))
         if not self._usl_has_rows(projects):
             return Domain.FALSE
-        if listed_ids is None or own_ids is None:
-            exclusion = self._usl_project_only_predicate(text)
+        if listed_ids is None:
+            exclusion = Domain(self._usl_project_only_predicate(text))
         else:
-            exclusion = Domain("id", "not in", listed_ids) & Domain("parent_id", "not in", own_ids)
+            exclusion = Domain("id", "not in", listed_ids)
         return company_domain(self) & Domain("project_id", "in", projects) & exclusion
 
     @api.model
-    def _usl_project_task_groups(self, query, limit=3, listed_ids=None, own_ids=None):
+    def _usl_project_task_groups(self, query, limit=3, listed_ids=None):
         """One (project, task count) entry per project reached only through its description."""
         tasks = self.with_context(active_test=False)
-        domain = tasks._usl_project_only_domain(query, listed_ids, own_ids)
+        domain = tasks._usl_project_only_domain(query, listed_ids)
         if domain.is_false():
             return []
         with task_content_execution(tasks, Domain("usl_search_text", "ilike", query)):
@@ -186,15 +202,11 @@ class HomeRelationSearch(models.AbstractModel):
                 if project.has_field_access(project._fields["name"], "read") else self.env._("Tasks in this project"),
             "res_model": "project.task", "views": [(False, "list"), (False, "form")],
             # Evaluated by the server when the list loads: no id list travels.
-            "domain": [("project_id", "=", project.id), *self._usl_project_only_predicate_list(text)], "target": "current",
+            "domain": [("project_id", "=", project.id), *Task._usl_project_only_predicate(text)], "target": "current",
             # The group counts archived tasks too, so its list must show them.
             "context": {**{key: value for key, value in self.env.context.items()
                 if key in {"lang", "tz", "allowed_company_ids"}}, "active_test": False},
         }
-
-    @staticmethod
-    def _usl_project_only_predicate_list(text):
-        return [("usl_search_text", "not ilike", text), ("parent_id", "not any", [("usl_search_text", "ilike", text)])]
 
     def _get_search_relation_action(self, task, relation, source_id, query):
         error = self.env._("This search source is no longer available. Refresh the search and try again.")

@@ -10094,7 +10094,7 @@
       ]
     },
     {
-      "digest": "c6ae80d8ddea33570ab42a1bc60048f7d16f9c643cecadefea5eaa4df2f1392d",
+      "digest": "500c72883caed76967c9838818b1e2fec96db7bbd15960841330c9f686dd5a1b",
       "guards": [],
       "key": "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>",
       "kind": "route",
@@ -10104,7 +10104,7 @@
       "parents": [],
       "risk_flags": [],
       "route": "/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>",
-      "runtime_digest": "b53c29b1643e2447a1103ad5adbe98061a19daa8a69311241a65565a2a768614",
+      "runtime_digest": "22a0a0028754e1ce1a25062df53f6e279f6ea1bb9575b94482f3e4a648f5d07a",
       "sinks": [],
       "sources": [
         {
@@ -14012,7 +14012,7 @@
       ]
     },
     {
-      "digest": "5bcaa655ceee462fa70686cee3010f65cf531a53bff107d9a2c42a291ad36303",
+      "digest": "f7a045fe6a282bd1763b55cd450426fad7052193120501cd9ad680fa6b1dea6f",
       "guards": [],
       "key": "route:jsonrpc:POST:/usl_knowledge/notes",
       "kind": "route",
@@ -14022,7 +14022,7 @@
       "parents": [],
       "risk_flags": [],
       "route": "/usl_knowledge/notes",
-      "runtime_digest": "b7a11be443b6f1e5885fa0a014467bcbefa9b2c0123c769f9d01d72a81bff106",
+      "runtime_digest": "0eb0ff8a13e36d41957e8b47e96b75d0531f4d8aba952c7ab6e4316f779255d6",
       "sinks": [],
       "sources": [
         {
@@ -39535,7 +39535,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -39574,7 +39574,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -53087,7 +53087,7 @@
           "path": "addons/analytic/models/analytic_mixin.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -68072,7 +68072,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -68264,7 +68264,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -80836,7 +80836,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -142933,7 +142933,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -143484,7 +143484,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -159446,7 +159446,7 @@
           "path": "addons/purchase/models/account_invoice.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -161355,7 +161355,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -161475,7 +161475,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -173504,7 +173504,7 @@
           "path": "addons/hr_expense/models/account_payment.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -241046,7 +241046,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -241143,7 +241143,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -244155,7 +244155,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -247667,7 +247667,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -247706,7 +247706,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -249378,7 +249378,7 @@
           "path": "custom-addons/usl_b2c/models/native_history.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -260255,7 +260255,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -260294,7 +260294,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -266640,7 +266640,7 @@
           "path": "custom-addons/usl_b2c/models/native_history.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -272841,7 +272841,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -272880,7 +272880,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -274537,7 +274537,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -400738,7 +400738,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -400985,7 +400985,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -419996,7 +419996,7 @@
           "path": "addons/hr/models/hr_employee.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -420233,7 +420233,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -420342,7 +420342,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -433152,7 +433152,7 @@
           "path": "addons/analytic/models/analytic_mixin.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -498747,7 +498747,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 599,
+          "line": 606,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -620951,7 +620951,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 87,
+          "line": 91,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -620968,9 +620968,10 @@
       "archiveable": false,
       "delegates": [
         "rpc:l10n_fr.fec.export.wizard.ensure_one",
-        "rpc:l10n_fr.fec.export.wizard.with_context"
+        "rpc:l10n_fr.fec.export.wizard.with_context",
+        "rpc:l10n_fr.fec.export.wizard.write"
       ],
-      "digest": "71c52691bb1e4b2b1e66b8735c67305166d6401f130ed6a791cdc95c8e4bfee6",
+      "digest": "afec43c26f1a3b49d73776486cd0607f714951fb1ef6b403619413ce3919fda1",
       "guards": [],
       "key": "rpc:l10n_fr.fec.export.wizard.create_fec_report_action",
       "kind": "rpc",
@@ -620982,11 +620983,13 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5715efbf062280f0b806a0f88048864e8c6c06f00869212725e69a0f93fe1e17",
-      "sinks": [],
+      "runtime_digest": "2c48341c7dcbba5d2b0a60b2d8d8853fb40ccafaf8a2a9705bbc4e0974c1bf8b",
+      "sinks": [
+        "orm_write"
+      ],
       "sources": [
         {
-          "line": 231,
+          "line": 263,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -621029,7 +621032,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 70,
+          "line": 74,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -621215,7 +621218,7 @@
       ],
       "sources": [
         {
-          "line": 119,
+          "line": 123,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -622530,7 +622533,7 @@
       ],
       "sources": [
         {
-          "line": 100,
+          "line": 104,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -880515,7 +880518,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -880851,7 +880854,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -888586,7 +888589,7 @@
           "path": "addons/project_sms/models/project_project.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -895723,7 +895726,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -895975,7 +895978,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -909262,7 +909265,7 @@
           "path": "addons/project_sms/models/project_task.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -966160,7 +966163,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -966385,7 +966388,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -968250,7 +968253,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -973456,7 +973459,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -973618,7 +973621,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -984406,7 +984409,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1095447,7 +1095450,7 @@
       "delegates": [
         "rpc:report.project.task.user.get_property_definition"
       ],
-      "digest": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+      "digest": "f37477c40ca7a5c5301a5ada4b9433cedac404dcac71eb8c5bbd823c74715278",
       "guards": [],
       "key": "rpc:report.project.task.user.formatted_read_grouping_sets",
       "kind": "rpc",
@@ -1095455,11 +1095458,12 @@
       "model": "report.project.task.user",
       "modules": [
         "base",
+        "usl_project",
         "web"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "a1a777e1dea172173a503fe308b5b857a127e825dc9152494d1614819d68834a",
+      "runtime_digest": "65f3dbd2bd4644c43ed723d08b4cf14224550f477c84dbea1c6778e2d3340533",
       "sinks": [
         "sudo"
       ],
@@ -1095467,6 +1095471,10 @@
         {
           "line": 1648,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 30,
+          "path": "custom-addons/usl_project/models/task_report_search.py"
         },
         {
           "line": 699,
@@ -1096201,23 +1096209,31 @@
     {
       "abstract": false,
       "archiveable": false,
-      "digest": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+      "digest": "acb1dccf0f87fb17e8a1d88bc05dd4f90c182e7ee21a728762ad0374d23e09aa",
       "guards": [],
       "key": "rpc:report.project.task.user.search_count",
       "kind": "rpc",
       "method": "search_count",
       "model": "report.project.task.user",
       "modules": [
-        "base"
+        "base",
+        "usl_project"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "123617ed36078cbf6b54e9ac2229a2f8905d7189d3d85f5e9be5765bc082d666",
+      "runtime_digest": "e86509115fdf82f325c8a25859e061f6d24c867cc9e34bd8496070752aa90a2e",
       "sinks": [],
       "sources": [
         {
           "line": 1387,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 20,
+          "path": "custom-addons/usl_project/models/task_report_search.py"
+        },
+        {
+          "path": "custom-addons/usl_project/models/task_report_search.py"
         },
         {
           "path": "odoo/orm/models.py"
@@ -1109079,7 +1109095,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1109159,7 +1109175,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1113206,7 +1113222,7 @@
           "path": "addons/web/models/models.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1136261,7 +1136277,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1136327,7 +1136343,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1148277,7 +1148293,7 @@
           "path": "custom-addons/usl_b2c/models/native_history.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1206929,7 +1206945,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1207032,7 +1207048,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1259,
+          "line": 1265,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1207065,7 +1207081,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1254,
+          "line": 1260,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1207098,7 +1207114,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1273,
+          "line": 1279,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1207131,7 +1207147,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1245,
+          "line": 1251,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1207164,7 +1207180,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1264,
+          "line": 1270,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1207290,7 +1207306,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 1210,
+          "line": 1216,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1207327,7 +1207343,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1216081,7 +1216097,7 @@
           "path": "custom-addons/usl_sign/models/request.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1360441,7 +1360457,7 @@
         "rpc:project.task.type.sudo",
         "rpc:project.task.with_user"
       ],
-      "digest": "314133362705cdb4a3d59000f5f2b6748683416d34bd2d2618ffe6692ba40e0f",
+      "digest": "089e8d9fd0819b9f92b5f7ca71740c1c2d09f3c49232504e14f51bfc934b7519",
       "guards": [],
       "key": "rpc:usl.agent.submit_mcp_feedback",
       "kind": "rpc",
@@ -1360452,7 +1360468,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c9c00310e750b6f7bd963a226aeda9a5dd2a00b889b308c87d688963835b9337",
+      "runtime_digest": "a883a976f86893da286de0aa19cf1c2e5e3a1ff3e81d59cfa88912d2c08827e3",
       "sinks": [
         "message_send",
         "orm_create",
@@ -1360460,7 +1360476,7 @@
       ],
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         },
         {
@@ -1369726,7 +1369742,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 909,
+          "line": 943,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1370094,7 +1370110,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 914,
+          "line": 948,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1370716,7 +1370732,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 893,
+          "line": 927,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1376871,7 +1376887,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1376910,7 +1376926,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1379502,7 +1379518,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1384491,7 +1384507,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1384530,7 +1384546,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1386187,7 +1386203,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1387273,7 +1387289,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 657,
+          "line": 691,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1388556,7 +1388572,7 @@
       ],
       "sources": [
         {
-          "line": 849,
+          "line": 883,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1389081,7 +1389097,7 @@
       ],
       "sources": [
         {
-          "line": 918,
+          "line": 942,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         },
         {
@@ -1390736,7 +1390752,7 @@
           "path": "custom-addons/usl_access_control/models/protected_models.py"
         },
         {
-          "line": 919,
+          "line": 953,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1394446,7 +1394462,7 @@
       ],
       "sources": [
         {
-          "line": 811,
+          "line": 845,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1394487,7 +1394503,7 @@
       ],
       "sources": [
         {
-          "line": 777,
+          "line": 811,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1400237,7 +1400253,7 @@
       ],
       "sources": [
         {
-          "line": 957,
+          "line": 991,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1400332,9 +1400348,10 @@
         "rpc:usl.document.operation.search",
         "rpc:usl.document.operation.sudo",
         "rpc:usl.document.search",
+        "rpc:usl.document.sudo",
         "rpc:usl.paperless.tag.search"
       ],
-      "digest": "86212354adaccf41c389c8a52ce6bc9d25a3fcf2b929cae659012e61b0b8d6de",
+      "digest": "fcc7eb3a23d3dd63f34297878566da73c1063455923967d6d9d8e6ed56ab5963",
       "guards": [],
       "key": "rpc:usl.document.upload_from_odoo",
       "kind": "rpc",
@@ -1400345,7 +1400362,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "0deba40ea3efb7080668f42fbf6ce4998de14a582427a78853272b18f2232421",
+      "runtime_digest": "4be651eb30e55327a224296e9393f8fd861494868bb0433604338cd9dbceab1f",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -1400365,7 +1400382,8 @@
         "rpc:ir.config_parameter.sudo",
         "rpc:res.company.browse",
         "rpc:usl.document.browse",
-        "rpc:usl.document.operation.sudo"
+        "rpc:usl.document.operation.sudo",
+        "rpc:usl.document.sudo"
       ]
     },
     {
@@ -1400396,7 +1400414,7 @@
       ],
       "sources": [
         {
-          "line": 680,
+          "line": 714,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         },
         {
@@ -1416572,7 +1416590,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1416683,7 +1416701,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1425188,7 +1425206,7 @@
           "path": "addons/analytic/models/analytic_mixin.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1432230,7 +1432248,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188",
+      "digest": "834ad2536cb3b4752349f5d0c1968bc3c7d9861ca158fa0516fe45a06486f3bc",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1432241,7 +1432259,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "72a2c1b6f393e769c792c310777c348dc698136af4a72dbb55489a833918e80d",
+      "runtime_digest": "0edc1cd0458c840faff6a2dd5e7fa5ad1686f73b6f7d6dfa241e97e049d5858e",
       "sinks": [],
       "sources": [
         {
@@ -1432868,7 +1432886,7 @@
       ],
       "sources": [
         {
-          "line": 585,
+          "line": 586,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1433075,7 +1433093,7 @@
       ],
       "sources": [
         {
-          "line": 554,
+          "line": 555,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1433279,7 +1433297,7 @@
       ],
       "sources": [
         {
-          "line": 295,
+          "line": 296,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1433847,7 +1433865,7 @@
       ],
       "sources": [
         {
-          "line": 210,
+          "line": 217,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1433958,7 +1433976,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 276,
+          "line": 277,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1433975,11 +1433993,12 @@
       "abstract": false,
       "archiveable": true,
       "delegates": [
+        "rpc:usl.knowledge.canvas.browse",
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.ensure_one",
         "rpc:usl.knowledge.canvas.sudo"
       ],
-      "digest": "6d6462ce1c20dce79d64aec2991d6c820a412803d4cbf09ae9cd0586b4949b88",
+      "digest": "155e68bc9e765c9aee06047705de2091957e8284ed6802ee4664aec7049ba6fc",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.open_session",
       "kind": "rpc",
@@ -1433990,7 +1434009,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5e07e205b71674baf12f5b6c36291240694070d9952ddf3bd4506fb085665794",
+      "runtime_digest": "f183d6e4417ab7e836abb7f73ff7e26b22ad828f5a0713e44aaaed7be56d5627",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1434006,6 +1434025,7 @@
       ],
       "transient": false,
       "unresolved_delegates": [
+        "rpc:usl.knowledge.canvas.browse",
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.ensure_one",
         "rpc:usl.knowledge.canvas.sudo"
@@ -1434037,7 +1434057,7 @@
       ],
       "sources": [
         {
-          "line": 464,
+          "line": 465,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434130,7 +1434150,7 @@
       ],
       "sources": [
         {
-          "line": 437,
+          "line": 438,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434166,7 +1434186,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 221,
+          "line": 228,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434199,7 +1434219,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 197,
+          "line": 204,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434267,7 +1434287,7 @@
       ],
       "sources": [
         {
-          "line": 425,
+          "line": 426,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434307,7 +1434327,7 @@
       ],
       "sources": [
         {
-          "line": 204,
+          "line": 211,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434338,7 +1434358,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 169,
+          "line": 176,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434496,7 +1434516,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 686,
+          "line": 687,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434563,7 +1434583,7 @@
       ],
       "sources": [
         {
-          "line": 529,
+          "line": 530,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434637,7 +1434657,7 @@
       ],
       "sources": [
         {
-          "line": 570,
+          "line": 571,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434672,7 +1434692,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 179,
+          "line": 186,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1435137,7 +1435157,7 @@
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.filtered"
       ],
-      "digest": "ccdab56f73ac83dafe01c718ce6cef350630c06748a23bf60c48d4d2264ed549",
+      "digest": "31f472417a75c1e9672c73cfa4d41f867f6d9bfbfd968153c74aa907db9d3d56",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.write",
       "kind": "rpc",
@@ -1435150,7 +1435170,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "63c80cb338f6224e73ed1438428a8d246c22a89eaa578a3f00b77ad9293760b7",
+      "runtime_digest": "766dd88029bb70a0a77638c8b2ddcb1175ef4e46f4f4b5325afccfee658ac334",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1437930,7 +1437950,7 @@
         "rpc:project.project.search_count",
         "rpc:project.task.with_context"
       ],
-      "digest": "1cf71b9c57f220b3e49184a87db27ddc58a4d92d8596ada4484c4793ae77ba1c",
+      "digest": "16d494212b268096d12ef2d337dbebb497bbd310e481d9f94c7be06f9bbd4e8a",
       "guards": [],
       "key": "rpc:usl.knowledge.map.cards",
       "kind": "rpc",
@@ -1437941,11 +1437961,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "f19938acb347f51820fcd8ff645a98cd7f36d6b2fb7aa8a6e6bd616da1ee33d2",
+      "runtime_digest": "b318c0651545d5419b37569523f1cb516d9bd16f549cc7e578b4f1f65f751d69",
       "sinks": [],
       "sources": [
         {
-          "line": 215,
+          "line": 214,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         },
         {
@@ -1438864,7 +1438884,7 @@
       ],
       "sources": [
         {
-          "line": 259,
+          "line": 258,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         },
         {
@@ -1439039,7 +1439059,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 143,
+          "line": 142,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         },
         {
@@ -1483615,7 +1483635,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1483654,7 +1483674,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1486590,7 +1486610,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1486694,7 +1486714,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1486733,7 +1486753,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1489663,7 +1489683,7 @@
           "path": "addons/analytic/models/analytic_mixin.py"
         },
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1491483,7 +1491503,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1491680,7 +1491700,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1494772,7 +1494792,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1500046,7 +1500066,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1500081,7 +1500101,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 933,
+          "line": 939,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1500114,7 +1500134,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 947,
+          "line": 953,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1500151,7 +1500171,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1500188,7 +1500208,7 @@
       ],
       "sources": [
         {
-          "line": 899,
+          "line": 905,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1500221,7 +1500241,7 @@
       ],
       "sources": [
         {
-          "line": 907,
+          "line": 913,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1500250,7 +1500270,7 @@
       ],
       "sources": [
         {
-          "line": 925,
+          "line": 931,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1500433,7 +1500453,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 953,
+          "line": 959,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1500665,7 +1500685,7 @@
       ],
       "sources": [
         {
-          "line": 1030,
+          "line": 1036,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1501726,7 +1501746,7 @@
       ],
       "sources": [
         {
-          "line": 1043,
+          "line": 1049,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1502154,7 +1502174,7 @@
       ],
       "sources": [
         {
-          "line": 1039,
+          "line": 1045,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1503209,7 +1503229,7 @@
       ],
       "sources": [
         {
-          "line": 1082,
+          "line": 1088,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1504270,7 +1504290,7 @@
       ],
       "sources": [
         {
-          "line": 1108,
+          "line": 1114,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1504698,7 +1504718,7 @@
       ],
       "sources": [
         {
-          "line": 1104,
+          "line": 1110,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1504914,7 +1504934,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 984,
+          "line": 990,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1505332,7 +1505352,7 @@
       ],
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1505344,7 +1505364,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 959,
+          "line": 965,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         },
         {
@@ -1542762,7 +1542782,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 254,
+          "line": 261,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1542944,7 +1542964,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 666,
+          "line": 668,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1542981,7 +1543001,7 @@
       ],
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1543049,7 +1543069,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 648,
+          "line": 650,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1543266,7 +1543286,7 @@
       ],
       "sources": [
         {
-          "line": 642,
+          "line": 644,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1543313,7 +1543333,7 @@
       ],
       "sources": [
         {
-          "line": 645,
+          "line": 647,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1543356,7 +1543376,7 @@
       ],
       "sources": [
         {
-          "line": 433,
+          "line": 435,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1548101,12 +1548121,12 @@
       ],
       "sources": [
         {
-          "line": 245,
-          "path": "custom-addons/usl_documents/models/business_record.py"
-        },
-        {
           "line": 25,
           "path": "custom-addons/usl_tese_payroll/models/documents.py"
+        },
+        {
+          "line": 252,
+          "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
           "line": 271,
@@ -1671041,7 +1671061,25 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 87,
+          "line": 91,
+          "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
+        }
+      ]
+    },
+    {
+      "digest": "4051cffb575805e97f76e81e744f4badc55de05bfa4db62b9e7dbfb0d87a4c1b",
+      "key": "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create_fec_report_action:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "rebuild_account_migration"
+      ],
+      "parents": [
+        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 263,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         }
       ]
@@ -1671059,7 +1671097,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 100,
+          "line": 104,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         }
       ]
@@ -1692494,7 +1692532,7 @@
       ]
     },
     {
-      "digest": "792ba40d8638f9217f67b237fc8b542c216a6ebeedfc79497bd844f399546318",
+      "digest": "1db294ab41d3fd95dce0fa6d63becc4164657e12078806287384e82b5d314142",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:message_send:1",
       "kind": "sink",
       "modules": [
@@ -1692506,13 +1692544,13 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "1ace33d560520d7ec8cd7cb7d290aba361c8ae13a4df531d7cf8781c57a62c4d",
+      "digest": "f1255551d4f5a17894e6193aebe3d7d9470fc5e86b421c536245915360e47572",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1692524,13 +1692562,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "e0befc41a5bb6f3cf629cbeab5ff70a7414823ddc6c71a9fcaaea488db31053c",
+      "digest": "c3625c85b1cba21dd2065c99e6e7e69428ebbc5f449bddfc9f55c2112193d393",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1692542,13 +1692580,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "b9151988a2f5d746b680ae07294c677aac8b96651de2ee6739475e520e1ca87f",
+      "digest": "66f38e2fc4536627917ff256ef36a559d5c5b3095313c4c1357abbf822f1f604",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1692560,13 +1692598,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "097b63eb7ae849d3fe0888f811e775809aa75607de4baf288ba86525efdbc105",
+      "digest": "4cde34606323621e0173468bc6fa87ddd74cb0d01ec696c34a8ad31e7b342204",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1692578,13 +1692616,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "41add250e63e54496937926c4abd40669aee25a7473e80c4a8b5fba223d7fdb0",
+      "digest": "2e1edc62abdc13a8615000d1c180c68389bec6d5c826b8485ce5943e99c2e5f8",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:4",
       "kind": "sink",
       "modules": [
@@ -1692596,7 +1692634,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
@@ -1706813,13 +1706851,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 957,
+          "line": 981,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "643416de0f0b34936f4e1068aa8e4716d404a3dce0394a9ec2fe8ec114dff26a",
+      "digest": "7aa22237da017ed914cf25f6b0833f26c321158737f185812cb25a627befa17c",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1706828,13 +1706866,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "f323f61b42d394788bbe5ddb3a173cfe51fcd9aea7c32b88e55e2a95f2cd2600",
+      "digest": "78a0105228b88790c824cba502e1a7d94a5ce774d0f93e0ee789a3e75284f448",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1706843,13 +1706881,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "882d881241a15179b33c70b087ce232ef97ee7451128e6ea3a5fafaeb0966fad",
+      "digest": "f75892da2dfa27a9a486393a874d1e6cccc7c7b6a0c81a804d9c987ccf60b9dc",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1706858,13 +1706896,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "39376c1bf8c0e6f3674580877b109680a918baee01ebc2e23f2fc9f7fa650519",
+      "digest": "efc11069e1ca60208661f3a70f73310de0b04530fcae2a8a945dd0fbed81a4f6",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:4",
       "kind": "sink",
       "modules": [
@@ -1706873,13 +1706911,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "19710d36b26f64ecd7697d25ba35aa79f2abb246cf39971420a0ea9f076a1fc2",
+      "digest": "6c993f3daf42be121e582fa200c60e59862c5d3918db21096d5655fd1fca5163",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:5",
       "kind": "sink",
       "modules": [
@@ -1706888,13 +1706926,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "c7e1a0f4c64bdb548d251fafc0d1fbd3393c2d615629a22a951af5907e4f8a21",
+      "digest": "af6b70b83d697be5b151b7ac0e56f6cde64c8fe8ed552b9dca6415e62e792aa6",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:6",
       "kind": "sink",
       "modules": [
@@ -1706903,13 +1706941,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "71941f2134382f3c7498d6b15413b8715188f409f9b6225af8c4f3f5ceb2a30f",
+      "digest": "a7263fe9494e3deac495a36dbcb478ab088da7af4a35cbeca0988c5510c6b7a8",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:7",
       "kind": "sink",
       "modules": [
@@ -1706918,13 +1706956,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "2a952367c948a625f81d40becb6271262dd6636167e09c8e677e1d4a845d1bbe",
+      "digest": "a4fb5d34c7c954f1cf6afe9774b980194023a2ff04bf24df46e683c5f86c0341",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:8",
       "kind": "sink",
       "modules": [
@@ -1706933,13 +1706971,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "6afbc4de196dd964bbddaa4ccbbd852b8d56db92cfd0c1e0dbb33689db40bd1c",
+      "digest": "42dd39087ccf34e00121c0264d62c7094aa8a9a43d41e4dc498c672beb9b077d",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:orm_write:9",
       "kind": "sink",
       "modules": [
@@ -1706948,13 +1706986,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "8f8afb227eb24c3d0a8a4960f266c3ca70272a110b6a377c08e136965655df29",
+      "digest": "10945dea402d7e906b90430ec3d1d1d59684d0c25e4a21c761569ed4f3f77546",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1706963,13 +1707001,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "a0d53d84f248272e3356a43fe4190391562f5e5640b225461d4bde4c89bfef94",
+      "digest": "0f6b434334753ad982ced43feb7859d723802ae89443b92e04338be9131fc2ab",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1706978,13 +1707016,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "ec3482a99030d4a5efb809c415a6bd74f739a23fd0f6181d8c9da0102439b82c",
+      "digest": "dad3ef064674281520999d2bd20eb60a21a3ee6dc2a945ec7b4bee37ab01e7fc",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1706993,13 +1707031,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "4b28af5e828f9963a5c12945092ea76833d8b20acd1df40077343b0cc1e0d97e",
+      "digest": "509f8f149d8a13d41be900d8c56bf869fc7726308bfdfe623c042d06c69178d6",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:4",
       "kind": "sink",
       "modules": [
@@ -1707008,13 +1707046,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "1f69547609c584b903a462bda128c91342105b7363ea390c3b8f357d9fde51c7",
+      "digest": "0bdf8861eff9ef104bfa633d49a16393ea474b743344627e72a5353eb94f18e9",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:5",
       "kind": "sink",
       "modules": [
@@ -1707023,13 +1707061,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "431ebd90ff1b5ba491b5cf2b8a0b6f60e416c9092a74a77068537488f512eb0d",
+      "digest": "8ed58e354e08aaef15a399528c219acc1119a14cd8ee366e3d02ed00e66fcf82",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:6",
       "kind": "sink",
       "modules": [
@@ -1707038,13 +1707076,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "403b21277728b9fc1a3ab2ba0350f2c7792eee970245373e90a3659928a564c8",
+      "digest": "d99b495af932e91db45e9179848f0270fc61a8a68dde08a336e54b6848d126db",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:7",
       "kind": "sink",
       "modules": [
@@ -1707053,13 +1707091,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "4511ae5bac95bdb39f20af49102516efd7bbb67b37a8bf4b3d8bd3561e006b3d",
+      "digest": "b76c63cb57e175b6b3c217a5b8819242c33bc5c99048211a40606464dde9976c",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:8",
       "kind": "sink",
       "modules": [
@@ -1707068,13 +1707106,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
     },
     {
-      "digest": "18c077c8adacafddb411342208dcd277008bf1ed8637aa6dc690e7bc3e83f9da",
+      "digest": "63f136c8e9bd6ac0e9d8d1aa2bd00358c61c638fba459ac1d1f69e6620ba4658",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._process_native_attachment:sudo:9",
       "kind": "sink",
       "modules": [
@@ -1707083,7 +1707121,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 750,
+          "line": 774,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
@@ -1707323,7 +1707361,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 977,
+          "line": 1001,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
@@ -1707359,6 +1707397,36 @@
       ]
     },
     {
+      "digest": "69b0426201898a1bc21c008a847a90b3bf9bfa159b5717712f3d9dbac4dcc337",
+      "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._wait_for_archive_sync:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 750,
+          "path": "custom-addons/usl_documents/models/attachment_bridge.py"
+        }
+      ]
+    },
+    {
+      "digest": "1611d61a1257a493b65172b56fa515dc3116b4ca7b1917b35119a9ec1b644403",
+      "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation._wait_for_archive_sync:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 750,
+          "path": "custom-addons/usl_documents/models/attachment_bridge.py"
+        }
+      ]
+    },
+    {
       "digest": "e9c50b85475198f210df9dd38e9649ee2c44860cc891f3db82fd8a25738b91ca",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/attachment_bridge.py:usl.document.operation.cron_process_attachment_queue:orm_write:1",
       "kind": "sink",
@@ -1707371,7 +1707439,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 918,
+          "line": 942,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
@@ -1707389,7 +1707457,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 918,
+          "line": 942,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
@@ -1707407,7 +1707475,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 918,
+          "line": 942,
           "path": "custom-addons/usl_documents/models/attachment_bridge.py"
         }
       ]
@@ -1707998,7 +1708066,7 @@
       ]
     },
     {
-      "digest": "07803316dc87e4f44d439df12a3771f2aadedcd07f2431eace2e156f14baf9b7",
+      "digest": "5d35cadde0ebeca232387955343b5989e6a1aae079d5e71a64a33dad3dcdbe24",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/business_record.py:usl.document.link.mixin._compute_document_archive_status:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1708022,7 +1708090,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 232,
+          "line": 239,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1708040,7 +1708108,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 110,
+          "line": 117,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1708058,7 +1708126,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 245,
+          "line": 252,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1708883,7 +1708951,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 718,
+          "line": 752,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708898,7 +1708966,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 718,
+          "line": 752,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708913,7 +1708981,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 718,
+          "line": 752,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708928,7 +1708996,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 718,
+          "line": 752,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708943,7 +1709011,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 718,
+          "line": 752,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708958,7 +1709026,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 718,
+          "line": 752,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708973,7 +1709041,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 307,
+          "line": 331,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1708988,7 +1709056,22 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 344,
+          "line": 368,
+          "path": "custom-addons/usl_documents/models/document_lifecycle.py"
+        }
+      ]
+    },
+    {
+      "digest": "a7b384514dcb6b8e77aeb22620e6b15df30b1c7b48c501b7856ac4d1029679bd",
+      "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._upload_remote_matches:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 532,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709003,7 +1709086,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 549,
+          "line": 583,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709018,7 +1709101,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 549,
+          "line": 583,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709033,7 +1709116,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 650,
+          "line": 684,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709048,7 +1709131,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 650,
+          "line": 684,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709063,7 +1709146,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 650,
+          "line": 684,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709078,7 +1709161,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 650,
+          "line": 684,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709096,7 +1709179,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 893,
+          "line": 927,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709114,7 +1709197,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 893,
+          "line": 927,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709132,7 +1709215,7 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 849,
+          "line": 883,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709150,7 +1709233,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 849,
+          "line": 883,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709168,7 +1709251,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 849,
+          "line": 883,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709186,7 +1709269,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 849,
+          "line": 883,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709207,7 +1709290,7 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 919,
+          "line": 953,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709228,7 +1709311,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 919,
+          "line": 953,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709249,7 +1709332,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 919,
+          "line": 953,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709270,7 +1709353,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 919,
+          "line": 953,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709288,7 +1709371,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 811,
+          "line": 845,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709306,7 +1709389,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 811,
+          "line": 845,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709324,7 +1709407,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 811,
+          "line": 845,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709378,7 +1709461,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 957,
+          "line": 991,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1709438,7 +1709521,7 @@
       ]
     },
     {
-      "digest": "41a1f0c6e51c7777d2165d53a7081adb9235089fe11afacfaa27ca98639b5a8a",
+      "digest": "5c69e8ec37e77f74bfc12aede599eff820073eb8b1a12105df66642c271cc2fe",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_from_odoo:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1709456,7 +1709539,7 @@
       ]
     },
     {
-      "digest": "5b97495bf8fcbc55f6fc0eab75156b67048db4aa2984b23e1ffd62bf11576612",
+      "digest": "e78ea3c97a7baa311eae0d5bad3c566f9459691efd0c8084b12060e1f9d61d56",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_from_odoo:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1709474,7 +1709557,25 @@
       ]
     },
     {
-      "digest": "b6fb22c9c46002f37c2cf2f96a35823ec4e2499cf930e5c49f810a4d6e28f004",
+      "digest": "0b14935e7dd1024a25657cd9805df9943eb372bc1d3cda81ff8c608e5f261339",
+      "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_from_odoo:orm_write:3",
+      "kind": "sink",
+      "modules": [
+        "usl_documents"
+      ],
+      "parents": [
+        "rpc:usl.document.upload_from_odoo"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 149,
+          "path": "custom-addons/usl_documents/models/document_lifecycle.py"
+        }
+      ]
+    },
+    {
+      "digest": "89ac71506166ece959de86603fc966ca3f2803a01fb81c54c51b349eef4177dc",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_from_odoo:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1709492,7 +1709593,7 @@
       ]
     },
     {
-      "digest": "5850a879f63a8a0aa78adcb8401e15dcb2a31f08656dc087332b8bdaf2087856",
+      "digest": "6e8ac31bad607c7a390228e4b290b93a935722ffb4ad2d83b01f38a3e143856e",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_from_odoo:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1709522,7 +1709623,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 680,
+          "line": 714,
           "path": "custom-addons/usl_documents/models/document_lifecycle.py"
         }
       ]
@@ -1718144,7 +1718245,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 259,
+          "line": 258,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         }
       ]
@@ -1718159,7 +1718260,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 365,
+          "line": 366,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718174,7 +1718275,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 651,
+          "line": 652,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718189,7 +1718290,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 624,
+          "line": 625,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718204,7 +1718305,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 624,
+          "line": 625,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718219,7 +1718320,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 267,
+          "line": 268,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718264,7 +1718365,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 478,
+          "line": 479,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718309,7 +1718410,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 508,
+          "line": 509,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718324,7 +1718425,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 508,
+          "line": 509,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718339,7 +1718440,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 508,
+          "line": 509,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718354,7 +1718455,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 508,
+          "line": 509,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718369,7 +1718470,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 646,
+          "line": 647,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718417,7 +1718518,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 585,
+          "line": 586,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718453,13 +1718554,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 554,
+          "line": 555,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
     },
     {
-      "digest": "7cbbeaa834658c3d7802f2f7f4277cd897e2c640e6c4fded94de175df79c4077",
+      "digest": "91dcaf2df7ef18651c7d294b929006a299cf6f27e941c75602a44cddecefa684",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.open_session:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1718477,7 +1718578,7 @@
       ]
     },
     {
-      "digest": "3b122baa055fcc64110a32a9496579275ad640f33c09f335aa91a1df41c9d62a",
+      "digest": "1a99060c46f0b8d654a4df87380e536a1ae04fc0395e27f5f879f86a52e6a8d6",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.open_session:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1718507,7 +1718608,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 570,
+          "line": 571,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718567,7 +1718668,7 @@
       ]
     },
     {
-      "digest": "cc8bacc1b7ca1ef42b33540cc4f4e15a566a5201820dc85968f665b494c2d36d",
+      "digest": "7757f56f286bf900a1697021e4e436ed83bee607599c5c39157562cde13844b1",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1718585,7 +1718686,7 @@
       ]
     },
     {
-      "digest": "cace8fb0ec9b30e652c47354cf72311559b8527dfd92b2aa403cd0eabef8a133",
+      "digest": "64465fcefa821026e2e8f425b2fe479f0d8c3e02e7c0478a3950e1139d135054",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.write:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1718603,7 +1718704,7 @@
       ]
     },
     {
-      "digest": "95f244d71ff5278eeb3e4b350036565603bec9a401b28ae4b7c3ac1de4bae4c6",
+      "digest": "0918c13984ff0ce20aeedb0a63464232a808c7998a58437eb5bc9e1a7fd37bb8",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.write:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1718630,7 +1718731,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 703,
+          "line": 704,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718774,7 +1718875,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 258,
+          "line": 265,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1718789,7 +1718890,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 302,
+          "line": 318,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1718804,7 +1718905,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 302,
+          "line": 318,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1718819,13 +1718920,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 302,
+          "line": 318,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "c412ef73c7e37802ca1b7d78ef312625dd545285db7ab3c391dcdbcfcf3d4595",
+      "digest": "0078d87f09538ab383f5927284568336f288b5691de40af891587b96180a2636",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._move:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1718834,13 +1718935,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 231,
+          "line": 238,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "e22a21c6fca79e72a8ebfe12ce0f9222ae28387c231b91c7b3ee51ed534e5f01",
+      "digest": "32107013bc7a16d639259e65044098fa2686dfe2c70bf5f8b26099ae74a6e859",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._move:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1718849,13 +1718950,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 231,
+          "line": 238,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "5f06ab4244344f890e1fc398cb35608b03a82058dc72bf22abc099fb18d4c7e2",
+      "digest": "cbfcb75e082edaa725162d2197416e2793a694064bbad86f6c3ad4438bfad53f",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1718864,13 +1718965,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "22653c2a331d375def14247233d9af7e8113ab9ab1a43f35240bbb572db00adf",
+      "digest": "f7fe69df7e8b79b661c8390309429374a3c1c84afbfeb5b395696a0aab1dadd1",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1718879,13 +1718980,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "90acb58bb1e01fa5ed24fad579bcb3ee800ebf7ccc02a1149ee852aa4525d429",
+      "digest": "d27d4d2bb80e6dcc654cac7f51f2b4e46b411373d65c167bb93fcb0c46bd14e5",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1718894,13 +1718995,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "aab879eaf14eb95371208b99d39461d452404fbd3b18367c871adf04ace41ad3",
+      "digest": "1ecc249ce31247ca4a4620ffd1c365c9843f8b47b8f18694be3957ea01c70c0e",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1718909,13 +1719010,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "e9efd298f5fd310c542d55b2e9e0b025826cc8a54052cef83bf7d8942af667be",
+      "digest": "2266cf42a87253a7cdb45fc33661e9449d7e75d2be8ba2bea4fc3036955014ea",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:4",
       "kind": "sink",
       "modules": [
@@ -1718924,13 +1719025,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "7ea8c960891a6eac664876ac8a58240706437777f842c0ff2d43083b3d82926d",
+      "digest": "5962461724be71e0c98b42d098977f7b7fdd0725340aaa869573e1015a55cc2d",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:5",
       "kind": "sink",
       "modules": [
@@ -1718939,13 +1719040,28 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
     },
     {
-      "digest": "9e9ff86ae2c4ae7114b75eee024ee35208594a53c5173a9f928b7e14d8e5c6ed",
+      "digest": "10cc3d980dd3b1a9c835a2c023eeee9eea92dde60a96d240af0450a0dd9a34d3",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:6",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 331,
+          "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
+        }
+      ]
+    },
+    {
+      "digest": "d2171f60a94352f2c38f7f0cf6a207d09f15c390774dfa96e9a6e2b1ef8e2598",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1718954,7 +1719070,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 315,
+          "line": 331,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1718972,7 +1719088,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 210,
+          "line": 217,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1718990,7 +1719106,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 204,
+          "line": 211,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719071,7 +1719187,7 @@
       ]
     },
     {
-      "digest": "cd6cfe0bc581ca76a41bb7f8f12eac3bdae26c1811e6b284e778175fe28f4905",
+      "digest": "b4c6a5328f5fd5858ee53c88065b7b127ef37ce26e9c0f25b6a910977fc304d0",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1719086,7 +1719202,7 @@
       ]
     },
     {
-      "digest": "823e8dc6d9f4b2dcd16e541ff693c7bb2a3843e02933125965ef62d5485706dc",
+      "digest": "1e34532832786f2133e66491b87340add35ea440ac6cf21092d14af7fcee8ae2",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1719101,7 +1719217,7 @@
       ]
     },
     {
-      "digest": "68eecfef31040c6c9f3624ff7e892683175f8e4137b191f04fe1628558c31cd3",
+      "digest": "f52795fc6cfd3cf61d3571943c9c3a91d24d30cbaf25977bedd2fb1fb06b035b",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1719116,7 +1719232,7 @@
       ]
     },
     {
-      "digest": "3adda46799621f0b0e02979515ca0fbfcf917c494e9214184c680ad924417d2c",
+      "digest": "920bc5efb08cb16393ad89aea20aeab61714584f54ccaeadcba3743e605777e7",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:orm_write:4",
       "kind": "sink",
       "modules": [
@@ -1719131,7 +1719247,7 @@
       ]
     },
     {
-      "digest": "1a681a727bda80fe91677e220296e81fd3ddaf56cda9ae2084f171284be1540d",
+      "digest": "557b0dfae1e46300a038bc2f2427545f56f5e15fbac10c4ff7347d5dc11ccc89",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1719146,7 +1719262,7 @@
       ]
     },
     {
-      "digest": "f785d821fdde393a5b197645a90e897a89721dd42c7cd530d1f2ca281020d72a",
+      "digest": "7f567626007cd2fb9117425835aee4172001416396a0e72300ace87ed1fa493f",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_repository.py:usl.knowledge.repository._sync:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1725440,7 +1725556,7 @@
       ]
     },
     {
-      "digest": "03cdd93da1969575f4364e7e92e29d1964895e61246b2083dda40c002f479168",
+      "digest": "dd37f7d055b9c1b2ea355b4fae06551a3a377858f7000fed2682fb4ffe83a8f1",
       "key": "sink:usl_sign:custom-addons/usl_sign/models/daily_manifest.py:usl.sign.daily.manifest._reconcile_timestamp_archive:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1725455,7 +1725571,7 @@
       ]
     },
     {
-      "digest": "c866b5f72415ca2bf4d4b617f09b482961c38ec2ca0ace610ea0fbc3163c5bc6",
+      "digest": "d2d236c961860fbe077a870f2bc2b02f1ac73127524a1c78546b1b06f205d3d5",
       "key": "sink:usl_sign:custom-addons/usl_sign/models/daily_manifest.py:usl.sign.daily.manifest._reconcile_timestamp_archive:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1725470,7 +1725586,7 @@
       ]
     },
     {
-      "digest": "6dc976e3a44611dd4d9ab223c2c6c05b43366c76984be754399cdf212bde40d4",
+      "digest": "e0821276785223b180066fa5e16bfbb20140feaa392aedb9b9b894854b534a63",
       "key": "sink:usl_sign:custom-addons/usl_sign/models/daily_manifest.py:usl.sign.daily.manifest._reconcile_timestamp_archive:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1725485,7 +1725601,7 @@
       ]
     },
     {
-      "digest": "90baaa881a112b6dfdbaa9847dfa52835756cf9885d7b31d61b30c31790d7bf2",
+      "digest": "1a2e7056b5b73e0deeb0d1ed8eb8e43e7fb90a25b68cadf1bf6e8fb272b63a84",
       "key": "sink:usl_sign:custom-addons/usl_sign/models/daily_manifest.py:usl.sign.daily.manifest._reconcile_timestamp_archive:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1725557,7 +1725673,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 899,
+          "line": 905,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725575,7 +1725691,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 907,
+          "line": 913,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725593,7 +1725709,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 907,
+          "line": 913,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725611,7 +1725727,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 925,
+          "line": 931,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725629,7 +1725745,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 953,
+          "line": 959,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725647,7 +1725763,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 1030,
+          "line": 1036,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725665,7 +1725781,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 1082,
+          "line": 1088,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725683,7 +1725799,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 959,
+          "line": 965,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1725701,7 +1725817,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 959,
+          "line": 965,
           "path": "custom-addons/usl_sign/models/daily_manifest.py"
         }
       ]
@@ -1730300,7 +1730416,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730315,7 +1730431,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730330,7 +1730446,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730345,7 +1730461,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730360,7 +1730476,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 254,
+          "line": 256,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730375,7 +1730491,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 577,
+          "line": 579,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730390,7 +1730506,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 577,
+          "line": 579,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730405,7 +1730521,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 577,
+          "line": 579,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1730420,7 +1730536,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 397,
+          "line": 399,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1793392,7 +1793508,7 @@
       "manifest_sha256": "8aee5de85013f8d608ded5a3a825048d068ce7109e57e379bd6d15c1d4a0dd05",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "87e5c341caf7759faba6c3bda3b82f6b254a2cc32149adee0c3bdf95df44e28c",
+      "source_sha256": "1cb77475d4f25322d85efee83ed33cc372c3c580514e4895fefb49b9420277b6",
       "version": "saas~19.3.1.13.59"
     },
     {
@@ -1793693,7 +1793809,7 @@
       "manifest_sha256": "a0f32ea2cb882a4dfdb46f2c5a076d8cd1c926ff0a6e5cddefb306b82f81cdfe",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "6502dd8b4f6a218d35df1dc71fd1988153aea638ce33f519350e32517dc1c22f",
+      "source_sha256": "14031bfe1ebfabf77011819902ac0f0c63c1822acccd2362c1adc356cbdb0951",
       "version": "saas~19.3.1.8.19"
     },
     {
@@ -1793735,7 +1793851,7 @@
       "manifest_sha256": "baedaad58e2022924b9742852389b86a5bcca272304afd5d502ab2851b0d19a0",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "e1e8d5cdd0145d301b82169feecbb04d259e97647aa1f04586cd5ba9a0f0e54e",
+      "source_sha256": "6d240af7ab615fcf952666d6f2aabf6a11ced7df95b824c8bf75e82e63e4db64",
       "version": "saas~19.3.1.11.3"
     },
     {
@@ -1793774,17 +1793890,17 @@
       "version": "saas~19.3.2.0.21"
     },
     {
-      "manifest_sha256": "d4970b71492999a08e947a1e7f49664183dea7acaae1967875b9b94af5092274",
+      "manifest_sha256": "e3d8d0cdf6b146e77f173656b63dac451f447253cb3cad355ec2077fc27ea6ee",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "21dfc27a728c95d84335af66d3b4a6b30aca190881dee776338dc99826145fdd",
+      "source_sha256": "53c3b5a8a48eb505963414247d736681e27af4fc7407e8aed6953c4fe4447a94",
       "version": "saas~19.3.1.0.21"
     },
     {
       "manifest_sha256": "6eee52430f0a6b68281490985695b20aa21668fbb46ec18c14a04dfea922efd1",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "0c26e238775b0adca074031bd0c22185d567ba8a7076d0b04998d9e029d5408c",
+      "source_sha256": "530254b626db83235ffd6b0b799ba375594ec24647269987e7a309add05f46b2",
       "version": "saas~19.3.0.7.0"
     },
     {
@@ -1793823,17 +1793939,17 @@
       "version": "saas~19.3.1.4.5"
     },
     {
-      "manifest_sha256": "1ea5daff2ff3572db1e8eb85ba367027e00b014feca44f7d01fd9da34e940352",
+      "manifest_sha256": "3acb0158a66bda18293ac2a1b3d394ead1fa8a902515df29c9b84a1f9ae5389d",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "c3237a7fa4fecac3c02b79c4e2d85fc360cd092e7e1780b1b870ac252e744349",
-      "version": "saas~19.3.1.0.26"
+      "source_sha256": "8ccdb683c75e4f201af0af455211f16e1fead6485f45350b852773838d1eb6cf",
+      "version": "saas~19.3.1.0.27"
     },
     {
       "manifest_sha256": "fdc17bc172de42c3680d2f856c88ec910045db940de6d0fd31988944400cb74a",
       "name": "usl_sign",
       "origin": "custom",
-      "source_sha256": "b140e8b2e5ea9b5ff1d62cd52bf43f54303ec237d0d6a1b9f6ff3faa8a93d4d5",
+      "source_sha256": "f66d90b543a53cde5b98a3a05b276fa98c0de17f770af38ddded5f5aa2295a68",
       "version": "saas~19.3.2.0.1"
     },
     {
@@ -1793844,17 +1793960,17 @@
       "version": "saas~19.3.1.0.0"
     },
     {
-      "manifest_sha256": "8fc8bcf61447e755cacbc14741850d6d1ccf8f5ed60c418b42bb8fe84c7ed865",
+      "manifest_sha256": "04fc637acfd7168364e1de2b11d1ffd17cd1f9c29e569a51de80ccab7676d224",
       "name": "usl_tese_payroll",
       "origin": "custom",
-      "source_sha256": "730a4ad5dc0cbad9e616110f9308303466548e141d549e299566e177bf55ef21",
-      "version": "saas~19.3.1.4.11"
+      "source_sha256": "8ae9995b96439133c0563d91816ab1d00777fae49f2610b6ad10bd70edd023f4",
+      "version": "saas~19.3.1.4.12"
     },
     {
       "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "9d56dab5db41e92ca44122f0361d96a604ecddfbdad0dcf79b7101292195fc23",
+      "source_sha256": "7215e63c67d4231fc571550d900f2f8f7cc52f82442c80a336fec3f92c31ef23",
       "version": "saas~19.3.1.0.1"
     },
     {
@@ -1793868,7 +1793984,7 @@
       "manifest_sha256": "b3db8f4d1acfff6b387bef1d2375195acae92abc3f0541845615d45670d0da17",
       "name": "web",
       "origin": "native",
-      "source_sha256": "4fc9b74cfa2bfb96125892c649793d139321663078c075beca079f4034a256aa",
+      "source_sha256": "cf8bc586157d006332766a1c47e4cd4dd62f77d7a0139769ec37e6e3392b697e",
       "version": ""
     },
     {

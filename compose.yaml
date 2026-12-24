@@ -59,14 +59,14 @@ services:
 
   paperless-preflight:
     profiles: ["paperless"]
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     restart: "no"
     environment:
       USL_DEPLOYMENT_ENV: ${USL_DEPLOYMENT_ENV:-development}
       POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:16-bookworm}
-      PAPERLESS_IMAGE: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.5.1-usl.3}
-      PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
-      OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+      PAPERLESS_IMAGE: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
+      PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
+      OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
       USL_OLLAMA_RUNTIME: ${USL_OLLAMA_RUNTIME:-container}
       PAPERLESS_AI_ENABLED: ${PAPERLESS_AI_ENABLED:-true}
       PAPERLESS_USL_DEFER_SEMANTIC_INDEX: ${PAPERLESS_USL_DEFER_SEMANTIC_INDEX:-false}
@@ -93,7 +93,7 @@ services:
       POCKET_ID_CLIENT_ID: ${POCKET_ID_CLIENT_ID:-}
       POCKET_ID_PAPERLESS_CLIENT_ID: ${POCKET_ID_PAPERLESS_CLIENT_ID:-}
       POCKET_ID_PAPERLESS_CLIENT_SECRET: ${POCKET_ID_PAPERLESS_CLIENT_SECRET:-}
-      POCKET_ID_IMAGE: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.1.0@sha256:89d9e93bd17d938421e803efa8b36053586718e261dcb4417be010abb823d958}
+      POCKET_ID_IMAGE: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.3.0@sha256:61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75}
       ODOO_IMAGE: ${ODOO_IMAGE:-usl-odoo-saas-19-3-odoo:latest}
       ODOO_MCP_IMAGE: ${ODOO_MCP_IMAGE:-usl-odoo-mcp@sha256:9ea7c1b2ed5a27b7762cc98e83e403757e7dfbd717ce64dfd775484b98fdfc7a}
       ODOO_MCP_PUBLIC_ORIGIN: ${ODOO_MCP_PUBLIC_ORIGIN:-http://mcp.localhost:3000}
@@ -172,7 +172,7 @@ services:
               *) echo "Image must include an exact tag or digest: $${image}"; exit 1;;
             esac
           done
-          [ "$${PAPERLESS_BASE_IMAGE}" = "ghcr.io/paperless-ngx/paperless-ngx@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9" ] || {
+          [ "$${PAPERLESS_BASE_IMAGE}" = "ghcr.io/paperless-ngx/paperless-ngx@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517" ] || {
             echo "Paperless distribution base digest is not qualified"; exit 1;
           }
           [ "$${PAPERLESS_AI_ENABLED}" = "true" ] || { echo "Paperless local AI index must be enabled"; exit 1; }
@@ -235,7 +235,7 @@ services:
 
   paperless-ollama:
     profiles: ["paperless"]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
     restart: unless-stopped
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
@@ -252,7 +252,7 @@ services:
 
   paperless-model-preflight:
     profiles: ["paperless"]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
     restart: "no"
     depends_on:
       paperless-model-init:
@@ -267,7 +267,7 @@ services:
 
   paperless-model-init:
     profiles: ["paperless"]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
     restart: "no"
     depends_on:
       paperless-ollama:
@@ -301,7 +301,7 @@ services:
 
   paperless-trash-init:
     profiles: ["paperless"]
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     restart: "no"
     command: ["chown", "1000:1000", "/trash"]
     volumes:
@@ -309,12 +309,12 @@ services:
 
   paperless-webserver:
     profiles: ["paperless"]
-    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.5.1-usl.3}
+    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
     build:
       context: .
       dockerfile: deploy/documents/paperless-ngx/Dockerfile
       args:
-        PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+        PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     restart: unless-stopped
     depends_on:
       paperless-preflight:
@@ -405,7 +405,7 @@ services:
 
   paperless-access-init:
     profiles: ["paperless-admin"]
-    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.5.1-usl.3}
+    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
     restart: "no"
     depends_on:
       paperless-webserver:
@@ -426,7 +426,7 @@ services:
 
   paperless-identity-init:
     profiles: ["paperless-admin"]
-    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.5.1-usl.3}
+    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
     restart: "no"
     depends_on:
       paperless-webserver:
@@ -506,7 +506,7 @@ services:
 
   usl-sign-step-ca:
     profiles: ["sign"]
-    image: ${USL_SIGN_STEP_CA_IMAGE:-smallstep/step-ca:0.30.2@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270}
+    image: ${USL_SIGN_STEP_CA_IMAGE:-smallstep/step-ca:0.31.0@sha256:6ff9152b060fda4002b866be24f483d2ec306e73ddcf5be7a6b0dea0c4da296a}
     restart: unless-stopped
     # step-ca includes the authorization token in some error logs. Disable the
     # container log driver; Odoo records the non-sensitive issuance receipt.
@@ -622,7 +622,7 @@ services:
     build:
       context: .
       dockerfile: services/usl-receipt-fetcher/Dockerfile
-    image: ${USL_RECEIPT_FETCHER_IMAGE:-usl-receipt-fetcher:playwright-1.62.0}
+    image: ${USL_RECEIPT_FETCHER_IMAGE:-usl-receipt-fetcher:playwright-1.66.1}
     restart: unless-stopped
     depends_on:
       usl-receipt-egress:
@@ -722,8 +722,8 @@ services:
       PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT: ${PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:-}
       PAPERLESS_AI_LLM_EMBEDDING_MODEL: ${PAPERLESS_AI_LLM_EMBEDDING_MODEL:-}
       USL_OLLAMA_MANIFEST_SHA256: ${USL_OLLAMA_MANIFEST_SHA256:-}
-      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-17}
-      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-126}
+      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-}
+      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-}
       USL_MCP_PUBLIC_ORIGIN: ${ODOO_MCP_PUBLIC_ORIGIN:-http://localhost:3000}
       USL_MCP_OAUTH_ODOO_HANDOFF: ${ODOO_MCP_OAUTH_ODOO_HANDOFF:-false}
       PAPERLESS_INTERNAL_URL: ${PAPERLESS_INTERNAL_URL:-http://paperless-webserver:8000}
@@ -864,8 +864,8 @@ services:
       USL_EREPORTING_LIVE_ENABLED: ${USL_EREPORTING_LIVE_ENABLED:-0}
       USL_DEPLOYMENT_ENV: ${USL_DEPLOYMENT_ENV:-development}
       USL_RELEASE_COMMIT: ${USL_RELEASE_COMMIT:-development}
-      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-17}
-      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-126}
+      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-}
+      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-}
       USL_POCKET_ID_ENABLED: ${USL_POCKET_ID_ENABLED:-0}
       USL_POCKET_ID_ISSUER: ${USL_POCKET_ID_ISSUER:-}
       USL_POCKET_ID_CLIENT_ID: ${USL_POCKET_ID_CLIENT_ID:-}

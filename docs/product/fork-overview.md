@@ -165,6 +165,15 @@ and timing needed to diagnose a slow or failed request.
   - `getURLState()` puts back the search model's getter caches after describing
     the search as a favourite would, so graph and pivot favourites keep their
     own grouping (`search_model.js`).
+
+  `viewContext` is one more key of `URL_STATE_KEYS` (`action_service.js`),
+  for the settings of a graph or a pivot. This one word is the only core
+  change; `usl_home` reads and writes the value
+  (`static/src/report_link/report_link.js`, tests in
+  `static/tests/report_link.test.js`). It patches `SearchModel.load`,
+  `_createUrlFilter`, `_activateDefaultSearchItems` and `getURLState`, and the
+  setup of the graph and pivot controllers: check these names at an upgrade.
+  Remove both when upstream keeps these settings in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
   `addons/web/static/tests/webclient/actions/` (including `86f1d13b`).
@@ -234,6 +243,14 @@ and timing needed to diagnose a slow or failed request.
   behaviour are reviewed at every upstream sync. Test:
   `addons/web/tests/test_base_document_layout.py`.
 
+### PDF/A document ID with pypdf 7
+
+- `odoo/tools/pdf/__init__.py`: pypdf 7 renamed the private writer field `_ID`
+  to `_file_identifiers`. Without this patch, a PDF/A file loses its document
+  ID with no error. Only Python 3.13 and later use pypdf; the Distribution
+  image runs Python 3.12 with PyPDF2. Remove the patch when upstream supports
+  pypdf 7. Test: `odoo/addons/test_tools/tests/test_pdf.py`.
+
 ### Dependencies — `requirements.txt`
 
 - Distribution pins added: `httpx` and `openupgradelib` (`bc1f8c0a`, linked
@@ -243,6 +260,8 @@ and timing needed to diagnose a slow or failed request.
 - Upstream's own pins are bumped by Dependabot's `compatible-python-updates`
   group and by `cryptography` maintenance (`2b139980`, `574fc7b5`,
   `39568997`), so the file differs from upstream on most version lines.
+- `zeep` 5 and `pypdf` 7 are security updates ahead of upstream's major versions.
+  Keep them at an upstream sync.
 
 ### Test-only additions
 
