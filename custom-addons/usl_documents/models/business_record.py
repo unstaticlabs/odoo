@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 
@@ -17,6 +17,7 @@ class DocumentLinkMixin(models.AbstractModel):
         string="Document archive issues", compute="_compute_document_archive_status",
     )
 
+    @api.depends_context("uid", "allowed_company_ids")
     def _compute_archived_document_count(self):
         """Count readable documents in a bounded number of queries.
 
@@ -72,6 +73,7 @@ class DocumentLinkMixin(models.AbstractModel):
                 counts[record.id] & visible_document_ids,
             )
 
+    @api.depends_context("uid", "allowed_company_ids")
     def _compute_document_archive_status(self):
         # A status count is safe to expose on an already-authorized business
         # record. The technical operation itself retains its stricter owner /
@@ -83,6 +85,7 @@ class DocumentLinkMixin(models.AbstractModel):
         Operation = self.env["usl.document.operation"].sudo()
         pending_states = {"pending", "uploading", "processing"}
         failure_states = {"failed", "duplicate"}
+        is_manager = self.env.user.has_group("usl_documents.group_documents_manager")
         grouped = Operation._read_group(
             [
                 ("res_model", "=", self._name),
@@ -90,10 +93,13 @@ class DocumentLinkMixin(models.AbstractModel):
                 ("acknowledged", "=", False),
                 ("state", "in", list(pending_states | failure_states)),
                 # An upload held because the archive already has the file added
-                # nothing to the record. Only its uploader can dismiss it, in
-                # Documents, so it is not a failure of the record.
-                "|", "|",
+                # nothing to the record. It waits for a decision of its
+                # uploader or of a Documents administrator: others, who could
+                # not clear it, do not see it as a failure of the record.
+                "|",
                 ("state", "!=", "duplicate"),
+                *([] if is_manager else ["&", ("user_id", "=", self.env.uid)]),
+                "|",
                 ("source_attachment_id", "!=", False),
                 ("document_id", "!=", False),
             ],
@@ -107,6 +113,23 @@ class DocumentLinkMixin(models.AbstractModel):
                 pending_by_record if state in pending_states else failures_by_record
             )
             target[record_id] = target.get(record_id, 0) + count
+        # A held upload names no document. It is an issue of the record only for
+        # a person who can see the matching document, so who can act on it.
+        for operation in Operation.search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "in", self.ids),
+                ("acknowledged", "=", False),
+                ("state", "=", "duplicate"),
+                ("source_attachment_id", "=", False),
+                # An earlier release wrote the document on such an upload: it is
+                # in the count above.
+                ("document_id", "=", False),
+                *([] if is_manager else [("user_id", "=", self.env.uid)]),
+            ],
+        ) if self.ids else Operation:
+            if operation._held_document():
+                failures_by_record[operation.res_id] += 1
         for record in self:
             record.document_archive_pending_count = pending_by_record.get(record.id, 0)
             record.document_archive_failure_count = failures_by_record.get(
@@ -144,7 +167,9 @@ class DocumentLinkMixin(models.AbstractModel):
             active_company_ids.append(company.id)
         record = self.with_context(allowed_company_ids=active_company_ids)
         record.check_access("read")
-        action = self.env.ref("usl_documents.action_documents_workspace").read()[0]
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "usl_documents.action_documents_workspace",
+        )
         action["context"] = {"allowed_company_ids": active_company_ids}
         action["params"] = {
             "res_model": record._name,
@@ -208,6 +233,14 @@ class DocumentLinkMixin(models.AbstractModel):
     def _document_related_records(self, attachment=None):
         self.ensure_one()
         return [{"model": self._name, "id": self.id}]
+
+    def _document_evidence_origins(self):
+        """Return the records whose files Odoo copies to this record."""
+        return []
+
+    def _document_evidence_copies(self):
+        """Return the records to which Odoo copies the files of this record."""
+        return []
 
     def _document_archive_context(self, attachment=None):
         """Describe business meaning without calling Paperless."""
@@ -281,13 +314,17 @@ class DocumentLinkMixin(models.AbstractModel):
         return {
             "state": operation.state,
             "operation_id": operation.id,
-            "document_id": operation.document_id.id or False,
+            "document_id": operation._document_for_reader().id,
         }
 
 
 class AccountMove(models.Model):
     _name = "account.move"
     _inherit = ["account.move", "usl.document.link.mixin"]
+
+    def _document_evidence_origins(self):
+        """A posted expense copies its receipt to its accounting entry."""
+        return [*super()._document_evidence_origins(), *self.expense_ids]
 
     def _document_archive_policy(self, attachment):
         policy = super()._document_archive_policy(attachment)
@@ -335,6 +372,9 @@ class AccountMove(models.Model):
 class HrExpense(models.Model):
     _name = "hr.expense"
     _inherit = ["hr.expense", "usl.document.link.mixin"]
+
+    def _document_evidence_copies(self):
+        return [*super()._document_evidence_copies(), *self.account_move_id]
 
     def _document_archive_policy(self, attachment):
         policy = super()._document_archive_policy(attachment)

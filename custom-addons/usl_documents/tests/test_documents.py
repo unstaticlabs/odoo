@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import inspect
 import io
 import json
@@ -9,6 +10,7 @@ from unittest.mock import MagicMock, patch
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.modules.module import get_module_path, load_script
 from odoo.tests import TransactionCase, tagged
 
 from ..controllers import documents as documents_controller_module
@@ -149,7 +151,18 @@ class TestDocuments(TransactionCase):
                 "res_id": record.id,
             },
         )
-        document = self._document(paperless_id)
+        document = self._document(
+            paperless_id,
+            checksum=hashlib.sha256(bytes(attachment.raw)).hexdigest(),
+        )
+        # Paperless confirms the file before it leaves its record.
+        self.startPatcher(
+            patch.object(
+                PaperlessClient,
+                "get_document",
+                return_value={"versions": [{"checksum": document.checksum}]},
+            ),
+        )
         document.link_to_record(record._name, record.id)
         operation = self.env["usl.document.operation"].sudo().search(
             [("source_attachment_id", "=", attachment.id)],
@@ -1821,7 +1834,7 @@ class TestDocuments(TransactionCase):
         )
         upload.assert_not_called()
 
-    def test_same_content_with_different_metadata_is_uploaded_separately(self):
+    def test_same_content_with_different_metadata_is_held(self):
         content = b"same bytes but different classification"
         checksum = __import__("hashlib").sha256(content).hexdigest()
         internal_context = {
@@ -1869,12 +1882,13 @@ class TestDocuments(TransactionCase):
                 confidentiality="accounting",
             )
 
-        self.assertEqual(result["state"], "processing")
+        self.assertEqual(result["state"], "duplicate")
+        self.assertEqual(result["existing_document_id"], existing.id)
         operation = self.env["usl.document.operation"].browse(
             result["operation_id"],
         )
         self.assertNotEqual(operation.metadata_hash, existing.metadata_hash)
-        upload.assert_called_once()
+        upload.assert_not_called()
 
     def test_identical_file_only_in_paperless_is_not_archived_again(self):
         content = b"%PDF-1.4 synthetic supplier statement 2026-12"
@@ -1934,7 +1948,7 @@ class TestDocuments(TransactionCase):
         operations = self.env["usl.document.operation"].with_user(self.user)
         held = operations.browse(retry["operation_id"])
         self.assertEqual(held.retry_of_id.id, result["operation_id"])
-        self.assertFalse(held.document_id)
+        self.assertFalse(held.sudo().document_id)
         self.assertEqual(
             [
                 (item["id"], item["name"], item["error"])
@@ -2006,7 +2020,10 @@ class TestDocuments(TransactionCase):
     def test_queued_attachment_waits_for_the_archive_sync(self):
         content = b"%PDF-1.4 synthetic attachment already in the archive"
         checksum = __import__("hashlib").sha256(content).hexdigest()
-        task = self.env["project.task"].create({"name": "Held attachment"})
+        project = self.env["project.project"].create({"name": "Held attachments"})
+        task = self.env["project.task"].create(
+            {"name": "Held attachment", "project_id": project.id},
+        )
         attachment = self.env["ir.attachment"].create(
             {
                 "name": "held-attachment.pdf",
@@ -2049,7 +2066,7 @@ class TestDocuments(TransactionCase):
             self.assertEqual(task.document_archive_pending_count, 1)
 
             # The archive synchronization mirrors the copy, unclassified.
-            self._document(
+            mirrored = self._document(
                 912,
                 company_id=False,
                 review_state="needs_attention",
@@ -2058,8 +2075,14 @@ class TestDocuments(TransactionCase):
             operation.next_attempt_at = fields.Datetime.now()
             self.env["usl.document.operation"].cron_process_attachment_queue()
 
-        upload.assert_called_once()
-        self.assertEqual(operation.state, "processing")
+            # A person decides now; the file is never sent a second time.
+            upload.assert_not_called()
+            self.assertEqual(operation.state, "duplicate")
+            operation.with_user(self.manager).action_attach_existing()
+
+        self.assertEqual(operation.state, "archived")
+        self.assertEqual(operation.document_id, mirrored)
+        self.assertEqual(mirrored.company_id, operation.company_id)
         self.assertFalse(operation.error_message)
 
     def test_elevated_upload_held_asks_to_try_again_after_the_sync(self):
@@ -2165,6 +2188,8 @@ class TestDocuments(TransactionCase):
                 )
                 self.assertEqual(operation.company_id, self.company_a)
                 self.assertFalse(operation.document_id)
+                # Each case starts without an upload in progress.
+                operation.sudo().unlink()
 
     def _upload_with_document_date(self, document_date):
         content = b"synthetic document date payload"
@@ -2392,6 +2417,174 @@ class TestDocuments(TransactionCase):
         self.assertEqual(upload.call_args.kwargs["created"], "2026-02-11")
         self.assertEqual(upload.call_args.kwargs["document_type_id"], 41)
         self.assertEqual(upload.call_args.kwargs["tag_ids"], [52])
+
+    def _linked_hr_document(self, record, paperless_id=1207):
+        document = self._document(
+            paperless_id,
+            name="Restricted staff file",
+            confidentiality="hr",
+            access_scope="linked_record",
+            checksum="c" * 64,
+        )
+        self.env["usl.document.version"].sudo().create(
+            {
+                "document_id": document.id,
+                "paperless_version_id": str(paperless_id),
+                "label": "Restricted version",
+                "is_current": True,
+            },
+        )
+        document.link_to_record(record._name, record.id)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        return document
+
+    def _assert_not_listed(self, document, record, user):
+        documents = self.env["usl.document"].with_user(user)
+        with self.subTest("documents"):
+            self.assertFalse(documents.search([("id", "=", document.id)]))
+            self.assertFalse(documents.search_count([("name", "=", document.name)]))
+        with self.subTest("versions"):
+            self.assertFalse(
+                self.env["usl.document.version"].with_user(user).search(
+                    [("document_id", "=", document.id)],
+                ),
+            )
+        with self.subTest("workspace"):
+            workspace = documents.workspace_data(workspace="all")
+            self.assertNotIn(
+                document.id, [item["id"] for item in workspace["documents"]],
+            )
+        with self.subTest("search of Home and of the connector"), patch.object(
+            PaperlessClient,
+            "scoped_search",
+            return_value={
+                "results": [{"id": document.paperless_id, "rank": 1}],
+                "truncated": False,
+            },
+        ):
+            found = documents.mcp_search("Restricted staff", mode="exact")
+            self.assertNotIn(document.id, [item["id"] for item in found["results"]])
+        with self.subTest("detail"), self.assertRaises(AccessError):
+            documents.browse(document.id).document_detail(document.id)
+        if record.with_user(user).has_access("read"):
+            with self.subTest("counter"):
+                self.assertEqual(
+                    record.with_user(user).archived_document_count, 0,
+                )
+
+    def test_hr_document_of_an_employee_needs_the_hr_archive_role(self):
+        employee = self.env["hr.employee"].create(
+            {"name": "Synthetic employee", "company_id": self.company_a.id},
+        )
+        document = self._linked_hr_document(employee)
+        self.assertNotIn(self.user, document.permitted_user_ids)
+        self._assert_not_listed(document, employee, self.user)
+
+    def test_hr_document_of_a_readable_record_needs_the_hr_archive_role(self):
+        document = self._linked_hr_document(self.partner_a)
+        self.assertTrue(self.partner_a.with_user(self.user).has_access("read"))
+        self._assert_not_listed(document, self.partner_a, self.user)
+
+        self.user.group_ids += self.env.ref("usl_documents.group_documents_hr")
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertTrue(document.with_user(self.user).has_access("read"))
+        self.assertEqual(
+            self.partner_a.with_user(self.user).archived_document_count, 1,
+        )
+
+    def test_upgrade_sends_the_readers_of_hr_documents_again(self):
+        self._verified_mapping([
+            {
+                "user_id": self.user.id,
+                "paperless_user_id": 21,
+                "paperless_username": "documents-user",
+                "sync_state": "synchronized",
+            },
+            {
+                "user_id": self.manager.id,
+                "paperless_user_id": 22,
+                "paperless_username": "admin",
+                "sync_state": "synchronized",
+            },
+        ])
+        with patch.object(
+            PaperlessClient, "set_document_permissions", return_value={},
+        ):
+            restricted = self._linked_hr_document(self.partner_a)
+            ordinary = self._document(1208, access_scope="linked_record")
+            ordinary.link_to_record("res.partner", self.partner_a.id)
+            (restricted | ordinary).with_user(self.manager).action_sync_permissions()
+        rule = self.env.ref("usl_documents.rule_document_user_policy")
+        installed = rule.domain_force
+        rule.domain_force = installed.replace(
+            "('confidentiality', '!=', 'hr')", "(1, '=', 1)",
+        )
+        self.assertTrue(restricted.with_user(self.user).has_access("read"))
+
+        path = (
+            f"{get_module_path('usl_documents')}/migrations/saas~19.3.1.12.0/"
+            "end-restricted-linked-readers.py"
+        )
+        load_script(path, "restricted_linked_readers_test").migrate(self.env.cr, "")
+
+        self.env.invalidate_all()
+        self.assertEqual("".join(rule.domain_force.split()), "".join(installed.split()))
+        self.assertFalse(restricted.with_user(self.user).has_access("read"))
+        self.assertTrue(ordinary.with_user(self.user).has_access("read"))
+        self.assertEqual(ordinary.permission_sync_state, "synchronized")
+        with patch.object(
+            PaperlessClient, "set_document_permissions", return_value={},
+        ) as sync:
+            self.env["usl.document"].with_user(
+                self.manager,
+            )._retry_failed_permission_syncs()
+        sync.assert_called_once_with(
+            restricted.paperless_id, view_users=[22], change_users=[22],
+        )
+        self.assertEqual(restricted.permission_sync_state, "synchronized")
+
+    def test_a_module_load_keeps_the_readers_of_a_later_module(self):
+        documents = self._document(1209, access_scope="linked_record") | (
+            self._document(
+                1210, access_scope="linked_record", availability_state="trashed",
+            )
+        )
+        project = self.env["project.project"].create({"name": "Later module"})
+        for document in documents:
+            self.env["usl.document.link"].sudo().create(
+                {
+                    "document_id": document.id,
+                    "res_model": "project.project",
+                    "res_id": project.id,
+                    "record_name": project.name,
+                    "company_id": self.company_a.id,
+                },
+            )
+        documents._recompute_linked_record_access()
+        readers = [set(document.permitted_user_ids.ids) for document in documents]
+        self.assertTrue(all(readers))
+
+        registry = self.env.registry
+        with (
+            patch.object(registry, "loaded", False),
+            patch.dict(registry.models),
+        ):
+            del registry.models["project.project"]
+            documents._recompute_linked_record_access()
+        self.assertEqual(
+            [set(document.permitted_user_ids.ids) for document in documents], readers,
+        )
+
+        # The access is set again when every module is loaded.
+        documents.with_context(
+            usl_documents_policy_write=True, skip_permission_invalidation=True,
+        ).sudo().write({"permitted_user_ids": [Command.clear()]})
+        self.env["usl.document"]._register_hook()
+        self.assertEqual(
+            [set(document.permitted_user_ids.ids) for document in documents], readers,
+        )
 
     def test_company_and_accountant_permissions_do_not_leak_metadata(self):
         internal = self._document(103)
@@ -3595,6 +3788,189 @@ class TestDocuments(TransactionCase):
         )
         self.assertEqual(action["params"]["res_model"], "res.partner")
         self.assertEqual(action["params"]["res_id"], partner.id)
+
+    def test_documents_user_opens_the_workspace_from_a_record(self):
+        """Opening Documents needs no right on the client action itself."""
+        self.assertFalse(self.user.has_group("base.group_system"))
+        document = self._document(339)
+        document.link_to_record("res.partner", self.partner_a.id)
+
+        action = self.partner_a.with_user(
+            self.user,
+        ).action_open_documents_workspace()
+
+        self.assertEqual(action["type"], "ir.actions.client")
+        self.assertEqual(action["tag"], "usl_documents.workspace")
+        self.assertEqual(action["params"]["res_model"], "res.partner")
+        self.assertEqual(action["params"]["res_id"], self.partner_a.id)
+        self.assertEqual(
+            action["context"]["allowed_company_ids"], self.company_a.ids,
+        )
+
+    def test_documents_user_lists_the_documents_of_a_contact(self):
+        """The contact mapping filters the list without a right on the mapping."""
+        mapped_correspondent = self._correspondent(
+            91, "Mapped supplier", partner_id=self.partner_a.id,
+        )
+        other_correspondent = self._correspondent(
+            92, "Other supplier", partner_id=self.partner_b.id,
+        )
+        unmapped_correspondent = self._correspondent(93, "Unmapped supplier")
+        mapped = self._document(341, correspondent_id=mapped_correspondent.id)
+        linked = self._document(342)
+        linked.link_to_record("res.partner", self.partner_a.id)
+        other = self._document(343, correspondent_id=other_correspondent.id)
+        unmapped = self._document(344, correspondent_id=unmapped_correspondent.id)
+        every = mapped | linked | other | unmapped
+        documents = self.env["usl.document"].with_user(self.user)
+        scope = ("id", "in", every.ids)
+
+        # The two forms the Documents app sends from a contact.
+        for filters in (
+            {
+                "linked_model": "res.partner",
+                "linked_id": self.partner_a.id,
+                "mapped_partner_id": self.partner_a.id,
+            },
+            {
+                "search_domain": [
+                    "|",
+                    ("mapped_contact_id", "=", self.partner_a.id),
+                    ("linked_record_ref", "=", f"res.partner:{self.partner_a.id}"),
+                ],
+            },
+        ):
+            with self.subTest(filters=sorted(filters)):
+                result = documents.workspace_data(workspace="all", **filters)
+                self.assertFalse(result.get("error"))
+                self.assertEqual(
+                    {item["id"] for item in result["documents"]},
+                    {mapped.id, linked.id},
+                )
+
+        for linked_state, expected in (
+            ("linked", {linked.id}),
+            ("unlinked", {mapped.id, other.id, unmapped.id}),
+        ):
+            with self.subTest(linked_state=linked_state):
+                result = documents.workspace_data(
+                    workspace="all", linked_state=linked_state, search_domain=[scope],
+                )
+                self.assertEqual(
+                    {item["id"] for item in result["documents"]}, expected,
+                )
+
+        for operator, value, expected in (
+            ("=", self.partner_a.id, mapped),
+            ("in", [self.partner_a.id, self.partner_b.id], mapped | other),
+            ("!=", self.partner_a.id, linked | other | unmapped),
+            ("=", False, linked | unmapped),
+            ("!=", False, mapped | other),
+        ):
+            with self.subTest(operator=operator, value=value):
+                for reader in (self.user, self.manager):
+                    found = documents.with_user(reader).search(
+                        [scope, ("mapped_contact_id", operator, value)],
+                    )
+                    self.assertEqual(set(found.ids), set(expected.ids))
+        self.assertEqual(
+            self.env["usl.paperless.correspondent"]
+            .with_user(self.user)
+            .search([("partner_visible_id", "=", self.partner_a.id)]),
+            mapped_correspondent,
+        )
+
+        # A contact the user cannot read finds nothing, and says nothing.
+        self.partner_b.company_id = self.company_b
+        self.assertFalse(
+            documents.search([("mapped_contact_id", "=", self.partner_b.id)]),
+        )
+        with self.assertRaises(AccessError):
+            documents.workspace_data(
+                workspace="all", mapped_partner_id=self.partner_b.id,
+            )
+
+    def test_archived_contact_keeps_its_mapped_documents(self):
+        correspondent = self._correspondent(
+            94, "Former supplier", partner_id=self.partner_a.id,
+        )
+        mapped = self._document(345, correspondent_id=correspondent.id)
+        self.partner_a.active = False
+        for reader in (self.user, self.manager):
+            with self.subTest(reader=reader.login):
+                result = (
+                    self.env["usl.document"]
+                    .with_user(reader)
+                    .workspace_data(
+                        workspace="all",
+                        linked_model="res.partner",
+                        linked_id=self.partner_a.id,
+                        mapped_partner_id=self.partner_a.id,
+                    )
+                )
+                self.assertFalse(result.get("error"))
+                self.assertEqual(
+                    [item["id"] for item in result["documents"]], mapped.ids,
+                )
+
+    def test_workspace_from_a_record_keeps_company_and_record_checks(self):
+        foreign = self.env["res.partner"].create(
+            {"name": "Company B only", "company_id": self.company_b.id},
+        )
+        with self.assertRaisesRegex(AccessError, "for this company"):
+            foreign.with_user(self.user).action_open_documents_workspace()
+
+        project = self.env["project.project"].create(
+            {
+                "name": "Followers only",
+                "company_id": self.company_a.id,
+                "privacy_visibility": "followers",
+            },
+        )
+        self.assertFalse(project.with_user(self.user).has_access("read"))
+        with self.assertRaises(AccessError):
+            project.with_user(self.user).action_open_documents_workspace()
+
+    def test_documents_user_opens_an_archived_attachment(self):
+        """The attachment and its document stay the only access conditions."""
+        self.assertFalse(self.user.has_group("base.group_system"))
+        attachment = (
+            self.env["ir.attachment"]
+            .with_context(usl_documents_skip_attachment_queue=True)
+            .create(
+                {
+                    "name": "archived-evidence.pdf",
+                    "raw": b"%PDF-1.4 archived evidence",
+                    "mimetype": "application/pdf",
+                    "res_model": "res.partner",
+                    "res_id": self.partner_a.id,
+                },
+            )
+        )
+        document = self._document(340)
+        self.env["usl.document.operation"].sudo().create(
+            {
+                "name": attachment.name,
+                "state": "archived",
+                "checksum": "a" * 64,
+                "company_id": self.company_a.id,
+                "source_attachment_id": attachment.id,
+                "source_attachment_checksum": attachment.checksum,
+                "document_id": document.id,
+            },
+        )
+
+        action = attachment.with_user(self.user).action_open_in_documents()
+
+        self.assertEqual(action["tag"], "usl_documents.workspace")
+        self.assertEqual(action["params"]["initial_document_id"], document.id)
+        self.assertEqual(action["params"]["res_id"], self.partner_a.id)
+
+        document.sudo().with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr"},
+        )
+        with self.assertRaises(AccessError):
+            attachment.with_user(self.user).action_open_in_documents()
 
     def test_company_smart_button_and_linked_workspace_include_trash(self):
         available = self._document(337, name="Available company evidence")
@@ -5289,8 +5665,9 @@ class TestDocuments(TransactionCase):
             operation.poll()
 
         self.assertEqual(operation.state, "duplicate")
-        self.assertEqual(operation.document_id, document)
-        self.assertIn("classification fingerprint", operation.error_message)
+        self.assertFalse(operation.document_id)
+        self.assertEqual(operation._held_document(), document)
+        self.assertIn("already contains it", operation.error_message)
         self.assertEqual(document.metadata_hash, "a" * 64)
         self.assertFalse(document.link_ids)
 
@@ -5414,7 +5791,44 @@ class TestDocuments(TransactionCase):
         self.assertTrue(workspace["can_upload"])
         self.assertEqual(workspace["active_operation"]["id"], active.id)
         self.assertEqual(workspace["failed_operations"][0]["id"], failed.id)
+
+        def on_home(user):
+            home = self.env["usl.document"].with_user(user).workspace_data(
+                workspace="home",
+            )
+            return [item["id"] for item in home["failed_operations"]]
+
+        # Home shows them too: nobody has to know the address of a hidden view.
+        self.assertIn(failed.id, on_home(self.user))
+        self.assertIn(failed.id, on_home(self.manager))
+        colleague = self.user.copy({"login": "documents-colleague"})
+        self.assertFalse(on_home(colleague))
+        self.assertFalse(on_home(self.accountant))
         failed.with_user(self.user).acknowledge()
+        self.assertNotIn(failed.id, on_home(self.user))
+        more = self.env["usl.document.operation"].sudo().create(
+            [
+                {
+                    "name": f"unreadable-{index}.pdf",
+                    "state": "failed",
+                    "checksum": f"{index:064d}",
+                    "company_id": self.company_a.id,
+                    "user_id": self.user.id,
+                }
+                for index in range(28)
+            ],
+        )
+        home = self.env["usl.document"].with_user(self.user).workspace_data(
+            workspace="home",
+        )
+        self.assertEqual(home["failed_operations_count"], 28)
+        first = [item["id"] for item in home["failed_operations"]]
+        self.assertEqual(len(first), 20)
+        others = self.env["usl.document.operation"].with_user(
+            self.user,
+        ).workspace_failures(exclude_ids=first)
+        self.assertEqual({*first, *(item["id"] for item in others)}, set(more.ids))
+        more.with_user(self.user).acknowledge()
         self.assertFalse(
             self.env["usl.document.operation"]
             .with_user(self.user)
@@ -6177,6 +6591,30 @@ class TestDocuments(TransactionCase):
         ):
             self.user.write({"group_ids": [Command.unlink(manager_group.id)]})
 
+    def test_hr_role_loss_rolls_back_when_permission_revoke_fails(self):
+        hr_group = self.env.ref("usl_documents.group_documents_hr")
+        self.user.sudo().with_context(usl_documents_user_access_no_sync=True).write(
+            {"group_ids": [Command.link(hr_group.id)]},
+        )
+        self._document(1415, confidentiality="hr", access_scope="company")
+        self._verified_mapping(
+            {
+                "user_id": self.user.id,
+                "paperless_user_id": 45,
+                "paperless_username": "documents-user",
+                "sync_state": "synchronized",
+            },
+        )
+        with (
+            patch.object(
+                PaperlessClient,
+                "set_document_permissions",
+                side_effect=PaperlessUnavailable("offline"),
+            ),
+            self.assertRaisesRegex(UserError, "Access was not changed"),
+        ):
+            self.user.write({"group_ids": [Command.unlink(hr_group.id)]})
+
     def test_access_reduction_rolls_back_when_permission_revoke_fails(self):
         self._document(411)
         self._verified_mapping(
@@ -6317,9 +6755,8 @@ class TestDocuments(TransactionCase):
             self.assertIsNone(controller._document(trashed.id))
             self.assertIsNone(controller._document(999999999))
 
-    def test_move_to_trash_records_actor_preserves_links_and_blocks_deletion(self):
+    def test_move_to_trash_records_actor(self):
         document = self._document(1412)
-        document.link_to_record("res.partner", self.partner_a.id)
         with patch.object(
             PaperlessClient,
             "trash_document",
@@ -6332,15 +6769,8 @@ class TestDocuments(TransactionCase):
         self.assertEqual(document.availability_state, "trashed")
         self.assertEqual(document.permission_sync_state, "pending")
         self.assertEqual(document.trashed_by_id, self.user)
-        self.assertEqual(document.link_count, 1)
         detail = document.with_user(self.manager).document_detail(document.id)
         self.assertEqual(detail["trashed_by"], self.user.display_name)
-        self.assertIn("active Odoo link", detail["permanent_delete_blocker"])
-        document.with_user(self.manager).approve_permanent_deletion(
-            "Synthetic QA cleanup",
-        )
-        with self.assertRaisesRegex(UserError, "Odoo relationship"):
-            document.with_user(self.manager).permanently_delete_from_trash()
 
     def test_download_controller_uses_odoo_19_content_disposition_helper(self):
         disposition = documents_controller_module.content_disposition(

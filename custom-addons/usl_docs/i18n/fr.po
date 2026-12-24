@@ -1,0 +1,27 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* usl_docs
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server saas~19.3\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: Unstatic Labs\n"
+"Language-Team: French\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: usl_docs
+#. odoo-python
+#: code:addons/usl_docs/models/guide.py:0
+msgid "The user guide is available to internal users only."
+msgstr "Le guide d’utilisation est réservé aux utilisateurs internes."
+
+#. module: usl_docs
+#. odoo-javascript
+#: code:addons/usl_docs/static/src/js/help_menu.js:0
+msgid "Help"
+msgstr "Aide"

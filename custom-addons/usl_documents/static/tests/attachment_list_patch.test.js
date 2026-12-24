@@ -106,6 +106,12 @@ async function openChatterAttachment({
             if (message.includes("The original stays attached here")) {
                 expect(options).toEqual({ type: "success" });
                 expect.step("notified");
+            } else if (message.includes("is in Trash")) {
+                expect(options).toEqual({ type: "warning" });
+                expect.step("blocked");
+            } else if (message.includes("cannot read this type")) {
+                expect(options).toEqual({ type: "info" });
+                expect.step("explained");
             } else if (message.includes("was unlinked")) {
                 expect(options).toEqual({ type: "success" });
                 expect.step("removal-notified");
@@ -180,6 +186,32 @@ test("native chatter attachment shows its real Documents processing phase", asyn
     await contains(
         ".o_usl_archiving_document[title='Documents is indexing this file']"
     );
+});
+
+const unsupportedDetail = {
+    state: "unsupported",
+    status_label: "This file stays on its record only",
+    operation_id: 41,
+    document_id: false,
+    error: "Documents cannot read this type of file (text/html), so it was not archived.",
+};
+
+test.tags("desktop");
+test("a file that Documents cannot read is explained without an alarm", async () => {
+    await openChatterAttachment({ initialDetail: unsupportedDetail });
+
+    await contains(".o_usl_document_failed", { count: 0 });
+    await click(".o_usl_document_unsupported");
+    await expect.waitForSteps(["explained"]);
+});
+
+test.tags("mobile");
+test("a file that Documents cannot read is explained in mobile Actions", async () => {
+    await openChatterAttachment({ mobile: true, initialDetail: unsupportedDetail });
+
+    await click(".o-mail-AttachmentList button[aria-label='Actions']");
+    await click(".dropdown-item", { text: "This file stays on its record only" });
+    await expect.waitForSteps(["explained"]);
 });
 
 test.tags("desktop");
@@ -281,4 +313,80 @@ test("stale local attachment refreshes into its existing archived removal", asyn
     await contains(".modal-title", { text: "Remove document from this record?" });
     await contains(".o_usl_unlink_document");
     await contains(".o_usl_unlink_trash_document:disabled");
+});
+
+test.tags("desktop");
+test("the last copy says why it stays on its record", async () => {
+    const { setDetail } = await openChatterAttachment();
+    setDetail({
+        state: "archived",
+        last_copy: true,
+        can_remove_from_record: false,
+        removal_blocker: "The document is in Trash.",
+    });
+    await click(".o-mail-Attachment-unlink");
+    await expect.waitForSteps(["blocked"]);
+    await contains(".modal", { count: 0 });
+});
+
+test.tags("desktop");
+test("the last copy is deleted like a native file by an authorized person", async () => {
+    const { setDetail } = await openChatterAttachment();
+    onRpc("/mail/attachment/delete", () => {
+        expect.step("native-delete");
+        return null;
+    });
+    setDetail({ state: "archived", last_copy: true, can_remove_from_record: true });
+    await click(".o-mail-Attachment-unlink");
+    await contains(".modal-title", { text: "Delete Attachment" });
+    await click(".modal-footer button", { text: "Delete Attachment" });
+    await expect.waitForSteps(["native-delete"]);
+});
+
+test.tags("desktop");
+test("a held attachment opens the existing document and is removed natively", async () => {
+    const { attachmentId } = await openChatterAttachment({
+        initialDetail: {
+            state: "duplicate",
+            status_label: "Review the matching document",
+            operation_id: 41,
+            document_id: 73,
+        },
+    });
+    onRpc("/mail/attachment/delete", async (request) => {
+        const { params } = await request.json();
+        expect(params.attachment_id).toBe(attachmentId);
+        expect.step("native-delete");
+        return null;
+    });
+
+    await contains(".o_usl_open_document");
+    await click(".o-mail-Attachment-unlink");
+    await contains(".modal-title", { text: "Delete Attachment" });
+    await click(".modal-footer button", { text: "Delete Attachment" });
+    await expect.waitForSteps(["native-delete"]);
+});
+
+test.tags("desktop");
+test("a file that was closed without its document is removed natively", async () => {
+    const { attachmentId } = await openChatterAttachment({
+        initialDetail: {
+            state: "archived",
+            status_label: "Archived",
+            operation_id: 41,
+            document_id: false,
+            copy_only: true,
+        },
+    });
+    onRpc("/mail/attachment/delete", async (request) => {
+        const { params } = await request.json();
+        expect(params.attachment_id).toBe(attachmentId);
+        expect.step("native-delete");
+        return null;
+    });
+
+    await click(".o-mail-Attachment-unlink");
+    await contains(".modal-title", { text: "Delete Attachment" });
+    await click(".modal-footer button", { text: "Delete Attachment" });
+    await expect.waitForSteps(["native-delete"]);
 });

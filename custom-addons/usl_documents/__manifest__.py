@@ -2,7 +2,7 @@
     "name": "USL Documents",
     "summary": "Native Odoo document work backed by Paperless-ngx",
     "description": "Native Odoo document workflows backed by the Paperless-ngx archive.",
-    "version": "saas~19.3.1.11.3",
+    "version": "saas~19.3.1.12.0",
     "category": "Productivity/Documents",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
@@ -34,6 +34,7 @@
             "usl_documents/static/src/open_documents_field.xml",
             "usl_documents/static/src/attachment_list_patch.js",
             "usl_documents/static/src/attachment_list_patch.xml",
+            "usl_documents/static/src/attachment_list_patch.scss",
         ],
         "usl_documents.assets_workspace": [
             "usl_documents/static/src/document_batch.js",

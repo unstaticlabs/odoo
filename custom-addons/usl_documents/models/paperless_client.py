@@ -36,6 +36,36 @@ class PaperlessNotFound(PaperlessError):
     pass
 
 
+class PaperlessUnsupportedFile(PaperlessError):
+    """Paperless cannot read this type of file; the service itself works."""
+
+    def __init__(self, env, file_type):
+        super().__init__(unsupported_file_message(env, file_type))
+        self.file_type = file_type
+
+
+# Paperless reads the type from the content, not from the name. These are its
+# own texts: the first refuses an upload, the second ends an accepted one.
+_UNSUPPORTED_FILE = re.compile(
+    r"File type ([\w.+-]+/[\w.+-]+) not supported"
+    r"|Unsupported mime type ([\w.+-]+/[\w.+-]+)",
+)
+
+
+def unsupported_file_type(detail):
+    """Return the type that Paperless refuses in this answer, or False."""
+    match = _UNSUPPORTED_FILE.search(str(detail or ""))
+    return (match[1] or match[2]) if match else False
+
+
+def unsupported_file_message(env, file_type):
+    return env._(
+        "Documents cannot read this type of file (%(type)s), so it was not "
+        "archived.",
+        type=file_type,
+    )
+
+
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, file_pointer, code, message, headers, url):
         return None
@@ -989,6 +1019,9 @@ class PaperlessClient:
                 raise PaperlessAuthenticationError(
                     _("Paperless rejected the integration identity."),
                 ) from error
+            file_type = error.code == 400 and unsupported_file_type(payload)
+            if file_type:
+                raise PaperlessUnsupportedFile(self.env, file_type) from error
             raise PaperlessError(
                 _("Paperless rejected the upload (%(status)s): %(detail)s")
                 % {"status": error.code, "detail": payload},
@@ -1059,6 +1092,11 @@ class PaperlessClient:
                 raise PaperlessNotFound(
                     _("The Paperless root document no longer exists."),
                 ) from error
+            file_type = error.code == 400 and unsupported_file_type(
+                error.read().decode(errors="replace")[:1000],
+            )
+            if file_type:
+                raise PaperlessUnsupportedFile(self.env, file_type) from error
             raise PaperlessError(
                 _("Paperless rejected the replacement version (%s).") % error.code,
             ) from error

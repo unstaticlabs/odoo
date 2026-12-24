@@ -10,6 +10,7 @@ import {
     useState,
 } from "@odoo/owl";
 import {browser} from "@web/core/browser/browser";
+import {_t} from "@web/core/l10n/translation";
 import {loadPDFJSAssets} from "@web/core/utils/pdfjs";
 
 /**
@@ -90,7 +91,7 @@ export class DocumentPreview extends Component {
                 cache: "no-store",
             });
             if (!response.ok) {
-                throw new Error(`Preview request failed (${response.status}).`);
+                throw new Error(_t("Preview request failed (%s).", response.status));
             }
             const contentType = (
                 response.headers.get("Content-Type") || ""
@@ -127,12 +128,12 @@ export class DocumentPreview extends Component {
                 this.state.text = parsed.body?.textContent || source;
                 this.state.kind = "text";
             } else {
-                throw new Error("This file format does not provide an inline preview.");
+                throw new Error(_t("This file format does not provide an inline preview."));
             }
         } catch (error) {
             if (token === this.loadToken) {
                 this.state.error =
-                    error.message || "The preview could not be displayed.";
+                    error.message || _t("The preview could not be displayed.");
             }
         } finally {
             if (token === this.loadToken) {
@@ -182,7 +183,7 @@ export class DocumentPreview extends Component {
             if (error?.name !== "RenderingCancelledException" && token === this.loadToken) {
                 this.state.kind = "";
                 this.state.error =
-                    error?.message || "The PDF preview could not be displayed.";
+                    error?.message || _t("The PDF preview could not be displayed.");
             }
         } finally {
             if (renderTask && this.pdfRenderTask === renderTask) {

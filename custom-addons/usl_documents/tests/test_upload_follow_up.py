@@ -1,0 +1,201 @@
+"""What a person reads about an upload after the document became restricted."""
+
+from unittest.mock import patch
+
+from odoo.exceptions import AccessError
+from odoo.tests import tagged
+from odoo.tools import mute_logger
+
+from odoo.addons.usl_documents.models.paperless_client import PaperlessClient
+
+from .test_single_copy import CHECKSUM, SingleCopyCommon
+
+TITLE = "Restricted synthetic title"
+DETAIL_FIELDS = (
+    "document_id", "target_document_id", "confidentiality", "context_json",
+)
+
+
+@tagged("post_install", "-at_install", "usl_documents")
+class TestUploadFollowUp(SingleCopyCommon):
+    def _uploaded(self, state="archived", **values):
+        """Return the finished upload of the user, and its document."""
+        document = self._document(name=TITLE)
+        operation = self.env["usl.document.operation"].sudo().create(
+            {
+                "name": "sent-by-me.pdf",
+                "state": state,
+                "checksum": CHECKSUM,
+                "mime_type": "application/pdf",
+                "company_id": self.company.id,
+                "user_id": self.user.id,
+                "document_id": document.id,
+                "context_json": {"confidentiality": "internal"},
+                **values,
+            },
+        )
+        return document, operation
+
+    def _restrict(self, document):
+        document.sudo().with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr"},
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertFalse(document.with_user(self.user).has_access("read"))
+
+    def _as_user(self, operation):
+        self.env.invalidate_all()
+        return operation.with_user(self.user).with_context(lang="en_US")
+
+    def test_the_follow_up_gives_the_document_to_its_reader(self):
+        document, operation = self._uploaded()
+        values = self._as_user(operation)._workspace_values()
+        self.assertEqual(values["document_id"], document.id)
+        self.assertEqual(values["document_name"], TITLE)
+        self.assertEqual(values["confidentiality"], "internal")
+
+    def test_the_follow_up_hides_a_document_that_became_restricted(self):
+        for state in ("archived", "failed", "processing"):
+            with self.subTest(state=state):
+                document, operation = self._uploaded(state)
+                self._restrict(document)
+                values = self._as_user(operation)._workspace_values()
+                self.assertFalse(values["document_id"])
+                self.assertEqual(values["document_name"], "sent-by-me.pdf")
+                self.assertFalse(values["confidentiality"])
+                self.assertFalse(values["confidentiality_label"])
+                self.assertNotIn(TITLE, str(values))
+                operation.unlink()
+                document.sudo().unlink()
+
+    def test_a_new_version_of_a_restricted_document_is_hidden_too(self):
+        document, operation = self._uploaded("failed")
+        operation.write({"document_id": False, "target_document_id": document.id})
+        self._restrict(document)
+        values = self._as_user(operation)._workspace_values()
+        self.assertFalse(values["target_document_id"])
+        self.assertFalse(values["confidentiality"])
+        self.assertNotIn(TITLE, str(values))
+
+    def test_every_workspace_route_hides_a_restricted_document(self):
+        document, operation = self._uploaded("processing")
+        self._restrict(document)
+        operations = self.env["usl.document.operation"].with_user(self.user)
+        self.env.invalidate_all()
+        self.assertEqual(operations.current_workspace_operation()["id"], operation.id)
+        self.assertNotIn(TITLE, str(operations.current_workspace_operation()))
+        with patch.object(PaperlessClient, "task", return_value=False):
+            polled = self._as_user(operation).poll()
+        self.assertNotIn(TITLE, str(polled))
+        self.assertFalse(polled[operation.id]["confidentiality"])
+        operation.state = "failed"
+        self.env.invalidate_all()
+        failures = operations.workspace_failures()
+        self.assertEqual([item["id"] for item in failures], [operation.id])
+        self.assertNotIn(TITLE, str(failures))
+
+    @mute_logger("odoo.orm.models", "odoo.models")
+    def test_generic_reads_give_no_detail_of_the_document(self):
+        document, operation = self._uploaded()
+        self._restrict(document)
+        self.user.group_ids += self.env.ref("base.group_allow_export")
+        conditions = {
+            "document_id": ("=", document.id),
+            "target_document_id": ("=", False),
+            "confidentiality": ("=", "internal"),
+            "context_json": ("!=", False),
+        }
+        as_user = self._as_user(operation)
+        # Everything that a list, a form, or a client asks for without names.
+        self.assertFalse(set(DETAIL_FIELDS) & set(as_user.fields_get()))
+        [row] = as_user.read()
+        self.assertFalse(set(DETAIL_FIELDS) & set(row))
+        self.assertNotIn(TITLE, str(row))
+        arch = as_user.get_view(
+            self.env.ref("usl_documents.view_usl_document_operation_list").id, "list",
+        )["arch"]
+        self.assertNotIn('name="document_id"', arch)
+        for field in DETAIL_FIELDS:
+            calls = {
+                "read": lambda name=field: self._as_user(operation).read([name]),
+                "web_read": lambda name=field: self._as_user(operation).web_read(
+                    {name: {}},
+                ),
+                "export": lambda name=field: self._as_user(operation).export_data(
+                    [name],
+                ),
+                "search": lambda name=field: self._as_user(operation).search(
+                    [(name, *conditions[name])],
+                ),
+                "order": lambda name=field: self._as_user(operation).search(
+                    [], order=name,
+                ),
+                "group": lambda name=field: self._as_user(
+                    operation,
+                ).formatted_read_group([], [name], ["__count"]),
+            }
+            if field == "context_json":
+                # A JSON value has no order and no groups.
+                calls.pop("order")
+                calls.pop("group")
+            for route, call in calls.items():
+                with self.subTest(field=field, route=route), self.assertRaises(
+                    AccessError,
+                ):
+                    call()
+        with self.assertRaises(AccessError):
+            self._as_user(operation).search([("document_id.name", "ilike", TITLE)])
+
+    def test_an_administrator_still_reads_the_details(self):
+        document, operation = self._uploaded()
+        self._restrict(document)
+        [row] = operation.with_user(self.manager).read(["document_id"])
+        self.assertEqual(row["document_id"], (document.id, TITLE))
+
+    def test_a_refusal_of_the_archive_names_no_other_document(self):
+        document, operation = self._uploaded("processing")
+        operation.write({"document_id": False, "paperless_task_id": "task-copy"})
+        self._restrict(document)
+        with patch.object(
+            PaperlessClient,
+            "task",
+            return_value={
+                "status": "failure",
+                "result_data": {
+                    "error_message": (
+                        f"Not consuming sent-by-me.pdf: It is a duplicate of {TITLE} (#7)."
+                    ),
+                },
+            },
+        ):
+            values = self._as_user(operation).poll()[operation.id]
+        self.assertEqual(values["state"], "failed")
+        self.assertNotIn(TITLE, str(values))
+        self.assertIn("another document already contains it", values["error"])
+        self.assertNotIn(TITLE, operation.error_message)
+
+    def test_a_restored_version_does_not_store_a_name_of_the_document(self):
+        document = self._document(name=TITLE)
+        with (
+            patch.object(PaperlessClient, "update_version", return_value="task-version"),
+        ):
+            result = document._queue_new_version(
+                b"synthetic earlier version", f"{TITLE}.pdf", "application/pdf",
+                version_label="Restored from first", restored_from="1",
+            )
+        operation = self.env["usl.document.operation"].sudo().browse(
+            result["operation_id"],
+        )
+        self.assertNotIn(TITLE, operation.name)
+
+    def test_only_an_administrator_is_offered_the_restore(self):
+        document = self._document(name=TITLE)
+        self._set_state(document, "trashed")
+        for person, offered in ((self.user, False), (self.manager, True)):
+            with self.subTest(person=person.login):
+                as_person = document.with_user(person)
+                self.assertTrue(as_person.has_access("write"))
+                self.assertEqual(
+                    as_person.document_detail(document.id)["can_restore"], offered,
+                )

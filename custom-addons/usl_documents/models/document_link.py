@@ -179,6 +179,8 @@ class UslDocumentLink(models.Model):
             ("res_model", "=", res_model),
             ("res_id", "=", res_id),
         ], limit=1)
+        if not existing.active and not allow_trashed_link:
+            document._reserve_for_link()
         if existing:
             diagnostics = {}
             if not existing.active:
@@ -199,6 +201,12 @@ class UslDocumentLink(models.Model):
                 existing.sudo().with_context(
                     usl_documents_link_policy_write=True,
                 ).write(diagnostics)
+            existing._keep_strictest_policy(
+                archive_mode=archive_mode,
+                policy_role=policy_role,
+                attachment_origin=attachment_origin,
+                policy_reason=policy_reason,
+            )
             if not self.env.context.get("usl_documents_defer_access_sync"):
                 document._recompute_linked_record_access(sync_permissions=True)
                 document.reconcile_linked_classification(limit=1000)
@@ -256,6 +264,25 @@ class UslDocumentLink(models.Model):
             document._recompute_linked_record_access(sync_permissions=True)
             document.reconcile_linked_classification(limit=1000)
         return link
+
+    def _keep_strictest_policy(
+        self, *, archive_mode, policy_role, attachment_origin, policy_reason,
+    ):
+        """Let evidence and mandatory retention win over a weaker policy."""
+        for link in self.sudo():
+            values = {}
+            if policy_role == "evidence" and link.policy_role != "evidence":
+                values.update(policy_role="evidence", document_role="evidence")
+            if archive_mode == "mandatory" and link.archive_mode != "mandatory":
+                values["archive_mode"] = "mandatory"
+            if values:
+                link.with_context(usl_documents_link_policy_write=True).write(
+                    {
+                        **values,
+                        "attachment_origin": attachment_origin,
+                        "policy_reason": policy_reason,
+                    },
+                )
 
     def action_open_record(self):
         self.ensure_one()

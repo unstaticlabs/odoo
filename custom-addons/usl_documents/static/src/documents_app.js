@@ -15,7 +15,7 @@ import { browser } from "@web/core/browser/browser";
 import { isMobileOS } from "@web/core/browser/feature_detection";
 import { Domain } from "@web/core/domain";
 import { router } from "@web/core/browser/router";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { AlertDialog, ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { DateTimeInput } from "@web/core/datetime/datetime_input";
 import { Dialog } from "@web/core/dialog/dialog";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
@@ -62,6 +62,7 @@ const FILTER_DEFAULTS = {
 };
 const DEFAULT_PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 500;
+const COLLAPSED_REVIEWS = 2;
 
 for (const key of [
     "uslDocumentsWorkspace",
@@ -152,6 +153,12 @@ export class ShortcutSaveDialog extends Component {
         this.state.selectedViewIds = [...selected];
     }
 
+    get dialogTitle() {
+        return this.props.shortcut
+            ? _t("Update one-click shortcut")
+            : _t("Save as one-click shortcut");
+    }
+
     async save() {
         const name = this.state.name.trim();
         if (!name || this.state.saving) {
@@ -178,7 +185,7 @@ export class ShortcutSaveDialog extends Component {
                     smart_view_ids: this.state.selectedViewIds,
                 }
             );
-            this.notification.add("One-click shortcut saved.", {
+            this.notification.add(_t("One-click shortcut saved."), {
                 type: "success",
             });
             await this.props.onSaved?.(shortcut);
@@ -187,7 +194,7 @@ export class ShortcutSaveDialog extends Component {
             this.notification.add(
                 error.data?.message ||
                     error.message ||
-                    "The shortcut could not be saved.",
+                    _t("The shortcut could not be saved."),
                 { type: "danger", sticky: true }
             );
         } finally {
@@ -269,8 +276,10 @@ export class DocumentsWorkspaceView extends Component {
         this.linkedRecordsRef = useRef("linkedRecords");
         this.detailTagsRef = useRef("detailTags");
         this.pendingSuggestionFocus = null;
+        this.pendingReviewFocus = null;
         this.pendingLinkedRecordsScroll = null;
         onPatched(() => {
+            this.focusAfterReviewsChange();
             this.scrollToLinkedRecords();
             this.focusAfterSuggestion();
         });
@@ -421,7 +430,11 @@ export class DocumentsWorkspaceView extends Component {
             savingFields: {},
             tagShortcutQuery: "",
             operation: null,
+            attaching: false,
             failedOperations: [],
+            failedOperationsCount: 0,
+            reviewsExpanded: null,
+            loadingReviews: false,
             canUpload: false,
             canEditMetadata: false,
             truncated: false,
@@ -682,26 +695,26 @@ export class DocumentsWorkspaceView extends Component {
             return [{ key: "all", label: "", documents: this.state.documents }];
         }
         const values = {
-            company_id: (document) => document.company || "No company",
+            company_id: (document) => document.company || _t("No company"),
             correspondent_id: (document) =>
-                document.correspondent || "No correspondent",
+                document.correspondent || _t("No correspondent"),
             document_type_id: (document) =>
-                document.document_type || "No document type",
+                document.document_type || _t("No document type"),
             linked_employee_id: (document) =>
-                document.linked_employee?.name || "No linked employee",
+                document.linked_employee?.name || _t("No linked employee"),
             confidentiality: (document) =>
                 ({
-                    internal: "Internal",
-                    accounting: "Accounting evidence",
-                    hr: "HR restricted",
-                    private: "Private",
-                }[document.confidentiality] || "No privacy level"),
+                    internal: _t("Internal"),
+                    accounting: _t("Accounting evidence"),
+                    hr: _t("HR restricted"),
+                    private: _t("Private"),
+                }[document.confidentiality] || _t("No privacy level")),
             review_state: (document) =>
                 ({
-                    needs_attention: "Needs attention",
-                    classified: "Ready for review",
-                    reviewed: "Reviewed",
-                }[document.review_state] || "No review status"),
+                    needs_attention: _t("Needs attention"),
+                    classified: _t("Ready for review"),
+                    reviewed: _t("Reviewed"),
+                }[document.review_state] || _t("No review status")),
             document_date: (document, interval) =>
                 this.groupDateLabel(document.date, interval),
             archive_added_at: (document, interval) =>
@@ -711,7 +724,7 @@ export class DocumentsWorkspaceView extends Component {
         for (const document of this.state.documents) {
             const labels = groupBys.map((raw) => {
                 const [field, interval] = raw.split(":");
-                return values[field]?.(document, interval) || "Other";
+                return values[field]?.(document, interval) || _t("Other");
             });
             const key = JSON.stringify(labels);
             if (!grouped.has(key)) {
@@ -728,7 +741,7 @@ export class DocumentsWorkspaceView extends Component {
 
     groupDateLabel(value, interval) {
         if (!value) {
-            return "No date";
+            return _t("No date");
         }
         const text = String(value);
         if (interval === "year") {
@@ -751,13 +764,13 @@ export class DocumentsWorkspaceView extends Component {
         for (const tagId of this.state.tagIds) {
             facets.push({
                 key: `tag:${tagId}`,
-                label: `Tag: ${find(this.state.tags, tagId) || tagId}`,
+                label: _t("Tag: %s", find(this.state.tags, tagId) || tagId),
             });
         }
         for (const [key, label, items] of [
-            ["companyId", "Company", this.state.companies],
-            ["documentTypeId", "Type", this.state.documentTypes],
-            ["correspondentId", "From", this.state.correspondents],
+            ["companyId", _t("Company"), this.state.companies],
+            ["documentTypeId", _t("Type"), this.state.documentTypes],
+            ["correspondentId", _t("From"), this.state.correspondents],
         ]) {
             if (this.state[key]) {
                 facets.push({
@@ -774,27 +787,27 @@ export class DocumentsWorkspaceView extends Component {
             );
             facets.push({
                 key: "linkedRecord",
-                label: `Linked record: ${link?.label || "Current record"}`,
+                label: _t("Linked record: %s", link?.label || _t("Current record")),
             });
         } else if (this.state.linkedState) {
             facets.push({
                 key: "linkedState",
                 label:
                     this.state.linkedState === "linked"
-                        ? "Has linked record"
-                        : "No linked record",
+                        ? _t("Has linked record")
+                        : _t("No linked record"),
             });
         }
         if (this.state.mappedPartnerId) {
             facets.push({
                 key: "mappedPartnerId",
-                label: "Correspondent mapped to this Contact",
+                label: _t("Correspondent mapped to this Contact"),
             });
         }
         if (this.state.paperlessId) {
             facets.push({
                 key: "paperlessId",
-                label: `Archive ID: ${this.state.paperlessId}`,
+                label: _t("Archive ID: %s", this.state.paperlessId),
             });
         }
         if (this.state.customFieldId && this.state.customFieldValue) {
@@ -803,19 +816,19 @@ export class DocumentsWorkspaceView extends Component {
             );
             facets.push({
                 key: "customField",
-                label: `${field?.name || "Additional detail"}: ${
+                label: `${field?.name || _t("Additional detail")}: ${
                     this.state.customFieldValue
                 }`,
             });
         }
         for (const [key, label] of Object.entries({
-            source: "Source",
-            confidentiality: "Privacy",
-            reviewState: "Review",
-            dateFrom: "Document date from",
-            dateTo: "Document date to",
-            addedFrom: "Added from",
-            addedTo: "Added to",
+            source: _t("Source"),
+            confidentiality: _t("Privacy"),
+            reviewState: _t("Review state"),
+            dateFrom: _t("Document date from"),
+            dateTo: _t("Document date to"),
+            addedFrom: _t("Added from"),
+            addedTo: _t("Added to"),
         })) {
             if (this.state[key]) {
                 facets.push({ key, label: `${label}: ${this.state[key]}` });
@@ -837,11 +850,11 @@ export class DocumentsWorkspaceView extends Component {
                 return [];
             }
             return [
-                { kind: "hint", label: "Tag", hint: "tag:" },
-                { kind: "hint", label: "Correspondent", hint: "from:" },
-                { kind: "hint", label: "Document type", hint: "type:" },
-                { kind: "hint", label: "Company", hint: "company:" },
-                { kind: "hint", label: "Archive ID", hint: "id:" },
+                { kind: "hint", label: _t("Tag"), hint: "tag:" },
+                { kind: "hint", label: _t("Correspondent"), hint: "from:" },
+                { kind: "hint", label: _t("Document type"), hint: "type:" },
+                { kind: "hint", label: _t("Company"), hint: "company:" },
+                { kind: "hint", label: _t("Archive ID"), hint: "id:" },
             ];
         }
         const kind = match[1].toLowerCase();
@@ -852,15 +865,15 @@ export class DocumentsWorkspaceView extends Component {
             from: this.state.correspondents,
             company: this.state.companies,
             review: [
-                { id: "needs_attention", name: "Needs attention" },
-                { id: "classified", name: "Ready for review" },
-                { id: "reviewed", name: "Reviewed" },
+                { id: "needs_attention", name: _t("Needs attention") },
+                { id: "classified", name: _t("Ready for review") },
+                { id: "reviewed", name: _t("Reviewed") },
             ],
             privacy: [
-                { id: "internal", name: "Internal" },
-                { id: "accounting", name: "Accounting" },
-                { id: "hr", name: "HR restricted" },
-                { id: "private", name: "Private" },
+                { id: "internal", name: _t("Internal") },
+                { id: "accounting", name: _t("Accounting") },
+                { id: "hr", name: _t("HR restricted") },
+                { id: "private", name: _t("Private") },
             ],
             id: [],
         };
@@ -869,7 +882,7 @@ export class DocumentsWorkspaceView extends Component {
                 {
                     kind: "id",
                     item: { id: query, name: query },
-                    label: `Archive document ${query}`,
+                    label: _t("Archive document %s", query),
                 },
             ];
         }
@@ -883,7 +896,7 @@ export class DocumentsWorkspaceView extends Component {
         return this.state.selected?.correspondent_id
             ? {
                   id: this.state.selected.correspondent_id,
-                  display_name: this.state.selected.correspondent || "Correspondent",
+                  display_name: this.state.selected.correspondent || _t("Correspondent"),
               }
             : false;
     }
@@ -892,7 +905,7 @@ export class DocumentsWorkspaceView extends Component {
         return this.state.selected?.document_type_id
             ? {
                   id: this.state.selected.document_type_id,
-                  display_name: this.state.selected.document_type || "Document type",
+                  display_name: this.state.selected.document_type || _t("Document type"),
               }
             : false;
     }
@@ -901,7 +914,7 @@ export class DocumentsWorkspaceView extends Component {
         return this.state.selected?.company_id
             ? {
                   id: this.state.selected.company_id,
-                  display_name: this.state.selected.company || "Company",
+                  display_name: this.state.selected.company || _t("Company"),
               }
             : false;
     }
@@ -910,7 +923,7 @@ export class DocumentsWorkspaceView extends Component {
         return {
             id: "usl_document_company",
             relation: "res.company",
-            string: "Company",
+            string: _t("Company"),
             value: this.companyValue,
             update: (value) => this.selectCompany(value),
             domain: () => [
@@ -920,8 +933,8 @@ export class DocumentsWorkspaceView extends Component {
                     (this.state.companies || []).map((company) => company.id),
                 ],
             ],
-            placeholder: "Choose a company…",
-            searchMoreLabel: "Search more companies…",
+            placeholder: _t("Choose a company…"),
+            searchMoreLabel: _t("Search more companies…"),
             canCreate: false,
             canQuickCreate: false,
             canCreateEdit: false,
@@ -936,13 +949,13 @@ export class DocumentsWorkspaceView extends Component {
         return {
             id: "usl_document_correspondent",
             relation: "usl.paperless.correspondent",
-            string: "Correspondent",
+            string: _t("Correspondent"),
             value: this.correspondentValue,
             update: (value) => this.selectCorrespondent(value),
             domain: () => [["active", "=", true]],
             otherSources: [this.contactAutocompleteSource],
-            placeholder: "Choose or create a correspondent…",
-            searchMoreLabel: "Search more correspondents…",
+            placeholder: _t("Choose or create a correspondent…"),
+            searchMoreLabel: _t("Search more correspondents…"),
             canCreate: true,
             canQuickCreate: true,
             canCreateEdit: false,
@@ -957,12 +970,12 @@ export class DocumentsWorkspaceView extends Component {
         return {
             id: "usl_document_type",
             relation: "usl.paperless.document.type",
-            string: "Document type",
+            string: _t("Document type"),
             value: this.documentTypeValue,
             update: (value) => this.selectDocumentType(value),
             domain: () => [["active", "=", true]],
-            placeholder: "Choose or create a document type…",
-            searchMoreLabel: "Search more document types…",
+            placeholder: _t("Choose or create a document type…"),
+            searchMoreLabel: _t("Search more document types…"),
             canCreate: true,
             canQuickCreate: true,
             canCreateEdit: false,
@@ -975,7 +988,7 @@ export class DocumentsWorkspaceView extends Component {
 
     get contactAutocompleteSource() {
         return {
-            placeholder: "Searching Contacts…",
+            placeholder: _t("Searching Contacts…"),
             options: async (request) => {
                 const records = await this.orm.call(
                     "res.partner",
@@ -994,12 +1007,12 @@ export class DocumentsWorkspaceView extends Component {
                     }
                 );
                 const options = records.map((record) => ({
-                    label: `Use Contact: ${record.display_name}`,
+                    label: _t("Use Contact: %s", record.display_name),
                     onSelect: () =>
                         this.createCorrespondentFromPartner(record.id),
                 }));
                 options.push({
-                    label: "Search Contacts…",
+                    label: _t("Search Contacts…"),
                     cssClass: "o_m2o_dropdown_option o_m2o_dropdown_option_search_more",
                     onSelect: () =>
                         this.selectContact({
@@ -1008,7 +1021,7 @@ export class DocumentsWorkspaceView extends Component {
                             filters: request
                                 ? [
                                       {
-                                          description: `Quick search: ${request}`,
+                                          description: _t("Quick search: %s", request),
                                           domain: [
                                               ["name", "ilike", request],
                                           ],
@@ -1034,16 +1047,16 @@ export class DocumentsWorkspaceView extends Component {
                 link: true,
                 write: true,
             },
-            fieldString: "Tags",
+            fieldString: _t("Tags"),
             getDomain: () => [
                 ["active", "=", true],
                 ["id", "not in", selectedIds],
             ],
             isToMany: true,
-            placeholder: "Add a tag…",
+            placeholder: _t("Add a tag…"),
             quickCreate: (name) => this.createAndAddTag(name),
             resModel: "usl.paperless.tag",
-            searchMoreLabel: "Search more tags…",
+            searchMoreLabel: _t("Search more tags…"),
             update: (records) =>
                 Promise.all(
                     (records || []).map((record) =>
@@ -1876,6 +1889,8 @@ export class DocumentsWorkspaceView extends Component {
         this.state.canUpload = Boolean(result.can_upload);
         this.state.canEditMetadata = Boolean(result.can_edit_metadata);
         this.state.failedOperations = result.failed_operations || [];
+        this.state.failedOperationsCount =
+            result.failed_operations_count || this.state.failedOperations.length;
         if (!this.state.operation && result.active_operation) {
             this.state.operation = result.active_operation;
             this.pollOperation(result.active_operation.id);
@@ -1884,7 +1899,7 @@ export class DocumentsWorkspaceView extends Component {
         this.state.warnings = (result.warnings || []).map((warning) =>
             typeof warning === "string"
                 ? warning
-                : warning.message || warning.code || "Search is partially unavailable."
+                : warning.message || warning.code || _t("Search is partially unavailable.")
         );
         this.state.error = result.error || "";
         this.state.workspace = result.selected_workspace || this.state.workspace;
@@ -1900,6 +1915,44 @@ export class DocumentsWorkspaceView extends Component {
 
     batchSelectionLabel(document) {
         return _t("Select %s", document.name);
+    }
+
+    openDocumentLabel(document) {
+        return _t("Open %s", document.name);
+    }
+
+    starLabel(document) {
+        return document.is_starred ? _t("Remove star") : _t("Star for me");
+    }
+
+    filterByTagLabel(tag) {
+        return _t("Filter by tag: %s", tag.name);
+    }
+
+    removeTagLabel(tag) {
+        return _t("Remove tag %s", tag.name);
+    }
+
+    removeSavedSearchLabel(view) {
+        return _t("Remove saved search %s", view.name);
+    }
+
+    get uploadLabel() {
+        return this.state.uploading ? _t("Uploading document") : _t("Upload document");
+    }
+
+    get reviewButtonTitle() {
+        return (
+            this.state.selected.review_blocker ||
+            _t("Confirm that this document has been reviewed")
+        );
+    }
+
+    get permanentDeleteTitle() {
+        return (
+            this.state.selected.permanent_delete_blocker ||
+            _t("Permanently delete from Paperless")
+        );
     }
 
     toggleBatchDocument(document) {
@@ -1962,6 +2015,7 @@ export class DocumentsWorkspaceView extends Component {
         const progressive = this.hasProgressiveSemanticSearch();
         const includeWorkspaceMetadata = !this.workspaceMetadataLoaded;
         this.state.loading = true;
+        this.state.loadingReviews = false;
         this.state.semanticRefining = false;
         this.state.error = "";
         try {
@@ -2018,7 +2072,7 @@ export class DocumentsWorkspaceView extends Component {
             this.state.error =
                 error.data?.message ||
                 error.message ||
-                "The archive could not be loaded.";
+                _t("The archive could not be loaded.");
         } finally {
             if (loadToken === this.workspaceLoadToken) {
                 this.state.loading = false;
@@ -2260,7 +2314,7 @@ export class DocumentsWorkspaceView extends Component {
             const names = normalizedIds.map(
                 (tagId) =>
                     this.state.tags.find((tag) => tag.id === tagId)?.name ||
-                    `Tag ${tagId}`
+                    _t("Tag %s", tagId)
             );
             this.searchModel.createNewFilters([
                 {
@@ -2485,10 +2539,10 @@ export class DocumentsWorkspaceView extends Component {
             );
             this.state.smartViews.push(view);
             this.state.savedViewName = "";
-            this.notification.add("View saved for you.", { type: "success" });
+            this.notification.add(_t("View saved for you."), { type: "success" });
         } catch (error) {
             this.notification.add(
-                error.data?.message || error.message || "The view could not be saved.",
+                error.data?.message || error.message || _t("The view could not be saved."),
                 { type: "danger" }
             );
         } finally {
@@ -2523,7 +2577,7 @@ export class DocumentsWorkspaceView extends Component {
                 ? this.state.selected
                 : {
                       id: Number(documentId),
-                      name: "Document",
+                      name: _t("Document"),
                       tags: [],
                       links: [],
                       versions: [],
@@ -2588,7 +2642,7 @@ export class DocumentsWorkspaceView extends Component {
             this.notification.add(
                 error.data?.message ||
                     error.message ||
-                    "Document details could not be loaded.",
+                    _t("Document details could not be loaded."),
                 { type: "danger", sticky: true }
             );
         } finally {
@@ -2622,7 +2676,7 @@ export class DocumentsWorkspaceView extends Component {
                 starred,
             ]);
             this.notification.add(
-                starred ? "Added to your starred documents." : "Removed from your starred documents.",
+                starred ? _t("Added to your starred documents.") : _t("Removed from your starred documents."),
                 { type: "success" }
             );
             const favoriteShortcut = this.smartViewShortcuts.find(
@@ -2641,7 +2695,7 @@ export class DocumentsWorkspaceView extends Component {
         } catch (error) {
             setStarred(!starred);
             this.notification.add(
-                error.data?.message || error.message || "Your star was not saved.",
+                error.data?.message || error.message || _t("Your star was not saved."),
                 { type: "danger", sticky: true }
             );
         } finally {
@@ -2673,8 +2727,8 @@ export class DocumentsWorkspaceView extends Component {
             };
             this.notification.add(
                 promote
-                    ? "Added to My library. The archived file was reused."
-                    : "Removed from My library. The archive and business links were kept.",
+                    ? _t("Added to My library. The archived file was reused.")
+                    : _t("Removed from My library. The archive and business links were kept."),
                 { type: "success" }
             );
             await this.load();
@@ -2682,7 +2736,7 @@ export class DocumentsWorkspaceView extends Component {
             this.notification.add(
                 error.data?.message ||
                     error.message ||
-                    "Library visibility could not be changed.",
+                    _t("Library visibility could not be changed."),
                 { type: "danger", sticky: true }
             );
         } finally {
@@ -2701,7 +2755,7 @@ export class DocumentsWorkspaceView extends Component {
 
     async markReviewed() {
         const selectedId = this.state.selected?.id;
-        const documentName = this.state.selected?.name || "Document";
+        const documentName = this.state.selected?.name || _t("Document");
         if (!selectedId || this.state.reviewing) {
             return;
         }
@@ -2719,14 +2773,17 @@ export class DocumentsWorkspaceView extends Component {
                 };
                 await this.load();
             }
-            this.notification.add(`“${documentName}” marked as reviewed.`, {
+            this.notification.add(_t("“%s” marked as reviewed.", documentName), {
                 type: "success",
             });
         } catch (error) {
             const reason =
-                error.data?.message || error.message || "The review was not saved.";
+                error.data?.message || error.message || _t("The review was not saved.");
             this.notification.add(
-                `“${documentName}” could not be marked as reviewed. ${reason}`,
+                _t(
+                    "“%(document)s” could not be marked as reviewed. %(reason)s",
+                    { document: documentName, reason }
+                ),
                 { type: "danger", sticky: true }
             );
         } finally {
@@ -2790,7 +2847,7 @@ export class DocumentsWorkspaceView extends Component {
                 this.notification.add(
                     error.data?.message ||
                         error.message ||
-                        "The change could not be saved. The previous value was kept.",
+                        _t("The change could not be saved. The previous value was kept."),
                     { type: "danger", sticky: true }
                 );
                 return false;
@@ -3086,7 +3143,7 @@ export class DocumentsWorkspaceView extends Component {
                 this.notification.add(
                     error.data?.message ||
                         error.message ||
-                        "The company could not be changed. The previous company was kept.",
+                        _t("The company could not be changed. The previous company was kept."),
                     { type: "danger", sticky: true }
                 );
             } finally {
@@ -3101,7 +3158,7 @@ export class DocumentsWorkspaceView extends Component {
         const value = event.target.value.trim();
         if (!value) {
             event.target.value = this.state.selected?.name || "";
-            this.notification.add("A document title is required.", {
+            this.notification.add(_t("A document title is required."), {
                 type: "warning",
             });
             return;
@@ -3177,14 +3234,17 @@ export class DocumentsWorkspaceView extends Component {
             };
             this.state.tags = [...this.state.tags, tag];
             await this.addSelectedTag(tag);
-            const documentName = this.state.selected?.name || "this document";
+            const documentName = this.state.selected?.name || _t("this document");
             this.notification.add(
-                `Tag “${name}” created and added to “${documentName}”.`,
+                _t("Tag “%(tag)s” created and added to “%(document)s”.", {
+                    tag: name,
+                    document: documentName,
+                }),
                 { type: "success" }
             );
         } catch (error) {
             this.notification.add(
-                error.data?.message || error.message || "The tag could not be created.",
+                error.data?.message || error.message || _t("The tag could not be created."),
                 { type: "danger", sticky: true }
             );
         }
@@ -3226,12 +3286,12 @@ export class DocumentsWorkspaceView extends Component {
     }
 
     restoreVersion(version) {
-        const documentName = this.state.selected?.name || "Document";
+        const documentName = this.state.selected?.name || _t("Document");
         this.dialog.add(ConfirmationDialog, {
-            title: "Restore this file?",
+            title: _t("Restore this file?"),
             body:
-                "This file will become current as a new version. Nothing will be deleted.",
-            confirmLabel: "Restore as current",
+                _t("This file will become current as a new version. Nothing will be deleted."),
+            confirmLabel: _t("Restore as current"),
             confirm: async () => {
                 try {
                     const result = await this.orm.call(
@@ -3240,7 +3300,7 @@ export class DocumentsWorkspaceView extends Component {
                         [[this.state.selected.id], version.paperless_version_id]
                     );
                     this.state.operation = {
-                        name: version.filename || version.label || "Document version",
+                        name: version.filename || version.label || _t("Document version"),
                         ...result,
                     };
                     this.notification.add(result.message, { type: "info" });
@@ -3249,7 +3309,7 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(
                         error.data?.message ||
                             error.message ||
-                            `A version of “${documentName}” could not be restored.`,
+                            _t("A version of “%s” could not be restored.", documentName),
                         { type: "danger", sticky: true }
                     );
                 }
@@ -3258,11 +3318,11 @@ export class DocumentsWorkspaceView extends Component {
     }
 
     restoreFromTrash() {
-        const documentName = this.state.selected?.name || "Document";
+        const documentName = this.state.selected?.name || _t("Document");
         this.dialog.add(ConfirmationDialog, {
-            title: "Restore this document?",
-            body: "The same archived document and all of its Odoo links will return.",
-            confirmLabel: "Restore",
+            title: _t("Restore this document?"),
+            body: _t("The same archived document and all of its Odoo links will return."),
+            confirmLabel: _t("Restore"),
             confirm: async () => {
                 try {
                     const result = await this.orm.call(
@@ -3277,7 +3337,7 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(
                         error.data?.message ||
                             error.message ||
-                            `“${documentName}” could not be restored.`,
+                            _t("“%s” could not be restored.", documentName),
                         { type: "danger", sticky: true }
                     );
                 }
@@ -3286,16 +3346,21 @@ export class DocumentsWorkspaceView extends Component {
     }
 
     moveToTrash() {
-        const documentName = this.state.selected?.name || "Document";
-        const links = this.state.selected?.link_count || 0;
+        const documentName = this.state.selected?.name || _t("Document");
+        if (this.state.selected?.trash_blocker) {
+            this.dialog.add(AlertDialog, {
+                title: _t("This document is still in use"),
+                body: this.state.selected.trash_blocker,
+                confirmLabel: _t("Close"),
+            });
+            return;
+        }
         this.dialog.add(ConfirmationDialog, {
-            title: "Move this document to Trash?",
-            body: links
-                ? `Its ${links} Odoo link${
-                      links === 1 ? "" : "s"
-                  } will remain visible. The document cannot be permanently deleted while linked.`
-                : "The document can be restored later. Permanent deletion is a separate administrator action.",
-            confirmLabel: "Move to Trash",
+            title: _t("Move this document to Trash?"),
+            body: _t(
+                "A Documents administrator can restore the document later, or delete it permanently."
+            ),
+            confirmLabel: _t("Move to Trash"),
             confirmClass: "btn-danger",
             confirm: async () => {
                 try {
@@ -3311,7 +3376,7 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(
                         error.data?.message ||
                             error.message ||
-                            `“${documentName}” could not be moved to Trash.`,
+                            _t("“%s” could not be moved to Trash.", documentName),
                         { type: "danger", sticky: true }
                     );
                 }
@@ -3340,7 +3405,10 @@ export class DocumentsWorkspaceView extends Component {
                     );
                     this.state.selected = null;
                     this.notification.add(
-                        `“${selected.name}” was permanently deleted. An audit tombstone remains in Odoo.`,
+                        _t(
+                            "“%s” was permanently deleted. An audit tombstone remains in Odoo.",
+                            selected.name
+                        ),
                         { type: "success", sticky: true }
                     );
                     await this.load();
@@ -3348,7 +3416,7 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(
                         error.data?.message ||
                             error.message ||
-                            `“${selected.name}” could not be permanently deleted.`,
+                            _t("“%s” could not be permanently deleted.", selected.name),
                         { type: "danger", sticky: true }
                     );
                     throw error;
@@ -3466,7 +3534,7 @@ export class DocumentsWorkspaceView extends Component {
             }
         } catch (error) {
             const message =
-                error.data?.message || error.message || "Version upload failed.";
+                error.data?.message || error.message || _t("Version upload failed.");
             this.state.operation = {
                 name: file.name,
                 state: "failed",
@@ -3508,6 +3576,10 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(result.message, { type: "warning" });
                 }
                 await this.load();
+                if (result.waiting) {
+                    // Another upload sends this file: follow how it ends.
+                    await this.pollOperation(result.operation_id);
+                }
                 if (result.document_id) {
                     // The identical archive document was reused: like a
                     // finished upload, nothing is left to follow.
@@ -3519,7 +3591,7 @@ export class DocumentsWorkspaceView extends Component {
             }
         } catch (error) {
             const message =
-                error.data?.message || error.message || "Upload failed.";
+                error.data?.message || error.message || _t("Upload failed.");
             this.state.operation = {
                 name: file.name,
                 state: "failed",
@@ -3542,7 +3614,7 @@ export class DocumentsWorkspaceView extends Component {
                 this.recordContext.resModel,
                 this.recordContext.resId,
             ]);
-            this.notification.add(`“${documentName}” was linked to this record.`, {
+            this.notification.add(_t("“%s” was linked to this record.", documentName), {
                 type: "success",
             });
             await this.load();
@@ -3551,7 +3623,7 @@ export class DocumentsWorkspaceView extends Component {
             this.notification.add(
                 error.data?.message ||
                     error.message ||
-                    `“${documentName}” could not be linked.`,
+                    _t("“%s” could not be linked.", documentName),
                 { type: "danger", sticky: true }
             );
         }
@@ -3569,7 +3641,10 @@ export class DocumentsWorkspaceView extends Component {
                 this.recordContext.resId,
             ]);
             this.notification.add(
-                `The link to “${documentName}” was removed. The archived document was not deleted.`,
+                _t(
+                    "The link to “%s” was removed. The archived document was not deleted.",
+                    documentName
+                ),
                 { type: "success" }
             );
             await this.load();
@@ -3578,7 +3653,7 @@ export class DocumentsWorkspaceView extends Component {
             this.notification.add(
                 error.data?.message ||
                     error.message ||
-                    `The link to “${documentName}” could not be removed.`,
+                    _t("The link to “%s” could not be removed.", documentName),
                 { type: "danger", sticky: true }
             );
         }
@@ -3767,16 +3842,16 @@ export class DocumentsWorkspaceView extends Component {
                     name:
                         status.name ||
                         this.state.operation?.name ||
-                        "Document",
+                        _t("Document"),
                 };
                 if (status.state === "archived") {
                     const documentName =
                         status.document_name ||
                         this.state.selected?.name ||
                         this.state.operation?.name ||
-                        "Document";
+                        _t("Document");
                     this.notification.add(
-                        `“${documentName}” was archived successfully.`,
+                        _t("“%s” was archived successfully.", documentName),
                         { type: "success" }
                     );
                     const selected = this.state.selected;
@@ -3795,9 +3870,14 @@ export class DocumentsWorkspaceView extends Component {
                 }
                 if (status.state === "failed") {
                     this.notification.add(
-                        status.error || "Paperless processing failed.",
+                        status.error || _t("Paperless processing failed."),
                         { type: "danger", sticky: true }
                     );
+                    await this.load();
+                    return;
+                }
+                if (status.state === "duplicate" && !status.waiting) {
+                    // The banner says what the person can do now.
                     await this.load();
                     return;
                 }
@@ -3808,13 +3888,144 @@ export class DocumentsWorkspaceView extends Component {
             }
             if (isActive()) {
                 this.notification.add(
-                    "Processing is taking longer than usual. You can leave this page; " +
-                        "the status will be restored when you return.",
+                    _t(
+                        "Processing is taking longer than usual. You can leave this page; the status will be restored when you return."
+                    ),
                     { type: "info" }
                 );
             }
         } finally {
             this.pollingOperationIds.delete(operationId);
+        }
+    }
+
+    /** The uploads to review, without the one that the banner explains. */
+    get reviewOperations() {
+        const shown = this.state.operation?.operation_id || this.state.operation?.id;
+        return this.state.failedOperations.filter((item) => item.id !== shown);
+    }
+
+    /** All the uploads to review, also the ones that are not loaded yet. */
+    get reviewCount() {
+        const explained = this.state.failedOperations.length - this.reviewOperations.length;
+        return Math.max(
+            this.state.failedOperationsCount - explained,
+            this.reviewOperations.length
+        );
+    }
+
+    /** Home keeps room for the documents until the person asks for the list. */
+    get reviewsExpanded() {
+        return (
+            this.state.reviewsExpanded ??
+            (this.state.workspace !== "home" || Boolean(this.recordContext))
+        );
+    }
+
+    get shownReviewOperations() {
+        return this.reviewsExpanded
+            ? this.reviewOperations
+            : this.reviewOperations.slice(0, COLLAPSED_REVIEWS);
+    }
+
+    get canToggleReviews() {
+        return this.reviewCount > COLLAPSED_REVIEWS;
+    }
+
+    toggleReviews() {
+        this.state.reviewsExpanded = !this.reviewsExpanded;
+        if (!this.state.reviewsExpanded && this.listScroller.el) {
+            this.listScroller.el.scrollTop = 0;
+            // The button at the end of the list is gone: keep the first one.
+            this.pendingReviewFocus = ".o_usl_toggle_reviews";
+        }
+    }
+
+    /** Keep the keyboard in the list when the button that was used is gone. */
+    focusAfterReviewsChange() {
+        const selector = this.pendingReviewFocus;
+        const target = selector && this.listScroller.el?.querySelector(selector);
+        if (target) {
+            this.pendingReviewFocus = null;
+            target.focus();
+        }
+    }
+
+    /** Load the next uploads to review, after the ones on screen. */
+    async loadMoreReviews({ takeFocus = true } = {}) {
+        // A load in progress replaces the list, so there is nothing to add to.
+        if (this.state.loadingReviews || this.state.loading) {
+            return;
+        }
+        const loadToken = this.workspaceLoadToken;
+        this.state.loadingReviews = true;
+        try {
+            const scope = this.workspaceKwargs();
+            const known = this.state.failedOperations.map((item) => item.id);
+            const next = await this.orm.call(
+                "usl.document.operation",
+                "workspace_failures",
+                [scope.linked_model, scope.linked_id, known]
+            );
+            // The answer belongs to the view that asked for it.
+            if (loadToken !== this.workspaceLoadToken) {
+                return;
+            }
+            this.state.failedOperations = [
+                ...this.state.failedOperations,
+                ...next.filter(
+                    (item) => !this.state.failedOperations.some(({ id }) => id === item.id)
+                ),
+            ];
+            if (next.length && takeFocus) {
+                this.pendingReviewFocus = `[data-review-id="${next[0].id}"]`;
+            }
+            if (!next.length) {
+                this.state.failedOperationsCount = this.state.failedOperations.length;
+            }
+        } finally {
+            if (loadToken === this.workspaceLoadToken) {
+                this.state.loadingReviews = false;
+            }
+        }
+    }
+
+    attachLabel(operation) {
+        const context = this.recordContext;
+        return context &&
+            context.resModel === operation.res_model &&
+            context.resId === operation.res_id
+            ? _t("Attach to this record")
+            : _t("Attach to “%s”", operation.record_name);
+    }
+
+    async attachExisting(operation) {
+        if (this.state.attaching) {
+            return;
+        }
+        this.state.attaching = true;
+        try {
+            const result = await this.orm.call(
+                "usl.document.operation",
+                "action_attach_existing",
+                [[operation.id]]
+            );
+            this.notification.add(
+                `${result.message} ${_t("Level: %s.", result.confidentiality_label)}`,
+                { type: "success" }
+            );
+            this.state.operation = null;
+            await this.load();
+            await this.openDocumentById(result.document_id);
+        } catch (error) {
+            this.notification.add(
+                error.data?.message ||
+                    error.message ||
+                    _t("The document could not be attached."),
+                { type: "danger", sticky: true }
+            );
+        } finally {
+            this.state.attaching = false;
         }
     }
 
@@ -3824,9 +4035,21 @@ export class DocumentsWorkspaceView extends Component {
             "acknowledge",
             [[operation.id]]
         );
-        this.state.failedOperations = this.state.failedOperations.filter(
+        if (this.state.operation?.id === operation.id) {
+            this.state.operation = null;
+        }
+        const remaining = this.state.failedOperations.filter(
             (item) => item.id !== operation.id
         );
+        this.state.failedOperationsCount -=
+            this.state.failedOperations.length - remaining.length;
+        this.state.failedOperations = remaining;
+        if (
+            remaining.length < COLLAPSED_REVIEWS &&
+            this.state.failedOperationsCount > remaining.length
+        ) {
+            await this.loadMoreReviews({ takeFocus: false });
+        }
     }
 }
 
@@ -3860,9 +4083,10 @@ export class DocumentsWorkspace extends Component {
                 ["linked_record_ref", "=", reference],
             ];
             dynamicFilters.push({
-                description: `Linked record: ${
-                    params.record_name || "current record"
-                }`,
+                description: _t(
+                    "Linked record: %s",
+                    params.record_name || _t("Current record")
+                ),
                 domain:
                     params.res_model === "res.partner"
                         ? [
