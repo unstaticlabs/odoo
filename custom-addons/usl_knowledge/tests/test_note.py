@@ -84,13 +84,13 @@ class TestNote(NoteCase):
             "[Console](http://[server]:9000/) [Intranet](https://[votre-domaine]/page)",
             "`[[Not this]]` ``[[nor`this]]``",
             "```", "[[Nor this]]", "```",
-            "[[Seven|`code`]]",
+            "[[Seven|`code`]]", "", "``[[Eight]]`",
         ])
         found = list(links(text))
-        self.assertEqual([link.target for link in found], ["One", "Two", "Three", "Seven", "Four.md", "With space/Five.md", "six (b).md"])
+        self.assertEqual([link.target for link in found], ["One", "Two", "Three", "Seven", "Eight", "Four.md", "With space/Five.md", "six (b).md"])
         self.assertEqual(
             [link.rename("New/Name") for link in found],
-            ["[[New/Name]]", "[[New/Name#Part|two]]", "[[New/Name\\|in a table]]", "[[New/Name|`code`]]", "](New/Name)", "](<New/Name#x>)", "](New/Name \"Title\")"],
+            ["[[New/Name]]", "[[New/Name#Part|two]]", "[[New/Name\\|in a table]]", "[[New/Name|`code`]]", "[[New/Name]]", "](New/Name)", "](<New/Name#x>)", "](New/Name \"Title\")"],
         )
         self.assertTrue(all(link.markup in text for link in found))
 
@@ -457,11 +457,11 @@ class TestNote(NoteCase):
         text = "---\ntags: [a]\n---\n# Title\n\n> [!note] **Bold** and _soft_ words\n- [x] See [[Folder/Kiln|the kiln]] or [this](a.md)\n\n```js\ncode()\n```\n![[image.png]]\n| a | b |\n|---|---|\n| snake_case | 2 * 3 |"
         self.assertEqual(plain(text), "Bold and soft words\nSee the kiln or this\ncode()\na b\nsnake_case 2 * 3")
         # Signs that nothing closes take no longer than words.
-        start = time.monotonic()
+        start = time.process_time()
         for odd in ("[", "[[a", "![", "[](", "![](", "<!--", "a/", "%%", "`", "](", "<"):
             plain(f"[[{odd * 30000}")
             list(links(f"[[{odd * 30000}"))
-        self.assertLess(time.monotonic() - start, 20)
+        self.assertLess(time.process_time() - start, 10)
 
 
 @tagged("post_install", "-at_install")

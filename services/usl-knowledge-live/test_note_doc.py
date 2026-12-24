@@ -1,6 +1,7 @@
 """A note keeps every byte that nobody changed, and every word that somebody wrote."""
 
 import random
+import time
 import unittest
 
 import note_doc as n
@@ -179,6 +180,12 @@ class NoteDocTest(unittest.TestCase):
         # One becomes what another one was.
         self.assertTrue(n.replace(doc, {"[[Oven]]": "[[Lamp]]", "[[Oven|`it`]]": "[[Oven]]"}))
         self.assertEqual(n.export(doc)["raw"], "[[Lamp]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven]] [[Lamp]]")
+        # Two signs do not open what one closes, and a long row of them takes no time.
+        start, doc = time.process_time(), Doc()
+        n.fill(doc, {"raw": f"``[[Kiln]]` {'`' * 100_000}"})
+        self.assertTrue(n.replace(doc, {"[[Kiln]]": "[[Oven]]"}))
+        self.assertTrue(n.export(doc)["raw"].startswith("``[[Oven]]` "))
+        self.assertLess(time.process_time() - start, 5)
 
     def test_offline_work_is_brought_once(self):
         doc = note("the tide is high\n")
