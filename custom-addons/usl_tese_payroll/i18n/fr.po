@@ -1534,7 +1534,7 @@ msgstr "Échéance de l'activité à venir"
 #: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_payslip__activity_summary
 #: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_profile__activity_summary
 msgid "Next Activity Summary"
-msgstr "synthèse de l'activité suivante"
+msgstr "Résumé de la prochaine activité"
 
 #. module: usl_tese_payroll
 #: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_payslip__activity_type_id
@@ -1652,6 +1652,7 @@ msgstr "Modèle objet"
 
 #. module: usl_tese_payroll
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
+#: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_document_link_wizard__document_id
 msgid "Official TESE PDF"
 msgstr "PDF TESE officiel"
 
@@ -1962,6 +1963,7 @@ msgstr "Paies"
 #. module: usl_tese_payroll
 #: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_payslip_line__payslip_id
 #: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_settings_revision_wizard__payslip_id
+#: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_document_link_wizard__payslip_id
 msgid "Payslip"
 msgstr "Paie"
 
@@ -3799,3 +3801,18 @@ msgstr "L’original archivé et vérifié sera réutilisé. Documents n’impor
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_document_link_wizard_form
 msgid "Link the verified archived PDF to this TESE payroll record without creating another Paperless copy."
 msgstr "Lie le PDF archivé et vérifié à cet enregistrement de paie TESE sans créer d’autre copie dans Paperless."
+
+#. module: usl_tese_payroll
+#: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_payslip__document_archive_failure_count
+msgid "Document archive issues"
+msgstr "Documents à vérifier"
+
+#. module: usl_tese_payroll
+#: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_payslip__document_archive_pending_count
+msgid "Documents processing"
+msgstr "Documents en cours de traitement"
+
+#. module: usl_tese_payroll
+#: model:ir.model.fields,field_description:usl_tese_payroll.field_usl_tese_settings_revision_wizard__employee_type_id
+msgid "Employee Type"
+msgstr "Type d’employé"

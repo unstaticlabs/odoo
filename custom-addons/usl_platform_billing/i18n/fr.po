@@ -1874,7 +1874,9 @@ msgid "Only generated sessions can be posted."
 msgstr "Seules les sessions générées peuvent être comptabilisées."
 
 #. module: usl_platform_billing
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_search
+#: code:addons/usl_platform_billing/static/src/bank_record_preview.xml:0
 msgid "Open"
 msgstr "Ouvert"
 
@@ -2284,8 +2286,10 @@ msgid "Reconcile bank"
 msgstr "Rapprocher les transactions bancaires"
 
 #. module: usl_platform_billing
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_platform_billing.selection__usl_platform_billing_bank_allocation__state__reconciled
 #: model:ir.model.fields.selection,name:usl_platform_billing.selection__usl_platform_billing_payout__bank_match_status__reconciled
+#: code:addons/usl_platform_billing/static/src/bank_record_preview.xml:0
 msgid "Reconciled"
 msgstr "Rapproché"
 
@@ -2954,11 +2958,17 @@ msgstr "Documents"
 
 #. module: usl_platform_billing
 #: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_usl_platform_billing_platform_form
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_payout_form
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_platform_form
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
 msgid "to review"
 msgstr "à vérifier"
 
 #. module: usl_platform_billing
 #: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_usl_platform_billing_platform_form
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_payout_form
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_platform_form
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
 msgid "processing"
 msgstr "en cours"
 
@@ -2967,3 +2977,51 @@ msgstr "en cours"
 #: code:addons/usl_platform_billing/models/payout.py:0
 msgid "Only draft or cancelled payouts can be deleted."
 msgstr "Seuls les versements en brouillon ou annulés peuvent être supprimés."
+
+#. module: usl_platform_billing
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_payout__archived_document_count
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_platform__archived_document_count
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_session__archived_document_count
+msgid "Archived Documents"
+msgstr "Documents archivés"
+
+#. module: usl_platform_billing
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_payout__document_archive_failure_count
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_platform__document_archive_failure_count
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_session__document_archive_failure_count
+msgid "Document archive issues"
+msgstr "Documents à vérifier"
+
+#. module: usl_platform_billing
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_payout__document_archive_pending_count
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_platform__document_archive_pending_count
+#: model:ir.model.fields,field_description:usl_platform_billing.field_usl_platform_billing_session__document_archive_pending_count
+msgid "Documents processing"
+msgstr "Documents en cours de traitement"
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_payout_form
+msgid "Open the statements and evidence linked to this payout."
+msgstr "Ouvre les relevés et les justificatifs liés à ce versement."
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_platform_form
+msgid "Open the agreements and evidence linked to this platform."
+msgstr "Ouvre les contrats et les justificatifs liés à cette plateforme."
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Open the statements and evidence linked to this billing session."
+msgstr "Ouvre les relevés et les justificatifs liés à cette session de facturation."
+
+#. module: usl_platform_billing
+#. odoo-javascript
+#: code:addons/usl_platform_billing/static/src/bank_record_preview.xml:0
+msgid "Linked bank transaction"
+msgstr "Transaction bancaire liée"
+
+#. module: usl_platform_billing
+#. odoo-javascript
+#: code:addons/usl_platform_billing/static/src/bank_record_preview.xml:0
+msgid "Linked bank transactions"
+msgstr "Transactions bancaires liées"

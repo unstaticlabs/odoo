@@ -4,7 +4,7 @@ import json
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -467,6 +467,92 @@ class TestPocketIDHttpLogin(HttpCase):
         location = urlsplit(response.headers["Location"])
         self.assertEqual(location.path, "/web/login")
         self.assertNotEqual(location.netloc, "id.example.test")
+
+    def _finish_second_step(self, code):
+        page = self.url_open("/web/login/totp", allow_redirects=False)
+        self.assertEqual(page.status_code, 200)
+        token = html.fromstring(page.content).xpath("//input[@name='csrf_token']/@value")[0]
+        return self.url_open("/web/login/totp", allow_redirects=False, data={
+            "csrf_token": token, "totp_token": code,
+        })
+
+    def test_second_factor_follows_pocket_id(self):
+        """A person with a second factor in Odoo enters it after Pocket ID."""
+        user = self.user.sudo()
+        secret = base64.b32encode(b"0123456789abcdefghij").decode()
+        for name, policy in (
+            ("standard", nullcontext), ("SSO only", self._sso_only),
+        ):
+            with self.subTest(policy=name), policy():
+                user.write({"totp_secret": secret})
+                self.env.flush_all()
+                self.opener.cookies.clear()
+                self._authenticate_with_pocket_id()
+                self.assertFalse(self._current_session().uid)
+
+                self.assertEqual(self._finish_second_step("1").status_code, 200)
+                self.assertFalse(self._current_session().uid)
+
+                code = hotp(base64.b32decode(secret), int(time.time() / TIMESTEP))
+                response = self._finish_second_step(f"{code:06d}")
+                self.assertEqual(response.status_code, 303)
+                self.assertEqual(self._current_session().uid, self.user.id)
+
+    def test_mail_code_follows_pocket_id(self):
+        """The same applies when the setting asks each person for a code."""
+        if "auth_totp_mail" not in self.env.registry._init_modules:
+            self.skipTest("auth_totp_mail is not installed")
+        self.env["ir.config_parameter"].sudo().set_str("auth_totp.policy", "all_required")
+        for name, policy in (
+            ("standard", nullcontext), ("SSO only", self._sso_only),
+        ):
+            with self.subTest(policy=name), policy():
+                self.env.flush_all()
+                self.opener.cookies.clear()
+                self._authenticate_with_pocket_id()
+                self.assertFalse(self._current_session().uid)
+                self.env.invalidate_all()
+                code, _expiration = self.user.sudo()._get_totp_mail_code()
+                response = self._finish_second_step(code)
+                self.assertEqual(response.status_code, 303)
+                self.assertEqual(self._current_session().uid, self.user.id)
+
+    def test_second_step_after_the_access_changed_starts_again(self):
+        user = self.user.sudo()
+        user.write({"totp_secret": base64.b32encode(b"0123456789abcdefghij").decode()})
+        for name, change, restore in (
+            (
+                "access",
+                lambda: user.write({"usl_pocketid_access": False}),
+                lambda: user.write({"usl_pocketid_access": True}),
+            ),
+            (
+                "identity",
+                lambda: self.identity.write({"active": False}),
+                lambda: self.identity.write({"active": True}),
+            ),
+            (
+                "provider",
+                lambda: self.provider._usl_pocketid_environment_write({"enabled": False}),
+                lambda: self.provider._usl_pocketid_environment_write({"enabled": True}),
+            ),
+        ):
+            with self.subTest(change=name):
+                self.env.flush_all()
+                self.opener.cookies.clear()
+                self._authenticate_with_pocket_id()
+                self.assertEqual(self._current_session()["pre_uid"], self.user.id)
+                change()
+                self.env.flush_all()
+                response = self.url_open("/web/login/totp", allow_redirects=False)
+                self.assertIn(
+                    "sso_error=account_changed", response.headers.get("Location", ""),
+                )
+                self.assertNotIn("pre_uid", self._current_session())
+            restore()
+
+    def _current_session(self):
+        return session_store().get(self.opener.cookies["session_id"])
 
     def test_emergency_login_is_time_limited_classified_and_audited(self):
         emergency_user = self.env["res.users"].with_context(
