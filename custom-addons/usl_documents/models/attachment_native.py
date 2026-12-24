@@ -461,7 +461,9 @@ class IrAttachment(models.Model):
             raise UserError(_("This attachment is not yet available in Documents."))
         document = document.with_user(self.env.user)
         document.check_access("read")
-        action = self.env.ref("usl_documents.action_documents_workspace").read()[0]
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "usl_documents.action_documents_workspace",
+        )
         record_name = self.res_name or self.name
         action["params"] = {
             "initial_document_id": document.id,

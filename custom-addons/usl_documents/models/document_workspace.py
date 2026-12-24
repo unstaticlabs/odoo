@@ -665,30 +665,20 @@ class UslDocument(models.Model):
             if not linked_record:
                 raise ValidationError(_("The linked Odoo record no longer exists."))
             linked_record.check_access("read")
-            link_domain = [
-                ("link_ids.res_model", "=", linked_model),
-                ("link_ids.res_id", "=", int(linked_id)),
-                ("link_ids.active", "=", True),
-            ]
+            # Only Documents administrators may read the links themselves. This
+            # filter resolves them for a record the reader can already open.
             if mapped_partner:
-                domain.extend(
-                    [
-                        "|",
-                        ("correspondent_id.partner_id", "=", mapped_partner.id),
-                        "&",
-                        "&",
-                        *link_domain,
-                    ],
-                )
-            else:
-                domain.extend(link_domain)
+                domain += ["|", ("mapped_contact_id", "=", mapped_partner.id)]
+            domain.append(
+                ("linked_record_ref", "=", f"{linked_model}:{int(linked_id)}"),
+            )
         elif mapped_partner:
-            domain.append(("correspondent_id.partner_id", "=", mapped_partner.id))
+            domain.append(("mapped_contact_id", "=", mapped_partner.id))
         elif linked_state:
             if linked_state not in ("linked", "unlinked"):
                 raise ValidationError(_("Invalid linked-document filter."))
             domain.append(
-                ("link_ids", "!=" if linked_state == "linked" else "=", False),
+                ("has_linked_record", "=", linked_state == "linked"),
             )
         if not (
             (selected_view
