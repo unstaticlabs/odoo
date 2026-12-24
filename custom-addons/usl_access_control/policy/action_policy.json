@@ -3982,6 +3982,26 @@
     },
     {
       "action_keys": [
+        "rpc:ir.attachment.action_remove_archived_from_record"
+      ],
+      "classification": "protected",
+      "consequence": "Removes a file from a business record. It permanently deletes the file when Documents does not confirm an available copy of its current content.",
+      "domain": "documents_and_communications",
+      "evidence_id": "documents-record-attachment-removal-20261224",
+      "id": "protected.documents_and_communications.record_attachment_removal",
+      "overrides": {
+        "rpc:ir.attachment.action_remove_archived_from_record": {
+          "action_name": "permanently delete attachment evidence from a business record",
+          "guard_key": "guard:evidence.attachment.delete"
+        }
+      },
+      "rationale": "Before any write, the server takes the lock that uploads and Trash share, and asks Paperless for the document and its checksums. A confirmed copy keeps the ordinary removal. In every other case, also when Paperless does not answer, the central guard decides, with the same authority and audit as the native attachment deletion. JSON-2 does not expose protected actions to Agents.",
+      "reviewed_digests": {
+        "rpc:ir.attachment.action_remove_archived_from_record": "6e85016428614da2d2cd24ebd65a73f0c8cf7d0a3236b2f5a767482ab9073a61"
+      }
+    },
+    {
+      "action_keys": [
         "server_action:hr.action_hr_employee_create_users",
         "server_action:hr.action_hr_employee_create_users_confirmation"
       ],
@@ -5502,7 +5522,7 @@
         "guard:einvoice.peppol.register": "9d31895271e03ca9ec05635d4fda96ce5a70baf0f8aff8caf8535c1bf0dd9ace",
         "guard:einvoice.peppol.reregister": "00fe1b531e260c3e37152413b62724bc98e2d6692f9f030bb1e6f954d35e37ff",
         "guard:einvoice.peppol.unregister": "14e1798d57857e9eb918f1cc544b9470e26541c603dfa91265bb853c49a21f51",
-        "guard:evidence.attachment.delete": "bff2a268d5b172c3a8a0014ed437dec5fe005008718d32f898afd8d98c3daccf",
+        "guard:evidence.attachment.delete": "9a76f7386ca1c10690c77809816df23dad695808af8e7fb1f4cd87ad06d4acd0",
         "guard:module.install": "8fc964c84bdc140223e2d42a7fe743199b0fec82308f22233bab450bda3247bd",
         "guard:module.uninstall": "509010a57ac9a9dc334e3038b593bbf3a930bad31c6dd54e81451766e7244506",
         "guard:module.upgrade": "8cee2f3e7419e9da637c577788da41e55e980dc772a8dc1b740135b3eeaa6feb",
@@ -35819,7 +35839,7 @@
         "rpc:ir.attachment.get_formview_action": "a43eb21e096fc618ec305f5d0f70e332b378d10a1c9285869099694f92e0e381",
         "rpc:ir.attachment.get_formview_id": "9be387a6b3e3dfaef21595076eb8ae4edab96deadf73339cfe7a50047f6d68f9",
         "rpc:ir.attachment.get_import_templates": "350858848df8934f16dd8c57b72bd8f6dbc3e08b7f92eac4a56193bc69f7c369",
-        "rpc:ir.attachment.get_keep_in_documents_details": "3029e64a96b018ecaa3e3b159ca8c9b46b1dd961fba15a8fc95e7d6e88497417",
+        "rpc:ir.attachment.get_keep_in_documents_details": "2f40a1ed0fd1142879a9bfa16a9112d82434a98834f8a2073d70cc99a6dbd33b",
         "rpc:ir.attachment.get_keep_in_documents_states": "f0a26804bc63513f01ded606fb332f64a507d7b82360d8d2d6611a0f9b885391",
         "rpc:ir.attachment.get_metadata": "8017c0f88eb2ef7bdaa81d85cda7543a4df68410c6d82d3e0690a938cc17facd",
         "rpc:ir.attachment.get_property_definition": "8279fb0db3b1137467a3500ae04e03a6167a532769103eed32adc91cd2019bd4",
@@ -99602,7 +99622,6 @@
         "rpc:ir.attachment.action_archive_in_paperless",
         "rpc:ir.attachment.action_keep_in_documents",
         "rpc:ir.attachment.action_keep_in_documents_from_ui",
-        "rpc:ir.attachment.action_remove_archived_from_record",
         "rpc:ir.attachment.check",
         "rpc:ir.attachment.copy",
         "rpc:ir.attachment.copy_data",
@@ -102200,11 +102219,6 @@
         },
         "rpc:ir.attachment.action_keep_in_documents_from_ui": {
           "reversal_action": "rpc:usl.document.operation.unlink"
-        },
-        "rpc:ir.attachment.action_remove_archived_from_record": {
-          "consequence": "Removes a file from a business record. The document in Documents stays, or moves to Trash on request. When no other copy exists, the file is permanently deleted, under the central guard.",
-          "rationale": "The ordinary branches keep the archived original and can be reversed. The one branch without another copy calls guard:evidence.attachment.delete before any write, so it needs the same authority as the native attachment deletion.",
-          "reversal_action": "rpc:usl.document.write"
         },
         "rpc:ir.attachment.check": {
           "reversal_action": "rpc:ir.attachment.write"
@@ -107917,7 +107931,6 @@
         "rpc:ir.attachment.action_archive_in_paperless": "7738c492338f189167a4b3d1bc47fc00f9d8149f5fa2b44e96fb3ca831ce5c60",
         "rpc:ir.attachment.action_keep_in_documents": "2a477f2785202aa60499a1bb25cdc53eb1c1b9954e2c098b3be67cce32306834",
         "rpc:ir.attachment.action_keep_in_documents_from_ui": "663d684ca7b60259c18640a5c4d172d397d2bf9a1421f6e900fdf29d5e38b45c",
-        "rpc:ir.attachment.action_remove_archived_from_record": "bffe8caff82271bc4b8e07df15b6c13c21a24c6ae902221054e25bb02e89350b",
         "rpc:ir.attachment.check": "2048a7578cd6b01fd21fe60f3df430d32372fbdf9e59731ae8078be0774a153a",
         "rpc:ir.attachment.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:ir.attachment.copy_data": "838469485c80991078c87416e3da394d027bf12606be9baeff676f2f9feda60f",
@@ -170353,6 +170366,9 @@
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:2",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:3",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_confirm_removal:sudo:1",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_current_checksum:sudo:1",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_removal_advice:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:1",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:2",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:sudo:1",
@@ -170436,6 +170452,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake._intake_sender:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake._intake_sender:sudo:2",
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake.message_new:orm_write:1",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._confirm_archived_content:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_checksums:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_companies:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_companies:sudo:2",
@@ -174399,6 +174416,15 @@
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:3": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_confirm_removal:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_current_checksum:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_removal_advice:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -174646,6 +174672,9 @@
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake.message_new:orm_write:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._confirm_archived_content:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_checksums:sudo:1": {
@@ -177505,21 +177534,24 @@
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:1": "ee261265a41e3173b0a704460add43b3c027851b41d5d5d746bc273f9f871c2d",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:2": "2d7139a7094f20796fce2fa1d4cd244c76459e04029e22428ef3e3b66d4ebe39",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_capture_policy:sudo:3": "4dcbd543821c21fc236c9e48bf7b796d713595294e81d1b8c1e109a0b1935605",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:1": "f0d28d52b4a85fd12edd5a9dedac5382130ef5cbd90d4e0ba8ea7febb0779328",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:2": "8fcdb95aa464bf7b6fae6bbca17b08d4ac2b2374576f85d3b1435614d876089f",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:sudo:1": "070e356effd4ed4328d30bc8a8cd8f9863851ca01c30fd995f4d232d1734b963",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:sudo:2": "6663ff49dcc88e2dbbf740e24db6dd392d8ceb2f8580701b78196c3bbd712717",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_confirm_removal:sudo:1": "7ff9415ad104bb6614e73672e796c5ba9ad6e9e35e8fbb6761e026c5da52827a",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_current_checksum:sudo:1": "ea77474335b8df7dd1816e5f21b92ed64bb6d175512bfb3a7b3d22d5ff3079dc",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_removal_advice:sudo:1": "ec7dc3e5a77fc9353a8b4cbe1bc92663977386f88f29d964d1709741c0f07da8",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:1": "678f90f353904af6f73728a7cc874e23ae78a789d7a671bdd61749d7011557c2",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:orm_write:2": "c249ffe42cf7430c2888e2c6f844d3ec910beeb453d58cc1b7d820ba77fc8071",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:sudo:1": "47f640f5a8bdd4ec020ea4a9af2c2498d9086698bbd5ff47cc4063e840464b6a",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_remove_copy:sudo:2": "c152c014969a692a6da2f46b71ae19c3ef57430597c315b5bac369ef41a6a7a9",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_technical_exclusion:sudo:1": "1799d6a26d36f8d13741875a2b89a9b4f3293cf902d4fe675d314e9e0f52eb1e",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_unarchived_copy:sudo:1": "d6393f5301124c1b55cf08100f94619f79160d6929d9277476ff94673a3a61d3",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment._usl_documents_unarchived_copy:sudo:2": "650192d32219be8ba4df85818f502510dc9369a0dd00699cc6ae6b060a9c0c8d",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_keep_in_documents:sudo:1": "d16650e32ab32275f601d791405fc235356a56d986814798d33cd5dc037ccdf5",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:orm_write:1": "d55c5b493218f59de433c9c25c76a20b803912eba88836a9af048b6855b9ab45",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:orm_write:2": "648c77b6ab1cbac03c173eb1c532885a0a7b856e9829235e7a22bbd9867f3841",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:sudo:1": "f22f11a098492af7d76efa9e2ef8c755d3977233d41da77528a81164c301d4fc",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:sudo:2": "acb7247e16844d6499df763ec5f2829e1821ebcab135bd999bedc966ccc6bc76",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:orm_write:1": "1f80e4164c684159a9f96ba54215c6344911ea54699fe1bc4dab5546677de938",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:orm_write:2": "cbec105ad3da18537dd2a57878050c35b60f541d5b9293bbeb8144f98ffa61d6",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:sudo:1": "7326bf0a1f1dba7d94cf91bf31b84e5e5ca4b2b26171b1c220ef96298471a0ce",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.action_remove_archived_from_record:sudo:2": "68459daab019b38ed1f9808b3c5c161e6bd482b8fa4acccb2b39b8d3acc735c1",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.create:orm_create:1": "fcce5bd3930d09b2c116b32ce51accfb20e135002b97c9805a1b9d94b3f333eb",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.get_keep_in_documents_details:sudo:1": "d6acf7d3bcc2dabaf5d32b181b1aa5429eb5f8c170d5e7e913953f757870942e",
-        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.get_keep_in_documents_details:sudo:2": "d03aebe629d3385d32c46360eff17b39bd9b8d1d99ee31a09c5a8c3235d81962",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.get_keep_in_documents_details:sudo:1": "603cbdb5ef7e2a867f7e40f307487936d429cf34d40cbebfb8b278a88085c8da",
+        "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.get_keep_in_documents_details:sudo:2": "b1f1f9dec4d891d4c8e52837b00b28c2a7945b9c2943f5cb8ac47142bbac29b9",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:ir.attachment.write:orm_write:1": "bb8377f709dbd7a8ccb24372c3c243302bad73ec9f992c7f79c1fd6f1d4a279c",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:mail.followers._refresh_linked_document_access:sudo:1": "4120bd54a60c2dd21dc7bee9ea880bbf9dcafafd68009fdb57e5178affa55707",
         "sink:usl_documents:custom-addons/usl_documents/models/attachment_native.py:mail.followers.create:orm_create:1": "134d2c243ca006ae11381dbb55f9445b58b672b8831f5a4b1abb3a3795e2e4ae",
@@ -177588,6 +177620,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake._intake_sender:sudo:1": "0b6ebc74766497136062cb056916109e3db70c3bb6a35e0669a6a61f8ba9b36d",
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake._intake_sender:sudo:2": "01efb40dd28b81e5f559faf12fb6f4633f556bd0d77c645c57a2193bfd083fee",
         "sink:usl_documents:custom-addons/usl_documents/models/document_intake.py:usl.document.intake.message_new:orm_write:1": "35a0ff0f630d12583d8bcd85a17a6ffa2d70fb215405c75bf6b2a4f82a768791",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._confirm_archived_content:sudo:1": "111351ea967dc98d138fedcb3178e2ea7cca3f13ed3513e7fab647aae18cc58a",
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_checksums:sudo:1": "5cfe3398fda1e9a2552e7bb04dfb8d00891257055a735b351b2da9100ce380f4",
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_companies:sudo:1": "34f4f10eb0dc4993206cc826de7016b18ee5adb51cc0ce5a795ee8cef823fea8",
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document._content_companies:sudo:2": "1c01b54f7b46e7ae6365c5484d6f7c1384748e5877d05d9d81b3bd93fad2eb15",
@@ -225698,6 +225731,12 @@
       "tests": [
         "custom-addons/usl_documents/tests/test_documents.py::TestDocuments.test_company_selection_preserves_native_readers_during_permission_sync",
         "custom-addons/usl_documents/tests/test_documents.py::TestDocuments.test_company_access_loss_revokes_paperless_object_permission"
+      ]
+    },
+    "documents-record-attachment-removal-20261224": {
+      "contract": "A file leaves its record without the central guard only when Paperless confirms an available document with the current content, for a person, an Agent and an authorized person.",
+      "tests": [
+        "custom-addons/usl_documents/tests/test_remove_from_record.py::TestRemoveFromRecord"
       ]
     },
     "draft-bill-company-transfer-20261127": {
