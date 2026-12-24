@@ -325,6 +325,87 @@ class TestDocuments(TransactionCase):
 
         return create
 
+    @staticmethod
+    def _paperless_v10_document(paperless_id, root_checksum, *, later_checksums=()):
+        """Return a document as Paperless API v10 lists it.
+
+        A v10 document has no top-level ``checksum``. Each file's checksum is
+        in ``versions``, newest first; the root entry is the received file.
+        """
+        versions = [
+            {
+                "id": paperless_id * 100 + index,
+                "added": "2026-12-20T09:00:00Z",
+                "version_label": f"Version {index + 1}",
+                "checksum": checksum,
+                "is_root": False,
+            }
+            for index, checksum in reversed(
+                list(enumerate(later_checksums, start=1)),
+            )
+        ]
+        versions.append(
+            {
+                "id": paperless_id,
+                "added": "2026-12-01T09:00:00Z",
+                "version_label": None,
+                "checksum": root_checksum,
+                "is_root": True,
+            },
+        )
+        return {
+            "id": paperless_id,
+            "title": f"Archive {paperless_id}",
+            "root_document": None,
+            "versions": versions,
+        }
+
+    @staticmethod
+    def _paperless_351_document_list(documents, *, ignore_filters=False):
+        """Answer GET /api/documents/ the way Paperless 3.5.1 filters it.
+
+        Paperless declares ``checksum__iexact`` (with ``__icontains``,
+        ``__istartswith`` and ``__iendswith``) on the root file's checksum,
+        but no bare ``checksum`` filter: django-filter ignores that parameter
+        and serves the unfiltered list. ``ignore_filters`` stands for a
+        server that honours no checksum filter at all.
+        """
+
+        def request(_client, method, path, *, query=None, **_kwargs):
+            if (method, path) != ("GET", "/api/documents/"):
+                raise AssertionError(f"Unexpected Paperless request {method} {path}")
+            query = dict(query or {})
+            results = list(documents)
+            expected = query.get("checksum__iexact")
+            if expected is not None and not ignore_filters:
+                results = [
+                    item
+                    for item in results
+                    if any(
+                        version["is_root"]
+                        and version["checksum"].lower() == str(expected).lower()
+                        for version in item["versions"]
+                    )
+                ]
+            page = int(query.get("page", 1))
+            page_size = int(query.get("page_size", 25))
+            start = (page - 1) * page_size
+            return (
+                {
+                    "count": len(results),
+                    "next": (
+                        f"http://paperless.test/api/documents/?page={page + 1}"
+                        if start + page_size < len(results)
+                        else None
+                    ),
+                    "previous": None,
+                    "results": results[start:start + page_size],
+                },
+                {"X-Api-Version": "10", "X-Version": "3.5.1"},
+            )
+
+        return request
+
     def test_native_task_attachment_queues_without_calling_paperless(self):
         project = self.env["project.project"].create({"name": "Launch"})
         task = self.env["project.task"].create(
@@ -1762,13 +1843,17 @@ class TestDocuments(TransactionCase):
                 internal_context,
             ),
         )
+        paperless = [
+            self._paperless_v10_document(146, "a" * 64),
+            self._paperless_v10_document(145, "b" * 64),
+            self._paperless_v10_document(existing.paperless_id, checksum),
+        ]
         with (
             patch.object(
                 PaperlessClient,
-                "search",
-                return_value={
-                    "results": [{"id": existing.paperless_id, "checksum": checksum}],
-                },
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(paperless),
             ),
             patch.object(
                 PaperlessClient,
@@ -1790,6 +1875,296 @@ class TestDocuments(TransactionCase):
         )
         self.assertNotEqual(operation.metadata_hash, existing.metadata_hash)
         upload.assert_called_once()
+
+    def test_identical_file_only_in_paperless_is_not_archived_again(self):
+        content = b"%PDF-1.4 synthetic supplier statement 2026-12"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        # Paperless lists newest first. The only copy of this file comes
+        # third, and no Odoo document the user can see mirrors it.
+        paperless = [
+            self._paperless_v10_document(905, "a" * 64),
+            self._paperless_v10_document(904, "b" * 64, later_checksums=("c" * 64,)),
+            self._paperless_v10_document(903, checksum),
+        ]
+        documents = (
+            self.env["usl.document"].with_user(self.user).with_context(lang="fr_FR")
+        )
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(paperless),
+            ),
+            patch.object(
+                PaperlessClient,
+                "upload_multipart",
+                return_value="task-second-copy",
+            ) as upload,
+        ):
+            result = documents.upload_from_odoo(
+                "releve-fournisseur.pdf",
+                base64.b64encode(content).decode(),
+                "application/pdf",
+            )
+            # The same file again, before an administrator has acted.
+            retry = documents.upload_from_odoo(
+                "releve-fournisseur.pdf",
+                base64.b64encode(content).decode(),
+                "application/pdf",
+            )
+
+        upload.assert_not_called()
+        expected_message = (
+            "Ce fichier n’a pas été archivé\u00a0: l’archive le contient déjà, "
+            "dans un document que vous ne pouvez pas voir. Demandez à un "
+            "administrateur de Documents de vous donner accès à ce document "
+            "plutôt que d’importer ce fichier à nouveau."
+        )
+        self.assertEqual(
+            {key: result[key] for key in ("state", "message", "status_label", "error")},
+            {
+                "state": "duplicate",
+                "message": expected_message,
+                "status_label": "Attention requise",
+                "error": expected_message,
+            },
+        )
+        self.assertEqual(retry["state"], "duplicate")
+        operations = self.env["usl.document.operation"].with_user(self.user)
+        held = operations.browse(retry["operation_id"])
+        self.assertEqual(held.retry_of_id.id, result["operation_id"])
+        self.assertFalse(held.document_id)
+        self.assertEqual(
+            [
+                (item["id"], item["name"], item["error"])
+                for item in operations.with_context(lang="fr_FR").workspace_failures()
+            ],
+            [(held.id, "releve-fournisseur.pdf", expected_message)],
+        )
+
+    def test_upload_held_from_a_record_is_not_a_failure_of_the_record(self):
+        content = b"%PDF-1.4 synthetic file held from a contact"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        partner = self.partner_a
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    [self._paperless_v10_document(911, checksum)],
+                ),
+            ),
+            patch.object(
+                PaperlessClient,
+                "create_metadata",
+                autospec=True,
+                side_effect=self._remote_metadata_factory(),
+            ),
+            patch.object(PaperlessClient, "upload_multipart") as upload,
+        ):
+            result = (
+                self.env["usl.document"]
+                .with_user(self.user)
+                .upload_from_odoo(
+                    "held-from-contact.pdf",
+                    base64.b64encode(content).decode(),
+                    "application/pdf",
+                    res_model=partner._name,
+                    res_id=partner.id,
+                )
+            )
+
+        upload.assert_not_called()
+        held = self.env["usl.document.operation"].browse(result["operation_id"])
+        self.assertEqual(
+            (held.state, held.res_model, held.res_id),
+            ("duplicate", partner._name, partner.id),
+        )
+        # Nobody but the uploader could clear a badge on the record, and
+        # nothing is wrong with it: no reader of the record gets one.
+        for reader in (self.user, self.manager):
+            partner.invalidate_recordset()
+            record = partner.with_user(reader)
+            self.assertEqual(record.document_archive_failure_count, 0)
+            self.assertEqual(record.document_archive_pending_count, 0)
+        # The uploader still finds it, and can dismiss it, in Documents.
+        operations = self.env["usl.document.operation"].with_user(self.user)
+        self.assertIn(held.id, [item["id"] for item in operations.workspace_failures()])
+        operations.browse(held.id).acknowledge()
+        self.assertNotIn(
+            held.id, [item["id"] for item in operations.workspace_failures()],
+        )
+        # A real failure on the same record still counts.
+        held.sudo().copy({"state": "failed", "acknowledged": False})
+        partner.invalidate_recordset()
+        self.assertEqual(
+            partner.with_user(self.user).document_archive_failure_count, 1,
+        )
+
+    def test_queued_attachment_waits_for_the_archive_sync(self):
+        content = b"%PDF-1.4 synthetic attachment already in the archive"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        task = self.env["project.task"].create({"name": "Held attachment"})
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": "held-attachment.pdf",
+                "raw": content,
+                "mimetype": "application/pdf",
+                "res_model": task._name,
+                "res_id": task.id,
+            },
+        )
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", attachment.id)],
+        )
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    [self._paperless_v10_document(912, checksum)],
+                ),
+            ),
+            patch.object(
+                PaperlessClient,
+                "create_metadata",
+                autospec=True,
+                side_effect=self._remote_metadata_factory(),
+            ),
+            patch.object(
+                PaperlessClient, "upload_multipart", return_value="task-after-sync",
+            ) as upload,
+        ):
+            self.assertFalse(operation._process_native_attachment())
+            upload.assert_not_called()
+            self.assertEqual(operation.state, "pending")
+            self.assertGreater(operation.next_attempt_at, fields.Datetime.now())
+            self.assertIn("tries again automatically", operation.error_message)
+            self.assertNotIn("administrator", operation.error_message)
+            self.assertEqual(attachment.usl_documents_ledger_state, "pending")
+            self.assertEqual(task.document_archive_failure_count, 0)
+            self.assertEqual(task.document_archive_pending_count, 1)
+
+            # The archive synchronization mirrors the copy, unclassified.
+            self._document(
+                912,
+                company_id=False,
+                review_state="needs_attention",
+                checksum=checksum,
+            )
+            operation.next_attempt_at = fields.Datetime.now()
+            self.env["usl.document.operation"].cron_process_attachment_queue()
+
+        upload.assert_called_once()
+        self.assertEqual(operation.state, "processing")
+        self.assertFalse(operation.error_message)
+
+    def test_elevated_upload_held_asks_to_try_again_after_the_sync(self):
+        content = b"%PDF-1.4 synthetic generated file already in the archive"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    [self._paperless_v10_document(913, checksum)],
+                ),
+            ),
+            patch.object(PaperlessClient, "upload_multipart") as upload,
+        ):
+            result = (
+                self.env["usl.document"]
+                .sudo()
+                .upload_from_odoo(
+                    "generated.pdf",
+                    base64.b64encode(content).decode(),
+                    "application/pdf",
+                    source="odoo_generated",
+                )
+            )
+        upload.assert_not_called()
+        self.assertEqual(result["state"], "duplicate")
+        self.assertIn("Try again in a few minutes", result["message"])
+        self.assertNotIn("administrator", result["message"])
+
+    def _upload_file_held_by_other_company(self, uploader, allowed_companies):
+        """Upload a file whose only Paperless copy is mirrored in company B.
+
+        The uploader works for company A. Return the upload result, the
+        ``upload_multipart`` mock and the message asking for access.
+        """
+        content = b"%PDF-1.4 synthetic statement held by another company"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        paperless = [
+            self._paperless_v10_document(908, "a" * 64),
+            self._paperless_v10_document(907, checksum),
+        ]
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(paperless),
+            ),
+            patch.object(
+                PaperlessClient,
+                "upload_multipart",
+                return_value="task-company-a-copy",
+            ) as upload,
+        ):
+            result = (
+                self.env["usl.document"]
+                .with_user(uploader)
+                .with_context(
+                    lang="fr_FR",
+                    allowed_company_ids=[company.id for company in allowed_companies],
+                )
+                .upload_from_odoo(
+                    "releve-societe.pdf",
+                    base64.b64encode(content).decode(),
+                    "application/pdf",
+                    company_id=self.company_a.id,
+                )
+            )
+        return result, upload
+
+    def test_copy_held_by_another_company_never_blocks_the_upload(self):
+        both = mail_new_test_user(
+            self.env,
+            login="documents-two-companies",
+            name="Documents Two Companies",
+            company_id=self.company_a.id,
+            company_ids=[Command.set((self.company_a | self.company_b).ids)],
+            groups="usl_documents.group_documents_user",
+        )
+        self._document(907, company_id=self.company_b.id)
+        cases = {
+            # Belongs to company A only: company B's document is invisible.
+            "single-company user": (self.user, self.company_a),
+            # Belongs to both, company B switched off.
+            "company B switched off": (both, self.company_a),
+            # Belongs to both, company B switched on: the outcome is the same.
+            "company B switched on": (both, self.company_a | self.company_b),
+        }
+        for label, (uploader, allowed) in cases.items():
+            with self.subTest(label), self.env.cr.savepoint():
+                result, upload = self._upload_file_held_by_other_company(
+                    uploader, allowed,
+                )
+                # Company A's own copy is archived; the other company's
+                # document is neither reused nor mentioned.
+                self.assertEqual(result["state"], "processing")
+                self.assertNotIn("administrateur", result["message"])
+                upload.assert_called_once()
+                operation = self.env["usl.document.operation"].browse(
+                    result["operation_id"],
+                )
+                self.assertEqual(operation.company_id, self.company_a)
+                self.assertFalse(operation.document_id)
 
     def _upload_with_document_date(self, document_date):
         content = b"synthetic document date payload"
@@ -1962,16 +2337,20 @@ class TestDocuments(TransactionCase):
 
     def test_unfiltered_remote_checksum_response_does_not_false_duplicate(self):
         content = b"genuinely new evidence"
+        # A server that honours no checksum filter answers with unrelated
+        # documents. Only an exact checksum match may stop the upload.
+        paperless = [
+            self._paperless_v10_document(999, "e" * 64, later_checksums=("f" * 64,)),
+        ]
         with (
             patch.object(
                 PaperlessClient,
-                "search",
-                return_value={
-                    "results": [{
-                        "id": 999,
-                        "versions": [{"checksum": "e" * 64}],
-                    }],
-                },
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    paperless,
+                    ignore_filters=True,
+                ),
             ),
             patch.object(
                 PaperlessClient, "upload_multipart", return_value="task-new",

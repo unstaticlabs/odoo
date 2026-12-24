@@ -1,4 +1,5 @@
 import { beforeEach, expect, mockUserAgent, press, test, waitFor } from "@odoo/hoot";
+import { setInputFiles } from "@odoo/hoot-dom";
 import { animationFrame, runAllTimers, tick } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 
@@ -479,6 +480,163 @@ test("failed ingestion remains actionable in Needs attention", async () => {
     expect(".alert-warning").toHaveText(/corrupted\.pdf/);
     expect(".alert-warning").toHaveText(/Choose file to retry/);
     expect(".alert-warning").toHaveText(/Dismiss/);
+});
+
+const heldDuplicateMessage =
+    "This file was not archived: the archive already holds it, in a document " +
+    "you cannot see. Ask a Documents administrator to give you access to that " +
+    "document rather than uploading this file again.";
+
+test("a file held as already archived asks for an administrator, not a retry", async () => {
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        selected_workspace: "attention",
+        failed_operations: [
+            {
+                id: 42,
+                name: "statement.pdf",
+                state: "duplicate",
+                status_label: "Needs attention",
+                error: heldDuplicateMessage,
+            },
+        ],
+    }));
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+
+    expect(".alert-warning").toHaveText(/statement\.pdf/);
+    expect(".alert-warning").toHaveText(/give you access to that document/);
+    expect(".alert-warning").not.toHaveText(/Choose file to retry/);
+    expect(".alert-warning input[type=file]").toHaveCount(0);
+    expect(".alert-warning button").toHaveText("Dismiss");
+});
+
+test("an upload held as a duplicate stays explained instead of spinning", async () => {
+    const message = heldDuplicateMessage;
+    onRpc("usl.document", "workspace_data", () => emptyWorkspace);
+    onRpc("usl.document", "upload_from_odoo", ({ args }) => {
+        expect.step(`upload ${args[0]}`);
+        return {
+            state: "duplicate",
+            operation_id: 41,
+            message,
+            status_label: "Needs attention",
+            error: message,
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    expect(".o_usl_documents_operation[role=status]").toHaveCount(1);
+    await contains("input[type=file]", { visible: false }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await expect.waitForSteps(["upload statement.pdf"]);
+    await waitFor(".alert-warning");
+
+    expect(".alert-warning").toHaveText(/statement\.pdf/);
+    expect(".alert-warning").toHaveText(/Needs attention/);
+    expect(".alert-warning").toHaveText(/This file was not archived/);
+    expect(".alert-warning .fa-exclamation-triangle").toHaveCount(1);
+    expect(".fa-spin").toHaveCount(0);
+    // The paragraph is shown once, in the banner: no toast repeats it.
+    expect(".o_notification").toHaveCount(0);
+    // A live region that was there before the upload announces the outcome.
+    expect(".o_usl_documents_operation[role=status]").toHaveText(
+        /give you access to that document/
+    );
+});
+
+test("reusing an identical archive document leaves no upload in progress", async () => {
+    onRpc("usl.document", "workspace_data", () => {
+        expect.step("workspace_data");
+        return emptyWorkspace;
+    });
+    onRpc("usl.document", "upload_from_odoo", () => ({
+        state: "duplicate",
+        document_id: 7,
+        message:
+            "“Supplier statement” already contains this exact file and " +
+            "classification; the existing archive document was reused.",
+    }));
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await expect.waitForSteps(["workspace_data"]);
+    await contains("input[type=file]", { visible: false }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await expect.waitForSteps(["workspace_data"]);
+    await animationFrame();
+
+    expect(".alert").toHaveCount(0);
+    expect(".fa-spin").toHaveCount(0);
+});
+
+test("a new version identical to an existing one leaves no upload banner", async () => {
+    const document = {
+        id: 77,
+        name: "Supplier statement",
+        paperless_id: 177,
+        date: "2026-07-30",
+        company: "USL",
+        review_state: "reviewed",
+        availability_state: "available",
+        access_error: false,
+        correspondent: "Northstar Retail",
+        document_type: "Contract",
+        tags: [],
+        link_count: 0,
+    };
+    browser.sessionStorage.setItem(
+        storageKey("global"),
+        JSON.stringify({ workspace: "all", selectedDocumentId: document.id }),
+    );
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        documents: [document],
+        count: 1,
+    }));
+    onRpc("usl.document", "document_detail", () => ({
+        ...document,
+        can_edit: true,
+        can_change_links: true,
+        can_manage: true,
+        links: [],
+        versions: [],
+    }));
+    onRpc("usl.document", "upload_new_version", ({ args }) => {
+        expect.step(`version ${args[1]}`);
+        return {
+            state: "duplicate",
+            document_id: 77,
+            message: "“Supplier statement” already contains this exact file.",
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await animationFrame();
+    await contains(".o_usl_action_menu_items input[type=file]", {
+        visible: false,
+    }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await expect.waitForSteps(["version statement.pdf"]);
+    await animationFrame();
+
+    // The notification says it once; no banner is left reading "duplicate".
+    expect(".alert.mb-0").toHaveCount(0);
+    expect(".alert-warning").not.toHaveText(/duplicate/);
+    expect(".fa-spin").toHaveCount(0);
 });
 
 test("workspace search state survives record navigation", async () => {

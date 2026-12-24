@@ -1,4 +1,5 @@
 import asyncio
+import io
 import json
 import os
 import tempfile
@@ -7,6 +8,9 @@ import unittest
 import urllib.error
 from pathlib import Path
 from unittest.mock import patch
+
+from PIL import Image
+from pycrdt import Map
 
 folder = tempfile.TemporaryDirectory()
 os.environ |= {
@@ -137,6 +141,31 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(failed[0], 503)
         self.assertEqual(then, [(200, first), (200, first), (200, now)])
         self.assertEqual(today, [(200, now), (404, b""), (200, now)])
+
+    async def test_a_page_asks_for_a_smaller_image(self):
+        drawn = io.BytesIO()
+        Image.new("RGB", (900, 300)).save(drawn, "PNG")
+        rooms.write_atomic(app.store.resolve("Wall/images/a.png", (".png",)), drawn.getvalue())
+        rooms.write_atomic(app.store.resolve("Wall/images/hidden.png", (".png",)), drawn.getvalue())
+        card = {"id": "a", "type": "file", "file": "Wall/images/a.png", "x": 0, "y": 0, "width": 9, "height": 9}
+        rooms.write_atomic(app.store.resolve("Wall/V.canvas"), json.dumps({"nodes": [card], "edges": []}).encode())
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Wall/V.canvas"}), patch.object(rooms.canvas_doc, "export", wraps=rooms.canvas_doc.export) as export:
+            room = app.store.room("Wall/V.canvas")
+            export.reset_mock()
+            asked = [await self.request("GET", f"/image?path=Wall/images/a.png{size}", token="x") for size in ("", "&size=256", "&size=1024", "&size=7")]
+            self.assertEqual(export.call_count, 1)
+            self.assertEqual((await self.request("GET", "/image?path=Wall/images/hidden.png&size=256", token="x"))[0], 404)
+            self.assertEqual((await self.request("GET", "/image?path=Wall/images/a.png&size=big", token="x"))[0], 403)
+            # A card that comes later shows its image at once.
+            room.doc.get("nodes", type=Map)["b"] = Map({"type": "file", "file": "Wall/images/hidden.png"})
+            self.assertEqual((await self.request("GET", "/image?path=Wall/images/hidden.png&size=256", token="x"))[0], 200)
+            # A copy as PNG waits for an image that is refused, not for one that does not exist.
+            room.doc.get("nodes", type=Map)["c"] = Map({"type": "file", "file": "Wall/.media/odd.png"})
+            self.assertEqual((await self.request("GET", "/image?path=Wall/.media/odd.png", token="x"))[0], 404)
+        self.assertEqual([status for status, _ in asked], [200] * 4)
+        self.assertEqual([content == drawn.getvalue() for _, content in asked], [True, False, True, True])
+        with Image.open(io.BytesIO(asked[1][1])) as image:
+            self.assertEqual(image.size, (256, 85))
 
     async def test_an_image_keeps_the_name_the_editor_shows(self):
         with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/W.canvas"}):
