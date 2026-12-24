@@ -140,7 +140,16 @@ callers in the same file:
   and `save_session` then sends the id of the new session;
 - `rotate` stores the key of the next id in the session, so parallel requests
   agree on one new session;
-- `logout` deletes every file of the session.
+- `logout` deletes every file of the session;
+- a session that ended stays ended: `save` and `rotate` write a session that was
+  loaded from a file only if that file is still there, and otherwise the response
+  carries no cookie. A new session is still created.
+
+The check and the write hold one lock on the session directory (`flock`), and so
+does each deletion. The lock works between the threads and the processes of one
+host. It needs a local file system: it does not cover workers on two hosts that
+share the session directory, or a file that an operator deletes by hand at the
+moment of the write.
 
 `saas-19.3`, `saas-19.4` and `master` had the upstream behaviour on 2026-12-24.
 Upgrade cost: `master` adds `SessionStore.refresh`, which calls

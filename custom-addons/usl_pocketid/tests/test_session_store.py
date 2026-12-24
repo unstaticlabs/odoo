@@ -4,8 +4,12 @@
 Its tests live here because the qualification runs the product add-on suites.
 """
 
+import os
+import subprocess
+import sys
 import time
 from tempfile import TemporaryDirectory
+from threading import Thread
 from unittest.mock import patch
 
 from freezegun import freeze_time
@@ -47,6 +51,20 @@ class TestSessionStoreConcurrency(BaseCase):
         self.store.delete_old_sessions(session)
         self.store.rotate(session, None, soft=True)
         return session.sid
+
+    def _copy(self, sid, create_time):
+        """Store a second session with the same identifier."""
+        copy = self.store.new()
+        copy.update(self._load(sid), create_time=create_time)
+        copy.sid = sid[:STORED_SESSION_BYTES] + copy.sid[STORED_SESSION_BYTES:]
+        self.store.save(copy)
+        return copy.sid
+
+    def assertNoFile(self, sid):
+        identifier = sid[:STORED_SESSION_BYTES]
+        self.assertEqual(
+            self.store.get_missing_session_identifiers([identifier]), {identifier},
+        )
 
     def assertSignedIn(self, sid):
         session = self._load(sid)
@@ -143,15 +161,12 @@ class TestSessionStoreConcurrency(BaseCase):
         successor["uid"] = 1
         self.store.save(successor)
         self.clock.tick(1)
-        other = self._load(successor.sid)
-        other.sid = sid[:STORED_SESSION_BYTES] + self.store.generate_key()[STORED_SESSION_BYTES:]
-        other["create_time"] = time.time()
-        self.store.save(other)
+        other = self._copy(successor.sid, time.time())
 
         logout(successor)
         self.store.rotate(successor, None)
 
-        for old_sid in (sid, other.sid):
+        for old_sid in (sid, other):
             self.assertIsNone(self._load(old_sid).login)
         self.assertIsNone(self._load(successor.sid).login)
 
@@ -170,16 +185,13 @@ class TestSessionStoreConcurrency(BaseCase):
         self.clock.tick(SESSION_ROTATION_INTERVAL + 1)
         second = self._rotate(first)
         # An older file without an end date must not outlive the rotation.
-        older = self._load(second)
-        older.sid = second[:STORED_SESSION_BYTES] + self.store.generate_key()[STORED_SESSION_BYTES:]
-        older["create_time"] -= 1
-        self.store.save(older)
+        older = self._copy(second, time.time() - 1)
         self.clock.tick(SESSION_DELETION_TIMER + 1)
 
         self.store.delete_old_sessions(self._load(second))
 
         self.assertTrue(self._load(first).login is None)
-        self.assertTrue(self._load(older.sid).login is None)
+        self.assertTrue(self._load(older).login is None)
         self.assertSignedIn(second)
 
     def test_revocation_removes_every_file(self):
@@ -188,8 +200,109 @@ class TestSessionStoreConcurrency(BaseCase):
         second = self._rotate(first)
         identifier = first[:STORED_SESSION_BYTES]
         self.store.delete_from_identifiers([identifier])
-        self.assertEqual(
-            self.store.get_missing_session_identifiers([identifier]), {identifier},
-        )
+        self.assertNoFile(first)
         self.assertSignedOut(first)
         self.assertSignedOut(second)
+
+    def _end_by_logout(self, sid):
+        session = self._load(sid)
+        session.delete_all_sids = True  # what logout() sets for a signed-in user
+        session.clear()
+        self.store.rotate(session, None)
+
+    def _end_by_revocation(self, sid):
+        self.store.delete_from_identifiers([sid[:STORED_SESSION_BYTES]])
+
+    def test_ended_session_stays_ended(self):
+        def late_save(session):
+            session["debug"] = "1"
+            self.store.save(session)
+
+        def late_rotation(session):
+            self.store.rotate(session, None, soft=True)
+
+        for end in (self._end_by_logout, self._end_by_revocation):
+            for late in (late_save, late_rotation, self.store.delete_old_sessions):
+                with self.subTest(end=end.__name__, late=late.__name__):
+                    sid = self._rotate(self._signed_in())
+                    self.clock.tick(SESSION_ROTATION_INTERVAL + 1)
+                    slow = self._load(sid)
+                    end(sid)
+                    late(slow)
+                    self.assertNoFile(sid)
+                    self.assertFalse(slow.can_save, "the response has no cookie")
+                    self.assertEqual(slow.sid, sid)
+
+    def test_ended_session_does_not_replace_a_new_one(self):
+        sid = self._signed_in()
+        slow = self._load(sid)
+        self._end_by_revocation(sid)
+        self.clock.tick(1)
+        anonymous = self._load(sid)
+        anonymous.update(login=None, create_time=time.time())
+        self.store.save(anonymous)
+
+        slow["debug"] = "1"
+        self.store.save(slow)
+
+        self.assertIsNone(self._load(sid).login)
+
+    def test_new_session_is_created(self):
+        sid = self.store.generate_key()  # a browser can hold an id without a file
+        first, second = self._load(sid), self._load(sid)
+        first.update(debug="1", create_time=time.time())
+        self.store.save(first)
+        self.assertEqual(self._load(sid).debug, "1")
+
+        # Two first requests make one session, and both can go on.
+        self.clock.tick(1)
+        second.update(debug="2", create_time=time.time())
+        self.store.save(second)
+        first["debug"] = "3"
+        self.store.save(first)
+        self.assertEqual(self._load(sid).debug, "3")
+
+    def test_vacuum_removes_only_inactive_sessions(self):
+        inactive, active = self._signed_in(), self._signed_in()
+        os.utime(self.store.get_session_path(inactive), (time.time() - 11,) * 2)
+        os.utime(self.store.get_session_path(active), (time.time() - 9,) * 2)
+        self.store.vacuum(max_lifetime=10)
+        self.assertNoFile(inactive)
+        self.assertSignedIn(active)
+
+    def test_other_process_ends_the_session_during_a_write(self):
+        def save(session):
+            self.store.save(session)
+
+        def rotate(session):
+            self.store.rotate(session, None, soft=True)
+
+        # Another process is deleting the session: it holds the lock.
+        script = (
+            "import fcntl, os, sys\n"
+            "path = sys.argv[1]\n"
+            "fd = os.open(os.path.dirname(path), os.O_RDONLY)\n"
+            "fcntl.flock(fd, fcntl.LOCK_EX)\n"
+            "print('locked', flush=True)\n"
+            "sys.stdin.readline()\n"
+            "os.unlink(path)\n"
+        )
+        for write in (save, rotate):
+            with self.subTest(write=write.__name__):
+                sid = self._signed_in()
+                slow = self._load(sid)
+                with subprocess.Popen(
+                    [sys.executable, "-c", script, self.store.get_session_path(sid)],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                ) as other:
+                    self.assertEqual(other.stdout.readline(), "locked\n")
+                    thread = Thread(target=write, args=(slow,))
+                    thread.start()
+                    thread.join(0.3)
+                    waited = thread.is_alive()
+                    other.stdin.write("\n")
+                    other.stdin.flush()
+                    thread.join(10)
+                self.assertTrue(waited, "the write waits for the other process")
+                self.assertFalse(thread.is_alive())
+                self.assertNoFile(sid)

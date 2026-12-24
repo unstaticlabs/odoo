@@ -2,6 +2,7 @@ import datetime
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -15,6 +16,7 @@ from odoo import Command
 from odoo.http.session import (
     SESSION_ROTATION_INTERVAL,
     STORED_SESSION_BYTES,
+    logout,
     session_store,
     touch,
 )
@@ -679,11 +681,9 @@ class TestPocketIDHttpLogin(HttpCase):
     def test_logout_signs_out_every_id_of_the_session(self):
         cookie = self._sign_in_new_device("token-one")
         self.assertTrue(self._open_app(cookie))
-        other = session_store().get(cookie)
-        other.sid = (
-            cookie[:STORED_SESSION_BYTES]
-            + session_store().generate_key()[STORED_SESSION_BYTES:]
-        )
+        other = session_store().new()
+        other.update(session_store().get(cookie))
+        other.sid = cookie[:STORED_SESSION_BYTES] + other.sid[STORED_SESSION_BYTES:]
         other["session_token"] = self.user._compute_session_token(other.sid)
         other["create_time"] += 1
         session_store().save(other)
@@ -698,6 +698,52 @@ class TestPocketIDHttpLogin(HttpCase):
 
         self.assertFalse(self._open_app(other.sid))
         self.assertFalse(self._open_app(cookie))
+
+    def _end_by_logout(self, cookie):
+        session = session_store().get(cookie)
+        logout(session)
+        session_store().rotate(session, self.env)
+
+    def _end_by_device_revocation(self, cookie):
+        session = self.env["res.session"].sudo().search([
+            ("session_identifier", "=", cookie[:STORED_SESSION_BYTES]),
+        ])
+        self.assertTrue(session)
+        session._revoke()
+
+    def test_session_that_ended_during_a_request_stays_ended(self):
+        for end in (self._end_by_logout, self._end_by_device_revocation):
+            for rotation_due in (False, True):
+                with self.subTest(end=end.__name__, rotation_due=rotation_due):
+                    cookie = self._sign_in_new_device("token-one")
+                    self.assertTrue(self._open_app(cookie))
+                    if rotation_due:
+                        session = session_store().get(cookie)
+                        session["create_time"] -= SESSION_ROTATION_INTERVAL
+                        session_store().save(session)
+
+                    def end_then_touch(session):
+                        # In a thread: this is not the request that is held.
+                        with ThreadPoolExecutor(1) as other_request:
+                            other_request.submit(end, cookie).result()
+                        touch(session)
+
+                    self.opener.cookies.clear()
+                    self.opener.cookies.set("session_id", cookie, domain=HOST)
+                    with patch(
+                        "odoo.addons.web.controllers.home.touch",
+                        side_effect=end_then_touch,
+                    ) as held:
+                        response = self.url_open("/odoo", allow_redirects=False)
+                    held.assert_called_once()
+                    self.assertEqual(response.status_code, 200)
+                    self.assertNotIn("session_id", response.cookies)
+                    identifier = cookie[:STORED_SESSION_BYTES]
+                    self.assertEqual(
+                        session_store().get_missing_session_identifiers([identifier]),
+                        {identifier},
+                    )
+                    self.assertFalse(self._open_app(cookie))
 
     def test_open_app_survives_a_session_rotation(self):
         """Two requests hold the old cookie when the session rotates."""
