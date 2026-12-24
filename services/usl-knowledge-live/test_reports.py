@@ -289,6 +289,21 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.told(after=1000), {"Studio/Idea.md": "two"})
         self.assertFalse(self.store.left("Studio/Idea.md", time.time() + rooms.MOVING + 1))
 
+    async def test_odoo_renames_a_note_whose_name_another_one_has_just_taken(self):
+        for name in ("Plan", "Draft"):
+            self.write(f"Studio/{name}.md", name)
+        self.reports.renew("key")
+        await self.told()
+        await self.store.take_name("Studio/Plan.md", "Studio/Old.md")
+        await self.store.take_name("Studio/Draft.md", "Studio/Plan.md")
+        # Odoo means the note that is now Old.
+        with self.assertRaises(rooms.Conflict):
+            await self.store.move("Studio/Plan.md", "Studio/Goals.md", [])
+        self.assertEqual(await self.told(after=4), {"Studio/Draft.md": None, "Studio/Old.md": "Plan", "Studio/Plan.md": "Draft"})
+        # It knows both names now.
+        await self.store.move("Studio/Plan.md", "Studio/Goals.md", [])
+        self.assertEqual((self.root / "Studio/Goals.md").read_text(), "Draft")
+
     async def test_a_large_folder_renamed_in_git(self):
         for number in range(300):
             self.write(f"Studio/Old/{number}.md", f"note {number}")

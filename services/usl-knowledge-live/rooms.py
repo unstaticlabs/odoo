@@ -748,6 +748,9 @@ class Store:
                 if move["edits"] is not None:
                     await self._finish_move(move)
             else:
+                if self.is_untold(source):
+                    # Another note may have this name now: Odoo means the one that left it.
+                    raise Conflict("unknown")
                 if new and not self._named(source):
                     self.room(source)
                 if room := self.rooms.get(source):
