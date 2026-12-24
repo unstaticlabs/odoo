@@ -823,7 +823,7 @@ function Canvas({ live, host, element, t }) {
                 )}
                 <Panel position="top-left" className="uk-status" role="status">
                     <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${saved ? "" : "is-busy"}`} />
-                    {status}
+                    <span title={status === t("Saved") && typeof state.inGit === "boolean" ? t(state.inGit ? "Also in Git" : "Not in Git yet") : undefined}>{status}</span>
                     {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
                     {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
                     {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}

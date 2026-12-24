@@ -12,6 +12,7 @@ import rooms  # noqa: E402
 import uvicorn  # noqa: E402
 
 rooms.SAVE_IDLE, rooms.SAVE_MAX = 0.05, 0.2
+app.ASK_AGAIN = 0.5
 
 
 def ask_odoo(token):
@@ -20,6 +21,8 @@ def ask_odoo(token):
     if person == "move":
         source, target = path.split(">")
         return {"aud": "move", "from": source, "to": target, "exp": time.time() + 900}
+    if os.path.exists(os.path.join(os.environ["USL_KNOWLEDGE_STATE"], f"without-{person}")):
+        return None
     return {"aud": "canvas", "path": path if path.endswith(".md") else f"{path}.canvas", "name": person, "login": person, "write": person != "reader", "exp": time.time() + 900}
 
 

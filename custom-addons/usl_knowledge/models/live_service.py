@@ -48,7 +48,7 @@ def session(canvas, *, write):
     if not is_set_up():
         raise UserError(_("Live canvases are not set up on this server."))
     user = canvas.env.user
-    claims = {"aud": "canvas", "path": canvas.path, "name": user.name, "login": user.login, "write": write}
+    claims = {"aud": "canvas", "id": canvas.id, "path": canvas.path, "uid": user.id, "name": user.name, "login": user.login, "write": write}
     http = (os.environ.get("USL_KNOWLEDGE_LIVE_PUBLIC_URL") or canvas.get_base_url() + PUBLIC_PATH).rstrip("/") + "/"
     return {
         "http": http,
