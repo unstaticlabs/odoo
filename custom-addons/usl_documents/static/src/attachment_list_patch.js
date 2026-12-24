@@ -261,10 +261,15 @@ patch(AttachmentList.prototype, {
         if (detail?.copy_only) {
             return super.onClickUnlink(...arguments);
         }
+        // No document holds this file: ask for a deletion, not for an unlink.
+        if (detail?.last_copy && detail.can_remove_from_record) {
+            return super.onClickUnlink(...arguments);
+        }
         if (detail?.state === "archived") {
             if (!detail.can_remove_from_record) {
                 this.uslDocumentsNotification.add(
-                    _t("You do not have permission to unlink this archived document."),
+                    detail.removal_blocker ||
+                        _t("You do not have permission to unlink this archived document."),
                     { type: "warning" }
                 );
                 return;

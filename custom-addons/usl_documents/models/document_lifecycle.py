@@ -14,7 +14,7 @@ from odoo import (
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .document import CONFIDENTIALITIES, CONFIDENTIALITY_ORDER
-from .paperless_client import PaperlessError
+from .paperless_client import PaperlessError, PaperlessNotFound
 
 
 class UslDocument(models.Model):
@@ -1228,6 +1228,34 @@ class UslDocument(models.Model):
                 [live.ids],
             )
             return not new_cr.fetchone()
+
+    def _confirm_archived_content(self, checksum):
+        """Return a document of this set that holds this file at this moment.
+
+        ``availability_state`` is a copy of Paperless that the synchronization
+        refreshes every few minutes, and a deletion made in Paperless itself
+        can take longer to arrive. So the state is only a first filter: Odoo
+        keeps the documents out of Trash until this transaction ends, and asks
+        Paperless for the document and its checksums. No answer is no proof.
+        """
+        if not self:
+            return self
+        if not self._reserve_for_hold(self, checksum):
+            raise UserError(self._content_is_busy_message())
+        for document in self.sudo():
+            try:
+                payload = self._paperless().get_document(document.paperless_id)
+            except PaperlessNotFound:
+                continue
+            except PaperlessError:
+                return self.browse()
+            versions = payload.get("versions") or []
+            if checksum in {
+                payload.get("checksum"),
+                *(version.get("checksum") for version in versions),
+            }:
+                return document
+        return self.browse()
 
     def _content_companies(self):
         """Return the companies whose uploads can wait for these documents."""

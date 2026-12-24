@@ -1,5 +1,6 @@
 """Native attachment, chatter, follower and collaborator extensions that feed the Documents archive."""
 
+import hashlib
 import re
 
 from odoo import (
@@ -465,6 +466,9 @@ class IrAttachment(models.Model):
                         and record
                         and record.has_access("write"),
                     )
+                    # The page shows the mirrored state; the removal asks
+                    # Paperless again.
+                    archived = bool(attachment._usl_documents_archived_content(operation))
                     active_links = visible_document.sudo().link_ids.filtered("active")
                     current_links = active_links.filtered(
                         lambda link: (
@@ -474,9 +478,22 @@ class IrAttachment(models.Model):
                     )
                     details[str(attachment.id)].update(
                         {
-                            "can_remove_from_record": can_remove,
+                            "can_remove_from_record": bool(
+                                can_remove
+                                and (
+                                    archived
+                                    or attachment._usl_documents_may_delete_last_copy()
+                                ),
+                            ),
+                            "last_copy": can_remove and not archived,
+                            "removal_blocker": (
+                                can_remove
+                                and not archived
+                                and attachment._usl_documents_removal_advice(operation)
+                            ),
                             "can_move_to_trash": bool(
                                 can_remove
+                                and archived
                                 and visible_document.availability_state == "available"
                                 and not visible_document._waiting_uploads()
                                 and not (active_links - current_links),
@@ -564,44 +581,129 @@ class IrAttachment(models.Model):
             return operation
         return operation.browse()
 
-    def _usl_documents_remove_copy(self, operation):
-        """Remove this copy from its record; the caller checked the right to.
+    def _usl_documents_current_checksum(self, operation):
+        """Return the checksum that Documents uses for the current file.
 
-        The same file stays in Documents. If it is not there any more, this is
-        the last copy, and the rule for a permanent deletion applies.
+        A file can be replaced after it was archived. The operation knows the
+        checksum only of the content that it sent.
         """
         self.ensure_one()
         attachment = self.sudo()
-        if not self.env["usl.document"]._find_same_content(
-            operation.checksum, operation.company_id,
-        ) and hasattr(attachment, "_usl_require_irreversible_action"):
-            try:
-                attachment._usl_require_irreversible_action(
-                    "evidence.attachment.delete",
-                    "permanently delete attachment evidence from a business record",
-                )
-            except AccessError as error:
-                document = operation.with_user(self.env.user)._held_document()
-                if not document:
-                    raise
-                raise UserError(
-                    _(
-                        "“%(document)s” contains the archived copy of this file, "
-                        "and is in Trash. A Documents administrator must restore "
-                        "that document first. Then you can remove this file from "
-                        "the record.",
-                        document=document.name,
-                    ),
-                ) from error
+        if (
+            operation.source_attachment_checksum == attachment.checksum
+            and len(operation.checksum or "") == hashlib.sha256().digest_size * 2
+        ):
+            return operation.checksum
+        return hashlib.sha256(bytes(attachment.raw or b"")).hexdigest()
+
+    def _usl_documents_archived_content(self, operation):
+        """Return the available documents that hold the current file."""
+        return self.env["usl.document"]._find_same_content(
+            self._usl_documents_current_checksum(operation), operation.company_id,
+        )
+
+    def _usl_documents_may_delete_last_copy(self):
+        """Say if this person can remove a file that no document holds."""
+        may_delete = getattr(
+            self, "_usl_actor_may_perform_irreversible_actions", None,
+        )
+        return may_delete is None or may_delete()
+
+    def _usl_documents_removal_advice(self, operation):
+        """Say what makes a file removable that Documents does not hold now.
+
+        Name a document only to a person who can read it.
+        """
+        self.ensure_one()
+        latest = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", self.id)], order="id desc", limit=1,
+        )
+        if latest.state in ("pending", "uploading", "processing"):
+            return _(
+                "This file is not safely archived yet. Keep it in Documents "
+                "and wait for archiving to finish before removing it.",
+            )
+        if operation.state == "duplicate":
+            document = operation.with_user(self.env.user)._held_document()
+        else:
+            document = (
+                operation.document_id or operation.target_document_id
+            ).with_user(self.env.user)._filtered_access("read")
+        if (
+            document.availability_state == "trashed"
+            and self._usl_documents_current_checksum(operation)
+            in document._content_checksums()
+        ):
+            return _(
+                "“%(document)s” contains the archived copy of this file, "
+                "and is in Trash. A Documents administrator must restore "
+                "that document first. Then you can remove this file from "
+                "the record.",
+                document=document.name,
+            )
+        if self._usl_documents_archived_content(operation):
+            return _(
+                "Documents cannot confirm now that it still holds this file, so "
+                "the file stays on its record. Try again in a few minutes.",
+            )
+        return False
+
+    def _usl_documents_confirm_removal(self, operation):
+        """Return the document that keeps this file, or ask for the right.
+
+        Without a confirmed document this is the last copy, and the rule for a
+        permanent deletion applies. Call this before any change.
+        """
+        self.ensure_one()
+        document = self._usl_documents_archived_content(
+            operation,
+        )._confirm_archived_content(
+            self._usl_documents_current_checksum(operation),
+        )
+        attachment = self.sudo()
+        if document or not hasattr(attachment, "_usl_require_irreversible_action"):
+            return document
+        try:
+            attachment._usl_require_irreversible_action(
+                "evidence.attachment.delete",
+                "permanently delete attachment evidence from a business record",
+            )
+        except AccessError as error:
+            advice = self._usl_documents_removal_advice(operation)
+            if not advice:
+                raise
+            raise UserError(advice) from error
+        return document
+
+    @api.model
+    def _usl_documents_last_copy_removed(self, name):
+        return {
+            "removed": True,
+            "message": _(
+                "“%(attachment)s” was permanently deleted. Documents did not "
+                "confirm another copy of this file.",
+                attachment=name,
+            ),
+        }
+
+    def _usl_documents_remove_copy(self, operation):
+        """Remove this copy from its record; the caller checked the right to."""
+        self.ensure_one()
+        attachment = self.sudo()
+        document = self._usl_documents_confirm_removal(operation)
         message = self.env["mail.message"].sudo().search(
             [("attachment_ids", "in", self.ids)], limit=1,
         )
         name = attachment.name
         if operation.state == "duplicate":
-            operation.write(
+            # The removal was authorized above. An Agent has no elevated write
+            # of its own, so the service identity closes the message.
+            operation.with_user(SUPERUSER_ID).write(
                 {"acknowledged": True, "acknowledged_at": fields.Datetime.now()},
             )
         self.with_user(SUPERUSER_ID)._delete_and_notify(message)
+        if not document:
+            return self._usl_documents_last_copy_removed(name)
         return {
             "removed": True,
             "message": _(
@@ -612,7 +714,11 @@ class IrAttachment(models.Model):
         }
 
     def action_remove_archived_from_record(self, removal="unlink"):
-        """Remove a record attachment without deleting its archived original."""
+        """Remove a record attachment without deleting its archived original.
+
+        When no document holds the current file, this deletes the last copy,
+        so it needs the right to delete permanently.
+        """
         self.ensure_one()
         if removal not in {"unlink", "trash"}:
             raise ValidationError(_("Choose a supported document removal action."))
@@ -660,6 +766,7 @@ class IrAttachment(models.Model):
                     blocker=document._links_blocker() or "",
                 ).strip(),
             )
+        kept = self._usl_documents_confirm_removal(operation)
         if current_links:
             document.unlink_from_record(res_model, res_id)
         if removal == "trash":
@@ -674,6 +781,8 @@ class IrAttachment(models.Model):
         # redundant Odoo copy and notifies open clients; it never edits the
         # system message that originally carried the attachment.
         self.with_user(SUPERUSER_ID)._delete_and_notify(message)
+        if not kept:
+            return self._usl_documents_last_copy_removed(attachment_name)
         if removal == "trash":
             return {
                 "removed": True,

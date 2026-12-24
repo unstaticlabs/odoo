@@ -9,5 +9,6 @@ from . import test_attachment_local_removal
 from . import test_source_evidence
 from . import test_document_form_note
 from . import test_single_copy
+from . import test_remove_from_record
 from . import test_posted_expense_evidence
 from . import test_unsupported_file
