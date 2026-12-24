@@ -182,6 +182,13 @@ class NoteDocTest(unittest.TestCase):
             self.assertLess(time.process_time() - start, 10)
             self.assertLessEqual({*words, "mine", "theirs"}, {*str(n.root(doc)).split()})
 
+    def test_a_long_table_with_a_new_column_is_there_once(self):
+        old = "| Day | What | State |\n|---|---|---|\n" + "".join(f"| {row % 28 + 1} May | task {row} | {('open', 'done')[row % 2]} |\n" for row in range(900))
+        new = old.replace(" |\n", " | |\n").replace("---|\n", "---|---|\n")
+        doc = note(old.replace("task 400 ", "task 400, twice "))
+        n.merge(doc, old, new)
+        self.assertEqual(str(n.root(doc)), new.replace("task 400 ", "task 400, twice "))
+
     def test_a_link_changes_everywhere_but_in_code(self):
         text = "[[Kiln]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Kiln|`it`]] [[Kiln]]"
         doc = Doc()

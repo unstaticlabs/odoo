@@ -168,13 +168,17 @@ class KnowledgeNote(models.Model):
         files = self.search([("link_key", "in", list({link_key(target) for target in targets}))]).grouped("link_key")
         return {target: self._nearest(files.get(link_key(target), self.browse()), target, source) for target in targets}
 
+    def _naming(self, files):
+        """The files that say the name of one of these, as a link does."""
+        stems = {file.path.split("/")[-1].removesuffix(ENDS["note"]) for file in files}
+        texts = {text for stem in stems for text in (stem, quote(stem), in_address(stem))}
+        return self.search(Domain.OR([Domain("text", "ilike", text) for text in texts]), order="changed_at desc, id desc")
+
     def _linking(self):
         """The files with a link to this one, and these links."""
         self.ensure_one()
-        stem = self.path.split("/")[-1].removesuffix(ENDS["note"])
-        texts = Domain.OR([Domain("text", "ilike", text) for text in {stem, quote(stem), in_address(stem)}])
         twins = self.search([("link_key", "=", self.link_key)])
-        for file in self.search(texts & Domain("id", "!=", self.id), order="changed_at desc, id desc"):
+        for file in self._naming(self) - self:
             leading = [link for link in links(file.text) if link_key(link.target) == self.link_key and self._nearest(twins, link.target, file.path) == self]
             if leading:
                 yield file, leading
@@ -282,23 +286,24 @@ class KnowledgeNote(models.Model):
                 edits[file].append({"old": link.markup, "new": link.rename(target)})
 
         # Nothing in a link says that a note its readers cannot open has the same name.
-        namesakes = self.search([("link_key", "=", link_key(path)), ("id", "!=", self.id)])
+        twins = self.search([("link_key", "=", link_key(path))])
+        namesakes = twins - self
         for file, found in self._linking():
             # Where its new name would tell something, the link keeps the former one.
             for link in found if self._known_in(file.project_id) else ():
                 rename(file, link, self._target(link.target, file.path, path, namesakes.filtered(lambda note, project=file.project_id: note._known_in(project))))
         # What led to one of those still does, where this note would be nearer now.
-        for note in namesakes:
-            for file, found in note._linking():
-                for link in found if file != self and self._known_in(file.project_id) and note._known_in(file.project_id) else ():
-                    if self._nearest(note | self, link.target, file.path, {self: path}) == self:
-                        rename(file, link, note.path if link.target.lower().endswith(ENDS["note"]) else note.path.removesuffix(ENDS["note"]))
+        for file in self._naming(namesakes) - self:
+            for link in links(file.text) if self._known_in(file.project_id) else ():
+                note = self._nearest(twins, link.target, file.path) if link_key(link.target) == link_key(path) else self
+                if note and note != self and note._known_in(file.project_id) and self._nearest(note | self, link.target, file.path, {self: path}) == self:
+                    rename(file, link, note.path if link.target.lower().endswith(ENDS["note"]) else note.path.removesuffix(ENDS["note"]))
         # The links of the note itself lead where they did, also from its new folder.
         own = [*links(self.text)]
         files = self.search([("link_key", "in", [link_key(link.target) for link in own])]).filtered(lambda file: file._known_in(self.project_id)).grouped("link_key")
         for link in own:
-            twins = files.get(link_key(link.target), self.browse())
-            there = self._nearest(twins, link.target, self.path)
+            others = files.get(link_key(link.target), self.browse())
+            there = self._nearest(others, link.target, self.path)
             end = "" if link.target.lower().endswith(tuple(ENDS.values())) else ENDS["note"]
             if there == self:
                 rename(self, link, self._target(link.target, path, path, namesakes.filtered(lambda note: note._known_in(self.project_id))))
@@ -306,7 +311,7 @@ class KnowledgeNote(models.Model):
                 continue
             elif "/" in link.target and dirname(path) != dirname(self.path) and normpath(f"{dirname(self.path)}/{link.target}{end}").lower() == there.path.lower():
                 rename(self, link, relpath(there.path, dirname(path)).removesuffix(end))
-            elif self._nearest(twins | self, link.target, path, {self: path}) != there:
+            elif self._nearest(others | self, link.target, path, {self: path}) != there:
                 rename(self, link, there.path.removesuffix(end))
         return edits
 
