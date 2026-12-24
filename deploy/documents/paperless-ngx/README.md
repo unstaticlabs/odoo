@@ -32,7 +32,7 @@ Tika 3/4 server and client pair fails text extraction.
 
 ## Patch inventory
 
-Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
+Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v2+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
 
 1. `paperless_ai/semantic_api.py` adds the authenticated, read-only
    `POST /api/documents/scoped_search/` endpoint. One request carries the
@@ -86,6 +86,11 @@ Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-b
    patched `messages.fr_FR.xlf`); a message the table does not know shows the
    component's own French text. Adding a message to `service.py` or `views.py`
    means adding it to that table.
+   The Gemini section sits inside the form of **My profile**, so Enter and the
+   dialog's **Save** button save it as well. The Gemini change goes first, and
+   only the changed values are sent. If it fails, the dialog stays open, keeps
+   the input, and does not save the profile. The order matters: a new password
+   ends the session, so a Gemini request sent after it would be refused.
 6. The exact-source embedding/settings patch exposes the LlamaIndex Ollama
    client batch size as `PAPERLESS_AI_LLM_EMBEDDING_BATCH_SIZE`. The qualified
    value is 32: measured native-Metal throughput has already plateaued there,

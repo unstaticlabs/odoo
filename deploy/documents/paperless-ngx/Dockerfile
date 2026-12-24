@@ -122,4 +122,4 @@ LABEL org.opencontainers.image.title="USL Paperless-ngx Distribution" \
       org.opencontainers.image.version="3.6.3-usl.1" \
       org.opencontainers.image.revision="53e5bf00b0c128b4b97abf112851c0448d22293c" \
       com.unstaticlabs.paperless.base-digest="sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517" \
-      com.unstaticlabs.paperless.patch="scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1"
+      com.unstaticlabs.paperless.patch="scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v2+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1"
