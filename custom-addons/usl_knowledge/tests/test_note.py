@@ -5,7 +5,7 @@ from unittest.mock import patch
 import requests
 
 from odoo.exceptions import AccessError, MissingError, UserError
-from odoo.tests import HttpCase, tagged
+from odoo.tests import HttpCase, new_test_user, tagged
 
 from odoo.addons.usl_knowledge.models import live_service
 from odoo.addons.usl_knowledge.models.knowledge_note import links, plain
@@ -282,6 +282,14 @@ class TestNote(NoteCase):
             for file in (secret, canvas, self.Files.browse(self.canvas.id + 1000).with_user(self.outsider)):
                 with self.assertRaises((AccessError, MissingError)):
                     file.open_session()
+            # Who follows the project and has no right to its notes does not get one because it is deleted.
+            self.project.write({"privacy_visibility": "portal"})
+            portal = new_test_user(self.env, "note-portal", groups="base.group_portal")
+            self.project.message_subscribe(portal.partner_id.ids)
+            for person in (portal, new_test_user(self.env, "note-plain", groups="base.group_user")):
+                self.project.with_user(person).check_access("read")
+                with self.assertRaises(AccessError):
+                    self.kiln.with_user(person).open_session()
         with self.assertRaises(AccessError):
             kiln.open_info()
 

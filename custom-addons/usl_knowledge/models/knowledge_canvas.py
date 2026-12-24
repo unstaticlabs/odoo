@@ -256,6 +256,7 @@ class KnowledgeCanvas(models.Model):
             # Somebody deleted this note while this person was writing in it, maybe offline: the note
             # comes back with their text.
             self._check_person()
+            self.browse().check_access("read")
             left.check_access("read")
             self = self.sudo()
         else:
