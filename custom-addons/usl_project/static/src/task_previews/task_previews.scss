@@ -1,0 +1,8 @@
+.o_usl_preview_blurred {
+    overflow: hidden;
+    border-radius: $border-radius;
+
+    > img {
+        filter: blur(1.5rem);
+    }
+}

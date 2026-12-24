@@ -782,7 +782,8 @@ function Canvas({ live, host, element, t }) {
                 zIndexMode="manual"
                 elevateNodesOnSelect={false}
                 onlyRenderVisibleElements={nodes.length > 150 && !copying}
-                minZoom={0.05}
+                // An imported board can be 26,000 wide: a phone shows all of it.
+                minZoom={0.01}
                 maxZoom={4}
                 panOnScroll={!TOUCH}
                 selectionOnDrag={!TOUCH && tool !== "hand"}

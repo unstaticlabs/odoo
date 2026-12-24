@@ -1,4 +1,31 @@
 <odoo>
+    <record id="view_project_kanban_nsfw" model="ir.ui.view">
+        <field name="name">project.project.kanban.nsfw</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="inside">
+                <field name="usl_nsfw"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//field[@name='display_name']/.." position="after">
+                <span t-if="record.usl_nsfw.raw_value" class="badge text-bg-danger">NSFW</span>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_project_form_nsfw" model="ir.ui.view">
+        <field name="name">project.project.form.nsfw</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='group_tasks_managment']" position="inside">
+                <setting id="usl_nsfw_setting">
+                    <field name="usl_nsfw"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
     <record id="view_project_kanban_company_label" model="ir.ui.view">
         <field name="name">project.project.kanban.company.label</field>
         <field name="model">project.project</field>

@@ -90,7 +90,10 @@ agent-hour. Anything you would estimate above 8 is not a card, it is a project:
 say so and split it.
 
 **1 agent-hour ≈ 450k agent tokens.** Refit this from `ledger.jsonl` each week
-rather than trusting the number.
+rather than trusting the number. That ratio counts the harness's token totals, which
+include cached context, while `usl_feedback_tokens` counts output tokens only, seven
+to nine times fewer in the runs of 2026-11-08, 12-09 and 12-14, so the two do not
+compare until the ratio is refit.
 
 ## Stage multipliers
 
@@ -101,7 +104,19 @@ Applied after the score, so work already in flight finishes before new work star
 | Review, not yet approved | **3** |
 | Build | **2** |
 | Triage, approved | **1** |
+| Release or Done | **1** |
 | Inbox, or Triage not approved | not allocatable — triage it first |
+
+**Release and Done carry the raw score (×1).** Nothing is left to prioritise, so no
+multiplier pushes the card up a queue; the number records the value the card
+delivered. Recompute B, R, I, C and E from what was actually built (a "misdescribed"
+or "already fixed" verdict changes R or I), keep the components in the chatter
+note, and write `usl_feedback_score` = raw score. It must be non-zero, except on a
+card that the veto above sent to Icebox, which keeps its 0. Any other card with
+no pull request (false alarm, Icebox) gets that same recompute, from the verdict's R
+or I, not its last score: the Release or Done score is the raw score of what was built,
+which for a card with nothing built is what the verdict leaves. `usl-lead-review` and `usl-merge-train` apply this rule when they move a
+card to Release or Done.
 
 ## Setting state
 

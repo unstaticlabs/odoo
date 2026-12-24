@@ -493,3 +493,33 @@ msgstr "Ce client MCP"
 #: code:addons/usl_access_control/controllers/agent_connect.py:0
 msgid "Settings"
 msgstr "Paramètres"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_company_refusal.py:0
+msgid "This call is refused because of its companies. It uses: %(companies)s."
+msgstr "Cet appel est refusé à cause de ses sociétés. Il utilise : %(companies)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_company_refusal.py:0
+msgid "- %(name)s (%(model)s, ID %(id)s) belongs to a company that this Agent may use, but that this call does not include: %(companies)s. Add this company to the call."
+msgstr "- %(name)s (%(model)s, ID %(id)s) appartient à une société que cet agent peut utiliser, mais que cet appel n'inclut pas : %(companies)s. Ajoutez cette société à l'appel."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_company_refusal.py:0
+msgid "- The record with ID %(id)s (%(model)s) belongs to no company that this Agent may use. The owner of the Agent or an administrator can add a company to the Agent, if the owner has access to it."
+msgstr "- L'enregistrement d'ID %(id)s (%(model)s) n'appartient à aucune société que cet agent peut utiliser. Le propriétaire de l'agent ou un administrateur peut ajouter une société à l'agent, si le propriétaire y a accès."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_company_refusal.py:0
+msgid "- %(count)s more"
+msgstr "- %(count)s de plus"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_company_refusal.py:0
+msgid "You can also select a person or a contact who belongs to: %(companies)s."
+msgstr "Vous pouvez aussi sélectionner une personne ou un contact qui appartient à : %(companies)s."

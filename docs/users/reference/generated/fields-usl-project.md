@@ -24,6 +24,7 @@ Every field `usl_project` defines or adds to Odoo, by model, with its label, typ
 | **Tasks** (`task_ids`) | one2many → `project.task` |  |  |
 | **Task Activities** (`tasks`) | one2many → `project.task` |  |  |
 | **Tasks Stages** (`type_ids`) | many2many → `project.task.type` |  |  |
+| **NSFW** (`usl_nsfw`) | boolean |  | Blur the card previews of this project until you choose to show them on your device. |
 | **Usl Show Company On Card** (`usl_show_company_on_card`) | boolean |  |  |
 
 ## Task
@@ -36,6 +37,7 @@ Every field `usl_project` defines or adds to Odoo, by model, with its label, typ
 | **Planned Start** (`planned_date_begin`) | datetime |  | The date and time when work is planned to start. Together with the deadline, it defines the task's planned range. |
 | **Dependency Schedule Warning** (`usl_dependency_date_warning`) | char |  |  |
 | **Usl Personal Return Badge** (`usl_personal_return_badge`) | json |  |  |
+| **NSFW Project** (`usl_project_nsfw`) | boolean |  | The project of this task is marked NSFW, so its card preview is blurred by default. |
 | **Usl Project Return Badge** (`usl_project_return_badge`) | json |  |  |
 | **Usl Return Reasons** (`usl_return_reasons`) | json |  |  |
 | **Waiting on** (`usl_waiting_partner_id`) | many2one → `res.partner` |  | Who or what the task is waiting on, when it is a contact. |
