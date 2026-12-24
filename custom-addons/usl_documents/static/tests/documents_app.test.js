@@ -1,6 +1,6 @@
 import { beforeEach, expect, mockUserAgent, press, test, waitFor } from "@odoo/hoot";
-import { setInputFiles } from "@odoo/hoot-dom";
-import { animationFrame, runAllTimers, tick } from "@odoo/hoot-mock";
+import { queryAll, queryFirst, setInputFiles } from "@odoo/hoot-dom";
+import { animationFrame, Deferred, runAllTimers, tick } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 
 import {
@@ -482,6 +482,177 @@ test("failed ingestion remains actionable in Needs attention", async () => {
     expect(".alert-warning").toHaveText(/Dismiss/);
 });
 
+const failure = (id) => ({
+    id,
+    name: `file-${id}.pdf`,
+    state: "failed",
+    error: "Unreadable.",
+});
+const failures = (from, to) =>
+    Array.from({ length: from - to + 1 }, (_, index) => failure(from - index));
+const demoDocument = {
+    id: 78,
+    name: "Demo statement",
+    availability_state: "available",
+    tags: [],
+    link_count: 0,
+    primary_link: false,
+};
+
+for (const view of ["home", "attention"]) {
+    test(`every upload and every document can be reached in ${view}`, async () => {
+        onRpc("usl.document", "workspace_data", () => ({
+            ...emptyWorkspace,
+            selected_workspace: view,
+            documents: [demoDocument],
+            count: 1,
+            failed_operations: failures(40, 21),
+            failed_operations_count: 20,
+        }));
+
+        await mountWithCleanup(DocumentsWorkspace, {
+            props: { action: action() },
+        });
+        const toggle = () => queryFirst(".o_usl_toggle_reviews");
+        if (view === "home") {
+            expect(".alert-warning").toHaveCount(2);
+            await contains(toggle()).click();
+        }
+        expect(".alert-warning").toHaveCount(20);
+        const list = queryFirst(".o_usl_document_list");
+        const room = list.getBoundingClientRect();
+        // One area scrolls, and it holds the uploads and the documents.
+        expect(room.height).toBeGreaterThan(150);
+        expect(room.bottom).not.toBeGreaterThan(window.innerHeight + 1);
+        for (const target of [
+            queryAll(".alert-warning").at(-1),
+            queryFirst(".o_usl_document_card"),
+        ]) {
+            // Not offsetTop: another module can position each section.
+            list.scrollTop += target.getBoundingClientRect().top - room.top;
+            const box = target.getBoundingClientRect();
+            expect(list.contains(target)).toBe(true);
+            expect(box.top).toBeLessThan(room.bottom);
+            expect(box.bottom).toBeGreaterThan(room.top);
+        }
+        await contains(toggle()).click();
+        expect(".alert-warning").toHaveCount(2);
+        expect(list.scrollTop).toBe(0);
+    });
+}
+
+test("the title counts every upload, and the others can be loaded", async () => {
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        selected_workspace: "home",
+        failed_operations: failures(28, 9),
+        failed_operations_count: 28,
+    }));
+    onRpc("usl.document.operation", "workspace_failures", ({ args }) => {
+        expect(args[2]).toHaveLength(20);
+        expect.step("next uploads");
+        return failures(8, 1);
+    });
+    onRpc("usl.document.operation", "acknowledge", ({ args }) => {
+        expect.step(`dismiss ${args[0]}`);
+        return true;
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+
+    expect(".o_usl_reviews_title").toHaveText(/Needs attention\s*28/);
+    await contains(".o_usl_toggle_reviews").click();
+    expect(".alert-warning").toHaveCount(20);
+    await contains(".o_usl_more_reviews").click();
+    expect(".alert-warning").toHaveCount(28);
+    expect(".o_usl_more_reviews").toHaveCount(0);
+    // The button is gone, so the keyboard goes to the first new upload.
+    expect(".alert-warning:eq(20)").toBeFocused();
+    // An input that is not displayed cannot take the focus.
+    queryFirst(".alert-warning:eq(20) input[type=file]").focus();
+    expect(".alert-warning:eq(20) input[type=file]").toBeFocused();
+    await contains(".o_usl_toggle_reviews:last").click();
+    expect(".alert-warning").toHaveCount(2);
+    expect(".o_usl_toggle_reviews").toBeFocused();
+    await contains(".o_usl_toggle_reviews").click();
+    await contains(".alert-warning:eq(0) button:contains(Dismiss)").click();
+    expect(".alert-warning").toHaveCount(27);
+    expect(".o_usl_reviews_title").toHaveText(/27/);
+    expect.verifySteps(["next uploads", "dismiss 28"]);
+});
+
+test("uploads that arrive after a change of view stay out of the new view", async () => {
+    const answer = Promise.withResolvers();
+    onRpc("usl.document", "workspace_data", ({ kwargs }) =>
+        kwargs.workspace === "home"
+            ? {
+                  ...emptyWorkspace,
+                  selected_workspace: "home",
+                  failed_operations: failures(28, 9),
+                  failed_operations_count: 28,
+              }
+            : { ...emptyWorkspace, selected_workspace: kwargs.workspace }
+    );
+    onRpc("usl.document.operation", "workspace_failures", () => answer.promise);
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await contains(".o_usl_toggle_reviews").click();
+    await contains(".o_usl_more_reviews").click();
+    // The phone keeps this list in a closed panel, so click the element itself.
+    queryFirst("button[title='All documents']").click();
+    await animationFrame();
+    expect(".alert-warning").toHaveCount(0);
+
+    answer.resolve(failures(8, 1));
+    await animationFrame();
+    await animationFrame();
+    expect(".alert-warning").toHaveCount(0);
+    expect(".o_usl_reviews_title").toHaveCount(0);
+});
+
+test("an upload that fails on screen can be retried or dismissed at once", async () => {
+    let loads = 0;
+    onRpc("usl.document", "workspace_data", () => {
+        expect.step("load");
+        return loads++
+            ? {
+                  ...emptyWorkspace,
+                  selected_workspace: "home",
+                  failed_operations: [failure(19)],
+                  failed_operations_count: 1,
+              }
+            : {
+                  ...emptyWorkspace,
+                  selected_workspace: "home",
+                  active_operation: { id: 19, name: "file-19.pdf", state: "processing" },
+              };
+    });
+    onRpc("usl.document.operation", "poll", () => ({ 19: failure(19) }));
+    onRpc("usl.document.operation", "acknowledge", ({ args }) => {
+        expect.step(`dismiss ${args[0]}`);
+        return true;
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await animationFrame();
+
+    // The banner explains it once, with the two choices.
+    const banner = ".o_usl_documents_operation";
+    expect(`${banner} .alert-danger`).toHaveText(/file-19\.pdf/);
+    expect(".alert-warning").toHaveCount(0);
+    expect(`${banner} label:contains(Choose file to retry) input[type=file]`).toHaveCount(1);
+    await contains(`${banner} button:contains(Dismiss)`).click();
+    expect(`${banner} .alert`).toHaveCount(0);
+    expect(".o_usl_reviews_title").toHaveCount(0);
+    expect.verifySteps(["load", "load", "dismiss 19"]);
+});
+
 const heldDuplicateMessage =
     "This file was not archived: the archive already holds it, in a document " +
     "you cannot see. Ask a Documents administrator to give you access to that " +
@@ -549,6 +720,169 @@ test("an upload held as a duplicate stays explained instead of spinning", async 
     expect(".o_usl_documents_operation[role=status]").toHaveText(
         /give you access to that document/
     );
+});
+
+test("a held upload follows the first upload of the same file until it ends", async () => {
+    const waiting = {
+        id: 44,
+        operation_id: 44,
+        name: "statement.pdf",
+        state: "duplicate",
+        status_label: "Needs attention",
+        error: "An earlier upload is still in progress.",
+        message: "An earlier upload is still in progress.",
+        waiting: true,
+    };
+    onRpc("usl.document", "workspace_data", () => emptyWorkspace);
+    onRpc("usl.document", "upload_from_odoo", () => waiting);
+    onRpc("usl.document.operation", "poll", ({ args }) => {
+        expect.step(`poll ${args[0][0]}`);
+        return {
+            44: {
+                ...waiting,
+                state: "failed",
+                status_label: "Failed",
+                error: "The earlier upload did not finish. Upload the file again.",
+                waiting: false,
+            },
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, { props: { action: action() } });
+    await contains("input[type=file]", { visible: false }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await expect.waitForSteps(["poll 44"]);
+    await waitFor(".alert-danger");
+
+    expect(".alert-danger").toHaveText(/Upload the file again/);
+    expect(".fa-spin").toHaveCount(0);
+});
+
+const heldWithDocument = {
+    id: 43,
+    operation_id: 43,
+    name: "statement.pdf",
+    state: "duplicate",
+    status_label: "Needs attention",
+    error: "“Existing statement” already contains it.",
+    message: "“Existing statement” already contains it.",
+    document_id: false,
+    existing_document_id: 77,
+    existing_document_name: "Existing statement",
+    can_attach: true,
+    record_name: "Demo task",
+    res_model: "project.task",
+    res_id: 5,
+    confidentiality: "accounting",
+    confidentiality_label: "Accounting evidence",
+};
+
+test("a held upload opens the existing document and attaches it to the record", async () => {
+    let attached = false;
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        // The record lists the held upload as well: it is shown only once.
+        failed_operations: attached ? [] : [heldWithDocument],
+    }));
+    onRpc("usl.document", "upload_from_odoo", () => heldWithDocument);
+    onRpc("usl.document", "document_detail", ({ args }) => {
+        expect.step(`open ${args[0]}`);
+        return {
+            id: 77,
+            name: "Existing statement",
+            availability_state: "available",
+            tags: [],
+            versions: [],
+            links: [],
+        };
+    });
+    onRpc("usl.document.operation", "action_attach_existing", ({ args }) => {
+        expect.step(`attach ${args[0][0]}`);
+        attached = true;
+        return {
+            state: "archived",
+            document_id: 77,
+            message: "Attached.",
+            confidentiality: "accounting",
+            confidentiality_label: "Accounting evidence",
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action({ res_model: "project.task", res_id: 5 }) },
+    });
+    await contains("input[type=file]", { visible: false }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await waitFor(".o_usl_documents_operation .o_usl_attach_existing");
+
+    expect(".alert-warning").toHaveCount(1);
+    expect(".o_usl_operation_level").toHaveText("Accounting evidence");
+    expect(".o_usl_attach_existing").toHaveText("Attach to this record");
+    await contains(".o_usl_open_existing").click();
+    await expect.waitForSteps(["open 77"]);
+    await contains(".o_usl_attach_existing").click();
+    await expect.waitForSteps(["attach 43", "open 77"]);
+    expect(".o_usl_documents_operation .alert").toHaveCount(0);
+    expect(".o_usl_attach_existing").toHaveCount(0);
+    expect(".o_notification").toHaveText(/Level: Accounting evidence/);
+});
+
+test("Needs attention names the record a held upload was meant for", async () => {
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        selected_workspace: "attention",
+        failed_operations: [heldWithDocument],
+    }));
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+
+    expect(".o_usl_attach_existing").toHaveText("Attach to “Demo task”");
+    expect(".o_usl_open_existing").toHaveCount(1);
+});
+
+test("a linked document explains why it cannot go to Trash", async () => {
+    const document = {
+        id: 78,
+        name: "Linked statement",
+        availability_state: "available",
+        tags: [],
+        link_count: 1,
+        primary_link: false,
+    };
+    const blocker = "“Linked statement” is still linked to: Task “Demo task”.";
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        documents: [document],
+        count: 1,
+    }));
+    onRpc("usl.document", "document_detail", () => ({
+        ...document,
+        can_edit: true,
+        can_trash: true,
+        trash_blocker: blocker,
+        versions: [],
+        links: [],
+    }));
+    onRpc("usl.document", "move_to_trash", () => expect.step("move_to_trash"));
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await contains(".o_usl_document_card").click();
+    await animationFrame();
+    await contains(".o_usl_action_menu summary").click();
+    await contains("button", { text: "Move to Trash" }).click();
+
+    expect(".modal").toHaveText(/still linked to: Task “Demo task”/);
+    await contains(".modal-footer .btn-primary").click();
+    expect(".modal").toHaveCount(0);
+    expect.verifySteps([]);
 });
 
 test("reusing an identical archive document leaves no upload in progress", async () => {
@@ -2555,8 +2889,7 @@ test("Trash shows attribution and keeps linked documents recoverable", async () 
     await contains(".o_usl_action_menu summary").click();
     await contains("button", { text: "Move to Trash" }).click();
 
-    expect(".modal").toHaveText(/2 Odoo links will remain visible/);
-    expect(".modal").toHaveText(/cannot be permanently deleted while linked/);
+    expect(".modal").toHaveText(/A Documents administrator can restore the document later/);
     await contains(".modal-footer .btn-danger").click();
     await animationFrame();
 
@@ -2577,6 +2910,74 @@ test("Trash shows attribution and keeps linked documents recoverable", async () 
         /Remove 2 active Odoo links before permanent deletion/
     );
 });
+
+for (const canRestore of [false, true]) {
+    test(`a document in Trash ${canRestore ? "offers" : "explains"} the restore`, async () => {
+        const document = {
+            id: 57,
+            name: "Trashed synthetic note",
+            paperless_id: 157,
+            date: "2026-07-30",
+            company: "USL",
+            review_state: "reviewed",
+            availability_state: "trashed",
+            access_error: false,
+            correspondent: "",
+            document_type: "",
+            tags: [],
+            link_count: 0,
+            primary_link: false,
+        };
+        const detail = new Deferred();
+        onRpc("usl.document", "workspace_data", () => ({
+            ...emptyWorkspace,
+            documents: [document],
+            count: 1,
+        }));
+        onRpc("usl.document", "document_detail", async () => {
+            await detail;
+            return {
+                ...document,
+                can_edit: false,
+                can_change_links: true,
+                can_trash: false,
+                can_restore: canRestore,
+                can_manage: canRestore,
+                archive_available: true,
+                trashed_by: "Administrator",
+                trashed_at: "2026-07-30 12:45:00",
+                permanent_delete_blocker: false,
+                versions: [],
+                links: [],
+            };
+        });
+
+        await mountWithCleanup(DocumentsWorkspace, {
+            props: { action: action({ initial_workspace: "trash" }) },
+        });
+        expect(".o_usl_documents button:contains(Restore)").toHaveCount(0);
+        await contains(".o_usl_document_card").click();
+        await animationFrame();
+        // Before the answer of the server, nothing says who can restore.
+        expect(".o_usl_documents_detail button:contains(Restore)").toHaveCount(0);
+        expect(".o_usl_restore_help").toHaveCount(0);
+
+        detail.resolve();
+        await animationFrame();
+        await animationFrame();
+        expect(".o_usl_documents_detail button:contains(Restore)").toHaveCount(
+            canRestore ? 2 : 0
+        );
+        expect(".o_usl_restore_help").toHaveCount(canRestore ? 0 : 1);
+        // Without an action, the panel has no empty bar at the bottom.
+        expect(".o_usl_documents_detail footer").toHaveCount(canRestore ? 1 : 0);
+        if (!canRestore) {
+            expect(".o_usl_restore_help").toHaveText(
+                "Only a Documents administrator can restore this document."
+            );
+        }
+    });
+}
 
 test("authorized permanent deletion requires a reason and keeps an audit flow", async () => {
     const document = {

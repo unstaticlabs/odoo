@@ -42,7 +42,9 @@ export class OpenDocumentsField extends Component {
     }
 
     get label() {
-        return `Open ${this.count} document${this.count === 1 ? "" : "s"}`;
+        return this.count === 1
+            ? _t("Open 1 document")
+            : _t("Open %s documents", this.count);
     }
 
     async open() {

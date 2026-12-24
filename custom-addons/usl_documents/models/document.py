@@ -1,13 +1,17 @@
 import logging
-from datetime import timedelta
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 
-from odoo import Command, _, api, fields, models
+from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
+from odoo.sql_db import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from .paperless_client import (
+    IMPORT_TEST,
     PaperlessClient,
     PaperlessError,
+    PaperlessUnavailable,
 )
 
 _logger = logging.getLogger(__name__)
@@ -19,6 +23,13 @@ CONFIDENTIALITIES = [
     ("hr", "HR restricted"),
     ("private", "Creator private"),
 ]
+# Odoo shows the name of a related record without a check of its rules. These
+# fields describe a document that the uploader can lose access to, so only the
+# people who read every document get them. The others use _workspace_values().
+DOCUMENT_DETAIL_GROUPS = "usl_documents.group_documents_manager"
+
+# From the widest audience to the narrowest one.
+CONFIDENTIALITY_ORDER = {"internal": 0, "accounting": 1, "hr": 2, "private": 3}
 
 ARCHIVE_MODES = [
     ("mandatory", "Mandatory retention"),
@@ -144,6 +155,15 @@ class UslDocument(models.Model):
         help=(
             "Linked-record documents are visible only to Documents users who can "
             "read at least one active related Odoo record."
+        ),
+    )
+    access_chosen = fields.Boolean(
+        string="Access chosen",
+        readonly=True,
+        copy=False,
+        help=(
+            "Someone set who can read this document. An upload does not replace "
+            "that choice."
         ),
     )
     intake_role = fields.Selection(
@@ -593,17 +613,9 @@ class UslDocument(models.Model):
 
     @api.model
     def _search_mapped_contact(self, operator, value):
-        if operator not in ("=", "!=", "in", "not in"):
-            raise ValidationError(_("Unsupported mapped Contact filter."))
-        values = value if operator in ("in", "not in") else [value]
-        requested = [int(item) for item in values if item]
-        visible = self.env["res.partner"].search([("id", "in", requested)])
-        if operator in ("=", "in") and requested and not visible:
-            return [("id", "=", 0)]
-        normalized = visible.ids if operator in ("in", "not in") else (
-            visible.id if visible else False
+        return self.env["usl.paperless.correspondent"]._visible_mapping_domain(
+            "correspondent_id", operator, value,
         )
-        return [("correspondent_id.partner_id", operator, normalized)]
 
     def _compute_search_helpers(self):
         visible_by_document = self._accessible_active_links_by_document()
@@ -924,6 +936,19 @@ class UslDocument(models.Model):
             raise AccessError(
                 _("Only Documents administrators may change archive access policy."),
             )
+        if "access_chosen" in vals and not policy_write:
+            raise AccessError(
+                _("Only Documents administrators may change archive access policy."),
+            )
+        if not policy_write and {
+            "confidentiality",
+            "accounting_evidence",
+            "access_scope",
+            "permitted_user_ids",
+        }.intersection(vals):
+            # The automatic rules use the policy context; this is a choice, also
+            # when the value stays the same.
+            vals = {**vals, "access_chosen": True}
         if (
             policy_fields.intersection(vals)
             and not skip_permission_invalidation
@@ -935,12 +960,57 @@ class UslDocument(models.Model):
             }
         return super().write(vals)
 
+    def _register_hook(self):
+        super()._register_hook()
+        if self.env.registry.__dict__.pop("_usl_documents_readers_waiting", False):
+            self._refresh_all_linked_readers()
+
+    @api.model
+    def _refresh_all_linked_readers(self, *, resend_hr=False):
+        """Set the readers of every linked document, when all modules are loaded.
+
+        Paperless keeps its own copy of the readers. The documents concerned
+        are marked for the permission retry of the next synchronization.
+        """
+        documents = self.sudo().search([("access_scope", "=", "linked_record")])
+        before = {
+            document.id: set(document.permitted_user_ids.ids) for document in documents
+        }
+        documents._recompute_linked_record_access(sync_permissions=False)
+        if not self.env["usl.paperless.user.mapping"].sudo().search_count(
+            [("active", "=", True), ("sync_state", "=", "synchronized")], limit=1,
+        ):
+            return
+        documents.filtered(
+            lambda document: document.paperless_id
+            and document.availability_state in ("available", "permission_error")
+            and (
+                (resend_hr and document.confidentiality == "hr")
+                or before[document.id] != set(document.permitted_user_ids.ids)
+            ),
+        ).with_context(
+            usl_documents_cache_write=True,
+            skip_permission_invalidation=True,
+        ).write(
+            {
+                "permission_sync_state": "failed",
+                "permission_sync_error": False,
+                "permission_checked_at": False,
+            },
+        )
+
     def _recompute_linked_record_access(self, *, sync_permissions=False):
         """Mirror native linked-record visibility into one searchable policy."""
         documents = self.sudo().filtered(
             lambda document: document.access_scope == "linked_record",
         )
         if not documents:
+            return True
+        if not self.env.registry.loaded:
+            # During a module load, the later modules are absent: a linked model,
+            # or a field that its access rules use, can be missing. Keep the
+            # readers until `_register_hook`.
+            self.env.registry._usl_documents_readers_waiting = True
             return True
         groups = self.env.ref("usl_documents.group_documents_user")
         groups |= self.env.ref("usl_documents.group_documents_accountant")
@@ -962,6 +1032,9 @@ class UslDocument(models.Model):
             reader_env = user._document_permission_reader_env()
             for model_name, record_ids in linked_ids_by_model.items():
                 try:
+                    # Some models answer a search from a public directory.
+                    # Only the access to the record itself opens a document.
+                    reader_env[model_name].check_access("read")
                     readable_ids[user.id, model_name] = set(
                         reader_env[model_name]
                         .search([("id", "in", list(record_ids))])
@@ -1019,7 +1092,7 @@ class UslDocument(models.Model):
                     and document.permission_sync_state == "failed",
                 )
                 if unsafe:
-                    raise UserError(
+                    raise unsafe._access_refusal(
                         _(
                             "Access was not changed because Paperless could not "
                             "safely revoke one or more document permissions.",
@@ -1300,6 +1373,123 @@ class UslDocument(models.Model):
             "target": "new",
         }
 
+    def _paperless_audience(self):
+        """Return the people with a Paperless account who can read this document."""
+        self.ensure_one()
+        users = self.env["usl.paperless.user.mapping"].sudo().search(
+            [("active", "=", True), ("sync_state", "=", "synchronized")],
+        ).user_id
+        visible = users._documents_visible_for_permission_sync([("id", "=", self.id)])
+        return {user_id for user_id, documents in visible.items() if documents}
+
+    def _access_sent(self):
+        """Return what this transaction sent to Paperless, for each document.
+
+        The value is the time that the document stores with the result, and if
+        Paperless did not answer. Paperless keeps what it applied when Odoo
+        undoes a change: a whole request, or only a savepoint, as the test of
+        an import does. So the end of the transaction, a commit or a rollback,
+        looks for the documents that lost their result.
+        """
+        cr = self.env.cr
+        if IMPORT_TEST in cr.postrollback.data:
+            # The client sends nothing: there is no result to compare.
+            return {}
+        sent = cr.postrollback.data.get("usl_documents.access_sent")
+        if sent is None:
+            sent = cr.postrollback.data["usl_documents.access_sent"] = {}
+            registry = self.env.registry
+
+            def send_again():
+                # Another transaction can hold a document: do not wait long,
+                # and try again once on a new snapshot.
+                for last in (False, True):
+                    if not sent:
+                        return
+                    try:
+                        with registry.cursor() as new_cr:
+                            new_cr.execute("SET LOCAL lock_timeout = '2s'")
+                            env = api.Environment(new_cr, SUPERUSER_ID, {})
+                            env["usl.document"]._send_undone_access_again(sent)
+                    except Exception as error:
+                        if last or not isinstance(
+                            error, PG_CONCURRENCY_EXCEPTIONS_TO_RETRY,
+                        ):
+                            _logger.exception(
+                                "Paperless can have other readers than Odoo for "
+                                "the documents %s",
+                                list(sent),
+                            )
+                            return
+                    else:
+                        return
+
+            cr.postrollback.add(send_again)
+            cr.postcommit.add(send_again)
+        return sent
+
+    @api.model
+    def _send_undone_access_again(self, sent):
+        """Let the next synchronization send the readers that Odoo restored."""
+        self.sudo().search(
+            [
+                ("id", "in", list(sent)),
+                ("paperless_id", "!=", False),
+                ("availability_state", "in", ("available", "permission_error")),
+                ("permission_sync_state", "!=", "failed"),
+            ],
+        ).filtered(
+            lambda document: document.permission_checked_at != sent[document.id][0],
+        ).with_context(
+            usl_documents_cache_write=True,
+            skip_permission_invalidation=True,
+        ).write(
+            {
+                "permission_sync_state": "failed",
+                "permission_sync_error": False,
+                "permission_checked_at": fields.Datetime.now(),
+            },
+        )
+
+    def _access_refusal(self, message):
+        """Return the error to raise when Paperless keeps a removed reader.
+
+        Its cause says if Paperless did not answer: only then does the queue
+        try again without a person.
+        """
+        error = UserError(message)
+        sent = self._access_sent()
+        if any(sent[item][1] for item in self.ids if item in sent):
+            error.__cause__ = PaperlessUnavailable(message)
+        return error
+
+    @contextmanager
+    def _revoke_or_undo(self):
+        """Undo this change if Paperless keeps a reader that it removes.
+
+        Paperless has its own copy of the readers. A change that removes one
+        is complete only when Paperless knows it, so the caller must not
+        report a success before. Other changes can wait for the retry of the
+        next synchronization.
+        """
+        self.ensure_one()
+        archive = self.with_user(self.env.ref("base.user_root"))
+        before = archive._paperless_audience()
+        with self.env.cr.savepoint():
+            yield
+            if before - archive._paperless_audience():
+                if archive.permission_sync_state != "synchronized":
+                    archive.action_sync_permissions()
+                if archive.permission_sync_state == "failed":
+                    raise archive._access_refusal(
+                        _(
+                            "Nothing was changed, because Paperless could not remove "
+                            "the access of some people to this file. Try again in a "
+                            "few minutes. If it does not work, ask a Documents "
+                            "administrator.",
+                        ),
+                    )
+
     def action_sync_permissions(self):
         self._require_manager()
         self.check_access("read")
@@ -1351,10 +1541,14 @@ class UslDocument(models.Model):
             permission_batches.setdefault(permission_key, self.browse())
             permission_batches[permission_key] |= document
 
+        sent = self._access_sent()
         for (view_users, change_users), documents in permission_batches.items():
             for offset in range(0, len(documents), PERMISSION_SYNC_BATCH_SIZE):
                 batch = documents[offset : offset + PERMISSION_SYNC_BATCH_SIZE]
                 client = batch[0]._paperless()
+                # With the microseconds, no other result has the same time.
+                checked_at = datetime.now(UTC).replace(tzinfo=None)
+                sent.update(dict.fromkeys(batch.ids, (checked_at, False)))
                 try:
                     if len(batch) == 1:
                         client.set_document_permissions(
@@ -1369,13 +1563,15 @@ class UslDocument(models.Model):
                             change_users=list(change_users),
                         )
                 except PaperlessError as error:
+                    unavailable = isinstance(error, PaperlessUnavailable)
+                    sent.update(dict.fromkeys(batch.ids, (checked_at, unavailable)))
                     batch.sudo().with_context(
                         skip_permission_invalidation=True,
                         usl_documents_cache_write=True,
                     ).write({
                         "permission_sync_state": "failed",
                         "permission_sync_error": str(error),
-                        "permission_checked_at": fields.Datetime.now(),
+                        "permission_checked_at": checked_at,
                         "availability_state": "permission_error",
                     })
                 else:
@@ -1385,7 +1581,7 @@ class UslDocument(models.Model):
                     ).write({
                         "permission_sync_state": "synchronized",
                         "permission_sync_error": False,
-                        "permission_checked_at": fields.Datetime.now(),
+                        "permission_checked_at": checked_at,
                         "availability_state": "available",
                     })
         return True

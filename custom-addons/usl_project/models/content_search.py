@@ -236,8 +236,12 @@ def readable_content_domain(model, value, *, exclude_fields=frozenset()):
         if kind == "properties":
             clauses.extend(_property_domains(model, name, text, typed, related))
         elif kind in _RELATION_TYPES and field.store:
+            # Odoo adds conditions of the field to the query that it gets: its own
+            # domain, and "inverse IS NOT NULL" for a one2many. A shared query would
+            # carry them to the other fields of that model, so a parent at the root
+            # would not match for its children. Each field gets its own query.
             try:
-                query = _label_query(model.env[field.comodel_name], text, related)
+                query = _label_query(model.env[field.comodel_name], text, {})
             except AccessError:
                 query = None
             if query is not None:

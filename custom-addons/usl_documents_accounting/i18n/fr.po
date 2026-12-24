@@ -24,6 +24,8 @@ msgstr "Lien métier du document archivé"
 #. module: usl_documents_accounting
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_closing_period__archived_document_count
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_declaration__archived_document_count
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_asset__archived_document_count
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__archived_document_count
 msgid "Archived Documents"
 msgstr "Documents archivés"
 
@@ -31,6 +33,12 @@ msgstr "Documents archivés"
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_closing_period__display_name
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_declaration__display_name
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_usl_document_link__display_name
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_asset__display_name
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__display_name
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__display_name
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement_certification__display_name
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_report_export_wizard__display_name
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_res_users__display_name
 msgid "Display Name"
 msgstr "Nom d'affichage"
 
@@ -42,11 +50,15 @@ msgstr "Documents"
 
 #. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_rebuild_account_declaration_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_account_asset_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_rebuild_account_closing_documents
 msgid "to review"
 msgstr "à vérifier"
 
 #. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_rebuild_account_declaration_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_account_asset_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_rebuild_account_closing_documents
 msgid "processing"
 msgstr "en cours"
 
@@ -54,6 +66,12 @@ msgstr "en cours"
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_closing_period__id
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_declaration__id
 #: model:ir.model.fields,field_description:usl_documents_accounting.field_usl_document_link__id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_asset__id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement_certification__id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_rebuild_account_report_export_wizard__id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_res_users__id
 msgid "ID"
 msgstr "ID"
 
@@ -74,10 +92,12 @@ msgid "Upload"
 msgstr "Importer"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_ingestion_file__paperless_archive_state__failed
 msgid "Archive failed"
 msgstr "Échec de l’archivage"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_ingestion_file__paperless_archive_state__archived
 msgid "Archived"
 msgstr "Archivé"
 
@@ -86,46 +106,59 @@ msgid "Archived version"
 msgstr "Version archivée"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__bank_evidence_document_version
 msgid "Official version"
 msgstr "Version officielle"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__bank_evidence_archive_state
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Documents status"
 msgstr "État dans Documents"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__bank_evidence_archive_error
 msgid "Documents issue"
 msgstr "Problème Documents"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__bank_evidence_document_id
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Documents record"
 msgstr "Document"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_statement__bank_evidence_archive_state__not_requested
 msgid "Not in Documents"
 msgstr "Absent de Documents"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_statement__bank_evidence_archive_state__pending
 msgid "Waiting for Documents"
 msgstr "En attente de Documents"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_statement__bank_evidence_archive_state__processing
 msgid "Filing in Documents"
 msgstr "Classement dans Documents"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_statement__bank_evidence_archive_state__archived
 msgid "Available"
 msgstr "Disponible"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_statement__bank_evidence_archive_state__unavailable
 msgid "Documents unavailable"
 msgstr "Documents indisponible"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_statement__bank_evidence_archive_state__failed
 msgid "Needs attention"
 msgstr "Action requise"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_ingestion_file__paperless_archive_state__processing
 msgid "Archiving"
 msgstr "Archivage en cours"
 
@@ -138,18 +171,23 @@ msgid "Bank Evidence Archive State"
 msgstr "État d’archivage du justificatif bancaire"
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Bank statement %(period)s"
 msgstr "Relevé bancaire %(period)s"
 
 #. module: usl_documents_accounting
+#: model:ir.actions.server,name:usl_documents_accounting.ir_cron_archive_bank_statement_evidence_ir_actions_server
 msgid "Documents: archive accepted bank statements"
 msgstr "Documents : archiver les relevés bancaires acceptés"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_ingestion_file__paperless_archive_state__not_requested
 msgid "Not sent"
 msgstr "Non envoyé"
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Official statement"
 msgstr "Relevé officiel"
 
@@ -162,34 +200,46 @@ msgid "Retry Documents filing"
 msgstr "Réessayer le classement Documents"
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents has not verified a version with the exact official statement checksum."
 msgstr "Documents n’a pas vérifié de version correspondant exactement à l’empreinte du relevé officiel."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents stored the original but could not synchronize its accounting access."
 msgstr "Documents a conservé l’original mais n’a pas pu synchroniser son accès comptable."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "This statement is already linked to another Documents record. A Documents administrator must resolve it."
-msgstr "Ce relevé est déjà lié à un autre document. Un administrateur Documents doit résoudre ce problème."
+msgstr "Ce relevé est déjà lié à un autre enregistrement dans Documents. Un administrateur de Documents doit résoudre ce problème."
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__paperless_archive_error
 msgid "Paperless Archive Error"
 msgstr "Erreur d’archivage Paperless"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__paperless_archive_state
 msgid "Paperless Archive State"
 msgstr "État d’archivage Paperless"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__paperless_document_id
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement_certification__paperless_document_id
 msgid "Paperless Document"
 msgstr "Document Paperless"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__paperless_operation_id
 msgid "Paperless Operation"
 msgstr "Opération Paperless"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields.selection,name:usl_documents_accounting.selection__account_bank_ingestion_file__paperless_archive_state__pending
 msgid "Waiting for archive"
 msgstr "En attente d’archivage"
 
@@ -214,6 +264,8 @@ msgid "Archive unavailable"
 msgstr "Archive indisponible"
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Apply the accounting evidence retention hold before certification."
 msgstr "Appliquez la conservation du justificatif comptable avant la certification."
 
@@ -230,50 +282,60 @@ msgid "Documents archived the original but could not synchronize its accounting 
 msgstr "Documents a archivé l’original mais n’a pas pu synchroniser son accès comptable."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents did not return a file version matching the exact official statement checksum."
 msgstr "Documents n’a pas renvoyé de version correspondant exactement à l’empreinte du relevé officiel."
-
-#. module: usl_documents_accounting
-msgid "Documents found an existing copy that requires administrator review before it can support this statement."
-msgstr "Documents a trouvé une copie existante qui doit être examinée par un administrateur avant de pouvoir justifier ce relevé."
 
 #. module: usl_documents_accounting
 msgid "Documents has not verified an archived version with the exact official statement checksum."
 msgstr "Documents n’a pas vérifié de version archivée correspondant exactement à l’empreinte du relevé officiel."
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__paperless_archived_at
 msgid "Paperless Archived At"
 msgstr "Archivé dans Paperless le"
 
 #. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_ingestion_file__paperless_requested_by_id
 msgid "Paperless Requested By"
 msgstr "Archivage Paperless demandé par"
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Replace statement PDF"
 msgstr "Remplacer le PDF du relevé"
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "The official PDF has been received but is not yet saved in Documents. Choose Save in Documents."
 msgstr "Le PDF officiel a bien été reçu, mais n’est pas encore enregistré dans Documents. Choisissez Enregistrer dans Documents."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents is saving and verifying the official PDF. Wait for this check to finish before certification."
 msgstr "Documents enregistre et vérifie le PDF officiel. Attendez la fin de cette vérification avant de certifier."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents could not save the official PDF. Try again; if the problem continues, replace the PDF with the original from the bank."
 msgstr "Documents n’a pas pu enregistrer le PDF officiel. Réessayez ; si le problème persiste, remplacez le PDF par l’original fourni par la banque."
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Send the exact received PDF to Documents, verify its checksum, and retain that Documents version for certification."
 msgstr "Envoyer dans Documents le PDF reçu à l’identique, vérifier son empreinte et conserver cette version Documents pour la certification."
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Try saving the same PDF again after a temporary Documents outage. If the PDF is damaged, replace it instead."
 msgstr "Réessayer d’enregistrer le même PDF après une indisponibilité temporaire de Documents. Si le PDF est endommagé, remplacez-le."
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Choose a valid original PDF from the bank. The damaged copy remains in the audit history and the replacement becomes the official statement."
 msgstr "Choisissez un PDF original valide fourni par la banque. La copie endommagée reste dans l’historique et le remplacement devient le relevé officiel."
 
@@ -288,10 +350,6 @@ msgstr "Réessayer l’archivage Documents"
 #. module: usl_documents_accounting
 msgid "Synchronize Documents access for the archived original before certification."
 msgstr "Synchronisez l’accès Documents de l’original archivé avant la certification."
-
-#. module: usl_documents_accounting
-msgid "The archived document belongs to a different company."
-msgstr "Le document archivé appartient à une autre société."
 
 #. module: usl_documents_accounting
 msgid "The archived original is unavailable in Documents. Restore or repair it before relying on this checkpoint."
@@ -319,9 +377,11 @@ msgstr "Le relevé officiel a été envoyé à Documents. La certification sera 
 
 #. module: usl_documents_accounting
 msgid "This statement is already linked to another Documents archive record. A Documents administrator must resolve it."
-msgstr "Ce relevé est déjà lié à une autre archive Documents. Un administrateur Documents doit résoudre ce problème."
+msgstr "Ce relevé est déjà lié à une autre archive Documents. Un administrateur de Documents doit résoudre ce problème."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Configure the Documents Banking classification before certification."
 msgstr "Configurez le classement Banque de Documents avant la certification."
 
@@ -330,30 +390,38 @@ msgid "Classify the archived original as a Banking document before certification
 msgstr "Classez l’original archivé comme document bancaire avant la certification."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents has no Banking classification. Synchronize its Paperless catalogs before retrying the archive."
 msgstr "Documents ne dispose d’aucun classement Banque. Synchronisez ses catalogues Paperless avant de relancer l’archivage."
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Save in Documents"
 msgstr "Enregistrer dans Documents"
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Retry Documents"
 msgstr "Réessayer dans Documents"
 
 #. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "Saved version"
 msgstr "Version enregistrée"
 
 #. module: usl_documents_accounting
-msgid "Official statement is not safely stored in Documents."
-msgstr "Le relevé officiel n’est pas conservé de manière sûre dans Documents."
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "<strong>Official statement is not safely stored in Documents.</strong>"
+msgstr "<strong>Le relevé officiel n’est pas conservé de manière sûre dans Documents.</strong>"
 
 #. module: usl_documents_accounting
 msgid "Correct the Documents issue, then use <em>Retry Documents</em>."
 msgstr "Corrigez le problème dans Documents, puis utilisez <em>Réessayer dans Documents</em>."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Accept the official statement before saving it in Documents."
 msgstr "Acceptez le relevé officiel avant de l’enregistrer dans Documents."
 
@@ -362,38 +430,56 @@ msgid "The official statement could not be saved in Documents. Correct the Docum
 msgstr "Le relevé officiel n’a pas pu être enregistré dans Documents. Corrigez le problème indiqué sur ce relevé, puis réessayez."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "The official statement is saved in Documents and its exact version is verified."
 msgstr "Le relevé officiel est enregistré dans Documents et sa version exacte est vérifiée."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "The official statement was sent to Documents. Certification becomes available after the exact saved version is verified."
 msgstr "Le relevé officiel a été envoyé à Documents. La certification sera disponible après vérification de la version exacte enregistrée."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "The Documents record belongs to a different company."
-msgstr "Le document Documents appartient à une autre société."
+msgstr "L’enregistrement dans Documents appartient à une autre société."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Classify and review the original in Documents as accounting evidence before certification."
-msgstr "Classez et validez l’original dans Documents comme justificatif comptable avant la certification."
+msgstr "Classez et vérifiez l’original dans Documents comme justificatif comptable avant la certification."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Restore the original in Documents before certification."
 msgstr "Restaurez l’original dans Documents avant la certification."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Synchronize access to the original in Documents before certification."
 msgstr "Synchronisez l’accès à l’original dans Documents avant la certification."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents has no Bank statement classification. Synchronize its Paperless catalogs before certification."
 msgstr "Documents ne dispose d’aucun classement Relevé bancaire. Synchronisez ses catalogues Paperless avant la certification."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Apply the Banking and Bank statement tags to the original in Documents before certification."
 msgstr "Appliquez les étiquettes Banque et Relevé bancaire à l’original dans Documents avant la certification."
 
 #. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "The exact Documents version is not linked to this bank statement."
 msgstr "La version exacte dans Documents n’est pas liée à ce relevé bancaire."
 
@@ -401,10 +487,82 @@ msgstr "La version exacte dans Documents n’est pas liée à ce relevé bancair
 #. odoo-python
 #: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Several Documents records are linked to this statement with the exact official PDF. A Documents administrator must choose one before retrying."
-msgstr "Plusieurs enregistrements Documents contenant exactement le PDF officiel sont liés à ce relevé. Un administrateur Documents doit en choisir un avant de réessayer."
+msgstr "Plusieurs enregistrements Documents contenant exactement le PDF officiel sont liés à ce relevé. Un administrateur de Documents doit en choisir un avant de réessayer."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "An administrator chose the document of the official statement. %(count)s other link(s) were deactivated without deleting their documents."
+msgstr "Un administrateur a choisi le document du relevé officiel. %(count)s autre(s) lien(s) ont été désactivés sans supprimer leurs documents."
 
 #. module: usl_documents_accounting
 #. odoo-python
 #: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents evidence repaired: the exact official statement version was retained and %(count)s conflicting link(s) were deactivated without deleting their documents."
 msgstr "Justificatif Documents réparé : la version exacte du relevé officiel a été conservée et %(count)s lien(s) en conflit ont été désactivés sans supprimer leurs documents."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Documents does not follow this upload any more. Choose Retry Documents to send the official statement again."
+msgstr "Documents ne suit plus cet envoi. Choisissez « Réessayer dans Documents » pour envoyer à nouveau le relevé officiel."
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid ""
+"Use <em>Retry Documents</em> after a temporary outage. If the message\n"
+"                        reports conflicting Documents records, keep the accepted PDF and ask\n"
+"                        a Documents administrator to resolve the links. Replace the PDF only\n"
+"                        when the accepted file is damaged or incomplete."
+msgstr ""
+"Utilisez <em>Réessayer dans Documents</em> après une indisponibilité temporaire. Si le message "
+"signale un conflit dans Documents, conservez le PDF accepté et demandez à un administrateur de "
+"Documents de corriger les liens. Ne remplacez le PDF que si le fichier accepté est endommagé ou "
+"incomplet."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Documents cannot store this official statement now. Try again in a few minutes. If it does not work, ask a Documents administrator to open this bank statement."
+msgstr "Documents ne peut pas conserver ce relevé officiel pour le moment. Réessayez dans quelques minutes. Si cela ne fonctionne pas, demandez à un administrateur de Documents d’ouvrir ce relevé bancaire."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "This document does not contain the official statement any more. Open the bank statement again."
+msgstr "Ce document ne contient plus le relevé officiel. Ouvrez à nouveau le relevé bancaire."
+
+#. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__bank_evidence_match_ids
+msgid "Documents with this official statement"
+msgstr "Documents contenant ce relevé officiel"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "Choose the document to use for the official statement. If it does not contain the statement yet, it gets a new version:"
+msgstr "Choisissez le document à utiliser pour le relevé officiel. S’il ne contient pas encore le relevé, il reçoit une nouvelle version :"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "Use this document"
+msgstr "Utiliser ce document"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. If the statement has a link to another document, that link is deactivated, and the other document stays in Documents. Continue?"
+msgstr "Ce document devient le justificatif du relevé bancaire. Il prend le niveau « Justificatif comptable » : les personnes qui peuvent lire les justificatifs comptables pourront l’ouvrir. Si le relevé a un lien vers un autre document, ce lien est désactivé et l’autre document reste dans Documents. Continuer ?"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "Link this document to the bank statement as its official evidence."
+msgstr "Lier ce document au relevé bancaire comme justificatif officiel."
+
+#. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_usl_document_operation__bank_evidence_file_id
+msgid "Official statement file"
+msgstr "Fichier du relevé officiel"
+
+#. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_usl_document_operation__bank_evidence_requested_by_id
+msgid "Official statement sent by"
+msgstr "Relevé officiel envoyé par"

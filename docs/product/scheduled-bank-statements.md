@@ -44,6 +44,20 @@ open.
 Unmatched or suspense movements remain visible as separate non-blocking
 accounting hygiene.
 
+A statement uses an existing document with the same PDF only when the person who
+sent the statement can use that document. The queue applies the rights of that
+person, not its own. When nobody sent it, the rights of the person responsible
+for the bank account apply. Without such a person, an administrator decides.
+
+When Documents cannot store the statement, the text is the same for each cause:
+try again later, then ask a Documents administrator to open the bank statement.
+The Odoo log gives the cause. If documents contain the PDF, an administrator who
+is also an accountant sees them on the statement and selects **Use this
+document** on one of them. After a confirmation, that document becomes accounting
+evidence, and the statement is archived. Nothing changes in the entries or the
+reconciliation. A document in Trash must be restored first. To undo the choice,
+unlink the document from the statement, then set its former level again.
+
 ## Evidence and corrections
 
 Statement dates come from validated retained files before the email subject.

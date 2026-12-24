@@ -146,9 +146,16 @@ Documents managers also receive **Inbox / To classify** and **All archived**;
 ordinary users do not receive these broad operational views. **Archive
 search** is available to Documents users but deliberately opens empty: the
 archive is queried only after the user supplies text or a facet. **Trash**
-remains separate. The former top-level **Needs attention** and **Recently added**
+remains separate. Only a Documents administrator can restore a document, so only
+that person gets **Restore document**; the others read who can do it. The former top-level **Needs attention** and **Recently added**
 views are retained only as inactive compatibility identities so saved URLs and
 API clients do not break.
+
+**Home** starts with the uploads that need attention: the ones of the person, or
+all of them for a Documents administrator, in the selected companies. The title
+**Needs attention** gives their number. Home shows the two newest: **Show more**
+opens the list, 20 uploads at a time, and **Show less** closes it. The list
+scrolls with the documents. **Dismiss** hides one upload.
 
 **Home** is a working set, not an archive dump. It contains only prominent
 library/evidence relationships that are starred, recently opened, need review,
@@ -288,14 +295,113 @@ and **Link to this record**. Native chatter and attachment controls remain the
 normal upload surface; there is no competing **Archive in Paperless** action.
 Removing a relationship never trashes or deletes the archived root.
 
+Documents keeps one archived copy of a file for each company. When a file is
+already in Documents under another classification, the upload is held in **Needs
+attention** and nothing is sent to Paperless. This applies to every upload:
+from Documents, from an attachment, by an administrator, and by a service. The
+message names the existing document only to a person who can read it. That
+person can select **Open existing document**, and **Attach to this record** when
+the upload came from a record. Otherwise the message asks for a Documents
+administrator, who sees the document and can attach it. The attached document
+keeps the stricter level of the two, and the link keeps the evidence policy of
+the upload. A file that the record already has, or that has the same
+classification, is linked without a question if the person can read that
+document. The readers of an **HR restricted** or **Creator private** document
+stay the same, and it cannot be attached to a record that has another level.
+Only a person who can edit a document can make its level stricter. A copy in
+another company never holds an upload.
+
+A link that a person makes by hand closes the held uploads of that record, and
+adds the related records as **Attach to this record** does. If the uploader
+cannot read the linked document, their upload closes without its name or its
+level. The accounting entry of a posted expense gets the receipt that Documents
+already links to that expense, without another decision.
+
+A document can become restricted after its upload. The person who sent the file
+then reads the state of the upload and the name of the file, but not the title
+or the level of the document. The history of an upload gives the document, its
+level, and the archive context only to a Documents administrator.
+
+When two people send the same file at the same time, one upload goes to
+Paperless and the other waits in **Needs attention**. If the first upload fails,
+the second one is marked **Failed** and asks for the file again. An upload that
+stays in **Sending to Documents** for more than 6 hours no longer holds the
+others. If several documents contain the file, Documents offers one
+that can be attached to the record.
+
+Somebody can still delete the existing document in Paperless itself. While it
+is in Trash, the held upload says so to a person who can read the document. A
+Documents administrator restores the document, then the person attaches it. If nobody can restore it for the uploader,
+or if the document is gone, a held attachment goes to the archive again by
+itself, and its menu offers **Keep in Documents**. An upload that has no
+attachment is marked **Failed** and asks for the file again.
+
+A person who can edit the record can remove a held attachment from it. This
+does not change the existing document, and closes the held upload.
+
+An archived or held attachment leaves its record only when an available document
+contains its current content. At that moment, Odoo keeps the document out of
+Trash and asks Paperless for the document and its checksums. In all other cases,
+the attachment counts as the last copy, and only a person with the
+**Irreversible Actions** permission can remove it. This applies when the document
+is in Trash, missing, or deleted, when the file was replaced and the new content
+is not archived, and when Paperless does not answer. The refusal says what to do:
+restore the document, wait for the archive, or try again.
+
+`action_remove_from_record_keep_in_documents` on an attachment is the
+recoverable form of this removal, for people and Agents with the same rights. It
+works only when Paperless confirms the copy, and when the caller can attach that
+document again. The answer gives the document in `document_id`, for
+`link_to_record`. It never removes a last copy, also for a person with the
+**Irreversible Actions** permission. Agents cannot use the general removal,
+because it can delete a last copy.
+
+The recoverable form also refuses, before any change, when the record is the
+only way the caller has to the document: after the removal, the caller could not
+attach it again.
+
+A record can have two files that are versions of one document. When one of them
+leaves the record, the document stays linked for the other one. A document does
+not go to Trash with a removal while the record has another of its files.
+A file counts in the document that contains its present content. If its new
+content is not archived yet, the file still counts in its former document, so the
+link stays until the archive has the new content.
+When a file leaves the record, the link of its former document no longer names
+it. A link that has no file left goes, as in a normal removal, if the person can
+change that document. Otherwise the link stays and names no version.
+
+Each way to delete an attachment applies these rules, for each type of record.
+A file of a message that is not sent yet is not evidence, so its author can
+remove it.
+
+**Upload new
+version** does not look for a copy in other documents: it always adds the file
+to the open document.
+
+An upload can ask for a confidentiality level. Without one, the record decides,
+or the file is **Internal**. Odoo keeps the requested level, or refuses the
+upload and explains why. It refuses a level below the one of the record. It
+also refuses **HR restricted** and **Creator private** on a record that has
+another level, because every reader of the record can open its files. The
+receipt of `upload_from_odoo` and the result of `poll` give the level in
+`confidentiality`. After the archive, that value comes from the document.
+
 Automatic archiving normally keeps supporting attachments in the background
 so routine record evidence does not flood Home. An authorized attachment menu
 offers **Keep in Documents** for a native attachment whose policy is archive on
 request. That action starts asynchronous archiving; the original remains on
 the Odoo record and continues to open normally. Documents reuses an existing
-archive root when content and classification match, otherwise creates one root
+archive root when content and classification match. If only the content matches,
+the attachment is held as described above. Otherwise Documents creates one root
 and links it back to the record. Replacing the content of that same attachment
 later creates a new version rather than a second root.
+
+Paperless reads the type of a file from its content, not from its name. When it
+cannot read the type, for example a web page that is saved as `.txt`, the file
+stays attached to its record and is not archived. The information icon of the
+attachment gives the reason. This is not a failure: it does not show in
+**Needs attention**, it does not stop a release, and Odoo does not send the
+same content again. Every other refusal stays a failure until a person reads it.
 
 A file that has never been sent to Documents can be removed through Odoo’s
 existing **Delete Attachment** confirmation, without archiving it first.
@@ -340,12 +446,28 @@ Restoring an earlier file creates a new current Paperless version and preserves
 every prior version; it never overwrites the received original. A relationship
 to a business record stores the exact supporting file-version identity, so a
 later replacement does not silently change the evidence for an older business
-decision.
+decision. When a record needs several versions of one document, the relationship
+keeps the first one and adds the others under **Evidence files**.
 
-Trashed Paperless documents disappear from ordinary search but retain their
-stable Odoo relationships. **Trash** shows them as **In Trash**, suppresses
-normal edit/download actions, and offers authorized Restore. Restore returns
-the same root and relationships. Permanent deletion is a separate
+A document can go to Trash only after its last Odoo link is removed. When one
+person links a document while another person moves it to Trash, only the first
+action succeeds, and the other person reads why. The refusal
+names the linked records that the person can see. It says when there are other
+records that they cannot see, without a number. A link to a record that no
+longer exists does not count; a permanent deletion still names it as a record
+that no longer exists.
+
+Trash and permanent deletion are also refused while an upload of the same file
+waits in **Needs attention**. The refusal names the record of that upload only
+to a person who can read it. The person who uploaded the file, or a Documents
+administrator, selects **Attach to this record** or **Dismiss** first. If
+somebody uploads the file at the same moment, Odoo asks you to try again.
+
+A person can still use
+Paperless to move a linked document to Trash. Such documents disappear from
+ordinary search but retain their stable Odoo relationships. **Trash** shows
+them as **In Trash**, suppresses normal edit/download actions, and offers
+authorized Restore. Restore returns the same root and relationships. Permanent deletion is a separate
 administrator and retention decision: it requires a reason and approval,
 cannot bypass a hold, active Odoo relationship, or unexpired retention window,
 and leaves an auditable Odoo tombstone rather than converting the item into an
@@ -374,7 +496,13 @@ preview/download actions are unavailable, and offers one concise retry action.
 
 Company access is explicit. Accountants see approved accounting evidence, not
 unrelated internal, HR, or private material. HR files require the HR archive
-role. Search results and direct routes apply Odoo authorization before
+role (**HR Document Reader**), also when they are linked to a record that the
+person can read. That role does not replace access to the record: without the
+right to read the linked employee or payslip, the person does not see its
+documents either. This applies to every confidentiality level: an internal,
+accounting, or private document that only an employee links is open only to people
+who can read that employee. Search results and direct routes apply Odoo
+authorization before
 returning a title, tag, thumbnail, preview, version, or byte.
 
 Direct Paperless work uses an individually mapped Paperless identity backed by

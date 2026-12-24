@@ -947,6 +947,10 @@ class UslDocumentMcp(models.Model):
                     "document_role": link.document_role,
                     "linked_at": fields.Datetime.to_string(link.linked_at),
                     "version_id": link.version_id or False,
+                    "other_version_ids": link._named_versions().filtered(
+                        lambda version, link=link: version.paperless_version_id
+                        != link.version_id,
+                    ).mapped("paperless_version_id"),
                 }
                 for link in document._accessible_active_links()
             ],

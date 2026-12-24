@@ -85,8 +85,10 @@ class ProjectTask(models.Model):
     def _usl_project_only_predicate(query):
         """No own match and not listed through the parent, as a domain that can travel.
 
-        A parent that matches by title, chatter or activity does not remove its
-        child here: only an own match or the parent's description lists a child.
+        A parent that matches by chatter or activity does not remove its child
+        here. An own match lists a child, and the title of the parent is one: the
+        text search of a task includes the names of its related records. The
+        description of the parent lists a child too.
         """
         return [("usl_search_text", "not ilike", query), ("usl_search_parent_description", "not ilike", query)]
 

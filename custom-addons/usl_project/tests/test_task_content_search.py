@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 
 from odoo import Command
@@ -70,6 +71,21 @@ class TestTaskContentSearch(TransactionCase):
         project = self.env["project.project"].create({"name": "[QA Search] Jade heliograph"})
         task = self._task(project_id=project.id)
         self.assertEqual(self._matches("Jade heliograph"), task)
+
+    def test_a_parent_title_finds_its_children_at_each_level(self):
+        root = self._task(name="[QA Search] Opal sextant")
+        middle = self._task(name="[QA Search] Ruby sextant", parent_id=root.id)
+        leaf = self._task(parent_id=middle.id)
+        self.assertEqual(self._matches("Opal sextant"), root | middle)
+        # The title of a child finds its parent too, and nothing further away.
+        self.assertEqual(self._matches("Ruby sextant"), root | middle | leaf)
+        self.assertEqual(
+            self.env["project.task"].with_user(self.actor).search([
+                ("project_id", "=", self.project.id),
+                ("usl_search_text", "not ilike", "Opal sextant"),
+            ]),
+            leaf,
+        )
 
     def test_unreadable_project_name_cannot_influence_readable_task_match(self):
         project = self.env["project.project"].create({
@@ -261,15 +277,17 @@ class TestTaskContentSearch(TransactionCase):
             'summary': 'Bounded amber activity evidence',
         } for _index in range(120)])
         self.env.flush_all()
-        # Warm model metadata; observe real database fetches, without replacing
-        # the query or result. A one-record page must not first fetch 120 matches.
-        self._matches('metadata warmup with no matches')
+        # Observe real database fetches, without replacing the query or result.
+        # A one-record page must not first fetch 120 matches. Other tables, such
+        # as the model metadata, can fill a cache here: they do not count.
         batches = []
         fetchall = self.env.cr.fetchall
 
         def observe():
+            source = re.search(rb'\bFROM\s+"?(\w+)', self.env.cr._obj.query or b'')
             rows = fetchall()
-            batches.append(len(rows))
+            if source and source[1] == b'mail_activity':
+                batches.append(len(rows))
             return rows
 
         with patch.object(self.env.cr, 'fetchall', observe):

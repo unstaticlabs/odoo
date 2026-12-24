@@ -1,7 +1,7 @@
 {
     "name": "USL Documents — Accounting Contexts",
     "summary": "Paperless evidence on USL tax declarations and closing workspaces",
-    "version": "saas~19.3.1.4.3",
+    "version": "saas~19.3.1.4.5",
     "category": "Accounting/Accounting",
     "author": "Unstatic Labs",
     "license": "LGPL-3",

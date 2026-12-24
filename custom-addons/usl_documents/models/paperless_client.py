@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import io
 import json
 import logging
 import re
@@ -15,13 +16,30 @@ from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
+# The test of an import puts this mark on its cursor: see ``_send``.
+IMPORT_TEST = "usl_documents.import_test"
+
 
 class PaperlessError(UserError):
     """A safe, actionable Paperless integration error."""
 
+    @property
+    def is_refusal(self):
+        """Say if Paperless refused the request, so that a new try fails too.
+
+        Paperless answers an unknown task with an empty list. So a 404 comes
+        from the way to Paperless, and it can be temporary, as 408 and 429.
+        """
+        status = getattr(self.__cause__, "code", None) or 0
+        return 400 <= status < 500 and status not in (404, 408, 429)
+
 
 class PaperlessUnavailable(PaperlessError):
     pass
+
+
+class PaperlessServerError(PaperlessError):
+    """Paperless, or the proxy before it, failed; the request can be right."""
 
 
 class PaperlessAuthenticationError(PaperlessError):
@@ -34,6 +52,36 @@ class PaperlessCompatibilityError(PaperlessError):
 
 class PaperlessNotFound(PaperlessError):
     pass
+
+
+class PaperlessUnsupportedFile(PaperlessError):
+    """Paperless cannot read this type of file; the service itself works."""
+
+    def __init__(self, env, file_type):
+        super().__init__(unsupported_file_message(env, file_type))
+        self.file_type = file_type
+
+
+# Paperless reads the type from the content, not from the name. These are its
+# own texts: the first refuses an upload, the second ends an accepted one.
+_UNSUPPORTED_FILE = re.compile(
+    r"File type ([\w.+-]+/[\w.+-]+) not supported"
+    r"|Unsupported mime type ([\w.+-]+/[\w.+-]+)",
+)
+
+
+def unsupported_file_type(detail):
+    """Return the type that Paperless refuses in this answer, or False."""
+    match = _UNSUPPORTED_FILE.search(str(detail or ""))
+    return (match[1] or match[2]) if match else False
+
+
+def unsupported_file_message(env, file_type):
+    return env._(
+        "Documents cannot read this type of file (%(type)s), so it was not "
+        "archived.",
+        type=file_type,
+    )
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -86,6 +134,10 @@ class PaperlessClient:
     API_VERSION = "10"
     SUPPORTED_SERVER_MAJOR = 3
     FAIL_CLOSED_WORKFLOW_NAME = "USL Odoo fail-closed ingestion"
+    # These requests only read, although they are a POST.
+    _SEARCH_PATHS = (
+        "/api/documents/scoped_search/", "/api/documents/semantic_search/",
+    )
     _SCOPED_SEARCH_CACHE_TTL = 5.0
     _SCOPED_SEARCH_CACHE_LIMIT = 128
     _scoped_search_cache = {}
@@ -156,6 +208,39 @@ class PaperlessClient:
         """Keep scalar metadata inside one multipart form value."""
         return str(value or "").replace("\r", " ").replace("\n", " ")
 
+    def _send(self, request):
+        """Send a request to Paperless: each change of Paperless leaves here.
+
+        Odoo undoes the rows of the test of an import, and Paperless would keep
+        its changes. So a test gets the answer of a change without the change,
+        and reads that answer again when it needs the same object later.
+        """
+        answers = self.env.cr.postrollback.data.get(IMPORT_TEST)
+        method = request.get_method()
+        path = request.full_url.removeprefix(self.base_url)
+        if (
+            answers is None
+            or path.endswith(self._SEARCH_PATHS)
+            or (method == "GET" and path not in answers)
+        ):
+            return urllib.request.urlopen(request, timeout=self.timeout)
+        if method == "GET":
+            answer = answers[path]
+        else:
+            answer = {}
+            if request.get_header("Content-type") == "application/json":
+                answer = json.loads(request.data)
+            if method in ("PATCH", "PUT"):
+                answer = {**self._request("GET", path)[0], **answer}
+            if method == "POST":
+                # A negative number is never the one of an object in Paperless.
+                answer.setdefault("id", -1 - len(answers))
+                path = f"{path}{answer['id']}/"
+            answers[path] = answer
+        response = io.BytesIO(json.dumps(answer).encode())
+        response.headers = {}
+        return response
+
     def _request(
         self,
         method,
@@ -180,7 +265,7 @@ class PaperlessClient:
             url, data=data, headers=request_headers, method=method,
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._send(request) as response:
                 payload = response.read()
                 response_headers = dict(response.headers.items())
                 if raw:
@@ -205,7 +290,12 @@ class PaperlessClient:
                 raise PaperlessUnavailable(
                     _("Paperless search is temporarily unavailable."),
                 ) from error
-            raise PaperlessError(
+            failure = (
+                PaperlessServerError
+                if error.code in (500, 502, 504)
+                else PaperlessError
+            )
+            raise failure(
                 _("Paperless request failed (%(status)s): %(detail)s")
                 % {"status": error.code, "detail": payload},
             ) from error
@@ -974,7 +1064,7 @@ class PaperlessClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._send(request) as response:
                 task_id = self._decode_json(response.read())
                 if isinstance(task_id, dict):
                     task_id = task_id.get("task_id") or task_id.get("id")
@@ -989,6 +1079,9 @@ class PaperlessClient:
                 raise PaperlessAuthenticationError(
                     _("Paperless rejected the integration identity."),
                 ) from error
+            file_type = error.code == 400 and unsupported_file_type(payload)
+            if file_type:
+                raise PaperlessUnsupportedFile(self.env, file_type) from error
             raise PaperlessError(
                 _("Paperless rejected the upload (%(status)s): %(detail)s")
                 % {"status": error.code, "detail": payload},
@@ -1038,7 +1131,7 @@ class PaperlessClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._send(request) as response:
                 payload = self._decode_json(response.read())
                 if isinstance(payload, dict):
                     payload = payload.get("task_id") or payload.get("id")
@@ -1059,6 +1152,11 @@ class PaperlessClient:
                 raise PaperlessNotFound(
                     _("The Paperless root document no longer exists."),
                 ) from error
+            file_type = error.code == 400 and unsupported_file_type(
+                error.read().decode(errors="replace")[:1000],
+            )
+            if file_type:
+                raise PaperlessUnsupportedFile(self.env, file_type) from error
             raise PaperlessError(
                 _("Paperless rejected the replacement version (%s).") % error.code,
             ) from error

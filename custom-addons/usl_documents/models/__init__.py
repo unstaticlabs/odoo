@@ -26,3 +26,5 @@ from . import (
 
 from . import source_evidence
 from . import classifier_review
+from . import document_title
+from . import import_test

@@ -251,11 +251,10 @@ every task search of that project into "all tasks".
   task list filtered to exactly those tasks; the project itself stays in the
   Projects group. At most three such rows close the Tasks list, after the last
   own or parent match, so a page full of own matches never pays for them.
-  A task whose parent matches only by title, chatter or activity is counted
-  here too, if Home does not already list that task. One case lists it: when
-  the parent is itself a subtask, a match on the title of the parent puts the
-  task in the list as its own row. The project row then leaves it out, so the
-  task still appears only once.
+  A task whose parent matches only by chatter or activity is counted here too,
+  if Home does not already list that task. A match on the title of the parent
+  puts the task in the list as its own row, at each level of the hierarchy. The
+  project row then leaves it out, so the task appears only once.
 
 The list a project row opens excludes the rows Home already shows with two
 filters: `usl_search_text` and `usl_search_parent_description`. The second one

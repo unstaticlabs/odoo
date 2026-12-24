@@ -1,6 +1,7 @@
 """Authorized links between documents and business records."""
 
 from odoo import (
+    Command,
     _,
     api,
     fields,
@@ -37,6 +38,13 @@ class UslDocumentLink(models.Model):
     version_id = fields.Char(
         help="Paperless version that supports this business record, when legally relevant.",
         readonly=True,
+    )
+    other_version_ids = fields.Many2many(
+        "usl.document.version",
+        string="Other files",
+        readonly=True,
+        copy=False,
+        help="Other versions of the document that support this business record.",
     )
     archive_mode = fields.Selection(
         ARCHIVE_MODES,
@@ -103,7 +111,66 @@ class UslDocumentLink(models.Model):
             raise AccessError(
                 _("Document relationship policy can only change through Documents."),
             )
-        return super().create(vals_list)
+        self._reserve_documents(
+            values.get("document_id")
+            for values in vals_list
+            if values.get("active", True)
+        )
+        former = [self._former_link(values) for values in vals_list]
+        created = iter(
+            super().create(
+                [
+                    values
+                    for values, link in zip(vals_list, former, strict=True)
+                    if not link
+                ],
+            ),
+        )
+        links = self.browse()
+        for values, link in zip(vals_list, former, strict=True):
+            if link:
+                link.with_context(usl_documents_defer_access_sync=True).write(
+                    {
+                        "active": True,
+                        "linked_by_id": self.env.user.id,
+                        "linked_at": fields.Datetime.now(),
+                        "version_id": False,
+                        "other_version_ids": [Command.clear()],
+                        **values,
+                    },
+                )
+            links |= link or next(created)
+        return links
+
+    def _former_link(self, values):
+        """Return the inactive link of this document and record, if there is one.
+
+        The database keeps one link for both. A new link uses that row again. The
+        versions of the former link do not come back: their files can have left
+        the record.
+        """
+        former = self.sudo().with_context(active_test=False).search(
+            [
+                ("document_id", "=", values.get("document_id")),
+                ("res_model", "=", values.get("res_model")),
+                ("res_id", "=", values.get("res_id")),
+                ("active", "=", False),
+            ],
+            limit=1,
+        )
+        return self.browse(former.id)
+
+    @api.model
+    def _reserve_documents(self, document_ids):
+        """Keep the documents of new links out of Trash until this transaction ends."""
+        if self.env.su and self.env.context.get("usl_documents_allow_trashed_link"):
+            return
+        documents = self.env["usl.document"].sudo().browse(
+            sorted({document_id for document_id in document_ids if document_id}),
+        )
+        documents.exists().filtered(
+            lambda document: document.availability_state != "trashed",
+        )._reserve_for_link()
 
     @api.model
     def _allowed_models(self):
@@ -178,11 +245,14 @@ class UslDocumentLink(models.Model):
             ("document_id", "=", document.id),
             ("res_model", "=", res_model),
             ("res_id", "=", res_id),
+            ("active", "=", True),
         ], limit=1)
+        if existing and not allow_trashed_link:
+            # A new link reserves the document when it is written. This one
+            # stays the same, but another person can remove it and use Trash.
+            document._reserve_for_link()
         if existing:
             diagnostics = {}
-            if not existing.active:
-                diagnostics["active"] = True
             if version_id and not existing.version_id:
                 diagnostics["version_id"] = str(version_id)
             if existing.policy_reason == "legacy_relationship_backfill_pending":
@@ -199,6 +269,19 @@ class UslDocumentLink(models.Model):
                 existing.sudo().with_context(
                     usl_documents_link_policy_write=True,
                 ).write(diagnostics)
+            existing._keep_strictest_policy(
+                archive_mode=archive_mode,
+                policy_role=policy_role,
+                attachment_origin=attachment_origin,
+                policy_reason=policy_reason,
+            )
+            if version_id:
+                existing._keep_versions(
+                    document.sudo().version_ids.filtered(
+                        lambda version: version.paperless_version_id
+                        == str(version_id),
+                    ),
+                )
             if not self.env.context.get("usl_documents_defer_access_sync"):
                 document._recompute_linked_record_access(sync_permissions=True)
                 document.reconcile_linked_classification(limit=1000)
@@ -256,6 +339,90 @@ class UslDocumentLink(models.Model):
             document._recompute_linked_record_access(sync_permissions=True)
             document.reconcile_linked_classification(limit=1000)
         return link
+
+    def _keep_strictest_policy(
+        self, *, archive_mode, policy_role, attachment_origin, policy_reason,
+    ):
+        """Let evidence and mandatory retention win over a weaker policy."""
+        for link in self.sudo():
+            values = {}
+            if policy_role == "evidence" and link.policy_role != "evidence":
+                values.update(policy_role="evidence", document_role="evidence")
+            if archive_mode == "mandatory" and link.archive_mode != "mandatory":
+                values["archive_mode"] = "mandatory"
+            if values:
+                link.with_context(usl_documents_link_policy_write=True).write(
+                    {
+                        **values,
+                        "attachment_origin": attachment_origin,
+                        "policy_reason": policy_reason,
+                    },
+                )
+
+    def _keep_versions(self, versions):
+        """Name these versions too: the record needs each of them."""
+        for link in self.sudo():
+            missing = versions.sudo().filtered(
+                lambda version: version.document_id == link.document_id
+                and version.paperless_version_id != link.version_id,
+            ) - link.other_version_ids
+            if missing:
+                link.write(
+                    {"other_version_ids": [Command.link(item.id) for item in missing]},
+                )
+
+    def _named_versions(self):
+        """Return the versions that support this record, the main one first."""
+        self.ensure_one()
+        versions = self.document_id.version_ids
+        main = versions.filtered(
+            lambda version: version.paperless_version_id == self.version_id,
+        )[:1]
+        if len(versions) < 2:
+            return main
+        # A link of an older release names only one version, and a file can be
+        # replaced later. The files on the record tell what they contain now.
+        files, former = self.env["ir.attachment"]._usl_documents_files_on_record(
+            self.document_id, self.res_model, self.res_id,
+        )
+        others = self.sudo().other_version_ids.sudo(False) & versions
+        others |= versions.filtered(lambda item: item.checksum in files.values())
+        return (main | others).filtered(
+            lambda item: item.checksum not in former,
+        ) or main
+
+    def _forget_versions(self, checksums):
+        """Stop naming versions of a file that left the record.
+
+        A version stays when another file of the record has this content. The
+        main version stays too when the record has no other file here: the
+        removal of the link is a separate decision.
+        """
+        self.ensure_one()
+        link = self.sudo()
+        files, former = self.env["ir.attachment"]._usl_documents_files_on_record(
+            link.document_id, link.res_model, link.res_id,
+        )
+        kept = set(files.values())
+        gone = (checksums | former) - kept
+        versions = link.document_id.version_ids
+        main = versions.filtered(
+            lambda version: version.paperless_version_id == link.version_id,
+        )
+        others = (
+            link.other_version_ids
+            | versions.filtered(lambda version: version.checksum in kept)
+        ).filtered(lambda version: version.checksum not in gone)
+        if main.checksum in gone and others:
+            main = others[0]
+        others -= main
+        values = {}
+        if main and main.paperless_version_id != link.version_id:
+            values["version_id"] = main.paperless_version_id
+        if others != link.other_version_ids:
+            values["other_version_ids"] = [Command.set(others.ids)]
+        if values:
+            link.write(values)
 
     def action_open_record(self):
         self.ensure_one()
@@ -346,10 +513,16 @@ class UslDocumentLink(models.Model):
             raise AccessError(
                 _("Document relationship policy can only change through Documents."),
             )
+        if vals.get("active"):
+            self._reserve_documents(
+                self.filtered(lambda link: not link.active).document_id.ids,
+            )
         documents = self.mapped("document_id") if "active" in vals else self.env[
             "usl.document"
         ]
         result = super().write(vals)
-        if documents:
+        if documents and not (
+            self.env.su and self.env.context.get("usl_documents_defer_access_sync")
+        ):
             documents._recompute_linked_record_access(sync_permissions=True)
         return result
