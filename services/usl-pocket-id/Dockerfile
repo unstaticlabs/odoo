@@ -10,7 +10,7 @@
 ARG POCKET_ID_VERSION=v3.3.0
 ARG POCKET_ID_COMMIT=38991ec3ff4b1d13809b09cfa4a5f05f5c52372e
 
-FROM alpine/git:v2.54.0 AS source
+FROM alpine/git:v2.54.1 AS source
 ARG POCKET_ID_COMMIT
 WORKDIR /src
 RUN git clone --filter=blob:none https://github.com/pocket-id/pocket-id.git . \
@@ -37,7 +37,7 @@ RUN --mount=type=cache,target=/app/frontend/node_modules/.vite,uid=1000,gid=1000
     --mount=type=cache,target=/app/frontend/.svelte-kit,uid=1000,gid=1000 \
     BUILD_OUTPUT_PATH=dist vp -C frontend run build
 
-FROM golang:1.27.4-alpine AS backend-builder
+FROM golang:1.27.5-alpine AS backend-builder
 ARG BUILD_TAGS=""
 WORKDIR /build
 COPY --from=source /src/backend/go.mod /src/backend/go.sum ./
