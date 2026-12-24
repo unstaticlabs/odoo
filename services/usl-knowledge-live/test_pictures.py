@@ -1,10 +1,13 @@
 import asyncio
+import contextlib
 import io
 import os
+import sys
 import tempfile
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from itertools import chain, repeat
 from pathlib import Path
 from unittest.mock import patch
 
@@ -25,6 +28,25 @@ def crash(*_):
 
 def never_ends(*_):
     time.sleep(60)
+
+
+OPENS_ONE = """
+import asyncio, pathlib, time, pictures
+asyncio.run(pictures.smaller(pathlib.Path("/nowhere"), b"not a picture", 256))
+print(*pictures._worker._processes, flush=True)
+time.sleep(60)
+"""
+
+
+def _alive(process: int) -> bool:
+    try:
+        os.kill(process, 0)
+    except ProcessLookupError:
+        return False
+    # In a container nobody may clear a process that has ended.
+    with contextlib.suppress(OSError):
+        return ") Z " not in Path(f"/proc/{process}/stat").read_text()
+    return True
 
 
 class SmallerTest(unittest.IsolatedAsyncioTestCase):
@@ -147,6 +169,42 @@ class SmallerTest(unittest.IsolatedAsyncioTestCase):
             made = await self.smaller(drawn((2000, 1000)))
         with Image.open(io.BytesIO(made)) as image:
             self.assertEqual(image.size, (256, 128))
+
+    async def test_a_name_from_another_system_stops_nothing(self):
+        root = self.folder.parent / "files"
+        root.mkdir()
+        try:
+            Path(root, os.fsdecode(b"caf\xe9.png")).write_bytes(drawn((900, 300)))
+        except OSError:
+            self.skipTest("This disk only takes names in UTF-8")
+        Path(root, "a.png").write_bytes(drawn((900, 400)))
+        with patch.object(pictures, "PAUSE", 0.01):
+            work = asyncio.create_task(pictures.prepare(root, self.folder))
+            self.addCleanup(work.cancel)
+            async with asyncio.timeout(10):
+                while not self.folder.exists() or len(list(self.folder.glob("*-256"))) < 2:
+                    await asyncio.sleep(0.01)
+
+    async def test_a_round_that_fails_is_not_the_last(self):
+        root = self.folder.parent / "files"
+        root.mkdir()
+        Path(root, "a.png").write_bytes(drawn((900, 300)))
+        rounds = chain([RuntimeError("away")], repeat(pictures._images(root)))
+        with patch.object(pictures, "PAUSE", 0.01), patch.object(pictures, "_images", side_effect=rounds), self.assertLogs(pictures._logger):
+            work = asyncio.create_task(pictures.prepare(root, self.folder))
+            self.addCleanup(work.cancel)
+            async with asyncio.timeout(10):
+                while not self.folder.exists():
+                    await asyncio.sleep(0.01)
+
+    async def test_the_process_that_opens_images_goes_with_the_service(self):
+        service = await asyncio.create_subprocess_exec(sys.executable, "-c", OPENS_ONE, cwd=Path(__file__).parent, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        worker = int(await service.stdout.readline())
+        service.kill()
+        await service.wait()
+        async with asyncio.timeout(10):
+            while _alive(worker):
+                await asyncio.sleep(0.05)
 
     async def test_new_images_are_ready_before_a_board_opens(self):
         root = self.folder.parent / "files"

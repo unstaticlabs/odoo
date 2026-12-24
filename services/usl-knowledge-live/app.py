@@ -149,7 +149,11 @@ async def image(request) -> Response:
             version = request.query_params.get("version")
             if not (name := await image_name(claims["path"], request.query_params.get("path", ""), version)):
                 return Response(status_code=404)
-            target = store.resolve(name, tuple(IMAGE_TYPES))
+            try:
+                target = store.resolve(name, tuple(IMAGE_TYPES))
+            except ValueError:
+                # In a hidden folder, for instance: this page never gets it, and stops waiting for it.
+                return Response(status_code=404)
             content = None
             if version:
                 # One after the other: a page asks for all of them at once.

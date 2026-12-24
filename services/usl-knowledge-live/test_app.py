@@ -186,6 +186,9 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
             # A card that comes later shows its image at once.
             room.doc.get("nodes", type=Map)["b"] = Map({"type": "file", "file": "Wall/images/hidden.png"})
             self.assertEqual((await self.request("GET", "/image?path=Wall/images/hidden.png&size=256", token="x"))[0], 200)
+            # A copy as PNG waits for an image that is refused, not for one that does not exist.
+            room.doc.get("nodes", type=Map)["c"] = Map({"type": "file", "file": "Wall/.media/odd.png"})
+            self.assertEqual((await self.request("GET", "/image?path=Wall/.media/odd.png", token="x"))[0], 404)
         self.assertEqual([status for status, _ in asked], [200] * 4)
         self.assertEqual([content == drawn.getvalue() for _, content in asked], [True, False, True, True])
         with Image.open(io.BytesIO(asked[1][1])) as image:
