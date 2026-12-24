@@ -1,6 +1,6 @@
 from lxml import etree
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import AccessError
 from odoo.service.model import call_kw
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
@@ -345,6 +345,38 @@ class TestProjectContributor(TransactionCase):
         self.assertEqual(sorted(following.mapped("name")), ["Part", self.task.name])
         self.assertEqual([task.sale_line_id for task in following], [line, line])
         self.assertEqual(following.recurrence_id, self.task.recurrence_id)
+
+    def test_changes_the_repetition_of_their_own_tasks_only(self):
+        repeat = {"recurring_task": True, "repeat_type": "forever", "repeat_interval": 1, "repeat_unit": "week", "date_deadline": "2030-01-01"}
+        self.secret.write(repeat)
+        theirs = self.secret.recurrence_id
+        for method, args in (("read", [["repeat_unit"]]), ("write", [{"repeat_interval": 12}]), ("unlink", []), ("copy", [])):
+            with self.subTest(method=method), self.assertRaises(AccessError):
+                self.called(theirs, method, *args)
+        with self.assertRaises(AccessError):
+            self.called(self.task, "web_save", {"recurrence_id": theirs.id}, {})
+        self.assertFalse(self.seen("project.task.recurrence"))
+
+        # The same as a colleague does with a task of a shared project, and with a task of their own.
+        Task = self.env["project.task"]
+        for vals in ({"name": "Weekly", "project_id": self.shared.id}, {"name": "To-do"}):
+            with self.subTest(vals=vals):
+                [row] = self.called(Task, "web_save", {**vals, **repeat}, {})
+                task = Task.browse(row["id"])
+                self.called(task, "write", {"repeat_interval": 2})
+                self.assertEqual(task.recurrence_id.repeat_interval, 2)
+                before = Task.search([], order="id desc", limit=1).id
+                self.called(task, "write", {"state": "1_done"})
+                following = Task.search([("id", ">", before), ("name", "=", vals["name"])])
+                self.assertEqual(following.recurrence_id, task.recurrence_id)
+                self.assertEqual(following.date_deadline.date(), fields.Date.to_date("2030-01-15"))
+                self.called(following, "copy")
+                self.called(following, "action_archive")
+                self.called(following, "write", {"repeat_unit": "month"})
+                self.assertEqual(task.recurrence_id.repeat_unit, "month")
+                self.called(task, "write", {"recurring_task": False})
+                self.assertFalse(task.recurrence_id or following.recurrence_id)
+        self.assertEqual((theirs.repeat_interval, theirs.task_ids), (1, self.secret))
 
     def test_goes_from_one_tab_of_a_project_to_another(self):
         action = self.called(self.shared, "action_view_tasks")

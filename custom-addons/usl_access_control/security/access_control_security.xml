@@ -197,6 +197,12 @@
         <field name="model_id" ref="project.model_project_task"/>
         <field name="domain_force">['|', ('project_id', 'access', 'read'), '&amp;', ('project_id', '=', False), ('user_ids', 'in', [user.id])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
     </record>
+    <!-- Odoo creates the repetition before it links the task to it. -->
+    <record id="rule_contributor_recurrence" model="ir.rule">
+        <field name="name">Project Contributor: the repetition of these tasks</field>
+        <field name="model_id" ref="project.model_project_task_recurrence"/>
+        <field name="domain_force">['|', ('task_ids', 'any', ['|', ('project_id', 'access', 'read'), '&amp;', ('project_id', '=', False), ('user_ids', 'in', [user.id])]), '&amp;', ('create_uid', '=', user.id), ('task_ids', '=', False)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
     <record id="rule_contributor_milestone" model="ir.rule">
         <field name="name">Project Contributor: the milestones of these projects</field>
         <field name="model_id" ref="project.model_project_milestone"/>
