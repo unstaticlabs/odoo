@@ -120,6 +120,9 @@ class DocumentLinkMixin(models.AbstractModel):
                 ("acknowledged", "=", False),
                 ("state", "=", "duplicate"),
                 ("source_attachment_id", "=", False),
+                # An earlier release wrote the document on such an upload: it is
+                # in the count above.
+                ("document_id", "=", False),
                 *([] if is_manager else [("user_id", "=", self.env.uid)]),
             ],
         ) if self.ids else Operation:

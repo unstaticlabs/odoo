@@ -1383,17 +1383,33 @@ class UslDocument(models.Model):
         evidence = document.accounting_evidence or any(
             held.mapped("accounting_evidence"),
         )
-        if (level, evidence) != (
+        # The readers of a restricted document stay the same, as when the
+        # archive reuses a document for a record.
+        scope = (
+            "linked_record"
+            if document.confidentiality not in ("hr", "private")
+            and any(
+                (operation.context_json or {}).get("access_scope") == "linked_record"
+                for operation in held
+            )
+            else document.access_scope
+        )
+        if (level, evidence, scope) != (
             document.confidentiality,
             document.accounting_evidence,
+            document.access_scope,
         ):
             document.with_context(usl_documents_policy_write=True).write(
-                {"confidentiality": level, "accounting_evidence": evidence},
+                {
+                    "confidentiality": level,
+                    "accounting_evidence": evidence,
+                    "access_scope": scope,
+                },
             )
             if not self.env.context.get("usl_documents_defer_access_sync"):
-                document.with_user(
-                    self.env.ref("base.user_root"),
-                ).action_sync_permissions()
+                archive = document.with_user(self.env.ref("base.user_root"))
+                archive._recompute_linked_record_access()
+                archive.action_sync_permissions()
         link = document.link_ids.filtered(
             lambda item: item.active
             and item.res_model == res_model

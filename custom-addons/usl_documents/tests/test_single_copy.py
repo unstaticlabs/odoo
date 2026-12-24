@@ -356,6 +356,29 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertIn(("project.task", self.task.id), self._links(document))
         self.assertEqual(issues(self.user), 0)
 
+    def test_attach_keeps_the_readers_of_the_record(self):
+        document = self._document(access_scope="company")
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        _attachment, operation = self._queued_attachment(self.hidden_task)
+        with self._archive():
+            operation._process_native_attachment()
+            self.assertEqual(operation.state, "duplicate")
+            self.assertTrue(document.with_user(self.colleague).has_access("read"))
+            operation.with_user(self.user).action_attach_existing()
+        self.env.invalidate_all()
+        self.assertEqual(document.access_scope, "linked_record")
+        self.assertTrue(document.with_user(self.user).has_access("read"))
+        self.assertFalse(document.with_user(self.colleague).has_access("read"))
+
+    def test_an_upload_of_an_earlier_release_counts_once(self):
+        document = self._document()
+        with self._archive():
+            result = self._upload(record=self.task)
+        self._operation(result).sudo().document_id = document
+        self.assertEqual(
+            self.task.with_user(self.user).document_archive_failure_count, 1,
+        )
+
     def test_held_attachment_never_names_the_document_to_another_reader(self):
         document = self._document(name="Secret name", confidentiality="hr")
         hr_person = self._person(
