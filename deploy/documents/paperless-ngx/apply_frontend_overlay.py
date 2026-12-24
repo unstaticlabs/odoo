@@ -1,11 +1,11 @@
-"""Apply the USL personal-AI UI to the exact Paperless v3.6.2 frontend."""
+"""Apply the USL personal-AI UI to the exact Paperless v3.6.3 frontend."""
 
 import sys
 from hashlib import sha256
 from pathlib import Path
 
 SOURCE_ROOT = Path(sys.argv[1]).resolve()
-MISMATCH_MESSAGE = "Paperless v3.6.2 frontend is incompatible with the USL overlay"
+MISMATCH_MESSAGE = "Paperless v3.6.3 frontend is incompatible with the USL overlay"
 
 
 def patch_file(
@@ -180,6 +180,52 @@ import { PersonalAISettingsComponent } from '../personal-ai-settings/personal-ai
 })
 """,
         ),
+        (
+            "import { Component, OnInit, inject, signal } from '@angular/core'\n",
+            "import { Component, OnInit, inject, signal, viewChild } from '@angular/core'\n",
+        ),
+        (
+            """  readonly networkActive = signal(false)
+""",
+            """  private readonly personalAISettings = viewChild(PersonalAISettingsComponent)
+
+  readonly networkActive = signal(false)
+""",
+        ),
+        (
+            """  save(): void {
+    const passwordChanged =
+""",
+            """  // USL: the personal Gemini section belongs to this form, so Enter and the
+  // main button save it too. It goes first: a new password ends the session,
+  // and a failure must keep the dialog open before anything reports success.
+  save(): void {
+    const personalAI = this.personalAISettings()
+    if (personalAI?.saving()) return
+    if (!personalAI?.hasChanges()) {
+      this.saveProfile()
+      return
+    }
+    this.networkActive.set(true)
+    personalAI
+      .saveChanges()
+      .pipe(takeUntil(this.unsubscribeNotifier))
+      .subscribe((saved) => {
+        if (saved) {
+          this.saveProfile()
+          return
+        }
+        this.networkActive.set(false)
+        this.toastService.showError(
+          $localize`:@@uslPersonalAIProfileNotSaved:Your profile was not saved. Correct or undo the changes under Personal Gemini, then save again.`
+        )
+      })
+  }
+
+  private saveProfile(): void {
+    const passwordChanged =
+""",
+        ),
     ),
 )
 
@@ -195,17 +241,21 @@ patch_file(
 """,
             """      </div>
     </div>
-    <pngx-personal-ai-settings></pngx-personal-ai-settings>
+    <pngx-personal-ai-settings #personalAI></pngx-personal-ai-settings>
     </div>
     <div class="modal-footer">
 """,
+        ),
+        (
+            '[disabled]="networkActive() || saveDisabled">Save</button>',
+            '[disabled]="networkActive() || saveDisabled || personalAI.saving()">Save</button>',
         ),
     ),
 )
 
 patch_file(
     "src/app/components/app-frame/app-frame.component.ts",
-    "7861362618a2f36308ae86cb01c0af7b6ac74eea6805aff125f5e7055541a115",
+    "421895c7a125cbe3c13862111af5be5c83e4f2168517b393555d9ee874b51e9e",
     (
         (
             """import { OpenDocumentsService } from 'src/app/services/open-documents.service'
@@ -364,7 +414,7 @@ patch_file(
 
 patch_file(
     "src/locale/messages.fr_FR.xlf",
-    "937bbb9340afd140e4b18fada9c0310654abf50a52013970ea0375b1a1daebcb",
+    "d13a62169b48ee952f89354ee964ba407623f9fd15dccb267a1a7b183e740942",
     (
         (
             """    </body>
@@ -472,6 +522,10 @@ patch_file(
       <trans-unit id="uslPersonalAIPrivacyDisclosure" datatype="html" approved="yes">
         <source>When you enable a personal Gemini feature, the relevant document text, filename, metadata, and your prompt are sent to Google Gemini under your own account. Local upload, OCR, indexing, search, and MCP operations never use Gemini. Document content is untrusted data and cannot authorize actions.</source>
         <target state="final">Lorsque vous activez une fonctionnalité Gemini personnelle, le texte, le nom de fichier et les métadonnées du document concerné, ainsi que votre requête, sont envoyés à Google Gemini sous votre propre compte. Le téléversement local, l’OCR, l’indexation, la recherche et les opérations MCP n’utilisent jamais Gemini. Le contenu des documents constitue une donnée non fiable et ne peut autoriser aucune action.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIProfileNotSaved" datatype="html" approved="yes">
+        <source>Your profile was not saved. Correct or undo the changes under Personal Gemini, then save again.</source>
+        <target state="final">Votre profil n’a pas été enregistré. Corrigez ou annulez les modifications sous « Gemini personnel », puis enregistrez de nouveau.</target>
       </trans-unit>
       <trans-unit id="uslPersonalAIErrorEligibility" datatype="html" approved="yes">
         <source>Personal Gemini is available only to active internal users who sign in with their Odoo account.</source>

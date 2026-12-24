@@ -5,7 +5,7 @@ import io
 import json
 import subprocess
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -153,6 +153,7 @@ class HealthContractTests(unittest.TestCase):
             },
         }
         output = io.StringIO()
+        self.stderr = io.StringIO()
         with (
             patch("operations.stack.load_target", return_value=wrapped),
             patch("operations.stack.inspect_runtime", return_value=status),
@@ -163,6 +164,7 @@ class HealthContractTests(unittest.TestCase):
             ),
             patch("operations.stack.time.sleep"),
             redirect_stdout(output),
+            redirect_stderr(self.stderr),
         ):
             result = health_command(
                 argparse.Namespace(target="production", targets=TARGETS, json=True),
@@ -195,6 +197,7 @@ class HealthContractTests(unittest.TestCase):
         result, report, runner = self.run_health()
         self.assertEqual(result, 0)
         self.assertEqual(report["status"], "passed")
+        self.assertEqual(self.stderr.getvalue(), "")
         self.assertTrue(report["odoo_config"]["proxy_mode"])
         self.assertEqual(report["websocket"]["status_code"], 101)
         self.assertTrue(report["receipt_mtls"]["client_certificate_required"])
@@ -237,6 +240,10 @@ class HealthContractTests(unittest.TestCase):
         result, report, _runner = self.run_health(proxy_mode=False)
         self.assertEqual(result, 2)
         self.assertIn("odoo:config-mismatch", report["failures"])
+        self.assertEqual(
+            self.stderr.getvalue().strip().splitlines()[-1],
+            "usl-stack: usl-runtime-health/v1 failed: odoo:config-mismatch",
+        )
 
 
 if __name__ == "__main__":

@@ -545,6 +545,21 @@ release; the receipt check is the independent proof that the host admitted
 that release in that generation. The retained `control-plane-execution.json`
 artifact lives with the GitOps pipeline, not on the host, and is not read here.
 
+When `health` or `smoke` refuses a release, `usl-stack` names the failed
+controls on standard error. Failed work has one code per queue:
+`odoo:failed-documents`, `odoo:failed-mail`, `odoo:failed-bank-imports`,
+`odoo:failed-payments` or `odoo:failed-signature-archives`. Correct the failed
+work, then start the release again.
+
+For documents, the failures show in the **Needs attention** view, which the
+Documents sidebar does not list. Open it with this path on the Odoo host:
+`/odoo/action-usl_documents.action_documents_workspace?usl_filters=%7B%22workspace%22%3A%22attention%22%7D`.
+Read the message and select **Dismiss**. Only a Document User who sent the file
+or a Document Administrator can do this, and the company of the file must be
+selected. The view shows the 20 newest items; reload it after you dismiss some.
+If the view is empty, check the selected companies, check that you are a
+Document Administrator, and clear the search.
+
 ## Rollout of the production planner
 
 The native production planner rolled out on 2026-09-06 with release
