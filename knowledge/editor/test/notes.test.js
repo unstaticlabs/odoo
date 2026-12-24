@@ -221,6 +221,7 @@ test("an image shows before it is sent, and arrives in the folder of the note", 
     const path = anna.live.addImage(new File(["png"], "kiln.png", { type: "image/png" }));
     assert.match(path, /^Shop\/images\/kiln-[0-9a-f]{16}\.png$/);
     assert.equal(await (await anna.live.image(path)).text(), "png");
+    assert.equal(await (await anna.live.image(path.split("/").at(-1))).text(), "png", "as the note writes it");
     anna.type(`![[${path.split("/").at(-1)}]]`);
     anna.back();
     await anna.saved();

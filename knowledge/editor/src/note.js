@@ -136,6 +136,12 @@ export class LiveNote extends Live {
         });
     }
 
+    /** A note writes the name of an image without its folder, also of one that waits here. */
+    image(path, ...more) {
+        const name = path.split("/").at(-1);
+        return super.image([...this.images.keys()].find((kept) => kept.endsWith(`/${name}`)) || path, ...more);
+    }
+
     /** The image is kept here and sent when the server answers. Gives its path. */
     addImage(file) {
         const path = this._keepImage(this._imageName(file), file);
