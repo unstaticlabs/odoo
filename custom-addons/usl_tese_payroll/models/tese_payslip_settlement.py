@@ -27,11 +27,13 @@ _MONTH_NUMBERS = {
     "novembre": 11, "nov": 11,
     "decembre": 12, "dec": 12,
 }
-# "AOUT26", "sept 2026", "juil.26": a month name glued to its year.
+# "AOUT26", "sept 2026", "juil.26": a month name and its year. URSSAF writes its
+# mandate number right after them ("AOUT26" then a dozen digits), so digits may
+# follow the year, but only when the year itself touches the month name.
 _NAMED_MONTH = re.compile(
     r"(?<![a-z])("
     + "|".join(sorted(_MONTH_NUMBERS, key=len, reverse=True))
-    + r")[\s._/\-']*(20\d{2}|\d{2})(?!\d)",
+    + r")(?:[\s._/\-']+(?=(?:\d{2}|\d{4})(?!\d)))?(20\d{2}|\d{2})",
 )
 # "08/2026", "8-26". Not a bank date: "15/10/26" and "2026-10-15" are skipped.
 _NUMERIC_MONTH = re.compile(
