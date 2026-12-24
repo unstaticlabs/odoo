@@ -13,6 +13,7 @@ import {
     onRpc,
     patchWithCleanup,
     toggleMenuItem,
+    toggleMenuItemOption,
     toggleSearchBarMenu,
 } from "@web/../tests/web_test_helpers";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
@@ -28,8 +29,18 @@ class Kettle extends models.Model {
     score = fields.Integer();
     weight = fields.Float();
     parent_id = fields.Many2one({ relation: "report.kettle" });
+    day = fields.Date();
+    details = fields.Properties({
+        definition_record: "parent_id",
+        definition_record_field: "details_definition",
+    });
+    details_definition = fields.PropertiesDefinition({ groupable: false });
     _records = [
-        { id: 1, name: "First", foo: "yop", score: 3, weight: 1 },
+        { id: 1, name: "First", foo: "yop", score: 3, weight: 1, day: "2019-03-08",
+            details_definition: [
+                { name: "due", string: "Due", type: "date" },
+                { name: "label", string: "Label", type: "char" },
+            ] },
         { id: 2, name: "Second", foo: "blip", score: 4, weight: 2 },
         { id: 3, name: "Third", foo: "gnap", score: 5, weight: 3 },
         { id: 4, name: "Fourth", foo: "plop", score: 6, weight: 4 },
@@ -42,6 +53,7 @@ class Kettle extends models.Model {
                 <filter name="heavy" string="Heavy" domain="[('weight', '&gt;', 1)]"/>
                 <filter name="groupby_foo" string="Foo" context="{'group_by': 'foo'}"/>
                 <filter name="groupby_parent" string="Parent" context="{'group_by': 'parent_id'}"/>
+                <filter name="groupby_day" string="Day" context="{'group_by': 'day'}"/>
             </search>`,
         graph: `<graph/>`,
         pivot: `<pivot/>`,
@@ -510,3 +522,115 @@ test(`a chart type chosen over a default favorite is in the URL`, async () => {
     await reopenURL();
     expect(mode()).toBe("bar");
 });
+
+/** The filters sent to the server by the last load of a pivot. */
+function recordDomains() {
+    const domains = [];
+    onRpc("report.kettle", "formatted_read_grouping_sets", ({ kwargs }) => {
+        domains.push(kwargs.domain);
+    });
+    return domains;
+}
+
+test(`the default filters stay out after a refresh of a link without filter`, async () => {
+    const domains = recordDomains();
+    await openLink(13, { pivot_measures: ["__count"] }); // the default settings
+    expect(domains.at(-1)).toEqual([]);
+    await reopenURL();
+    expect(domains.at(-1)).toEqual([]);
+    expect(".o_searchview_facet").toHaveCount(0);
+    expect(columns()).toEqual(["", "Total", "Count"]);
+});
+
+test(`a default filter that the person removed stays out after a refresh`, async () => {
+    const domains = recordDomains();
+    await openAction(13);
+    expect(domains.at(-1)).toEqual([["foo", "=", "yop"]]);
+    expect(viewContext()).toBe(null);
+    await addFilter("Only yop"); // click again to remove it
+    expect(domains.at(-1)).toEqual([]);
+    await reopenURL();
+    expect(domains.at(-1)).toEqual([]);
+    expect(".o_searchview_facet").toHaveCount(0);
+
+    // With its default filter again, the view needs no settings in its address.
+    await addFilter("Only yop");
+    expect(viewContext()).toBe(null);
+});
+
+test(`Month added to the Year of a date on a slow server adds one history entry`, async () => {
+    await openAction(11);
+    await toggleSearchBarMenu();
+    await toggleMenuItem("Day");
+    await toggleMenuItemOption("Day", "Year");
+    await animationFrame();
+    const before = browser.location.href;
+    expect(getURLGroupBy()).toEqual(["day:year"]);
+
+    const addresses = [];
+    patchWithCleanup(browser.history, {
+        pushState(state, title, address) {
+            addresses.push(address);
+            return super.pushState(...arguments);
+        },
+    });
+    const answer = new Deferred();
+    onRpc("report.kettle", "formatted_read_group", async () => {
+        await answer;
+    });
+    await toggleMenuItemOption("Day", "Month");
+    await animationFrame();
+    answer.resolve();
+    await animationFrame();
+    await animationFrame();
+    // A chart keeps the finest interval of a date.
+    expect(reads.at(-1).groupby).toEqual(["day:month"]);
+    expect(getURLGroupBy()).toEqual(["day:month"]);
+    expect(addresses).toHaveLength(1);
+
+    browser.history.back();
+    await animationFrame();
+    await animationFrame();
+    expect(browser.location.href).toBe(before);
+    expect(reads.at(-1).groupby).toEqual(["day:year"]);
+});
+
+/** The mock server knows no property: give the answer of records without a value. */
+function answerPropertyGroups() {
+    const groupings = [];
+    onRpc("report.kettle", "get_property_definition", ({ args }) => {
+        expect(args).toEqual(["details.due"]);
+        return { name: "due", string: "Due", type: "date" };
+    });
+    onRpc("report.kettle", "formatted_read_grouping_sets", ({ kwargs }) => {
+        const sets = kwargs.grouping_sets;
+        groupings.push(sets.flat());
+        if (sets.flat().some((spec) => spec.startsWith("details."))) {
+            return sets.map((set) => [
+                { __count: 5, __extra_domain: [], ...Object.fromEntries(set.map((s) => [s, false])) },
+            ]);
+        }
+    });
+    return groupings;
+}
+
+test(`a date property in the columns of a pivot stays after a refresh`, async () => {
+    const groupings = answerPropertyGroups();
+    await openLink(12, { pivot_column_groupby: ["details.due:month"] });
+    expect(".o_notification").toHaveCount(0);
+    expect(groupings.flat()).toInclude("details.due:month");
+    expect(viewContext()).toEqual({ pivot_column_groupby: ["details.due:month"] });
+    groupings.length = 0;
+    await reopenURL();
+    expect(groupings.flat()).toInclude("details.due:month");
+    expect(columns()).toInclude("None");
+});
+
+for (const spec of ["details.due:fortnight", "secret.due:month"]) {
+    test(`a pivot ignores the unknown column ${spec} of a link`, async () => {
+        await openLink(12, { pivot_column_groupby: [spec] });
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(columns()).toEqual(["", "Total", "Count"]);
+    });
+}
