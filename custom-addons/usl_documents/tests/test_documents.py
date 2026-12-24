@@ -5738,7 +5738,21 @@ class TestDocuments(TransactionCase):
         self.assertTrue(workspace["can_upload"])
         self.assertEqual(workspace["active_operation"]["id"], active.id)
         self.assertEqual(workspace["failed_operations"][0]["id"], failed.id)
+
+        def on_home(user):
+            home = self.env["usl.document"].with_user(user).workspace_data(
+                workspace="home",
+            )
+            return [item["id"] for item in home["failed_operations"]]
+
+        # Home shows them too: nobody has to know the address of a hidden view.
+        self.assertIn(failed.id, on_home(self.user))
+        self.assertIn(failed.id, on_home(self.manager))
+        colleague = self.user.copy({"login": "documents-colleague"})
+        self.assertFalse(on_home(colleague))
+        self.assertFalse(on_home(self.accountant))
         failed.with_user(self.user).acknowledge()
+        self.assertNotIn(failed.id, on_home(self.user))
         self.assertFalse(
             self.env["usl.document.operation"]
             .with_user(self.user)

@@ -526,7 +526,7 @@
                     </div>
                 </div>
                 <div t-if="this.reviewOperations.length" class="px-3 pt-3">
-                    <div t-foreach="this.reviewOperations" t-as="operation"
+                    <div t-foreach="this.shownReviewOperations" t-as="operation"
                          t-key="operation.id"
                          class="alert alert-warning mb-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -555,6 +555,11 @@
                             </button>
                         </div>
                     </div>
+                    <button t-if="this.shownReviewOperations.length lt this.reviewOperations.length"
+                            type="button"
+                            class="btn btn-link px-0 mb-2 o_usl_show_all_reviews"
+                            t-on-click="() => { this.state.showAllReviews = true; }"
+                            t-esc="this.showAllReviewsLabel"/>
                 </div>
                 <section class="flex-grow-1 overflow-auto p-3"
                          t-ref="documentList"

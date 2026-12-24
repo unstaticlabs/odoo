@@ -482,6 +482,32 @@ test("failed ingestion remains actionable in Needs attention", async () => {
     expect(".alert-warning").toHaveText(/Dismiss/);
 });
 
+test("Home shows the newest failed uploads and can show them all", async () => {
+    const failure = (id) => ({ id, name: `file-${id}.pdf`, state: "failed", error: "Unreadable." });
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        selected_workspace: "home",
+        failed_operations: [failure(23), failure(22), failure(21)],
+    }));
+    onRpc("usl.document.operation", "acknowledge", ({ args }) => {
+        expect.step(`dismiss ${args[0]}`);
+        return true;
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+
+    expect(".alert-warning").toHaveCount(2);
+    expect(".o_usl_show_all_reviews").toHaveText("Show all uploads that need attention (3)");
+    await contains(".o_usl_show_all_reviews").click();
+    expect(".alert-warning").toHaveCount(3);
+    expect(".o_usl_show_all_reviews").toHaveCount(0);
+    await contains(".alert-warning:eq(0) button:contains(Dismiss)").click();
+    expect(".alert-warning").toHaveCount(2);
+    expect.verifySteps(["dismiss 23"]);
+});
+
 const heldDuplicateMessage =
     "This file was not archived: the archive already holds it, in a document " +
     "you cannot see. Ask a Documents administrator to give you access to that " +

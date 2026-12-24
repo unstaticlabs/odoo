@@ -150,6 +150,10 @@ remains separate. The former top-level **Needs attention** and **Recently added*
 views are retained only as inactive compatibility identities so saved URLs and
 API clients do not break.
 
+**Home** starts with the uploads that need attention: the ones of the person, or
+all of them for a Documents administrator, in the selected companies. It shows
+the two newest, and a button shows up to 20. **Dismiss** hides one of them.
+
 **Home** is a working set, not an archive dump. It contains only prominent
 library/evidence relationships that are starred, recently opened, need review,
 or were added recently. **My library** contains every accessible relationship

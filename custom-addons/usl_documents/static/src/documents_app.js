@@ -423,6 +423,7 @@ export class DocumentsWorkspaceView extends Component {
             operation: null,
             attaching: false,
             failedOperations: [],
+            showAllReviews: false,
             canUpload: false,
             canEditMetadata: false,
             truncated: false,
@@ -3837,6 +3838,20 @@ export class DocumentsWorkspaceView extends Component {
     get reviewOperations() {
         const shown = this.state.operation?.operation_id || this.state.operation?.id;
         return this.state.failedOperations.filter((item) => item.id !== shown);
+    }
+
+    /** Home shows the newest uploads to review, and keeps room for documents. */
+    get shownReviewOperations() {
+        const operations = this.reviewOperations;
+        return this.state.workspace === "home" &&
+            !this.recordContext &&
+            !this.state.showAllReviews
+            ? operations.slice(0, 2)
+            : operations;
+    }
+
+    get showAllReviewsLabel() {
+        return _t("Show all uploads that need attention (%s)", this.reviewOperations.length);
     }
 
     attachLabel(operation) {

@@ -478,7 +478,10 @@ class UslDocument(models.Model):
                     linked_model, linked_id,
                 )
                 if (linked_model and linked_id)
-                or (selected_view and selected_view.system_rule == "attention")
+                or (
+                    selected_view
+                    and selected_view.system_rule in ("attention", "home")
+                )
                 else []
             ),
         }

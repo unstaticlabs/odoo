@@ -7297,3 +7297,9 @@ msgstr "Ce fichier n’a pas été archivé, et le document qui le contenait n�
 #: code:addons/usl_documents/models/attachment_native.py:0
 msgid "“%(attachment)s” was removed from this record. Documents did not change."
 msgstr "« %(attachment)s » a été retiré de cet enregistrement. Rien n’a changé dans Documents."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Show all uploads that need attention (%s)"
+msgstr "Afficher tous les imports qui demandent votre attention (%s)"
