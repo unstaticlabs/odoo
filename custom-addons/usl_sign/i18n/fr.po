@@ -7829,7 +7829,9 @@ msgid "Territory"
 msgstr "Territoire"
 
 #. module: usl_sign
+#. odoo-python
 #: model:ir.model.fields.selection,name:usl_sign.selection__sign_oca_field__usl_kind__text
+#: code:addons/usl_sign/models/request_signer.py:0
 msgid "Text"
 msgstr "Texte"
 
@@ -9332,3 +9334,21 @@ msgstr "Signer le document"
 #: model:ir.model.fields,field_description:usl_sign.field_sign_oca_field__usl_kind
 msgid "USL field type"
 msgstr "Type de champ USL"
+
+#. module: usl_sign
+#. odoo-python
+#: code:addons/usl_sign/models/request_completion.py:0
+msgid "The completion certificate requires an intact event history."
+msgstr "Le certificat de finalisation nécessite un historique des événements intact."
+
+#. module: usl_sign
+#. odoo-python
+#: code:addons/usl_sign/models/request_completion.py:0
+msgid "The governed document renderer is disabled for this company."
+msgstr "Le moteur de rendu des documents gouvernés est désactivé pour cette société."
+
+#. module: usl_sign
+#. odoo-python
+#: code:addons/usl_sign/models/request_signer.py:0
+msgid "The text in “%(field)s” is too long for its box. Shorten it, or ask the sender to enlarge the field."
+msgstr "Le texte de « %(field)s » est trop long pour son cadre. Raccourcissez-le ou demandez à l’expéditeur d’agrandir le champ."
