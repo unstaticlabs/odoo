@@ -20,10 +20,11 @@
             <t t-set="held" t-value="review"/>
         </t>
         <label t-if="state.canUpload and review.state !== 'duplicate'"
-               class="btn btn-sm btn-primary mb-0"
+               class="btn btn-sm btn-primary mb-0 position-relative o_usl_retry_file"
                title="Choose the same file to retry safely. Its checksum prevents a duplicate archive item.">
             Choose file to retry
-            <input type="file" class="d-none"
+            <!-- Hidden from view only: the keyboard must reach it. -->
+            <input type="file" class="visually-hidden"
                    t-on-change="onFileChange"
                    t-att-disabled="state.uploading"/>
         </label>
@@ -566,6 +567,8 @@
                         </div>
                         <div t-foreach="this.shownReviewOperations" t-as="operation"
                              t-key="operation.id"
+                             t-att-data-review-id="operation.id"
+                             tabindex="-1"
                              class="alert alert-warning mb-2">
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <i class="fa fa-exclamation-triangle"/>
@@ -584,7 +587,7 @@
                                     type="button"
                                     class="btn btn-sm btn-secondary o_usl_more_reviews"
                                     t-att-disabled="state.loadingReviews or state.loading"
-                                    t-on-click="loadMoreReviews">Show more</button>
+                                    t-on-click="() => this.loadMoreReviews()">Show more</button>
                             <t t-call="usl_documents.ReviewsToggle"/>
                         </div>
                     </div>

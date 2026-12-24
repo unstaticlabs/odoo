@@ -270,8 +270,10 @@ export class DocumentsWorkspaceView extends Component {
         this.linkedRecordsRef = useRef("linkedRecords");
         this.detailTagsRef = useRef("detailTags");
         this.pendingSuggestionFocus = null;
+        this.pendingReviewFocus = null;
         this.pendingLinkedRecordsScroll = null;
         onPatched(() => {
+            this.focusAfterReviewsChange();
             this.scrollToLinkedRecords();
             this.focusAfterSuggestion();
         });
@@ -3877,11 +3879,23 @@ export class DocumentsWorkspaceView extends Component {
         this.state.reviewsExpanded = !this.reviewsExpanded;
         if (!this.state.reviewsExpanded && this.listScroller.el) {
             this.listScroller.el.scrollTop = 0;
+            // The button at the end of the list is gone: keep the first one.
+            this.pendingReviewFocus = ".o_usl_toggle_reviews";
+        }
+    }
+
+    /** Keep the keyboard in the list when the button that was used is gone. */
+    focusAfterReviewsChange() {
+        const selector = this.pendingReviewFocus;
+        const target = selector && this.listScroller.el?.querySelector(selector);
+        if (target) {
+            this.pendingReviewFocus = null;
+            target.focus();
         }
     }
 
     /** Load the next uploads to review, after the ones on screen. */
-    async loadMoreReviews() {
+    async loadMoreReviews({ takeFocus = true } = {}) {
         // A load in progress replaces the list, so there is nothing to add to.
         if (this.state.loadingReviews || this.state.loading) {
             return;
@@ -3906,6 +3920,9 @@ export class DocumentsWorkspaceView extends Component {
                     (item) => !this.state.failedOperations.some(({ id }) => id === item.id)
                 ),
             ];
+            if (next.length && takeFocus) {
+                this.pendingReviewFocus = `[data-review-id="${next[0].id}"]`;
+            }
             if (!next.length) {
                 this.state.failedOperationsCount = this.state.failedOperations.length;
             }
@@ -3974,7 +3991,7 @@ export class DocumentsWorkspaceView extends Component {
             remaining.length < COLLAPSED_REVIEWS &&
             this.state.failedOperationsCount > remaining.length
         ) {
-            await this.loadMoreReviews();
+            await this.loadMoreReviews({ takeFocus: false });
         }
     }
 }

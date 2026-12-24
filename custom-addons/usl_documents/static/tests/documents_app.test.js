@@ -528,7 +528,8 @@ for (const view of ["home", "attention"]) {
             queryAll(".alert-warning").at(-1),
             queryFirst(".o_usl_document_card"),
         ]) {
-            list.scrollTop = target.offsetTop - list.offsetTop;
+            // Not offsetTop: another module can position each section.
+            list.scrollTop += target.getBoundingClientRect().top - room.top;
             const box = target.getBoundingClientRect();
             expect(list.contains(target)).toBe(true);
             expect(box.top).toBeLessThan(room.bottom);
@@ -567,6 +568,15 @@ test("the title counts every upload, and the others can be loaded", async () => 
     await contains(".o_usl_more_reviews").click();
     expect(".alert-warning").toHaveCount(28);
     expect(".o_usl_more_reviews").toHaveCount(0);
+    // The button is gone, so the keyboard goes to the first new upload.
+    expect(".alert-warning:eq(20)").toBeFocused();
+    // An input that is not displayed cannot take the focus.
+    queryFirst(".alert-warning:eq(20) input[type=file]").focus();
+    expect(".alert-warning:eq(20) input[type=file]").toBeFocused();
+    await contains(".o_usl_toggle_reviews:last").click();
+    expect(".alert-warning").toHaveCount(2);
+    expect(".o_usl_toggle_reviews").toBeFocused();
+    await contains(".o_usl_toggle_reviews").click();
     await contains(".alert-warning:eq(0) button:contains(Dismiss)").click();
     expect(".alert-warning").toHaveCount(27);
     expect(".o_usl_reviews_title").toHaveText(/27/);
