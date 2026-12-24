@@ -9,6 +9,8 @@ from itertools import accumulate
 from pycrdt import Text
 
 _LINE, _WORD = r".*\n|.+", r"\s*\S+|\s+"
+# The code of a note, as Odoo leaves it out when it looks for links.
+_CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
 
 
 def _compare(old: str, new: str, unit: str):
@@ -121,9 +123,12 @@ def edit_text(text: Text, new: str) -> None:
 
 
 def replace_all(text: Text, old: str, new: str) -> bool:
-    """Replace some words wherever they are, and say whether they were there."""
+    """Replace a link wherever it is, except in code, and say whether it was there."""
     said = str(text)
+    code = [found.span() for found in _CODE.finditer(said)]
     places = [found.start() for found in re.finditer(re.escape(old), said)] if old else []
+    # What a link shows may be code: only where it starts tells.
+    places = [place for place in places if not any(start <= place < end for start, end in code)]
     for place in reversed(places):
         first = len(said[:place].encode())
         del text[first : first + len(old.encode())]

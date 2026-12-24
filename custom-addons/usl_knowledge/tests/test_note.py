@@ -158,6 +158,22 @@ class TestNote(NoteCase):
         self.kiln.name = "Oven"
         self.assertIn("[[Demo studio/Heat/Big/Oven]]", self.week.text)
 
+    def test_links_in_code_stay(self):
+        self.week.text = "[[Kiln]] `[[Kiln]]`\n```\n[[Kiln]]\n```"
+        self.kiln.name = "Oven"
+        self.assertEqual(self.week.text, "[[Oven]] `[[Kiln]]`\n```\n[[Kiln]]\n```")
+
+    def test_a_note_that_moves_keeps_its_links(self):
+        """Its links lead to the same notes, also where another one with that name is nearer."""
+        near = self.note("Lamp", place="Rooms")
+        self.note("Lamp")
+        shelf = self.note("Shelf", "[light](Lamp.md) [[Lamp#Heat|it]] [[Week]] [[Shelf#Top]] `[[Lamp]]`", place="Rooms")
+        shelf.place = ""
+        self.assertEqual(shelf.text, "[light](Demo%20studio/Rooms/Lamp.md) [[Demo studio/Rooms/Lamp#Heat|it]] [[Week]] [[Shelf#Top]] `[[Lamp]]`")
+        self.assertEqual(shelf.resolve(["Demo studio/Rooms/Lamp"])[0]["id"], near.id)
+        shelf.name = "Rack"
+        self.assertIn("[[Week]] [[Rack#Top]]", shelf.text)
+
     def test_a_name_that_is_taken_changes_nothing(self):
         for name in ("Week", "week"):
             with self.assertRaisesRegex(UserError, "(?i)week"):

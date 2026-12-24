@@ -168,6 +168,15 @@ class NoteDocTest(unittest.TestCase):
             self.assertEqual(merge_texts(old, old, other), other)
             self.assertEqual(merge_texts(old, one, one), one)
 
+    def test_a_link_changes_everywhere_but_in_code(self):
+        text = "[[Kiln]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Kiln|`it`]] [[Kiln]]"
+        doc = Doc()
+        n.fill(doc, {"raw": text})
+        self.assertTrue(n.replace(doc, "[[Kiln]]", "[[Oven]]"))
+        self.assertTrue(n.replace(doc, "[[Kiln|`it`]]", "[[Oven|`it`]]"))
+        self.assertEqual(n.export(doc)["raw"], "[[Oven]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven|`it`]] [[Oven]]")
+        self.assertFalse(n.replace(doc, "[[Kiln]]", "[[Oven]]"))
+
     def test_offline_work_is_brought_once(self):
         doc = note("the tide is high\n")
         text = n.root(doc)

@@ -37,6 +37,12 @@ def without_code(text):
     return CODE.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
 
 
+def replace_link(text, old, new):
+    """The same text with one link written another way, except in its code. The live service does the same."""
+    readable = without_code(text)
+    return re.sub(re.escape(old), lambda found: new if readable[found.start()] == old[0] else found[0], text)
+
+
 def links(text):
     """The links of a note to other files. `rename` gives the same link to another target."""
     text = text or ""
@@ -249,7 +255,7 @@ class KnowledgeNote(models.Model):
         everywhere.write({"path": path, "name": self._stem(path)})
         for file, changes in edits.items():
             for change in changes:
-                file.text = file.text.replace(change["old"], change["new"])
+                file.text = replace_link(file.text, change["old"], change["new"])
         self.env.flush_all()
         live_service.move(self.env, old, path, [
             {"path": path if file == self else file.path, **change} for file, changes in edits.items() for change in changes
@@ -273,13 +279,21 @@ class KnowledgeNote(models.Model):
             # Where its new name would tell something, the link keeps the former one.
             for link in found if self._known_in(file.project_id) else ():
                 rename(file, link, self._target(link.target, file.path, path, namesakes))
-        # The links of the note itself that start from its folder.
-        if dirname(path) != dirname(self.path):
-            for link in links(self.text):
-                end = "" if link.target.lower().endswith(tuple(ENDS.values())) else ENDS["note"]
-                beside = normpath(f"{dirname(self.path)}/{link.target}{end}")
-                if "/" in link.target and self.search_count([("path", "=", beside)], limit=1):
-                    rename(self, link, relpath(beside, dirname(path)).removesuffix(end))
+        # The links of the note itself lead where they did, also from its new folder.
+        own = [*links(self.text)]
+        files = self.search([("link_key", "in", [link_key(link.target) for link in own])]).grouped("link_key")
+        for link in own:
+            twins = files.get(link_key(link.target), self.browse())
+            there = self._nearest(twins, link.target, self.path)
+            end = "" if link.target.lower().endswith(tuple(ENDS.values())) else ENDS["note"]
+            if there == self:
+                rename(self, link, self._target(link.target, path, path, namesakes))
+            elif not there or dirname(path) == dirname(self.path):
+                continue
+            elif "/" in link.target and normpath(f"{dirname(self.path)}/{link.target}{end}").lower() == there.path.lower():
+                rename(self, link, relpath(there.path, dirname(path)).removesuffix(end))
+            elif self._nearest(twins, link.target, path) != there and there._known_in(self.project_id):
+                rename(self, link, there.path.removesuffix(end))
         return edits
 
     def _target(self, target, source, path, namesakes):
