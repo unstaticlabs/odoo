@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from unittest.mock import patch
 from uuid import uuid4
 
-from odoo import Command, api
+from odoo import Command, api, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, JsonRpcException, TransactionCase, tagged
 from odoo.tools import mute_logger
@@ -14,6 +14,7 @@ from odoo.tools import mute_logger
 from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.addons.usl_documents.models.paperless_client import (
     PaperlessClient,
+    PaperlessError,
     PaperlessUnavailable,
 )
 
@@ -165,6 +166,64 @@ class SingleCopyCommon(TransactionCase):
             {"availability_state": state},
         )
         self.env.invalidate_all()
+
+
+    def _map_to_paperless(self, person):
+        self.env["usl.paperless.user.mapping"].sudo().with_context(
+            usl_documents_mapping_no_sync=True,
+        ).create(
+            {
+                "user_id": person.id,
+                "paperless_user_id": 40 + person.id,
+                "paperless_username": person.login,
+                "sync_state": "synchronized",
+            },
+        )
+
+    @contextmanager
+    def _paperless_readers(self, error=None):
+        """Replace the readers in Paperless: yield {document: readers}.
+
+        Paperless always applies the change. With an error, its answer is lost
+        after that, as with a timeout, until the next synchronization.
+        """
+        readers = {}
+        self.paperless_error = error
+
+        def set_permissions(paperless_id, *, view_users, change_users):
+            readers[paperless_id] = set(view_users)
+            if self.paperless_error:
+                raise self.paperless_error
+            return {}
+
+        with patch.object(
+            PaperlessClient, "set_document_permissions", side_effect=set_permissions,
+        ):
+            yield readers
+
+    def _refused(self, call):
+        """Return the error of a call. ``assertRaises`` would undo the repair."""
+        try:
+            call()
+        except (UserError, JsonRpcException) as error:
+            return str(error)
+        return self.fail("The call was not refused")
+
+    def _assert_same_readers_after_retry(self, document, readers, people):
+        """The next synchronization gives Paperless the readers of Odoo."""
+        self.env.invalidate_all()
+        document = document.sudo()
+        self.assertEqual(document.permission_sync_state, "failed")
+        self.paperless_error = None
+        document._retry_failed_permission_syncs()
+        self.assertEqual(document.permission_sync_state, "synchronized")
+        self.assertEqual(
+            {person for person in people if document.with_user(person).has_access("read")},
+            set(people),
+        )
+        self.assertEqual(
+            readers[document.paperless_id], {40 + person.id for person in people},
+        )
 
 
 @tagged("post_install", "-at_install", "usl_documents")
@@ -373,18 +432,6 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertTrue(document.with_user(self.user).has_access("read"))
         self.assertFalse(document.with_user(self.colleague).has_access("read"))
 
-    def _map_to_paperless(self, person):
-        self.env["usl.paperless.user.mapping"].sudo().with_context(
-            usl_documents_mapping_no_sync=True,
-        ).create(
-            {
-                "user_id": person.id,
-                "paperless_user_id": 40 + person.id,
-                "paperless_username": person.login,
-                "sync_state": "synchronized",
-            },
-        )
-
     def _paperless_refuses_permissions(self):
         return patch.object(
             PaperlessClient,
@@ -446,19 +493,94 @@ class TestSingleCopy(SingleCopyCommon):
             with self._paperless_refuses_permissions():
                 operation._process_native_attachment()
             self.env.invalidate_all()
-            self.assertEqual(operation.state, "failed")
+            self.assertEqual(operation.state, "pending")
+            self.assertGreater(operation.next_attempt_at, fields.Datetime.now())
             self.assertIn("Nothing was changed", operation.error_message)
             self.assertEqual(document.access_scope, "company")
             self.assertEqual(bytes(attachment.raw), CONTENT)
-            # The button of the file sends it again.
-            retried = attachment.with_user(self.user).action_keep_in_documents()
-            self.assertEqual(retried, operation)
-            operation._process_native_attachment()
+            # The queue sends it again after the delay.
+            operation.next_attempt_at = fields.Datetime.now()
+            self.env["usl.document.operation"].cron_process_attachment_queue()
         self.env.invalidate_all()
         self.assertEqual(operation.error_message, False)
         self.assertEqual(operation.state, "archived")
         self.assertEqual(document.access_scope, "linked_record")
         self.assertFalse(document.with_user(self.colleague).has_access("read"))
+
+    def test_reuse_that_paperless_refuses_needs_a_person(self):
+        """Only an archive that does not answer is worth another automatic try."""
+        self._map_to_paperless(self.colleague)
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        document = self._document(access_scope="company")
+        document.link_to_record("project.task", self.hidden_task.id)
+        _attachment, operation = self._queued_attachment(self.hidden_task)
+        with (
+            self._archive(),
+            self._paperless_readers(PaperlessError("refused")),
+            patch.object(
+                PaperlessClient,
+                "update_document_metadata",
+                return_value={"id": document.paperless_id, "title": document.name},
+            ),
+        ):
+            operation._process_native_attachment()
+        self.assertEqual(operation.state, "failed")
+        self.assertFalse(operation.next_attempt_at)
+
+    def test_undone_attach_is_repaired_when_paperless_applied_it(self):
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        _attachment, operation = self._queued_attachment(self.hidden_task)
+        with (
+            self._archive(),
+            self._paperless_readers(PaperlessUnavailable("timeout")) as readers,
+        ):
+            operation._process_native_attachment()
+            self.assertIn(
+                "Nothing was changed",
+                self._refused(operation.with_user(self.user).action_attach_existing),
+            )
+            self.assertEqual(readers[document.paperless_id], set())
+            self._assert_same_readers_after_retry(document, readers, [self.colleague])
+
+    def test_undone_queue_item_is_repaired_when_paperless_applied_it(self):
+        """The queue catches the error outside, so its own savepoint is undone."""
+        self._map_to_paperless(self.colleague)
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        document = self._document(access_scope="company")
+        document.link_to_record("project.task", self.hidden_task.id)
+        _attachment, operation = self._queued_attachment(self.hidden_task)
+        operation_class = type(self.env["usl.document.operation"])
+        process = operation_class._process_native_attachment
+
+        def then_fail(item):
+            process(item)
+            message = "later step"
+            raise ValueError(message)
+
+        for error in (None, PaperlessUnavailable("timeout")):
+            operation.write({"state": "pending", "next_attempt_at": False})
+            with (
+                self.subTest(error=error),
+                self._archive(),
+                self._paperless_readers(error) as readers,
+                patch.object(
+                    PaperlessClient,
+                    "update_document_metadata",
+                    return_value={"id": document.paperless_id, "title": document.name},
+                ),
+                patch.object(
+                    operation_class, "_process_native_attachment", then_fail,
+                ),
+                mute_logger("odoo.addons.usl_documents.models.attachment_bridge"),
+            ):
+                self.env["usl.document.operation"].cron_process_attachment_queue()
+                self.assertEqual(readers[document.paperless_id], set())
+                self.assertEqual(document.access_scope, "company")
+                self._assert_same_readers_after_retry(
+                    document, readers, [self.colleague],
+                )
 
     def test_company_change_waits_until_paperless_removes_the_former_readers(self):
         self._map_to_paperless(self.colleague)
@@ -1648,3 +1770,113 @@ class TestHeldAttachmentRemoval(SingleCopyCommon, HttpCase):
         with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
             self._delete(attachment, self.user)
         self.assertTrue(attachment.exists())
+
+
+@tagged("post_install", "-at_install", "usl_documents")
+class TestUndoneAccessChange(SingleCopyCommon, HttpCase):
+    """Odoo undoes a request after Paperless applied its change of readers."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.ref("usl_pocketid.provider_pocketid")._usl_pocketid_environment_write(
+            {"enabled": False},
+        )
+        cls.second = cls.env["res.company"].create({"name": "Second Copy Company"})
+        cls.boss = cls._person("copy-boss", "usl_documents.group_documents_manager")
+        cls.boss.company_ids |= cls.second
+
+    def _call(self, model, method, args):
+        self.env.flush_all()
+        self.authenticate(self.boss.login, self.boss.login)
+        return self.make_jsonrpc_request(
+            f"/web/dataset/call_kw/{model}/{method}",
+            {
+                "model": model,
+                "method": method,
+                "args": args,
+                "kwargs": {
+                    "context": {
+                        "allowed_company_ids": (self.company | self.second).ids,
+                    },
+                },
+            },
+        )
+
+    def _set_company(self, document):
+        return self._call("usl.document", "set_company", [document.id, self.second.id])
+
+    def test_a_lost_answer_is_repaired(self):
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        with (
+            self._archive(),
+            self._paperless_readers(PaperlessUnavailable("timeout")) as readers,
+        ):
+            with mute_logger("odoo.http"):
+                error = self._refused(lambda: self._set_company(document))
+            # The web client shows the message of this exact class only.
+            self.assertEqual(error, "odoo.exceptions.UserError")
+            self.assertEqual(readers[document.paperless_id], set())
+            self.env.invalidate_all()
+            self.assertEqual(document.company_id, self.company)
+            self._assert_same_readers_after_retry(document, readers, [self.colleague])
+
+    def test_a_later_failure_is_repaired(self):
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        with self._archive(), self._paperless_readers() as readers:
+            with (
+                patch.object(
+                    type(document), "document_detail",
+                    side_effect=UserError("later step"),
+                ),
+                mute_logger("odoo.http"),
+            ):
+                error = self._refused(lambda: self._set_company(document))
+            self.assertEqual(error, "odoo.exceptions.UserError")
+            self.assertEqual(readers[document.paperless_id], set())
+            self.env.invalidate_all()
+            self.assertEqual(document.company_id, self.company)
+            self._assert_same_readers_after_retry(document, readers, [self.colleague])
+
+    def test_a_refused_change_of_a_person_is_repaired(self):
+        """The other changes of access that stop after a call to Paperless."""
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        self.boss.group_ids |= self.env.ref("base.group_system") | self.env.ref(
+            "usl_access_control.group_irreversible_actions",
+        )
+        mapping = self.env["usl.paperless.user.mapping"].sudo().search(
+            [("user_id", "=", self.colleague.id)],
+        )
+        group = self.env.ref("usl_documents.group_documents_user")
+        for model, record, values in (
+            ("res.users", self.colleague, {"group_ids": [Command.unlink(group.id)]}),
+            ("usl.paperless.user.mapping", mapping, {"active": False}),
+        ):
+            with (
+                self.subTest(model=model),
+                self._archive(),
+                self._paperless_readers(PaperlessUnavailable("timeout")) as readers,
+            ):
+                arguments = [record.ids, values]
+                with mute_logger("odoo.http"):
+                    error = self._refused(
+                        lambda: self._call(model, "write", arguments),  # noqa: B023
+                    )
+                self.assertEqual(error, "odoo.exceptions.UserError")
+                self.assertEqual(readers[document.paperless_id], set())
+                self._assert_same_readers_after_retry(
+                    document, readers, [self.colleague],
+                )
+
+    def test_nothing_is_marked_after_a_success(self):
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        with self._archive(), self._paperless_readers() as readers:
+            self._set_company(document)
+        self.env.invalidate_all()
+        self.assertEqual(document.company_id, self.second)
+        self.assertEqual(document.permission_sync_state, "synchronized")
+        self.assertEqual(readers[document.paperless_id], set())

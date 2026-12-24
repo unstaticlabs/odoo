@@ -264,10 +264,12 @@ msgstr "L’accès n’a pas été modifié car Paperless n’a pas pu révoquer
 #: code:addons/usl_documents/models/document.py:0
 msgid ""
 "Nothing was changed, because Paperless could not remove the access of some "
-"people to this file. Try again in a few minutes."
+"people to this file. Try again in a few minutes. If it does not work, ask a "
+"Documents administrator."
 msgstr ""
 "Rien n’a été modifié, car Paperless n’a pas pu retirer l’accès de certaines "
-"personnes à ce fichier. Réessayez dans quelques minutes."
+"personnes à ce fichier. Réessayez dans quelques minutes. Si cela ne "
+"fonctionne pas, demandez à un administrateur de Documents."
 
 #. module: usl_documents
 #. odoo-python
@@ -7818,7 +7820,7 @@ msgstr "Détail complémentaire"
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Review"
-msgstr "Vérifier"
+msgstr "À vérifier"
 
 #. module: usl_documents
 #. odoo-javascript

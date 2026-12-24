@@ -950,11 +950,15 @@ class UslDocumentOperation(models.Model):
             )
             return False
         except UserError as error:
+            retry_at = False
+            if isinstance(error.__cause__, PaperlessUnavailable):
+                delay = min(60, 2 ** max(0, self.attempt_count))
+                retry_at = fields.Datetime.now() + timedelta(minutes=delay)
             self.sudo().write(
                 {
-                    "state": "failed",
+                    "state": "pending" if retry_at else "failed",
                     "attempt_count": self.attempt_count + 1,
-                    "next_attempt_at": False,
+                    "next_attempt_at": retry_at,
                     "review_reason": False,
                     "error_message": str(error),
                 },
@@ -1033,7 +1037,7 @@ class UslDocumentOperation(models.Model):
         )
         for operation in operations:
             try:
-                with self.env.cr.savepoint():
+                with self.env["usl.document"]._access_savepoint():
                     operation._process_native_attachment()
             except Exception as error:  # noqa: BLE001 - cron must isolate bad items
                 _logger.exception(

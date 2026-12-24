@@ -265,7 +265,7 @@ class AccountBankIngestionFile(models.Model):
                     },
                 )
             try:
-                with self.env.cr.savepoint():
+                with self.env["usl.document"]._access_savepoint():
                     source_file._archive_or_reconcile_bank_evidence()
             except (PaperlessError, AccessError, UserError) as error:
                 source_file.sudo().write(

@@ -952,7 +952,7 @@ class UslDocumentOperation(models.Model):
             for operation in operations:
                 scoped = operation.with_context(**context)
                 try:
-                    with self.env.cr.savepoint():
+                    with self.env["usl.document"]._access_savepoint():
                         result.update(scoped.poll())
                 except UserError as error:
                     _logger.warning(
