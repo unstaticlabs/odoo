@@ -1540891,7 +1540891,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 666,
+          "line": 668,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1540996,7 +1540996,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 648,
+          "line": 650,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1541213,7 +1541213,7 @@
       ],
       "sources": [
         {
-          "line": 642,
+          "line": 644,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1541260,7 +1541260,7 @@
       ],
       "sources": [
         {
-          "line": 645,
+          "line": 647,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1541303,7 +1541303,7 @@
       ],
       "sources": [
         {
-          "line": 433,
+          "line": 435,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         },
         {
@@ -1727899,7 +1727899,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1727914,7 +1727914,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1727929,7 +1727929,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1727944,7 +1727944,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 471,
+          "line": 473,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1727959,7 +1727959,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 254,
+          "line": 256,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1727974,7 +1727974,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 577,
+          "line": 579,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1727989,7 +1727989,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 577,
+          "line": 579,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1728004,7 +1728004,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 577,
+          "line": 579,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1728019,7 +1728019,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 397,
+          "line": 399,
           "path": "custom-addons/usl_tese_payroll/models/tese_payslip_settlement.py"
         }
       ]
@@ -1791401,11 +1791401,11 @@
       "version": "saas~19.3.1.0.0"
     },
     {
-      "manifest_sha256": "8fc8bcf61447e755cacbc14741850d6d1ccf8f5ed60c418b42bb8fe84c7ed865",
+      "manifest_sha256": "04fc637acfd7168364e1de2b11d1ffd17cd1f9c29e569a51de80ccab7676d224",
       "name": "usl_tese_payroll",
       "origin": "custom",
-      "source_sha256": "730a4ad5dc0cbad9e616110f9308303466548e141d549e299566e177bf55ef21",
-      "version": "saas~19.3.1.4.11"
+      "source_sha256": "8ae9995b96439133c0563d91816ab1d00777fae49f2610b6ad10bd70edd023f4",
+      "version": "saas~19.3.1.4.12"
     },
     {
       "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
