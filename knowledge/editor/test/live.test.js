@@ -1,153 +1,16 @@
 // The editor against the real service: whatever breaks, nothing written is lost.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
-import { fileURLToPath } from "node:url";
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const python = process.env.USL_KNOWLEDGE_PYTHON || join(here, "../../../services/usl-knowledge-live/.venv/bin/python");
+import { crash, Device, files, PORT, python, start, stop, Tab, up, wait } from "./tabs.js";
+
 const skip = !existsSync(python) && "no Python environment for the live service";
-const PORT = Number(process.env.PORT || 8197);
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-
-globalThis.window = new EventTarget();
-globalThis.createImageBitmap = async () => ({ width: 100, height: 50 });
 const { LiveCanvas, seed } = await import("../src/live.js");
 LiveCanvas.patience = 1500;
-
-/** What a device keeps, without a browser. A closed tab leaves it as it is. */
-class Device {
-    rows = { changes: new Map(), images: new Map() };
-    next = 1;
-    claims = new Map();
-    /** One page at a time, like the locks of a browser. */
-    claim(canvas, tab, { now, signal } = {}) {
-        const name = `${canvas}/${tab}`;
-        const before = this.claims.get(name);
-        if (now && before) {
-            return Promise.resolve(null);
-        }
-        return new Promise((answer) => {
-            const mine = Promise.resolve(before).then(
-                () => new Promise((release) => (signal?.aborted ? release() : answer(release)))
-            );
-            this.claims.set(name, mine);
-            mine.then(() => this.claims.get(name) === mine && this.claims.delete(name));
-        });
-    }
-    async read(canvas) {
-        const of = (store) => [...this.rows[store].values()].filter((row) => row.canvas === canvas).map((row) => structuredClone(row));
-        return { changes: of("changes"), images: of("images") };
-    }
-    async add(store, row) {
-        const n = this.next++;
-        this.rows[store].set(n, structuredClone({ ...row, n }));
-        return n;
-    }
-    async remove(store, ids) {
-        ids.forEach((id) => this.rows[store].delete(id));
-    }
-    get empty() {
-        return !this.rows.changes.size && !this.rows.images.size;
-    }
-}
-
-let folder;
-let server;
-async function up() {
-    const environment = {
-        ...process.env, USL_KNOWLEDGE_ROOT: join(folder, "files"), USL_KNOWLEDGE_STATE: join(folder, "state"),
-        GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com",
-    };
-    server = spawn(python, [join(here, "service.py"), String(PORT)], { env: environment, stdio: ["ignore", "ignore", "inherit"] });
-    for (let i = 0; i < 200; i++) {
-        try {
-            return await fetch(`http://127.0.0.1:${PORT}/healthz`);
-        } catch {
-            await wait(50);
-        }
-    }
-    throw new Error("The service did not start");
-}
-/** Not a clean stop: what the service only had in memory is gone. */
-async function crash() {
-    const gone = new Promise((done) => server.once("exit", done));
-    server.kill("SIGKILL");
-    await gone;
-}
-
-class Tab {
-    constructor(person, canvas, device = new Device()) {
-        Object.assign(this, { person, canvas, device, offline: false });
-        this.host = {
-            key: `${person}/${canvas}`,
-            keep: device,
-            user: { name: person },
-            openSession: async () => {
-                if (this.offline) {
-                    throw new Error("offline");
-                }
-                const token = `${person}.${canvas}`;
-                return { url: `ws://127.0.0.1:${PORT}/live`, http: `http://127.0.0.1:${PORT}/`, token };
-            },
-            onReset: (carried) => this.open(carried),
-        };
-        this.open();
-    }
-    open(carried) {
-        const old = this.live;
-        this.live = new LiveCanvas(this.host, carried);
-        old?.end();
-    }
-    cut() {
-        this.offline = true;
-        this.live.socket?.close();
-    }
-    /** Cut, and known to be: images are not sent either. */
-    async away() {
-        this.cut();
-        await this.until((state) => state.link === "offline", "still online");
-    }
-    back() {
-        this.offline = false;
-        this.live.retry = 0;
-        this.live._connect();
-    }
-    /** The browser is killed: only the device remains. */
-    async kill() {
-        await wait(5);
-        this.live.onEnd = null;
-        this.live.end();
-    }
-    get nodes() {
-        return Object.fromEntries(this.live.getState().nodes.map((node) => [node.id, node]));
-    }
-    async until(done, why) {
-        for (let i = 0; i < 400; i++) {
-            if (done(this.live.getState(), this)) {
-                return this;
-            }
-            await wait(25);
-        }
-        const { nodes, edges, ...state } = this.live.getState();
-        const held = this.live.pending.map(({ epoch, at, stored }) => ({ epoch, at, stored }));
-        const { sent, answered, epoch, closed, opening, socket } = this.live;
-        assert.fail(`${this.person}: ${why} ${JSON.stringify({ state, held, sent, answered, epoch, closed, opening, socket: socket?.readyState })}`);
-    }
-    ready() {
-        return this.until((state) => state.ready && state.canWrite && state.link === "live", "never ready");
-    }
-    saved() {
-        return this.until((state) => state.ready && state.saved && state.link === "live", "never saved");
-    }
-    note(id, text) {
-        this.live.addNode({ id, type: "text", text, x: 0, y: 0, width: 100, height: 50 });
-    }
-}
+Tab.Live = LiveCanvas;
 const png = (name) => new File([name], name, { type: "image/png" });
 const warned = () => {
     const leaving = new Event("beforeunload", { cancelable: true });
@@ -155,22 +18,12 @@ const warned = () => {
     return leaving.defaultPrevented;
 };
 const written = async (canvas) => {
-    const { nodes, edges } = JSON.parse(await readFile(join(folder, "files", `${canvas}.canvas`), "utf8"));
+    const { nodes, edges } = JSON.parse(await readFile(join(files(), `${canvas}.canvas`), "utf8"));
     return { nodes: Object.fromEntries(nodes.map((node) => [node.id, node])), edges };
 };
 
-before(async () => {
-    if (!skip) {
-        folder = await mkdtemp(join(tmpdir(), "usl-canvas-"));
-        await up();
-    }
-});
-after(async () => {
-    if (!skip) {
-        await crash();
-        await rm(folder, { recursive: true, force: true });
-    }
-});
+before(() => skip || start());
+after(() => skip || stop());
 
 test("what is written on a canvas just made reaches the server", { skip }, async () => {
     const device = new Device();
@@ -219,7 +72,7 @@ test("a tab closed offline sends everything at the next visit, once", { skip }, 
     assert.deepEqual([nodes.a.text, nodes.b.text, edges.length, Object.keys(nodes).length], ["before, and offline", "new", 1, 3]);
     const image = Object.values(nodes).find((node) => node.type === "file").file;
     assert.match(image, /^images\/Été-à-la-mer-[0-9a-f]{16}\.png$/);
-    assert.equal(await readFile(join(folder, "files", image), "utf8"), "png");
+    assert.equal(await readFile(join(files(), image), "utf8"), "png");
     assert.ok(tab.device.empty);
     tab.live.end();
 });
@@ -255,7 +108,7 @@ test("the server loses its history: waiting changes are written on the new one",
     bob.live.writeText("shared", "one, by Bob");
     bob.live.writeText("kept", "old, and changed");
     await crash();
-    await rm(join(folder, "state"), { recursive: true });
+    await rm(join(files(), "../state"), { recursive: true });
     await up();
     bob.back();
     await bob.saved();
@@ -445,16 +298,16 @@ test("images added together are all sent, also behind one that is refused", { sk
     tab.live._http = http;
     await tab.saved();
     for (const { file } of Object.values((await written("images")).nodes)) {
-        assert.ok(existsSync(join(folder, "files", file)), file);
+        assert.ok(existsSync(join(files(), file)), file);
     }
     tab.live.end();
 });
 
 test("it says so while the device refuses one thing, whatever else it keeps", { skip }, async () => {
     const device = new Device();
-    const add = device.add.bind(device);
+    const add = device.put.bind(device);
     const full = { images: true, changes: false };
-    device.add = async (store, row) => (full[store] ? Promise.reject(new Error("full")) : add(store, row));
+    device.put = async (store, row) => (full[store] ? Promise.reject(new Error("full")) : add(store, row));
     const tab = await new Tab("anna", "refused", device).ready();
     await tab.away();
     await tab.live.addImage(png("a.png"), 0, 0);
@@ -482,9 +335,9 @@ test("it does not say kept before the device has it", { skip }, async () => {
     const device = new Device();
     const tab = await new Tab("anna", "writing", device).ready();
     await tab.away();
-    const add = device.add.bind(device);
+    const add = device.put.bind(device);
     const waiting = [];
-    device.add = (store, row) => new Promise((done) => waiting.push(() => done(add(store, row))));
+    device.put = (store, row) => new Promise((done) => waiting.push(() => done(add(store, row))));
     for (const change of [() => tab.note("n", "an hour of work"), () => tab.live.addImage(png("a.png"), 0, 0)]) {
         await change();
         await wait(50);
@@ -515,7 +368,7 @@ test("one person writes on a note in two tabs: both texts stay", { skip }, async
     // The server lost its history.
     const lost = await two("tabs");
     await crash();
-    await rm(join(folder, "state"), { recursive: true });
+    await rm(join(files(), "../state"), { recursive: true });
     await up();
     const again = await new Tab("anna", "tabs", lost.device).ready();
     await again.saved();
@@ -589,7 +442,7 @@ test("a note deleted before the waiting text comes in stays", { skip }, async (t
 test("a device that never answers costs one write for each change", { skip }, async () => {
     const device = new Device();
     let asked = 0;
-    device.add = () => (asked++, new Promise(() => {}));
+    device.put = () => (asked++, new Promise(() => {}));
     const tab = await new Tab("anna", "silent", device).ready();
     await tab.away();
     tab.note("n", "");
@@ -643,7 +496,7 @@ test("sending unseen says nothing when the server starts a new history", { skip 
     tab.note("n", "kept");
     await tab.kill();
     await crash();
-    await rm(join(folder, "state"), { recursive: true });
+    await rm(join(files(), "../state"), { recursive: true });
     await up();
     tab.offline = false;
     const ended = [];
@@ -910,7 +763,7 @@ test("with only the right to read left, everything is given back too", { skip },
 });
 
 test("without a place to keep them, changes stay in the tab and it says so", { skip }, async () => {
-    const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), add: async () => { throw new Error("full"); }, remove: async () => {}, claim: async () => () => {} };
+    const broken = { read: () => new Promise((_, fail) => fail(new Error("private"))), put: async () => { throw new Error("full"); }, remove: async () => {}, claim: async () => () => {} };
     const tab = await new Tab("anna", "nokeep", broken).ready();
     tab.cut();
     tab.note("a", "in the tab");
@@ -975,7 +828,7 @@ test("anything can break at any time: every word is still there", { skip, timeou
             story.push(`crash, ${wiped} wiped before`);
             if (random(3) === 0 && wiped < 3) {
                 wiped++;
-                await rm(join(folder, "state"), { recursive: true, force: true });
+                await rm(join(files(), "../state"), { recursive: true, force: true });
             }
             await up();
         } else if (action < 93 && canWrite && nodes.length) {
