@@ -2,10 +2,10 @@
 # Its pull request changes only these two values. The base image digest, the
 # archive SHA-256 and the overlay hashes stay manual (README.md).
 # renovate: datasource=github-tags depName=paperless-ngx/paperless-ngx
-ARG PAPERLESS_VERSION=v3.6.2
+ARG PAPERLESS_VERSION=v3.6.3
 ARG PAPERLESS_BASE_IMAGE=ghcr.io/paperless-ngx/paperless-ngx@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
 ARG PAPERLESS_FRONTEND_BUILD_IMAGE=node@sha256:996f094d0487f4f9cbc9227a4ebba56e011d3653679909b04a9fa6dc7ab54aa4
-ARG PAPERLESS_SOURCE_URL=https://github.com/paperless-ngx/paperless-ngx/archive/5741aca1e04327868606113588a61a10f35b3caa.tar.gz
+ARG PAPERLESS_SOURCE_URL=https://github.com/paperless-ngx/paperless-ngx/archive/53e5bf00b0c128b4b97abf112851c0448d22293c.tar.gz
 
 FROM ${PAPERLESS_BASE_IMAGE} AS frontend-source
 
