@@ -232,6 +232,35 @@ class TestTesePayroll(AccountTestInvoicingCommon):
             .document_message,
         )
 
+    def test_document_status_follows_the_active_companies(self):
+        """Two reads of one transaction do not share the status."""
+        payslip = self._new_payslip()
+        self._attach_pdf(payslip)
+        document, _version, _content = self._archived_pdf()
+        document.with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr", "access_scope": "linked_record"},
+        )
+        document.link_to_record(payslip._name, payslip.id)
+        self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", payslip.attachment_id.id)],
+        ).write({"state": "archived", "document_id": document.id})
+        second = self.env["res.company"].sudo().create({"name": "Second Payroll"})
+        self.workflow_user.sudo().company_ids |= second
+        self.env.flush_all()
+        self.env.invalidate_all()
+        for companies, status in (
+            (self.company, "ok"),
+            (second, "linked"),
+            (self.company | second, "ok"),
+        ):
+            with self.subTest(companies=companies.mapped("name")):
+                self.assertEqual(
+                    payslip.with_user(self.workflow_user)
+                    .with_context(allowed_company_ids=companies.ids)
+                    .document_status,
+                    status,
+                )
+
     def _cached_metadata(self, model_name, paperless_id, name, **values):
         values.setdefault("matching_algorithm", "0")
         return (

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="usl_knowledge.FileSheet">
+        <div class="o_usl_file" t-att-class="{ o_usl_file_canvas: this.state.canvas }">
+            <!-- A note shows its name itself. -->
+            <header t-if="this.state.canvas and this.props.openPage" class="d-flex align-items-center gap-1 ps-4 pe-3 py-2 bg-view">
+                <h2 class="flex-grow-1 m-0 fs-3 text-truncate" t-att-title="this.state.canvas" t-out="this.state.canvas"/>
+                <button class="btn btn-link text-muted" title="Open as a page" aria-label="Open as a page" t-on-click="() => this.props.openPage({ id: this.props.id, kind: 'canvas' })"><i class="fa fa-expand" aria-hidden="true"/></button>
+                <button t-if="this.props.close" class="btn btn-link text-muted" title="Close" aria-label="Close" t-on-click="() => this.props.close()"><i class="oi oi-close" aria-hidden="true"/></button>
+            </header>
+            <div class="o_usl_file_body">
+                <div t-ref="root" class="o_usl_file_root"/>
+                <Discussion t-if="this.discussion.state.shown" t-key="this.discussion.state.shown.key" t-props="this.discussion.state.shown.props"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="usl_knowledge.FileAction">
+        <div class="o_action h-100">
+            <Layout display="{ controlPanel: {} }" className="'o_usl_file_action'">
+                <FileSheet t-props="this.sheet"/>
+            </Layout>
+        </div>
+    </t>
+</templates>

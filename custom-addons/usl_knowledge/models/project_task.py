@@ -15,9 +15,12 @@ class ProjectTask(models.Model):
     usl_canvas_count = fields.Integer(compute="_compute_usl_canvas_count")
 
     def _compute_usl_canvas_count(self):
-        canvases = self.env["usl.knowledge.record"]._canvases("project.task", self.ids)
+        # Those this person can open: the others would tell that they exist.
+        Record = self.env["usl.knowledge.record"]
+        shown = Record.has_access("read") and Record._read_group([("res_model", "=", "project.task"), ("res_id", "in", self.ids)], ["res_id"], ["__count"])
+        counts = dict(shown or ())
         for task in self:
-            task.usl_canvas_count = len(canvases.get(task._origin.id, ()))
+            task.usl_canvas_count = counts.get(task._origin.id, 0)
 
     def action_usl_open_canvases(self):
         self.ensure_one()
@@ -46,10 +49,10 @@ class ProjectTask(models.Model):
         for task in self.sudo():
             if task.id not in canvases:
                 continue
-            # Where the card stays in place: it was just dropped there, or the
-            # canvas has readers who may not know where this task stands.
+            # Where the card stays in place: a note has no zones, it was just dropped
+            # there, or the canvas has readers who may not know where this task stands.
             still = canvases[task.id].filtered(
-                lambda canvas, task=task: (canvas.path, task.id) == (origin, dropped) or not canvas._known_to_readers(task, canvas.project_id)
+                lambda canvas, task=task: canvas.kind == "note" or (canvas.path, task.id) == (origin, dropped) or not canvas._known_to_readers(task, canvas.project_id)
             )
             event = {"model": "project.task", "id": task.id, "paths": canvases[task.id].mapped("path"), "still": still.mapped("path")}
             known = {name for number, name in events if number == task.id}

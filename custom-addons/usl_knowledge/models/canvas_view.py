@@ -8,7 +8,6 @@ from lxml.builder import E
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
-from odoo.tools import format_date
 
 # What a person opens to look at projects or tasks.
 ACTIONS = (
@@ -176,7 +175,7 @@ class KnowledgeMap(models.AbstractModel):
         declared = self._declared(field, projects)
         boards = {}
         if self.env["usl.knowledge.canvas"].has_access("read"):
-            for canvas in self.env["usl.knowledge.canvas"].with_context(active_test=True).search([("project_id", "in", projects.ids)]):
+            for canvas in self.env["usl.knowledge.canvas"].with_context(active_test=True).search([("kind", "=", "canvas"), ("project_id", "in", projects.ids)]):
                 boards.setdefault(canvas.project_id.id, []).append({"id": canvas.id, "name": canvas.name})
         by_id = {project.id: project for project in projects}
         zones = []
@@ -246,7 +245,7 @@ class KnowledgeMap(models.AbstractModel):
                 "closed": task.is_closed,
                 "waiting": task.state == "04_waiting_normal",
                 "priority": int(task.priority or 0),
-                "deadline": bool(task.date_deadline) and format_date(self.env, task.date_deadline),
+                "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
                 "users": [{"id": user.id, "name": user.name} for user in task.user_ids],
                 "since": self.env["usl.knowledge.canvas"]._since(task, field.name),

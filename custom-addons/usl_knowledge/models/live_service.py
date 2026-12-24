@@ -21,6 +21,8 @@ _logger = logging.getLogger(__name__)
 SCOPE = "usl_knowledge.live"
 PASS_SECONDS = 15 * 60
 NOTICE_SECONDS = 60
+# How long the service may report what files say, without a new list of repositories.
+REPORT_SECONDS = 24 * 60 * 60
 PUBLIC_PATH = "/usl_knowledge/live/"
 
 
@@ -43,10 +45,10 @@ def read_pass(env, token):
 
 def session(canvas, *, write):
     """Return the address of the live service and a pass for one canvas."""
-    if not os.environ.get("USL_KNOWLEDGE_LIVE_URL"):
+    if not is_set_up():
         raise UserError(_("Live canvases are not set up on this server."))
     user = canvas.env.user
-    claims = {"aud": "canvas", "path": canvas.path, "name": user.name, "login": user.login, "write": write}
+    claims = {"aud": "canvas", "id": canvas.id, "path": canvas.path, "uid": user.id, "name": user.name, "login": user.login, "write": write}
     http = (os.environ.get("USL_KNOWLEDGE_LIVE_PUBLIC_URL") or canvas.get_base_url() + PUBLIC_PATH).rstrip("/") + "/"
     return {
         "http": http,
@@ -60,11 +62,30 @@ def repositories(env, wanted):
     url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
     if not url:
         raise UserError(_("Live canvases are not set up on this server."))
-    token = _sign(env, {"aud": "repositories", "repositories": wanted}, NOTICE_SECONDS)
+    claims = {"aud": "repositories", "repositories": wanted, "key": _sign(env, {"aud": "report"}, REPORT_SECONDS)}
+    token = _sign(env, claims, NOTICE_SECONDS)
     # The service answers with what it knows after 12 seconds at most.
     answer = requests.post(f"{url.rstrip('/')}/repositories", data=token, timeout=(3, 30))
     answer.raise_for_status()
     return answer.json()
+
+
+def move(env, old, path, edits, **said):
+    """Give a note another file, together with the links that lead to it, or refuse and change nothing."""
+    url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
+    if not url:
+        raise UserError(_("Live canvases are not set up on this server."))
+    token = _sign(env, {"aud": "move", "from": old, "to": path, "edits": edits, **said}, NOTICE_SECONDS)
+    try:
+        answer = requests.post(f"{url.rstrip('/')}/move", data=token, timeout=(3, 30))
+    except requests.RequestException as error:
+        _logger.warning("The live service did not move a note: %s", error)
+        raise UserError(_("The notes service does not answer, so nothing changed. Try again in a moment.")) from error
+    if answer.status_code == 409:
+        raise UserError(_("Somebody just moved or deleted this note, or made another one with this name. Reload the page and try again."))
+    if not answer.ok:
+        _logger.warning("The live service refused to move a note: %s", answer.status_code)
+        raise UserError(_("The notes service could not do this, so nothing changed. Try again in a moment."))
 
 
 def _send(url, notices):

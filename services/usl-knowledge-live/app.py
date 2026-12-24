@@ -1,6 +1,6 @@
-"""USL Knowledge live service: shared canvases over WebSocket, files in Git.
+"""USL Knowledge live service: shared canvases and notes over WebSocket, files in Git.
 
-Odoo decides who may open a canvas and signs a short-lived pass. This service asks
+Odoo decides who may open one and signs a short-lived pass. This service asks
 Odoo whether a pass is genuine; it holds no key, no account and no business data.
 """
 
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import http.client
 import json
 import logging
 import os
@@ -26,7 +27,8 @@ from starlette.websockets import WebSocketDisconnect
 
 import pictures
 from repositories import Repositories
-from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
+from reports import Reports
+from rooms import CLOSE_AGAIN, CLOSE_EXPIRED, IMAGE_TYPES, PASS, Client, Conflict, Store, is_note, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
 ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
@@ -34,40 +36,73 @@ ORIGINS = [origin for origin in os.environ.get("USL_KNOWLEDGE_ALLOWED_ORIGINS", 
 PROTOCOL = "usl-knowledge"
 IMAGE_LIMIT = 20 * 1024 * 1024
 
-# Passes Odoo has confirmed. Odoo is asked once per pass, not once per image.
-passes: dict[str, dict] = {}
+# What Odoo said of each pass, and when. It is asked again after this many seconds, not for every
+# image: a person who loses access stops reading and writing within a minute.
+ASK_AGAIN = 30
+passes: dict[str, tuple[dict, float]] = {}
 shown_files: dict[tuple[str, str], set[str]] = {}
 reading_versions = asyncio.Lock()
 
 
+def _call_odoo(name: str, params: dict, timeout: int):
+    call = json.dumps({"jsonrpc": "2.0", "method": "call", "params": params}, ensure_ascii=False).encode()
+    request = urllib.request.Request(f"{ODOO}/usl_knowledge/{name}", call, {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as answer:
+            said = json.load(answer)
+    except http.client.HTTPException as error:
+        raise OSError("Odoo stopped in the middle of its answer") from error
+    if "error" in said:
+        raise OSError("Odoo could not answer")
+    return said.get("result")
+
+
 def _ask_odoo(token: str) -> dict | None:
-    call = json.dumps({"jsonrpc": "2.0", "method": "call", "params": {"token": token}}).encode()
-    request = urllib.request.Request(f"{ODOO}/usl_knowledge/pass", call, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=10) as answer:
-        return json.load(answer).get("result")
+    return _call_odoo("pass", {"token": token}, 10)
+
+
+def _tell_odoo(key: str, notes: list[dict]) -> dict | None:
+    return _call_odoo("notes", {"token": key, "notes": notes}, 60)
 
 
 async def read_pass(token: str, audience: str = "canvas") -> dict:
-    claims = passes.get(token)
-    if claims is None and token:
-        claims = await asyncio.to_thread(_ask_odoo, token)
+    claims, asked = passes.get(token, (None, 0))
+    if token and time.time() - asked >= ASK_AGAIN:
         if claims:
-            for old in [known for known, said in passes.items() if said["exp"] <= time.time()]:
-                del passes[old]
-            passes[token] = claims
+            # The images that a page wants meanwhile do not ask as well.
+            passes[token] = (claims, time.time())
+        try:
+            claims = await asyncio.to_thread(_ask_odoo, token)
+        except (OSError, ValueError):
+            # Odoo restarts, for instance: what it said holds until the pass expires.
+            if not claims:
+                raise
+        for old in [known for known, (said, _) in passes.items() if said["exp"] <= time.time() or known == token]:
+            del passes[old]
+        if claims:
+            passes[token] = (claims, time.time())
     if not claims or claims.get("aud") != audience or claims["exp"] <= time.time():
         raise PermissionError("Invalid or expired pass")
     return claims
 
 
+async def file_pass(token: str) -> dict:
+    """Read a pass for a canvas or a note, unless that file has moved since: Odoo gives another one."""
+    claims = await read_pass(token)
+    if store.left(claims["path"], claims["exp"] - PASS):
+        raise PermissionError("The file moved")
+    return claims
+
+
 async def _bearer(request) -> dict:
-    return await read_pass(request.headers.get("authorization", "").removeprefix("Bearer "))
+    return await file_pass(request.headers.get("authorization", "").removeprefix("Bearer "))
 
 
 async def live(websocket) -> None:
     offered = websocket.scope.get("subprotocols", [])
+    token = offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else ""
     try:
-        claims = await read_pass(offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else "")
+        claims = await file_pass(token)
         room = store.room(claims["path"])
     except (OSError, ValueError, KeyError):
         # Also when Odoo does not answer: the editor asks for a new pass and retries.
@@ -78,24 +113,37 @@ async def live(websocket) -> None:
     room.join(client)
 
     async def push():
-        while message := await client.queue.get():
+        while (message := await client.queue.get()) and isinstance(message, bytes):
             await websocket.send_bytes(message)
-        await websocket.close(code=4409)
+        await websocket.close(code=message or CLOSE_AGAIN)
 
-    sender = asyncio.create_task(push())
+    async def ask_again(life):
+        while True:
+            await asyncio.sleep(ASK_AGAIN)
+            try:
+                await read_pass(token)
+            except PermissionError:
+                return life.reschedule(0)
+            except (OSError, ValueError):
+                # Odoo does not answer: it is asked again later.
+                continue
+
+    sender, asker = asyncio.create_task(push()), None
     try:
-        async with asyncio.timeout(claims["exp"] - time.time()):
+        async with asyncio.timeout(claims["exp"] - time.time()) as life:
+            asker = asyncio.create_task(ask_again(life))
             while True:
                 message = await websocket.receive_bytes()
                 if message:
                     room.receive(client, message)
     except TimeoutError:
         with contextlib.suppress(RuntimeError):
-            await websocket.close(code=4401)
+            await websocket.close(code=CLOSE_EXPIRED)
     except WebSocketDisconnect:
         pass
     finally:
         sender.cancel()
+        asker and asker.cancel()
         room.leave(client)
 
 
@@ -110,23 +158,31 @@ async def shown_then(path: str, version: str) -> set[str]:
         return shown_files[path, version]
 
 
+async def image_name(path: str, wanted: str, version: str | None) -> str | None:
+    """The file of an image, as a canvas or a note names it."""
+    if is_note(path):
+        if version:
+            async with reading_versions:
+                return await store.find_then(path, version, wanted)
+        return await asyncio.to_thread(store.find_file, path, wanted)
+    # The first folder is the project's: a card cannot open another project's image.
+    # A vault may keep it deeper, and Obsidian then names the folders above it.
+    project, parts = PurePosixPath(path).parts[0], PurePosixPath(wanted).parts
+    if project not in parts:
+        return None
+    shown = await shown_then(path, version) if version else store.room(path).files()
+    return "/".join(parts[parts.index(project):]) if wanted in shown else None
+
+
 async def image(request) -> Response:
-    """Read an image a canvas shows, or store one dropped on it."""
+    """Read an image of a canvas or a note, or store one dropped on it."""
     try:
         claims = await _bearer(request)
         room = store.room(claims["path"])
         if request.method == "GET":
-            wanted = request.query_params.get("path", "")
-            # The first folder is the project's: a card cannot open another project's image.
-            # A vault may keep it deeper, and Obsidian then names the folders above it.
-            project, parts = PurePosixPath(claims["path"]).parts[0], PurePosixPath(wanted).parts
-            if project not in parts:
-                return Response(status_code=404)
             version = request.query_params.get("version")
-            shown = await shown_then(claims["path"], version) if version else room.files()
-            if wanted not in shown:
+            if not (name := await image_name(claims["path"], request.query_params.get("path", ""), version)):
                 return Response(status_code=404)
-            name = "/".join(parts[parts.index(project):])
             try:
                 target = store.resolve(name, tuple(IMAGE_TYPES))
             except ValueError:
@@ -180,7 +236,7 @@ async def image(request) -> Response:
 
 
 async def history(request) -> Response:
-    """The versions of a canvas, or what one of them holds."""
+    """The versions of a canvas or a note, or what one of them holds."""
     try:
         path, version = (await _bearer(request))["path"], request.query_params.get("version")
         skip = max(0, int(request.query_params.get("from", 0)))
@@ -188,7 +244,7 @@ async def history(request) -> Response:
     except (PermissionError, ValueError):
         return Response(status_code=403)
     except (RuntimeError, OSError):
-        _logger.exception("The versions of a canvas cannot be read")
+        _logger.exception("The versions of a file cannot be read")
         return Response(status_code=503)
 
 
@@ -212,9 +268,28 @@ async def follow_repositories(request) -> Response:
     """Odoo gives its list of Git repositories, and learns how each one does."""
     try:
         claims = await read_pass((await request.body()).decode(), "repositories")
+        reports.renew(claims.get("key"))
         return JSONResponse(await repositories.follow(claims["repositories"]))
     except (PermissionError, ValueError):
         return Response(status_code=403)
+
+
+async def move(request) -> Response:
+    """Odoo gives a canvas or a note another path, and changes the links to it."""
+    try:
+        claims = await read_pass((await request.body()).decode(), "move")
+        source, target = claims["from"], claims["to"]
+        await store.move(source, target, claims.get("edits", []), claims.get("apart", []), claims.get("new", False))
+        if await request.is_disconnected():
+            store.not_told(source, target)
+        return JSONResponse({"moved": True})
+    except Conflict as error:
+        return JSONResponse({"error": str(error)}, status_code=409)
+    except (PermissionError, ValueError):
+        return Response(status_code=403)
+    except (RuntimeError, OSError):
+        _logger.exception("A file cannot move")
+        return Response(status_code=503)
 
 
 async def health(request) -> Response:
@@ -225,7 +300,8 @@ async def health(request) -> Response:
 async def lifespan(app):
     await store.prepare()
     repositories.load()
-    tasks = [asyncio.create_task(work) for work in (store.run(), repositories.run(), pictures.prepare(store.root, store.state_root / "pictures"))]
+    reports.load()
+    tasks = [asyncio.create_task(work) for work in (store.run(), repositories.run(), reports.run(), pictures.prepare(store.root, store.state_root / "pictures"))]
     yield
     for task in tasks:
         task.cancel()
@@ -235,6 +311,7 @@ async def lifespan(app):
 
 store = Store(Path(os.environ["USL_KNOWLEDGE_ROOT"]), Path(os.environ["USL_KNOWLEDGE_STATE"]))
 repositories = Repositories(store)
+reports = Reports(store, _tell_odoo, repositories.leaving, repositories.stays)
 app = Starlette(
     routes=[
         WebSocketRoute("/live", live),
@@ -242,6 +319,7 @@ app = Starlette(
         Route("/history", history),
         Route("/records/changed", record_changed, methods=["POST"]),
         Route("/repositories", follow_repositories, methods=["POST"]),
+        Route("/move", move, methods=["POST"]),
         Route("/healthz", health),
     ],
     middleware=[Middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])],

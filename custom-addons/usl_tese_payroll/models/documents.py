@@ -250,7 +250,7 @@ class UslTesePayslip(models.Model):
         "document_archive_pending_count",
         "document_archive_failure_count",
     )
-    @api.depends_context("uid")
+    @api.depends_context("uid", "allowed_company_ids")
     def _compute_document_status(self):
         super()._compute_document_status()
         reads_hr_documents = self.env.user.has_group(

@@ -1,0 +1,47 @@
+.o_usl_file_action.o_content,
+.o_usl_canvas_action.o_content {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.o_usl_file {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.o_usl_file_body {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+// A note scrolls here. A canvas has no more than this height.
+.o_usl_file_root {
+    --uk-link: #{$link-color};
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: auto;
+    background: var(--o-view-background-color, #{$o-view-background-color});
+    container-type: inline-size;
+
+    .o_usl_file_canvas & {
+        overflow: hidden;
+    }
+}
+
+.o_usl_discussion {
+    flex: 0 0 380px;
+    z-index: 10;
+
+    @include media-breakpoint-down(md) {
+        position: absolute;
+        inset: 0;
+    }
+}

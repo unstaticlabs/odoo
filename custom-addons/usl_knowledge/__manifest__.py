@@ -1,11 +1,11 @@
 {
     "name": "USL Knowledge",
-    "summary": "Shared canvases kept as Obsidian files, with live Odoo cards",
-    "version": "saas~19.3.0.6.0",
+    "summary": "Shared notes and canvases kept as Obsidian files, with live Odoo records",
+    "version": "saas~19.3.0.7.0",
     "category": "Productivity",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
-    "depends": ["mail_tracking", "project", "web"],
+    "depends": ["mail_tracking", "project", "usl_home", "web"],
     "data": [
         "security/ir.model.access.csv",
         "security/usl_knowledge_security.xml",

@@ -65,8 +65,10 @@ class TestCanvasView(TransactionCase):
         self.assertTrue(zone["color"])
         self.assertTrue(scene["movable"])
         self.assertFalse(self.scene(self.member, "date_deadline:month")["movable"])
+        self.tasks[0].date_deadline = "2030-01-12 12:00:00"
         found = self.as_user(self.member).cards("project.project", [], "stage_id", self.projects.ids)
         self.assertEqual({card["name"] for card in found["cards"]}, {"In Demo: open", "In Demo: shared"})
+        self.assertEqual({card["deadline"] for card in found["cards"]}, {"2030-01-12", False}, "the page writes the date")
         self.assertEqual(found["columns"][f"{self.open.id}:{self.ideas.id}"], self.tasks[0].ids)
 
     def test_the_tasks_of_a_hidden_project_stay_hidden(self):
