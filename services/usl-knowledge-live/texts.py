@@ -10,7 +10,7 @@ from pycrdt import Text
 
 _LINE, _WORD = r".*\n|.+", r"\s*\S+|\s+"
 # The code of a note, as Odoo leaves it out when it looks for links.
-_CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
+_CODE = re.compile(r"^(?P<fence>`{3,}+(?![^`\n]*`)|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
 
 
 def _compare(old: str, new: str, unit: str):

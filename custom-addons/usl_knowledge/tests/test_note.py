@@ -84,13 +84,13 @@ class TestNote(NoteCase):
             "[Console](http://[server]:9000/) [Intranet](https://[votre-domaine]/page)",
             "`[[Not this]]` ``[[nor`this]]``",
             "```", "[[Nor this]]", "```",
-            "[[Seven|`code`]]", "", "``[[Eight]]`",
+            "[[Seven|`code`]]", "", "```x``` [[Nine]]", "", "``[[Eight]]`",
         ])
         found = list(links(text))
-        self.assertEqual([link.target for link in found], ["One", "Two", "Three", "Seven", "Eight", "Four.md", "With space/Five.md", "six (b).md"])
+        self.assertEqual([link.target for link in found], ["One", "Two", "Three", "Seven", "Nine", "Eight", "Four.md", "With space/Five.md", "six (b).md"])
         self.assertEqual(
             [link.rename("New/Name") for link in found],
-            ["[[New/Name]]", "[[New/Name#Part|two]]", "[[New/Name\\|in a table]]", "[[New/Name|`code`]]", "[[New/Name]]", "](New/Name)", "](<New/Name#x>)", "](New/Name \"Title\")"],
+            ["[[New/Name]]", "[[New/Name#Part|two]]", "[[New/Name\\|in a table]]", "[[New/Name|`code`]]", "[[New/Name]]", "[[New/Name]]", "](New/Name)", "](<New/Name#x>)", "](New/Name \"Title\")"],
         )
         self.assertTrue(all(link.markup in text for link in found))
 

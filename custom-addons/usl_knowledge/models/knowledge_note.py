@@ -19,7 +19,7 @@ from odoo.fields import Domain
 from . import live_service
 from .knowledge_canvas import ENDS, split_address
 
-CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
+CODE = re.compile(r"^(?P<fence>`{3,}+(?![^`\n]*`)|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
 # [[Target#Heading|Text]] and [Text](Target.md#Heading "Title").
 WIKI = re.compile(r"(?P<before>\[\[)(?P<target>[^\[\]|#^\\\n]++)(?P<after>[^\[\]\n]*\]\])")
 MARKDOWN = re.compile(r"(?P<before>\]\()(?P<target><[^<>\n]+>|(?:[^()\s<>]|\([^()\s<>]*\))+)(?P<after>(?:[ \t]+\"[^\"\n]*\")?\))")

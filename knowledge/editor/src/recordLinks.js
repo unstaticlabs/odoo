@@ -6,7 +6,7 @@ import { Decoration, ViewPlugin, WidgetType } from "@codemirror/view";
 import { drawRecord, dropRecord, forRecord } from "./note/record.js";
 
 // Code first: what is in it is no link. Then a link with a name, and an address alone.
-const PARTS = /(`+)(?!`).*?[^`]\1(?!`)|(!?)\[((?:\\.|[^[\]\\]|\[[^[\]]*\])*)\]\((?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))*))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)|<(https?:\/\/[^\s<>]+)>|https?:\/\/[^\s<>|]+/g;
+const PARTS = /(?<!`)(`+)(?!`).*?[^`]\1(?!`)|(!?)\[((?:\\.|[^[\]\\]|\[[^[\]]*\])*)\]\((?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))*))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)|<(https?:\/\/[^\s<>]+)>|https?:\/\/[^\s<>|]+/g;
 
 /** An address in a text does not end with the signs of its sentence. */
 function bare(address) {

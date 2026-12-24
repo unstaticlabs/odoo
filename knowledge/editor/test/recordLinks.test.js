@@ -34,6 +34,12 @@ test("code, images and other sites stay as they are", () => {
     }
 });
 
+test("a long row of backticks is read at once", () => {
+    const start = performance.now();
+    assert.deepEqual(shown(`\`\` ${TASK} \` ${"`".repeat(30000)} ${TASK}`), [TASK, TASK]);
+    assert.ok(performance.now() - start < 1000);
+});
+
 test("questions asked at the same time are one question", async () => {
     const asked = [];
     const read = together(async (urls) => {

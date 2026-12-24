@@ -182,9 +182,10 @@ class NoteDocTest(unittest.TestCase):
         self.assertEqual(n.export(doc)["raw"], "[[Lamp]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven]] [[Lamp]]")
         # Two signs do not open what one closes, and a long row of them takes no time.
         start, doc = time.process_time(), Doc()
-        n.fill(doc, {"raw": f"``[[Kiln]]` {'`' * 100_000}"})
+        n.fill(doc, {"raw": f"``[[Kiln]]` {'`' * 100_000}\n```x``` [[Kiln]]\n{'`' * 99_999}x````"})
         self.assertTrue(n.replace(doc, {"[[Kiln]]": "[[Oven]]"}))
         self.assertTrue(n.export(doc)["raw"].startswith("``[[Oven]]` "))
+        self.assertIn("\n```x``` [[Oven]]\n", n.export(doc)["raw"])
         self.assertLess(time.process_time() - start, 5)
 
     def test_offline_work_is_brought_once(self):
