@@ -4,8 +4,10 @@ from contextlib import ExitStack, contextmanager
 from itertools import product
 from unittest.mock import patch
 
+from psycopg2.errors import SerializationFailure
+
 from odoo import SUPERUSER_ID, Command
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, LockError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import BinaryBytes, file_open
 
@@ -16,6 +18,7 @@ from odoo.addons.usl_documents.models.document_lifecycle import (
 from odoo.addons.usl_documents.models.paperless_client import (
     PaperlessClient,
     PaperlessError,
+    PaperlessServerError,
     PaperlessUnavailable,
 )
 
@@ -882,6 +885,8 @@ class TestAccountingDocumentContexts(TransactionCase):
             "outage twice": [{"get_document": down}, {"get_document": down}],
             "no task": [{"task": down}],
             "refused reading": [{"get_document": PaperlessError(secret)}] * 2,
+            "server error": [{"get_document": PaperlessServerError(secret)}] * 2,
+            "metadata": [{"update_document_metadata": PaperlessServerError(secret)}],
             "permissions": [{"set_document_permissions": down}] * 2,
         }
 
@@ -1140,10 +1145,30 @@ class TestAccountingDocumentContexts(TransactionCase):
         self._send(statement, source_file, "person", plain)
         upload = source_file.paperless_operation_id
         with self._paperless(source_file):
-            upload.poll()
+            self._run_queues()
+        document = upload.document_id
+        # A corrected file made a new version before the upgrade.
+        corrected = self._corrected_file(statement, source_file, plain)
+        versions = [
+            {"id": 98001, "checksum": source_file.sha256, "is_root": True},
+            {"id": 98002, "checksum": corrected.sha256},
+        ]
+        with self._paperless(
+            corrected,
+            get_document={
+                "id": 98001, "title": "Statement", "versions": versions,
+                "tags": document.tag_ids.mapped("paperless_id"),
+            },
+        ):
+            statement.with_user(plain).action_archive_bank_evidence()
+            self._run_queues()
+        self.assertEqual(corrected.paperless_archive_state, "archived")
+        self.assertFalse(document.metadata_hash)
+        second = corrected.paperless_operation_id
+        uploads = upload | second
         for kept in (True, False):
-            with self.subTest(kept=kept):
-                upload.write(
+            with self.subTest(kept=kept), self.cr.savepoint() as savepoint:
+                uploads.write(
                     {
                         "bank_evidence_file_id": False,
                         "bank_evidence_requested_by_id": False,
@@ -1151,18 +1176,207 @@ class TestAccountingDocumentContexts(TransactionCase):
                     },
                 )
                 source_file.paperless_operation_id = upload if kept else False
+                for _run in range(2):
+                    self._migrate_uploads()
+                    self.assertEqual(upload.bank_evidence_file_id, source_file)
+                    self.assertEqual(second.bank_evidence_file_id, corrected)
+                    self.assertEqual(upload.bank_evidence_requested_by_id, plain)
+                    self.assertTrue(upload.created_document)
+                    self.assertFalse(second.created_document)
+                # The next corrected file still goes to the own document.
+                third = self._corrected_file(statement, corrected, plain)
+                with self._paperless(third) as calls:
+                    statement.with_user(plain).action_archive_bank_evidence()
+                self.assertTrue(calls["update_version"].called)
+                self.assertEqual(third.paperless_archive_state, "processing")
+                savepoint.rollback()
+
+    def test_the_upgrade_leaves_a_doubt_to_an_administrator(self):
+        """Another upload could have created the document: the flag stays off."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        self._send(statement, source_file, "person", self._plain_accountant())
+        upload = source_file.paperless_operation_id
+        with self._paperless(source_file):
+            upload.poll()
+        other = upload.copy({"bank_evidence_file_id": False, "created_document": False})
+        other.write({"checksum": "e" * 64, "document_id": upload.document_id.id})
+        upload.created_document = False
+        self._migrate_uploads()
+        self.assertFalse(upload.created_document)
+        upload.created_document = True
+        self._migrate_uploads()
+        self.assertTrue(upload.created_document)
+
+    def _migrate_uploads(self):
+        self.env.flush_all()
+        with file_open(
+            "usl_documents_accounting/migrations/saas~19.3.1.4.5/"
+            "post-statement-uploads.py",
+        ) as script:
+            scope = {}
+            exec(script.read(), scope)  # noqa: S102 - our own script
+        scope["migrate"](self.env.cr, "saas~19.3.1.4.4")
+        self.env.invalidate_all()
+
+    def _corrected_file(self, statement, source_file, person):
+        """The bank sent another file for the same statement."""
+        attachment = self.env["ir.attachment"].sudo().create(
+            {
+                "name": "statement-corrected.pdf",
+                "raw": source_file._content() + b"\n% corrected synthetic statement\n",
+                "mimetype": "application/pdf",
+                "res_model": source_file.ingestion_id._name,
+                "res_id": source_file.ingestion_id.id,
+                "company_id": source_file.company_id.id,
+            },
+        )
+        corrected = self.env["account.bank.ingestion.file"].sudo()._from_attachment(
+            source_file.ingestion_id, attachment,
+        )
+        corrected.write(
+            {
+                "statement_id": statement.id,
+                "period_start": statement.period_start,
+                "period_end": statement.period_end,
+            },
+        )
+        corrected._accept_evidence()
+        corrected.paperless_requested_by_id = person
+        return corrected
+
+    def _synchronize(self, source_file):
+        """The synchronization sees the new document before the upload ends."""
+        tags = self.env["usl.paperless.tag"].sudo().search(
+            [("name", "in", ("Banking", "Bank statement"))],
+        )
+        document = self.env["usl.document"].sudo()._sync_active_documents(
+            [
+                {
+                    "id": 98001,
+                    "title": "Statement",
+                    "checksum": source_file.sha256,
+                    "tags": tags.mapped("paperless_id"),
+                    "versions": [
+                        {
+                            "id": 98001, "checksum": source_file.sha256,
+                            "is_root": True,
+                        },
+                    ],
+                },
+            ],
+            self._catalog(),
+            None,
+        )
+        self.env.flush_all()
+        self.assertEqual(document.confidentiality, "internal")
+        self.assertFalse(document.access_chosen)
+        return document
+
+    def test_an_upload_never_replaces_the_access_that_a_person_chose(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        plain, changing = self._plain_accountant(), self._changing_accountant()
+        company = {"company_id": source_file.company_id.id}
+        choices = {
+            "nobody chose": ({}, True),
+            "only the company": (company, True),
+            "private": ({"confidentiality": "private", **company}, False),
+            "hr": ({"confidentiality": "hr", **company}, False),
+            "internal": ({"confidentiality": "internal", **company}, False),
+            "linked records": ({"access_scope": "linked_record", **company}, False),
+            "accounting": ({"confidentiality": "accounting", **company}, False),
+            "evidence": (
+                {"confidentiality": "accounting", "accounting_evidence": True, **company},
+                True,
+            ),
+        }
+        for (name, (choice, usable)), (trouble, failures), first, sender in product(
+            choices.items(), self._troubles().items(), ("documents", "statement"),
+            ("person", "queue"),
+        ):
+            if trouble in ("metadata", "permissions", "no task"):
+                # These do not come between the synchronization and the poll.
+                continue
+            with (
+                self.subTest(name, trouble=trouble, first=first, sender=sender),
+                self.cr.savepoint() as savepoint,
+            ):
+                self._send(statement, source_file, sender, plain)
+                calls = []
+                for failure in failures:
+                    with self._paperless(source_file, **failure) as sent:
+                        self._run_queues(first)
+                    calls.append(sent)
+                document = self._synchronize(source_file)
+                if choice:
+                    with self._paperless(source_file):
+                        document.with_user(changing).write(choice)
                 self.env.flush_all()
-                with file_open(
-                    "usl_documents_accounting/migrations/saas~19.3.1.4.5/"
-                    "post-statement-uploads.py",
-                ) as script:
-                    scope = {}
-                    exec(script.read(), scope)  # noqa: S102 - our own script
-                scope["migrate"](self.env.cr, "saas~19.3.1.4.4")
-                self.env.invalidate_all()
-                self.assertEqual(upload.bank_evidence_file_id, source_file)
-                self.assertEqual(upload.bank_evidence_requested_by_id, plain)
-                self.assertTrue(upload.created_document)
+                before = self._policy(document)
+                for _retry in range(3):
+                    with self._paperless(source_file) as sent:
+                        self._run_queues(first)
+                        if source_file.paperless_archive_state == "failed":
+                            statement.with_user(plain).action_archive_bank_evidence()
+                    calls.append(sent)
+                if usable:
+                    self.assertEqual(source_file.paperless_archive_state, "archived")
+                    self.assertEqual(source_file.paperless_document_id, document)
+                    self.assertEqual(document.confidentiality, "accounting")
+                else:
+                    self._assert_neutral_failure(source_file)
+                    self.assertEqual(self._policy(document), before)
+                    self.assertFalse(document.metadata_hash)
+                    for sent in calls:
+                        sent["set_document_permissions"].assert_not_called()
+                        sent["update_document_metadata"].assert_not_called()
+                    # The way on: an administrator chooses this document.
+                    with self._paperless(source_file):
+                        document.with_user(changing).with_context(
+                            bank_statement_id=statement.id,
+                        ).action_use_for_bank_statement()
+                    self.assertEqual(source_file.paperless_archive_state, "archived")
+                savepoint.rollback()
+
+    def test_a_statement_never_takes_back_a_document_that_became_restricted(self):
+        """The link of the statement stays, and the level changed afterwards."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        plain, changing = self._plain_accountant(), self._changing_accountant()
+        self._send(statement, source_file, "person", plain)
+        with self._paperless(source_file):
+            self._run_queues()
+            document = source_file.paperless_document_id
+            document.with_user(changing).write({"confidentiality": "private"})
+        before = self._policy(document)
+        for again in (False, True):
+            with self.subTest(accepted_again=again), self._paperless(source_file) as calls:
+                if again:
+                    source_file._bank_evidence_accepted()
+                statement.with_user(plain).action_archive_bank_evidence()
+                self._run_queues()
+                self._assert_neutral_failure(source_file)
+                self.assertEqual(self._policy(document), before)
+                calls["set_document_permissions"].assert_not_called()
+        with self._paperless(source_file):
+            statement.with_user(changing).action_archive_bank_evidence()
+        self.assertEqual(source_file.paperless_archive_state, "archived")
+
+    def test_a_document_that_changes_at_the_same_moment_is_left(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        self._send(statement, source_file, "person", self._plain_accountant())
+        document = self._synchronize(source_file)
+        before = self._policy(document)
+        for error in (LockError("Busy"), SerializationFailure("Changed")):
+            with self._paperless(source_file) as calls:
+                with patch.object(
+                    type(document), "lock_for_update", side_effect=error,
+                ):
+                    self._run_queues()
+            self.assertEqual(source_file.paperless_archive_state, "processing")
+            self.assertEqual(self._policy(document), before)
+            calls["set_document_permissions"].assert_not_called()
+        with self._paperless(source_file):
+            self._run_queues()
+        self.assertEqual(source_file.paperless_archive_state, "archived")
 
     def test_the_queue_leaves_a_document_that_was_there_before(self):
         """Also when Documents does not know its classification."""
@@ -1213,7 +1427,7 @@ class TestAccountingDocumentContexts(TransactionCase):
             with self.subTest(mirrored=mirrored), self.cr.savepoint() as savepoint:
                 queue = self._queue_evidence_for(source_file, person)
                 if mirrored:
-                    self._other_document(source_file, metadata_hash=False)
+                    self._synchronize(source_file)
                 with (
                     patch.object(
                         PaperlessClient, "task",

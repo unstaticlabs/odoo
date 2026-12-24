@@ -28,6 +28,10 @@ class PaperlessUnavailable(PaperlessError):
     pass
 
 
+class PaperlessServerError(PaperlessError):
+    """Paperless, or the proxy before it, failed; the request can be right."""
+
+
 class PaperlessAuthenticationError(PaperlessError):
     pass
 
@@ -276,7 +280,12 @@ class PaperlessClient:
                 raise PaperlessUnavailable(
                     _("Paperless search is temporarily unavailable."),
                 ) from error
-            raise PaperlessError(
+            failure = (
+                PaperlessServerError
+                if error.code in (500, 502, 504)
+                else PaperlessError
+            )
+            raise failure(
                 _("Paperless request failed (%(status)s): %(detail)s")
                 % {"status": error.code, "detail": payload},
             ) from error

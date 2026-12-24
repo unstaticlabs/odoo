@@ -112,7 +112,9 @@ Odoo mail attachment remains as provenance and recovery material.
 Each upload of a statement keeps its statement file and the person who asked for
 it. A retry goes on with that upload before it sends another one. The statement
 can always use the document that its own upload created, while that document is
-accounting evidence. For another document, the rights of that person decide: they
+accounting evidence. When the synchronization sees that document first, the
+upload gives it the level of accounting evidence only if nobody chose who can
+read it. It never replaces a level that a person chose. For another document, the rights of that person decide: they
 must read it already, and must be able to change it when it gets a new version or
 the level of accounting evidence. Otherwise a Documents administrator decides.
 

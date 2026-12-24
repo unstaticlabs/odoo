@@ -8345,3 +8345,13 @@ msgstr "Document créé"
 #: model:ir.model.fields,help:usl_documents.field_usl_document_operation__created_document
 msgid "The document of this upload did not exist before it."
 msgstr "Le document de cet envoi n’existait pas avant lui."
+
+#. module: usl_documents
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document__access_chosen
+msgid "Access chosen"
+msgstr "Accès choisi"
+
+#. module: usl_documents
+#: model:ir.model.fields,help:usl_documents.field_usl_document__access_chosen
+msgid "Someone set who can read this document. An upload does not replace that choice."
+msgstr "Une personne a défini qui peut lire ce document. Un envoi ne remplace pas ce choix."

@@ -31,13 +31,31 @@ def migrate(cr, version):
                 "bank_evidence_requested_by_id": source_file._person_who_asks().id,
             },
         )
-        for upload in uploads.filtered(
-            lambda item: item.state == "archived"
-            and item.document_id
-            and not item.target_document_id,
-        ):
-            document = upload.document_id
-            upload.created_document = (
-                document.create_date >= upload.create_date
-                and document.metadata_hash == upload.metadata_hash
-            )
+        uploads.filtered(lambda item: item.state != "archived").write(
+            {"accounting_evidence": True},
+        )
+    # A later version empties the classification of a document, so the times and
+    # the other uploads show who created it. With a doubt, the flag stays off.
+    for upload in Operation.search(
+        [
+            ("bank_evidence_file_id", "!=", False),
+            ("state", "=", "archived"),
+            ("document_id", "!=", False),
+            ("target_document_id", "=", False),
+            ("created_document", "=", False),
+        ],
+    ):
+        document = upload.document_id
+        candidates = Operation.search(
+            [
+                ("document_id", "=", document.id),
+                ("target_document_id", "=", False),
+                ("create_date", "<=", document.create_date),
+            ],
+        )
+        if all(
+            item.bank_evidence_file_id.statement_id
+            == upload.bank_evidence_file_id.statement_id
+            for item in candidates
+        ) and upload == candidates.sorted("id")[:1]:
+            upload.created_document = True

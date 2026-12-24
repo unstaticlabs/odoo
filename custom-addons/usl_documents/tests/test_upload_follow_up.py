@@ -1,7 +1,11 @@
 """What a person reads about an upload after the document became restricted."""
 
+import io
+import urllib.error
+from itertools import product
 from unittest.mock import patch
 
+from odoo import SUPERUSER_ID
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
@@ -68,6 +72,74 @@ class TestUploadFollowUp(SingleCopyCommon):
                 self.assertNotIn(TITLE, str(values))
                 operation.unlink()
                 document.sudo().unlink()
+
+    def _answer(self, code):
+        """Let the HTTP server give this status for each request."""
+        parameters = self.env["ir.config_parameter"].sudo()
+        parameters.set_str("usl_documents.paperless_url", "https://paperless.test")
+        parameters.set_str("usl_documents.paperless_token", "test-token")
+        return patch.object(
+            PaperlessClient, "_send",
+            side_effect=lambda *_args, **_kwargs: (_ for _ in ()).throw(
+                urllib.error.HTTPError(
+                    "https://paperless.test/", code, "Synthetic", {}, io.BytesIO(b"{}"),
+                ),
+            ),
+        )
+
+    def _poll_with(self, operation, code, task):
+        queue = self.env["usl.document.operation"].with_user(SUPERUSER_ID)
+        with self._answer(code), patch.object(PaperlessClient, "task", return_value=task):
+            queue.cron_poll_operations()
+
+    @mute_logger("odoo.addons.usl_documents.models.document_operation")
+    def test_an_outage_waits_and_a_refusal_ends_at_once(self):
+        tag = self.env["usl.paperless.tag"].sudo().with_context(
+            usl_documents_cache_write=True,
+        ).create({"name": "Synthetic", "paperless_id": 97999, "active": True})
+        context = {
+            "confidentiality": "internal",
+            "company_id": self.company.id,
+            "tag_record_ids": tag.ids,
+        }
+        tasks = {
+            "reading": {"status": "success", "related_document": 7999},
+            "metadata": {"status": "failure", "result": "It is a duplicate"},
+        }
+        states = dict.fromkeys((500, 502, 503, 504), "processing")
+        states.update(dict.fromkeys((400, 401, 404, 422), "failed"))
+        for (step, task), (code, state) in product(tasks.items(), states.items()):
+            with self.subTest(step, code=code), self.cr.savepoint() as savepoint:
+                document, operation = self._uploaded(
+                    "processing",
+                    document_id=False,
+                    paperless_task_id="task-1",
+                    metadata_hash="a" * 64,
+                    context_json=context,
+                )
+                document.sudo().with_context(usl_documents_cache_write=True).write(
+                    {"metadata_hash": "a" * 64},
+                )
+                self.env.flush_all()
+                self._poll_with(operation, code, task)
+                self.assertEqual(operation.state, state)
+                self.assertFalse(document.tag_ids)
+                # The present time limit still ends an outage.
+                if state == "processing":
+                    operation.processing_started_at = "2020-01-01 00:00:00"
+                    self._poll_with(operation, code, task)
+                    self.assertEqual(operation.state, "failed")
+                savepoint.rollback()
+
+    def test_a_success_without_a_document_ends_at_the_time_limit(self):
+        _document, operation = self._uploaded(
+            "processing", document_id=False, paperless_task_id="task-1",
+        )
+        self._poll_with(operation, 500, {"status": "success"})
+        self.assertEqual(operation.state, "processing")
+        operation.processing_started_at = "2020-01-01 00:00:00"
+        self._poll_with(operation, 500, {"status": "success"})
+        self.assertEqual(operation.state, "failed")
 
     def test_a_new_version_of_a_restricted_document_is_hidden_too(self):
         document, operation = self._uploaded("failed")

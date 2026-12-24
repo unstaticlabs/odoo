@@ -10,12 +10,13 @@ from odoo import (
     fields,
     models,
 )
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, LockError, UserError
 
 from .document import CONFIDENTIALITIES, DOCUMENT_DETAIL_GROUPS
 from .paperless_client import (
     PaperlessError,
     PaperlessNotFound,
+    PaperlessServerError,
     PaperlessUnavailable,
     unsupported_file_type,
 )
@@ -581,18 +582,22 @@ class UslDocumentOperation(models.Model):
                     operation._fail_stale_processing()
                 continue
             status = str(task.get("status") or "").lower()
-            if status in ("success", "successful"):
+            finish = {
+                "success": operation._poll_succeeded_task,
+                "successful": operation._poll_succeeded_task,
+                "failure": operation._poll_failed_task,
+                "failed": operation._poll_failed_task,
+            }.get(status)
+            if finish:
                 try:
                     with self.env.cr.savepoint():
-                        operation._poll_succeeded_task(task)
-                except PaperlessUnavailable as error:
-                    # The file is in Paperless: ask again, as for the task.
+                        finish(task)
+                except (PaperlessUnavailable, PaperlessServerError, LockError) as error:
+                    # The answer is there: ask again, as for the task.
                     if operation._processing_is_stale():
                         operation._fail_stale_processing()
                     else:
                         operation.sudo().write({"error_message": str(error)})
-            elif status in ("failure", "failed"):
-                operation._poll_failed_task(task)
             elif operation._processing_is_stale():
                 operation._fail_stale_processing()
         return {
@@ -630,6 +635,8 @@ class UslDocumentOperation(models.Model):
         operation = self
         paperless_id = operation._poll_task_paperless_id(task)
         if not paperless_id:
+            if operation._processing_is_stale():
+                operation._fail_stale_processing()
             return
         archive_context = operation.sudo().context_json or {}
         missing = operation._missing_related_record(archive_context)
@@ -728,18 +735,19 @@ class UslDocumentOperation(models.Model):
             other = bool(known_metadata_hashes) or (
                 document.create_date < operation.create_date
             )
-            if other and (
-                (
-                    known_metadata_hashes
-                    and operation.metadata_hash not in known_metadata_hashes
-                )
-                or not self.env["usl.document"]._upload_can_reuse(
+            if other:
+                usable = (
+                    not known_metadata_hashes
+                    or operation.metadata_hash in known_metadata_hashes
+                ) and self.env["usl.document"]._upload_can_reuse(
                     document,
                     operation,
                     operation.sudo().context_json or {},
                     operation._source_record_reference(),
                 )
-            ):
+            else:
+                usable = operation._adopt_synchronized_document(document)
+            if not usable:
                 self.env["usl.document"]._upload_hold(operation, {}, document)
                 return None
             if not other:
@@ -787,6 +795,13 @@ class UslDocumentOperation(models.Model):
         )
         operation.sudo().created_document = True
         return document_cache.create(values)
+
+    def _adopt_synchronized_document(self, document):
+        """Say if this upload goes on with its document, which is there already.
+
+        The synchronization created it before this poll. Nothing is written yet.
+        """
+        return True
 
     def _source_record_reference(self):
         """Return the source record without an access check, or False."""

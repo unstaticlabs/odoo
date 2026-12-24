@@ -1,8 +1,10 @@
 import base64
 import logging
 
+from psycopg2.errors import SerializationFailure
+
 from odoo import SUPERUSER_ID, _, api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, LockError, UserError
 
 from odoo.addons.usl_accounting.models.bank_statement_review import (
     is_accounting_operator,
@@ -302,7 +304,7 @@ class AccountBankIngestionFile(models.Model):
             try:
                 with self.env.cr.savepoint():
                     source_file._archive_or_reconcile_bank_evidence()
-            except (PaperlessError, AccessError) as error:
+            except (PaperlessError, AccessError, LockError) as error:
                 source_file._fail_bank_evidence(error)
             except UserError as error:
                 source_file.sudo().write(
@@ -331,6 +333,9 @@ class AccountBankIngestionFile(models.Model):
             return None
         exact_link = self._exact_linked_evidence()
         if exact_link:
+            if not self._link_decides(exact_link.document_id):
+                self._fail_bank_evidence()
+                return None
             competing_links = self.env["usl.document.link"].sudo().search(
                 [
                     ("res_model", "=", statement._name),
@@ -385,9 +390,11 @@ class AccountBankIngestionFile(models.Model):
         usable = matches.filtered(self._may_use_document)
         linked = existing_link.document_id
         if linked:
-            allowed = linked._version_with_checksum(
-                self.sha256,
-            ) or self._may_use_document(linked, change=True)
+            allowed = (
+                self._link_decides(linked)
+                if linked._version_with_checksum(self.sha256)
+                else self._may_use_document(linked, change=True)
+            )
         else:
             allowed = usable or not matches
         if not allowed:
@@ -433,6 +440,7 @@ class AccountBankIngestionFile(models.Model):
             {
                 "bank_evidence_file_id": self.id,
                 "bank_evidence_requested_by_id": self._person_who_asks().id,
+                "accounting_evidence": True,
             },
         )
         document = self.env["usl.document"].sudo().browse(result.get("document_id"))
@@ -601,6 +609,7 @@ class AccountBankIngestionFile(models.Model):
             ],
             limit=1,
         ):
+            self._lock_document(document)
             return True
         person = (
             upload.sudo().bank_evidence_requested_by_id.filtered("active")
@@ -610,9 +619,47 @@ class AccountBankIngestionFile(models.Model):
         if not person:
             return False
         readable = document._readable_by(person, self.company_id)
-        return bool(readable) and (
+        allowed = bool(readable) and (
             bool(evidence and not change) or readable.has_access("write")
         )
+        if allowed:
+            self._lock_document(document)
+        return allowed
+
+    def _link_decides(self, document):
+        """Say if the link to this document is enough to use it.
+
+        A person who can change the document made the link, and that is their
+        decision. It ends when the statement used the document already and
+        someone gave it another level since then: the rights decide again.
+        """
+        self.ensure_one()
+        document = document.sudo()
+        if (
+            document.accounting_evidence and document.confidentiality == "accounting"
+        ) or not self.sudo().search_count(
+            [
+                ("statement_id", "=", self.statement_id.id),
+                ("paperless_document_id", "=", document.id),
+            ],
+            limit=1,
+        ):
+            self._lock_document(document)
+            return True
+        return self._may_use_document(document, change=True)
+
+    @api.model
+    def _lock_document(self, document):
+        """Keep the decision about this document valid until the transaction ends.
+
+        A change that another transaction made since our snapshot, or makes now,
+        refuses the lock. Then nothing is written, and a later try decides again.
+        """
+        try:
+            with self.env.cr.savepoint():
+                document.lock_for_update(allow_referencing=True)
+        except SerializationFailure as error:
+            raise LockError(self._ask_administrator_message()) from error
 
     @api.model
     def _ask_administrator_message(self):
@@ -792,6 +839,21 @@ class AccountBankIngestionFile(models.Model):
                     "official statement checksum.",
                 ),
             )
+        Link = self.env["usl.document.link"].sudo()
+        links = Link.search(
+            [
+                ("res_model", "=", self.statement_id._name),
+                ("res_id", "=", self.statement_id.id),
+                ("active", "=", True),
+            ],
+        )
+        if links and any(link.document_id != document for link in links):
+            raise UserError(
+                _(
+                    "This statement is already linked to another Documents "
+                    "record. A Documents administrator must resolve it.",
+                ),
+            )
         policy_values = {}
         if document.company_id != self.company_id:
             policy_values["company_id"] = self.company_id.id
@@ -819,21 +881,6 @@ class AccountBankIngestionFile(models.Model):
                 {"tag_ids": (document.tag_ids | required_tags).ids},
             )
             document.invalidate_recordset(["tag_ids"])
-        Link = self.env["usl.document.link"].sudo()
-        links = Link.search(
-            [
-                ("res_model", "=", self.statement_id._name),
-                ("res_id", "=", self.statement_id.id),
-                ("active", "=", True),
-            ],
-        )
-        if links and any(link.document_id != document for link in links):
-            raise UserError(
-                _(
-                    "This statement is already linked to another Documents "
-                    "record. A Documents administrator must resolve it.",
-                ),
-            )
         if links:
             links.write({"version_id": version.paperless_version_id})
         else:
@@ -900,16 +947,30 @@ class UslDocumentOperation(models.Model):
         readonly=True,
     )
 
-    def _poll_cache_document(self, client, payload, paperless_id):
-        document = super()._poll_cache_document(client, payload, paperless_id)
-        operation = self.sudo()
-        if document and operation.bank_evidence_file_id and operation.created_document:
-            # The synchronization can see the new document first, and it gives
-            # another level than the one that this upload asked for.
-            document.sudo().with_context(usl_documents_policy_write=True).write(
-                {"confidentiality": "accounting", "accounting_evidence": True},
-            )
-        return document
+    def _adopt_synchronized_document(self, document):
+        """Give the level of the statement only when nobody chose another one.
+
+        Without that, the rights of the person who asked decide, as for each
+        other document.
+        """
+        source_file = self.sudo().bank_evidence_file_id
+        if not source_file:
+            return super()._adopt_synchronized_document(document)
+        document = document.sudo()
+        source_file._lock_document(document)
+        if document.accounting_evidence and document.confidentiality == "accounting":
+            return True
+        if (
+            document.access_chosen
+            or document.confidentiality != "internal"
+            or document.accounting_evidence
+            or document.access_scope != "company"
+        ):
+            return source_file._may_use_document(document, self)
+        document.with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "accounting", "accounting_evidence": True},
+        )
+        return True
 
 
 class UslDocument(models.Model):
@@ -946,6 +1007,7 @@ class UslDocument(models.Model):
                 ),
             )
         evidence = statement.accepted_evidence_id.sudo()
+        evidence.paperless_requested_by_id = self.env.user
         self.link_to_record(
             statement._name,
             statement.id,

@@ -157,6 +157,15 @@ class UslDocument(models.Model):
             "read at least one active related Odoo record."
         ),
     )
+    access_chosen = fields.Boolean(
+        string="Access chosen",
+        readonly=True,
+        copy=False,
+        help=(
+            "Someone set who can read this document. An upload does not replace "
+            "that choice."
+        ),
+    )
     intake_role = fields.Selection(
         DOCUMENT_ROLES,
         required=True,
@@ -927,6 +936,19 @@ class UslDocument(models.Model):
             raise AccessError(
                 _("Only Documents administrators may change archive access policy."),
             )
+        if "access_chosen" in vals and not policy_write:
+            raise AccessError(
+                _("Only Documents administrators may change archive access policy."),
+            )
+        if not policy_write and {
+            "confidentiality",
+            "accounting_evidence",
+            "access_scope",
+            "permitted_user_ids",
+        }.intersection(vals):
+            # The automatic rules use the policy context; this is a choice, also
+            # when the value stays the same.
+            vals = {**vals, "access_chosen": True}
         if (
             policy_fields.intersection(vals)
             and not skip_permission_invalidation
