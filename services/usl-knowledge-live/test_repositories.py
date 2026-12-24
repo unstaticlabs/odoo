@@ -1433,6 +1433,19 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone((await self.link(deleted=[*since], since=since))["problem"])
         self.assertEqual(self.in_git(), ["After.md", "Between.md"])
 
+    async def test_a_note_that_came_back_can_be_deleted_again(self):
+        self.push({"Idea.md": "one\n"})
+        await self.link()
+        page, since = Page(self.store.room("Studio/Idea.md")), {"Studio/Idea.md": time.time() - 60}
+        self.assertIsNone((await self.link(deleted=[*since], since=since))["problem"])
+        page.type("after all ")
+        self.assertIsNone((await self.link(deleted=[*since], since=since))["problem"])
+        self.assertEqual(self.in_git(), ["Idea.md"])
+        # Odoo sent no list while the note was back.
+        time.sleep(0.02)
+        self.assertIsNone((await self.link(deleted=[*since], since={"Studio/Idea.md": time.time()}))["problem"])
+        self.assertEqual((self.in_git(), page.problem(), (self.root / "Studio/Idea.md").exists()), ([], "deleted", False))
+
     async def test_only_the_notes_written_here_go_to_another_address(self):
         self.push({"Theirs.md": "secret\n", "Edited.md": "one\n"})
         await self.link()

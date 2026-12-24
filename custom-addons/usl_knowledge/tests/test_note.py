@@ -223,7 +223,9 @@ class TestNote(NoteCase):
         self.assertEqual((self.kiln | self.canvas).mapped("project_id"), self.project)
         self.assertEqual((self.kiln.text, self.week.active), ("Heat, and more", False))
         # Its file is gone, and somebody makes it again.
+        deleted_at = self.week.deleted_at
         self.report(**{self.week.path: None})
+        self.assertEqual(self.week.deleted_at, deleted_at)
         self.report(**{self.week.path: "Days"})
         self.assertTrue(self.week.active)
 

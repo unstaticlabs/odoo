@@ -64,6 +64,7 @@ class KnowledgeCanvas(models.Model):
         "project.project", string="Deleted from", ondelete="set null", copy=False, readonly=True,
         help="The project it was in until somebody deleted it here: the folder stays the one of this project.",
     )
+    deleted_at = fields.Datetime("Deleted on", copy=False, readonly=True)
     path = fields.Char(
         string="File", required=True, copy=False, readonly=True,
         help="Path of the Obsidian file in the shared Git repository.",
@@ -181,7 +182,7 @@ class KnowledgeCanvas(models.Model):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")
             for project, canvases in self.filtered("project_id").grouped("project_id").items():
-                super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
+                super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id, "deleted_at": fields.Datetime.now()})
         if "path" not in vals:
             name, place = vals.get("name"), vals.pop("place", None)
             moving = self.filtered(lambda file: file.kind == "note" and file.project_id) if name or place is not None else self.browse()

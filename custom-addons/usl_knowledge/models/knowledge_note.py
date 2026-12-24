@@ -367,5 +367,5 @@ class KnowledgeNote(models.Model):
         """
         if self.kind == "note" and not self.changed_at:
             return True
-        after = at >= self.write_date.replace(microsecond=0)
+        after = at >= (self.deleted_at or self.write_date).replace(microsecond=0)
         return after and (self.kind == "note" or bool(self.text)) and (self.text or "") != text

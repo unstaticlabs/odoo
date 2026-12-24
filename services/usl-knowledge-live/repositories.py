@@ -137,10 +137,12 @@ class Repositories:
                 self.later.pop(link["folder"], None)
             if link["folder"] and self.store.resolve(f"{link['folder']}/a.canvas").parent.parent != self.store.root:
                 raise ValueError("Unexpected folder")
-            deleted = link.get("deleted", [])
+            deleted, since = link.get("deleted", []), link.get("since", {})
             before = self.links.get(link["folder"], {})
-            done, taken = [[path for path in before.get(state, []) if path in deleted] for state in ("done", "taken")]
-            links[link["folder"]] = {"url": link["url"], "branch": link["branch"], "deleted": deleted, "since": link.get("since", {}), "done": done, "taken": taken}
+            # A note that came back may be deleted again before this list was asked for in between.
+            same = {path for path in deleted if since.get(path) == before.get("since", {}).get(path)}
+            done, taken = [[path for path in before.get(state, []) if path in same] for state in ("done", "taken")]
+            links[link["folder"]] = {"url": link["url"], "branch": link["branch"], "deleted": deleted, "since": since, "done": done, "taken": taken}
         changed = [folder for folder, link in self.links.items() if not same_place(link, links.get(folder))]
         self.links = links
         self._keep_links()
