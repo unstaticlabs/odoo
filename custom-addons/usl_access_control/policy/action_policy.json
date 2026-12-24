@@ -2485,7 +2485,7 @@
         "rpc:usl.agent.connect.grant.write": "655be235ff5b51726ef130004802d5e1ed5773c5899203b852f7efa4786cf422",
         "rpc:usl.agent.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:usl.agent.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:usl.agent.create": "2da2d4ae73120af25e9690086c38ec3e0d0fb3572ecf28619defe804d6b25228",
+        "rpc:usl.agent.create": "054141b3cecfe047e6e71a6df6f47220f720686f60e81771638ffdf76260cf05",
         "rpc:usl.agent.credential.action_revoke": "c7dc4b26a7b0cf62c6c28c7014851614568d553282114c3472cd620f371bece6",
         "rpc:usl.agent.credential.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:usl.agent.credential.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
@@ -182551,8 +182551,8 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.action_grant_all_read_write:orm_write:1": "e203fb137170d6f4973cc7f17526c95e6864b43fb32ab4864a7a5f847450615f",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.action_reactivate:orm_write:1": "b65c79e169243d6c5503ac6110510e3fce0aff3570ec23b7d07f0b548ea80070",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.action_suspend:orm_write:1": "3a1d69ad9d4cc0e46e7f37fbdbcafad1908e5c7188583bf5d5dc06b9a7fffc4d",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.create:orm_create:1": "e47e0c4559aa6530ca0ed788de111054ad9f0d8198315710bfb82066a8d8d9bb",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.create:orm_create:2": "0c9678411c5ca325cfe2dd015a912de0ed023afc5cabc8bd269eac26e2ef8ff4",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.create:orm_create:1": "ea999ae1653acca8f62c3f84a4babb5e96b26f3c247dec7c2f267497424712e0",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.create:orm_create:2": "18667d87cc3d1b354a87488dcafc267701377c90a8d2f6004d3ebb7ff2fc4511",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.current_identity:sudo:1": "6d04c54a41e845c0203bb218b6b4f9a3184e3ef185d6e6f39f39ecbc3de22660",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.current_identity:sudo:2": "e8a36e107710ca469bd9eddf7a4a267ea25f1687086e7b22dc5b4199f82d14e5",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent.py:usl.agent.write:orm_write:1": "6a07aa276e49df4b612b2e107415f8468ccd9a3b157160b01bf1d04d431976e6",
@@ -208192,6 +208192,25 @@
     },
     {
       "action_keys": [
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_company_refusal.py:base._usl_agent_company_refusal:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_company_refusal.py:base._usl_agent_company_refusal:sudo:2",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_company_refusal.py:base._usl_agent_company_refusal:sudo:3"
+      ],
+      "classification": "system_internal",
+      "consequence": "Builds the text of a refusal that native access checks already decided; grants no access, changes no record and returns no elevated recordset to the caller.",
+      "domain": "security_and_administration",
+      "evidence_id": "agent-company-refusal-text",
+      "id": "system_internal.agent_company_refusal",
+      "rationale": "Elevation evaluates the existing company test on the refused ids and reads the names of the companies the Agent holds. A record name is read only after the Agent's own access check, with all of its companies, allows that record; every other record is given by the id the caller sent. The cache of the refused records is cleared afterwards.",
+      "reachability_proof": "Private Base._usl_agent_company_refusal is called only by Base._make_access_error_message, after native check_access refused a read of res.users or res.partner. It is not an RPC, controller, UI or scheduled action.",
+      "reviewed_digests": {
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_company_refusal.py:base._usl_agent_company_refusal:sudo:1": "38a1f4705a9f10d7933816a5cdfa5e0d1f13331af8c3bab2bc1da7f4599fc2a0",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_company_refusal.py:base._usl_agent_company_refusal:sudo:2": "d6c70388520de8c2624e1caab06f84a02d8b5784f2352991c9d60a4b64f1fb85",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/agent_company_refusal.py:base._usl_agent_company_refusal:sudo:3": "0f22cf0c1541284c93f910e8accc0ad81b53d112c5011d33afd16121cd558c4f"
+      }
+    },
+    {
+      "action_keys": [
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_collaboration.py:mail.thread._notify_by_email_render_layout:sudo:1"
       ],
       "classification": "system_internal",
@@ -225174,6 +225193,17 @@
     }
   ],
   "evidence_families": {
+    "agent-company-refusal-text": {
+      "contract": "A read refused by the companies of an Agent call names the readable person and the company to add; any other person is given only by the id the caller sent, and the refusal grants nothing.",
+      "tests": [
+        "custom-addons/usl_access_control/tests/test_agent_assignment_refusal.py::TestAgentAssignmentRefusal.test_readable_user_is_named_with_the_company_to_add_to_the_call",
+        "custom-addons/usl_access_control/tests/test_agent_assignment_refusal.py::TestAgentAssignmentRefusal.test_unreadable_user_is_identified_only_by_the_id_the_caller_sent",
+        "custom-addons/usl_access_control/tests/test_agent_assignment_refusal.py::TestAgentAssignmentRefusal.test_developer_mode_does_not_give_the_name_either",
+        "custom-addons/usl_access_control/tests/test_agent_assignment_refusal.py::TestAgentAssignmentRefusal.test_refused_contact_is_explained",
+        "custom-addons/usl_access_control/tests/test_agent_assignment_refusal.py::TestAgentAssignmentRefusal.test_the_refusal_leaves_no_readable_copy",
+        "custom-addons/usl_access_control/tests/test_agent_assignment_refusal.py::TestAgentAssignmentRefusal.test_human_keeps_the_native_message"
+      ]
+    },
     "agent-company-settings-native-parity-3249": {
       "contract": "Native company Settings writes remain attributable under ordinary delegated access, while all accounting lock keys retain irreversible authority and reject crafted client provenance. Native failures and denied calls preserve financial history.",
       "tests": [
