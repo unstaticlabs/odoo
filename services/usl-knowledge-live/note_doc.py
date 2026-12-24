@@ -10,12 +10,11 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter
-from difflib import SequenceMatcher
 from urllib.parse import quote, unquote
 
 from pycrdt import Doc, Map, Text
 
-from texts import edit_text, merge_texts, replace_all
+from texts import WORK, Compared, edit_text, merge_texts, replace_all
 
 _BREAK = re.compile(r"\r\n|\r|\n")
 _MARK = "\ufeff"
@@ -113,7 +112,7 @@ def _as_in(raw: str, text: str) -> str:
     last = 0
     while last < min(len(lines), len(new_lines)) - first and lines[-1 - last] == new_lines[-1 - last]:
         last += 1
-    middle = SequenceMatcher(None, lines[first : len(lines) - last], new_lines[first : len(new_lines) - last], autojunk=False)
+    middle = Compared(lines[first : len(lines) - last], new_lines[first : len(new_lines) - last], [WORK], autojunk=False)
     same = [(0, 0, first), *((a + first, b + first, size) for a, b, size in middle.get_matching_blocks())]
     for start, new_start, size in [*same, (len(lines) - last, len(new_lines) - last, last)]:
         for line in range(size):

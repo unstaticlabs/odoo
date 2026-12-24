@@ -169,6 +169,19 @@ class NoteDocTest(unittest.TestCase):
             self.assertEqual(merge_texts(old, old, other), other)
             self.assertEqual(merge_texts(old, one, one), one)
 
+    def test_long_texts_changed_everywhere_are_put_together_in_time(self):
+        words = [f"word{i}" for i in range(16_000)]
+        # Two words in turn, then two pairs: the comparison starts again after each one.
+        one = [words[i ^ 1] for i in range(len(words))]
+        other = [words[i ^ 2] for i in range(len(words))]
+        for space in " ", "\n":
+            old, mine, theirs = (space.join([*text, end]) for text, end in ((words, "end"), (one, "mine"), (other, "theirs")))
+            doc = note(mine)
+            start = time.process_time()
+            n.merge(doc, old, theirs)
+            self.assertLess(time.process_time() - start, 10)
+            self.assertLessEqual({*words, "mine", "theirs"}, {*str(n.root(doc)).split()})
+
     def test_a_link_changes_everywhere_but_in_code(self):
         text = "[[Kiln]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Kiln|`it`]] [[Kiln]]"
         doc = Doc()
