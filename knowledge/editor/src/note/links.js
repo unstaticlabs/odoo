@@ -38,13 +38,14 @@ export function dimensions(alias) {
     return { alt: alt || "", width: Number(width) || 0, height: Number(height) || 0 };
 }
 
-/** Where a Markdown link leads: a web address, a file of the space, or nowhere (null). */
+/** Where a Markdown link leads: a web address, a file of the space, a heading of this note, or nowhere (null). */
 export function destination(url) {
     const plain = url.replace(/^<(.*)>$/, "$1").trim();
     const href = /^www\./i.test(plain) ? `https://${plain}` : /^[\w.+-]+@[\w.-]+$/.test(plain) ? `mailto:${plain}` : plain;
     if (/^(?:https?|mailto|obsidian):/i.test(href)) return URL.canParse(href) ? { href } : null;
-    if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(plain)) return null;
+    if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(plain)) return null;
     const path = decoded(plain);
+    if (path.startsWith("#")) return path.length > 1 ? { target: path } : null;
     return /\.(?:md|canvas)(?:#.*)?$/i.test(path) ? { target: path } : null;
 }
 

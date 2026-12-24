@@ -58,7 +58,8 @@ test("a Markdown link leads to the web, to a file, or nowhere", () => {
     assert.deepEqual(destination("obsidian://open?file=a"), { href: "obsidian://open?file=a" });
     assert.deepEqual(destination("Dossier/Ma%20note.md#Fin"), { target: "Dossier/Ma note.md#Fin" });
     assert.deepEqual(destination("<../Ma frise.canvas>"), { target: "../Ma frise.canvas" });
-    for (const url of ["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,x", "file:///etc/hosts", "vbscript:x.md", "/absolu.md", "plan.pdf", "https://"]) assert.equal(destination(url), null, url);
+    assert.deepEqual(destination("#Mise%20en%20route"), { target: "#Mise en route" });
+    for (const url of ["#", "javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,x", "file:///etc/hosts", "vbscript:x.md", "/absolu.md", "plan.pdf", "https://"]) assert.equal(destination(url), null, url);
 });
 
 test("callouts and table rows", () => {

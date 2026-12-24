@@ -65,7 +65,8 @@ export function linkAt(node, read, { t, lookups }) {
     const [from, to] = written ? [marks[0].to, marks[1].from] : [url.from, url.to];
     // Without words there is nothing to show but the source.
     if (from === to) return null;
-    const missing = leads.target && lookups.note(leads.target.split("#")[0]) === null;
+    const note = leads.target?.split("#")[0];
+    const missing = note && lookups.note(note) === null;
     return {
         from,
         to,
