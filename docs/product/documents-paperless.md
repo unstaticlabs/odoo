@@ -297,6 +297,13 @@ archive root when content and classification match, otherwise creates one root
 and links it back to the record. Replacing the content of that same attachment
 later creates a new version rather than a second root.
 
+Paperless reads the type of a file from its content, not from its name. When it
+cannot read the type, for example a web page that is saved as `.txt`, the file
+stays attached to its record and is not archived. The information icon of the
+attachment gives the reason. This is not a failure: it does not show in
+**Needs attention**, it does not stop a release, and Odoo does not send the
+same content again. Every other refusal stays a failure until a person reads it.
+
 A file that has never been sent to Documents can be removed through Odoo’s
 existing **Delete Attachment** confirmation, without archiving it first.
 **Discard** closes the confirmation and keeps the file. Deletion permanently
