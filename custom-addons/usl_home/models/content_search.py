@@ -22,6 +22,7 @@ from .task_message_search import _source_excerpt
 SEARCH_MODELS = (
     ("tasks", "project.task", "Tasks"),
     ("projects", "project.project", "Projects"),
+    ("notes", "usl.knowledge.canvas", "Notes and canvases"),
     ("documents", "usl.document", "Documents"),
     ("accounting", "account.move", "Invoices and entries"),
     ("accounting_lines", "account.move.line", "Accounting lines"),

@@ -79,6 +79,23 @@ class TestObsidian(HttpCase):
         other = self.url_open("/json/2/res.users/read", json={"ids": self.member.ids}, headers={"Authorization": f"Bearer {key}"})
         self.assertEqual(other.status_code, 401)
 
+    def test_links_of_a_note_say_what_their_reader_may_know(self):
+        secret = self.env["project.task"].create({"name": "Not for everyone", "project_id": self.private.id})
+        contact = self.env["res.partner"].create({"name": "Glass maker", "email": "glass@example.com"})
+        site = self.base_url()
+        key, _error = self.ask("key", code=self.code(), verifier=VERIFIER)
+        listed, _error = self.ask("canvases", key)
+        self.assertIn(site, listed["sites"])
+        self.assertTrue(listed["write"])
+        records = [f"{site}/odoo/project.task/{self.task.id}", f"{site}/odoo/res.partner/{contact.id}", f"{site}/odoo/project.task/{secret.id}"]
+        [task, maker, hidden, *others], _error = self.ask("links", key, urls=[*records, f"{site}/odoo/settings", f"https://example.com/odoo/project.task/{self.task.id}"])
+        self.assertEqual((task["name"], task["stage"]["name"], maker["name"]), ("Plan", "Ideas", "Glass maker"))
+        self.assertEqual(hidden, {"model": "project.task", "id": secret.id, "hidden": True})
+        self.assertEqual(others, [None, None])
+        self.assertEqual(len(self.ask("links", key, urls=records[:1] * obsidian.MOST_LINKS)[0]), obsidian.MOST_LINKS)
+        self.assertEqual(self.ask("links", key, urls=records[:1] * (obsidian.MOST_LINKS + 1))[1], "werkzeug.exceptions.BadRequest")
+        self.assertEqual(self.ask("links", urls=records)[1], "werkzeug.exceptions.Unauthorized")
+
     def test_a_copy_of_a_database_stays_on_its_own_address(self):
         self.env["ir.config_parameter"].set_str("web.base.url", "https://original.example")
         key, _error = self.ask("key", code=self.code(), verifier=VERIFIER)

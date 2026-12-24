@@ -65,7 +65,7 @@
         </field>
     </record>
 
-    <menuitem id="menu_canvases" name="Canvases" parent="menu_root" action="action_canvases" sequence="1"/>
+    <menuitem id="menu_canvases" name="Notes and canvases" parent="menu_root" action="action_canvases" sequence="1"/>
     <menuitem id="menu_configuration" name="Configuration" parent="menu_root" sequence="90" groups="base.group_system"/>
     <menuitem id="menu_repositories" name="Git repositories" parent="menu_configuration" action="action_repositories"/>
 </odoo>

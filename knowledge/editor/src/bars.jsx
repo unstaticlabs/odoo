@@ -230,7 +230,7 @@ function People({ t, tasks, doing: { findPeople, edits } }) {
 }
 
 /** What Odoo keeps of the chosen tasks: who does them, for when, how urgent. */
-const TaskFields = ({ t, tasks, doing }) => (
+export const TaskFields = ({ t, tasks, doing }) => (
     <>
         <Menu label={t("Assignees")} face={<Icon name="person" />} keep><People {...{ t, tasks, doing }} /></Menu>
         <Menu label={t("Deadline")} face={<Icon name="calendar" />} keep><Deadline {...{ t, tasks }} edits={doing.edits} /></Menu>
