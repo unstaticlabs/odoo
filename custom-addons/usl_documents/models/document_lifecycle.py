@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+from contextlib import nullcontext
 from datetime import timedelta
 
 from odoo import (
@@ -141,8 +142,9 @@ class UslDocument(models.Model):
                 ),
             )
 
-        self.write({"company_id": company.id})
-        self.action_sync_permissions()
+        with self._revoke_or_undo():
+            self.write({"company_id": company.id})
+            self.action_sync_permissions()
         return self.document_detail(self.id)
 
     @api.model
@@ -1448,17 +1450,19 @@ class UslDocument(models.Model):
             document.accounting_evidence,
             document.access_scope,
         ):
-            document.with_context(usl_documents_policy_write=True).write(
-                {
-                    "confidentiality": level,
-                    "accounting_evidence": evidence,
-                    "access_scope": scope,
-                },
-            )
-            if not self.env.context.get("usl_documents_defer_access_sync"):
-                archive = document.with_user(self.env.ref("base.user_root"))
-                archive._recompute_linked_record_access()
-                archive.action_sync_permissions()
+            deferred = self.env.context.get("usl_documents_defer_access_sync")
+            with nullcontext() if deferred else document._revoke_or_undo():
+                document.with_context(usl_documents_policy_write=True).write(
+                    {
+                        "confidentiality": level,
+                        "accounting_evidence": evidence,
+                        "access_scope": scope,
+                    },
+                )
+                if not deferred:
+                    archive = document.with_user(self.env.ref("base.user_root"))
+                    archive._recompute_linked_record_access()
+                    archive.action_sync_permissions()
         link = document.link_ids.filtered(
             lambda item: item.active
             and item.res_model == res_model

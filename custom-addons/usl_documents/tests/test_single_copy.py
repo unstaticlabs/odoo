@@ -12,7 +12,10 @@ from odoo.tests import HttpCase, JsonRpcException, TransactionCase, tagged
 from odoo.tools import mute_logger
 
 from odoo.addons.mail.tests.common import mail_new_test_user
-from odoo.addons.usl_documents.models.paperless_client import PaperlessClient
+from odoo.addons.usl_documents.models.paperless_client import (
+    PaperlessClient,
+    PaperlessUnavailable,
+)
 
 CONTENT = b"%PDF-1.4 synthetic file that is archived once"
 CHECKSUM = hashlib.sha256(CONTENT).hexdigest()
@@ -369,6 +372,109 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertEqual(document.access_scope, "linked_record")
         self.assertTrue(document.with_user(self.user).has_access("read"))
         self.assertFalse(document.with_user(self.colleague).has_access("read"))
+
+    def _map_to_paperless(self, person):
+        self.env["usl.paperless.user.mapping"].sudo().with_context(
+            usl_documents_mapping_no_sync=True,
+        ).create(
+            {
+                "user_id": person.id,
+                "paperless_user_id": 40 + person.id,
+                "paperless_username": person.login,
+                "sync_state": "synchronized",
+            },
+        )
+
+    def _paperless_refuses_permissions(self):
+        return patch.object(
+            PaperlessClient,
+            "set_document_permissions",
+            side_effect=PaperlessUnavailable("offline"),
+        )
+
+    def test_attach_waits_until_paperless_removes_the_former_readers(self):
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        attachment, operation = self._queued_attachment(self.hidden_task)
+        with self._archive():
+            operation._process_native_attachment()
+            with (
+                self._paperless_refuses_permissions(),
+                self.assertRaisesRegex(UserError, "Nothing was changed"),
+            ):
+                operation.with_user(self.user).action_attach_existing()
+            self.env.invalidate_all()
+            self.assertEqual(operation.state, "duplicate")
+            self.assertFalse(operation.acknowledged)
+            self.assertEqual(document.access_scope, "company")
+            self.assertFalse(self._links(document))
+            self.assertEqual(bytes(attachment.raw), CONTENT)
+            # The same button ends it when Paperless answers again.
+            operation.with_user(self.user).action_attach_existing()
+        self.env.invalidate_all()
+        self.assertEqual(operation.sudo().state, "archived")
+        self.assertEqual(document.permission_sync_state, "synchronized")
+        self.assertFalse(document.with_user(self.colleague).has_access("read"))
+
+    def test_attach_goes_on_when_nobody_loses_the_document(self):
+        self._map_to_paperless(self.user)
+        document = self._document(access_scope="company")
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        _attachment, operation = self._queued_attachment(self.hidden_task)
+        with self._archive():
+            operation._process_native_attachment()
+            with self._paperless_refuses_permissions():
+                operation.with_user(self.user).action_attach_existing()
+        self.assertEqual(operation.sudo().state, "archived")
+        self.assertEqual(document.permission_sync_state, "failed")
+
+    def test_reuse_waits_until_paperless_removes_the_former_readers(self):
+        self._map_to_paperless(self.colleague)
+        self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
+        document = self._document(access_scope="company")
+        document.link_to_record("project.task", self.hidden_task.id)
+        attachment, operation = self._queued_attachment(self.hidden_task)
+        with (
+            self._archive(),
+            patch.object(
+                PaperlessClient,
+                "update_document_metadata",
+                return_value={"id": document.paperless_id, "title": document.name},
+            ),
+        ):
+            with self._paperless_refuses_permissions():
+                operation._process_native_attachment()
+            self.env.invalidate_all()
+            self.assertEqual(operation.state, "failed")
+            self.assertIn("Nothing was changed", operation.error_message)
+            self.assertEqual(document.access_scope, "company")
+            self.assertEqual(bytes(attachment.raw), CONTENT)
+            # The button of the file sends it again.
+            retried = attachment.with_user(self.user).action_keep_in_documents()
+            self.assertEqual(retried, operation)
+            operation._process_native_attachment()
+        self.env.invalidate_all()
+        self.assertEqual(operation.error_message, False)
+        self.assertEqual(operation.state, "archived")
+        self.assertEqual(document.access_scope, "linked_record")
+        self.assertFalse(document.with_user(self.colleague).has_access("read"))
+
+    def test_company_change_waits_until_paperless_removes_the_former_readers(self):
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="company")
+        company = self.env["res.company"].create({"name": "Second Copy Company"})
+        self.manager.sudo().company_ids |= company
+        as_manager = document.with_user(self.manager).with_context(
+            allowed_company_ids=(self.company | company).ids,
+        )
+        with (
+            self._paperless_refuses_permissions(),
+            self.assertRaisesRegex(UserError, "Nothing was changed"),
+        ):
+            as_manager.set_company(company.id)
+        self.env.invalidate_all()
+        self.assertEqual(document.company_id, self.company)
 
     def test_an_upload_of_an_earlier_release_counts_once(self):
         document = self._document()

@@ -1,4 +1,5 @@
 import logging
+from contextlib import contextmanager
 from datetime import timedelta
 
 from odoo import Command, _, api, fields, models
@@ -1346,6 +1347,41 @@ class UslDocument(models.Model):
             "url": self._paperless().paperless_login_url(self.paperless_id),
             "target": "new",
         }
+
+    def _paperless_audience(self):
+        """Return the people with a Paperless account who can read this document."""
+        self.ensure_one()
+        users = self.env["usl.paperless.user.mapping"].sudo().search(
+            [("active", "=", True), ("sync_state", "=", "synchronized")],
+        ).user_id
+        visible = users._documents_visible_for_permission_sync([("id", "=", self.id)])
+        return {user_id for user_id, documents in visible.items() if documents}
+
+    @contextmanager
+    def _revoke_or_undo(self):
+        """Undo this change if Paperless keeps a reader that it removes.
+
+        Paperless has its own copy of the readers. A change that removes one
+        is complete only when Paperless knows it, so the caller must not
+        report a success before. Other changes can wait for the retry of the
+        next synchronization.
+        """
+        self.ensure_one()
+        archive = self.with_user(self.env.ref("base.user_root"))
+        before = archive._paperless_audience()
+        with self.env.cr.savepoint():
+            yield
+            if before - archive._paperless_audience():
+                if archive.permission_sync_state != "synchronized":
+                    archive.action_sync_permissions()
+                if archive.permission_sync_state == "failed":
+                    raise UserError(
+                        _(
+                            "Nothing was changed, because Paperless could not remove "
+                            "the access of some people to this file. Try again in a "
+                            "few minutes.",
+                        ),
+                    )
 
     def action_sync_permissions(self):
         self._require_manager()

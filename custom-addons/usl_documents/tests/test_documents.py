@@ -6591,6 +6591,30 @@ class TestDocuments(TransactionCase):
         ):
             self.user.write({"group_ids": [Command.unlink(manager_group.id)]})
 
+    def test_hr_role_loss_rolls_back_when_permission_revoke_fails(self):
+        hr_group = self.env.ref("usl_documents.group_documents_hr")
+        self.user.sudo().with_context(usl_documents_user_access_no_sync=True).write(
+            {"group_ids": [Command.link(hr_group.id)]},
+        )
+        self._document(1415, confidentiality="hr", access_scope="company")
+        self._verified_mapping(
+            {
+                "user_id": self.user.id,
+                "paperless_user_id": 45,
+                "paperless_username": "documents-user",
+                "sync_state": "synchronized",
+            },
+        )
+        with (
+            patch.object(
+                PaperlessClient,
+                "set_document_permissions",
+                side_effect=PaperlessUnavailable("offline"),
+            ),
+            self.assertRaisesRegex(UserError, "Access was not changed"),
+        ):
+            self.user.write({"group_ids": [Command.unlink(hr_group.id)]})
+
     def test_access_reduction_rolls_back_when_permission_revoke_fails(self):
         self._document(411)
         self._verified_mapping(

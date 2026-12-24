@@ -429,32 +429,33 @@ class UslDocument(models.Model):
                     )
                 ),
             }
-            document.sudo().with_context(
-                usl_documents_policy_write=True,
-            ).write(policy)
-            for target in context.get("related_records") or []:
+            with document._revoke_or_undo():
                 document.sudo().with_context(
-                    usl_documents_linked_by_id=actor.id,
-                    usl_documents_defer_access_sync=True,
-                ).link_to_record(
-                    target["model"],
-                    int(target["id"]),
-                    version_id=target.get("version_id"),
-                    archive_mode=context.get("archive_mode") or "automatic",
-                    policy_role=(
-                        target.get("document_role")
-                        or context.get("document_role")
-                        or "library"
-                    ),
-                    attachment_origin=(
-                        context.get("attachment_origin") or "migration"
-                    ),
-                    policy_reason=(
-                        context.get("policy_reason")
-                        or "legacy_relationship_backfill_pending"
-                    ),
-                )
-            document._recompute_linked_record_access(sync_permissions=True)
+                    usl_documents_policy_write=True,
+                ).write(policy)
+                for target in context.get("related_records") or []:
+                    document.sudo().with_context(
+                        usl_documents_linked_by_id=actor.id,
+                        usl_documents_defer_access_sync=True,
+                    ).link_to_record(
+                        target["model"],
+                        int(target["id"]),
+                        version_id=target.get("version_id"),
+                        archive_mode=context.get("archive_mode") or "automatic",
+                        policy_role=(
+                            target.get("document_role")
+                            or context.get("document_role")
+                            or "library"
+                        ),
+                        attachment_origin=(
+                            context.get("attachment_origin") or "migration"
+                        ),
+                        policy_reason=(
+                            context.get("policy_reason")
+                            or "legacy_relationship_backfill_pending"
+                        ),
+                    )
+                document._recompute_linked_record_access(sync_permissions=True)
         self.reconcile_linked_classification(limit=1000)
         return True
 

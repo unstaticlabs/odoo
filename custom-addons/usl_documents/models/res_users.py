@@ -10,13 +10,13 @@ class ResUsers(models.Model):
         self.ensure_one()
         return self.env(user=self.id, su=False, context={})
 
-    def _documents_visible_for_permission_sync(self):
+    def _documents_visible_for_permission_sync(self, domain=()):
         visible = {}
         for user in self:
             try:
                 visible[user.id] = set(
                     user._document_permission_reader_env()["usl.document"]
-                    .search([])
+                    .search(list(domain))
                     .ids,
                 )
             except AccessError:
