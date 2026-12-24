@@ -50,6 +50,8 @@ class TestFrenchMessages(TransactionCase):
             ("usl_documents", "Restore as current", "Restaurer comme actuel"),
             ("usl_documents", "Unknown correspondent", "Correspondant inconnu"),
             ("usl_documents", "No date", "Sans date"),
+            ("usl_documents", "Moved on", "Déplacé le"),
+            ("usl_documents", "Review", "Vérifier"),
             ("usl_documents", "Linked record: %s", "Enregistrement lié : %s"),
             (
                 "usl_documents",
@@ -62,3 +64,23 @@ class TestFrenchMessages(TransactionCase):
                 messages = code_translations.get_web_translations(module, "fr_FR")
                 terms = {item["id"]: item["string"] for item in messages["messages"]}
                 self.assertEqual(terms.get(source), expected)
+
+    def test_the_failure_label_of_each_record_is_in_french(self):
+        self.env["res.lang"]._activate_lang("fr_FR")
+        self.env["ir.module.module"]._load_module_terms(["usl_documents"], ["fr_FR"])
+        for name in (
+            "account_payment_form_documents",
+            "hr_employee_form_documents",
+            "hr_expense_view_form_documents",
+            "project_project_form_documents",
+            "project_task_form_documents",
+            "res_company_form_documents",
+            "res_partner_form_documents",
+            "view_move_form_documents",
+            "view_usl_document_intake_form",
+        ):
+            with self.subTest(view=name):
+                view = self.env.ref(f"usl_documents.{name}")
+                arch = view.with_context(lang="fr_FR").arch_db
+                self.assertIn("Attention requise", arch)
+                self.assertNotIn("Needs attention", arch)

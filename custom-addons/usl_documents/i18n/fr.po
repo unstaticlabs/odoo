@@ -75,6 +75,19 @@ msgid "<span class=\"o_stat_text\">Documents</span>"
 msgstr "<span class=\"o_stat_text\">Documents</span>"
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.account_payment_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.hr_employee_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.hr_expense_view_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.project_project_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.project_task_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.res_company_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.res_partner_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_move_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_intake_form
+msgid "<span class=\"o_stat_text\" invisible=\"document_archive_failure_count == 0\">Needs attention</span>"
+msgstr "<span class=\"o_stat_text\" invisible=\"document_archive_failure_count == 0\">Attention requise</span>"
+
+#. module: usl_documents
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid ""
 "<strong>Document access needs attention.</strong>\n"
@@ -2777,7 +2790,7 @@ msgstr "Déplacé dans Paperless (utilisateur non fourni par son API)"
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Moved on"
-msgstr "Passé à autre chose"
+msgstr "Déplacé le"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__trashed_by_id
@@ -7795,7 +7808,7 @@ msgstr "Détail complémentaire"
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Review"
-msgstr "Vérification"
+msgstr "Vérifier"
 
 #. module: usl_documents
 #. odoo-javascript
