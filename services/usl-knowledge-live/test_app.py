@@ -195,7 +195,7 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                 version = (await app.store.git("rev-parse", "HEAD")).strip()
                 (app.store.root / "Gone/Deep/images/sea.png").unlink()
                 await app.store.git("add", "-A")
-                await app.store.git("commit", "--quiet", "-m", "gone")
+                await app.store.git("commit", "--quiet", "--author", rooms.identity(rooms.SERVICE), "-m", "gone")
                 rooms.write_atomic(app.store.root / "Gone/images/late.png", b"late")
                 then = [await self.request("GET", f"/image?path={name}.png&version={version}", token="x") for name in ("images/sea", "late", "none")]
                 now = await self.request("GET", "/image?path=images/sea.png", token="x")

@@ -1187,7 +1187,7 @@ class Store:
         path = str(PurePosixPath(folder, name))
         if text is not None:
             files = (await self.git("ls-tree", "-r", "-z", "--name-only", version, at=folder)).split("\0")
-            if found := self.find_file(path, wanted, {str(PurePosixPath(folder, file)) for file in files if file}):
+            if found := await asyncio.to_thread(lambda: self.find_file(path, wanted, {str(PurePosixPath(folder, file)) for file in files if file})):
                 return found
         return await asyncio.to_thread(self.find_file, path, wanted)
 
