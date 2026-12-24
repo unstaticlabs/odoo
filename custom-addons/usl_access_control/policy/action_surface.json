@@ -1434659,7 +1434659,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 194,
+          "line": 222,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1435169,7 +1435169,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 179,
+          "line": 207,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1435218,6 +1435218,10 @@
       ],
       "sources": [
         {
+          "line": 116,
+          "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
+        },
+        {
           "line": 185,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
@@ -1435228,10 +1435232,6 @@
         {
           "line": 632,
           "path": "custom-addons/usl_access_control/models/base.py"
-        },
-        {
-          "line": 91,
-          "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
           "path": "custom-addons/usl_access_control/models/base.py"
@@ -1719615,7 +1719615,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 148,
+          "line": 177,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1719630,7 +1719630,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 137,
+          "line": 166,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1719648,7 +1719648,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 91,
+          "line": 116,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1719663,7 +1719663,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 256,
+          "line": 284,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1719678,7 +1719678,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 256,
+          "line": 284,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1719696,7 +1719696,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 238,
+          "line": 266,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1794184,7 +1794184,7 @@
       "manifest_sha256": "6eee52430f0a6b68281490985695b20aa21668fbb46ec18c14a04dfea922efd1",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "c109308672ba493a5e7ed75605520bb1a1d7f677df27a8892525ccfaf7236c09",
+      "source_sha256": "f2b1910c0a912ab30f3ccaf2231dc70db8265713efcd8ef9007f28d8cb371dd3",
       "version": "saas~19.3.0.7.0"
     },
     {
