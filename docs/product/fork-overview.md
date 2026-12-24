@@ -169,7 +169,7 @@ and timing needed to diagnose a slow or failed request.
   A graph or a pivot opened from a favorite writes the grouping on screen in
   the URL, with its measure, type and columns in `viewContext`
   (`search_model.js`, `action_service.js`, `views/pivot/pivot_controller.js`,
-  `views/pivot/pivot_model.js`). Upgrade cost: about 60 lines in five places,
+  `views/pivot/pivot_model.js`; `dfb84b0a`). Upgrade cost: about 80 lines in four files,
   all next to the URL state that this fork already adds, except the pivot
   controller. Remove the patch when upstream keeps the grouping of graph and
   pivot views in the URL.
