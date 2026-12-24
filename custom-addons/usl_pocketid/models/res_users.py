@@ -20,6 +20,7 @@ from ..policy import (
     SUPPORTED_LOGIN_POLICIES,
     desired_login_policy,
     emergency_window_active,
+    emergency_window_expiry,
     is_sso_only,
     stored_login_policy,
 )
@@ -1194,7 +1195,7 @@ class ResUsers(models.Model):
             ("identity_classification", user.usl_identity_classification),
             ("oauth_provider", user.oauth_provider_id.id),
             ("pocketid_enabled", provider.enabled),
-            ("break_glass", user.usl_local_break_glass),
+            ("break_glass", user.usl_local_break_glass and emergency_window_expiry()),
         )
 
     def _usl_pending_sign_in_token(self):

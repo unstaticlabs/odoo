@@ -181,15 +181,9 @@ make authentication tests pass.
   signs in only with Pocket ID gets a message that sends them to Pocket ID.
   That person also cannot confirm the deletion of their portal account with a
   password, so the page sends them to an administrator. With the SSO-only policy,
-  the emergency administrator can change the password only in an open emergency
-  session, and otherwise reads that passwords are disabled.
-- Sign-in in two steps: a sign-in with a second factor starts again when the
-  account changed between the two steps, for example with a new password, a new
-  sign-in policy, or a change of the Pocket ID access. The person returns to the
-  sign-in page. This also applies to a trusted device. A passkey signs in with
-  one step. A person who signs in with Pocket ID and also has a second factor in
-  Odoo enters that code after Pocket ID. With the SSO-only policy, the emergency
-  administrator ends the second step before the emergency window closes.
+  the page can also say that passwords are disabled.
+- Account security actions: Odoo asks a person to confirm their identity before
+  they add a passkey or change a password. The action then continues.
 - Pocket ID outage: existing Odoo sessions continue until normal expiry or
   revocation and new SSO login fails closed. Emergency access requires an
   incident-approved deployment flag and an expiry of at most one hour; the

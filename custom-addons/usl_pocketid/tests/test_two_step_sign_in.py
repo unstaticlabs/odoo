@@ -32,9 +32,7 @@ EMERGENCY_VALUES = {
 }
 
 
-@tagged("post_install", "-at_install")
-class TestTwoStepSignIn(HttpCase):
-    """A sign-in in two steps starts again when the account changed."""
+class TwoStepSignInCommon(HttpCase):
 
     @classmethod
     def setUpClass(cls):
@@ -46,6 +44,14 @@ class TestTwoStepSignIn(HttpCase):
             "group_ids": [Command.set(cls.env.ref("base.group_user").ids)],
         })
         cls.user.sudo().totp_secret = SECRET
+        cls.provider = cls.env.ref("usl_pocketid.provider_pocketid").sudo()
+        cls.provider._usl_pocketid_environment_write({
+            "enabled": True,
+            "client_id": "two-step-test",
+            "auth_endpoint": "https://id.example.test/authorize",
+            "usl_oidc_issuer": "https://id.example.test",
+            "usl_public_base_url": cls.base_url(),
+        })
         cls.env.flush_all()
 
     def _csrf(self, response):
@@ -99,6 +105,9 @@ class TestTwoStepSignIn(HttpCase):
                 "usl_pocketid_access": True, "usl_identity_classification": "active",
             }),
             "emergency account": lambda: user.write(EMERGENCY_VALUES),
+            "provider": lambda: self.provider._usl_pocketid_environment_write(
+                {"enabled": False},
+            ),
         }
 
     def _set_policy(self, policy):
@@ -113,6 +122,7 @@ class TestTwoStepSignIn(HttpCase):
 
     def _restore(self):
         self._set_policy(LOGIN_POLICY_STANDARD)
+        self.provider._usl_pocketid_environment_write({"enabled": True})
         self.user.sudo().auth_passkey_key_ids.unlink()
         self.user.sudo().write({
             "usl_pocketid_access": False,
@@ -134,6 +144,11 @@ class TestTwoStepSignIn(HttpCase):
         self.assertNotIn(PENDING_SIGN_IN_SESSION_KEY, session)
         page = self.url_open(response.headers["Location"])
         self.assertIn("Your account changed during the sign-in", page.text)
+
+
+@tagged("post_install", "-at_install")
+class TestTwoStepSignIn(TwoStepSignInCommon):
+    """A sign-in in two steps ends with the account of the first step."""
 
     def test_unchanged_account_signs_in(self):
         self._first_step()
@@ -260,6 +275,22 @@ class TestTwoStepSignIn(HttpCase):
                     response = self.url_open("/web/login/totp", allow_redirects=False)
                 self.assertStartsAgain(response)
                 self.assertNotIn(EMERGENCY_SESSION_KEY, self._session())
+
+    def test_emergency_account_with_two_sign_ins(self):
+        for step in ("code", "trusted device"):
+            with self.subTest(step=step):
+                with self._emergency_window():
+                    self._emergency_first_step()
+                    page = self._second_step()
+                with self._emergency_window():
+                    if step == "code":
+                        response = self._submit_code(page)
+                    else:
+                        self._trust_this_browser()
+                        response = self.url_open(
+                            "/web/login/totp", allow_redirects=False,
+                        )
+                    self.assertStartsAgain(response)
 
     def test_emergency_account_without_its_session_starts_again(self):
         with self._emergency_window():

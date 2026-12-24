@@ -520,13 +520,36 @@ class TestPocketIDHttpLogin(HttpCase):
     def test_second_step_after_the_access_changed_starts_again(self):
         user = self.user.sudo()
         user.write({"totp_secret": base64.b32encode(b"0123456789abcdefghij").decode()})
-        self.env.flush_all()
-        self._authenticate_with_pocket_id()
-        user.write({"usl_pocketid_access": False})
-        self.env.flush_all()
-        response = self.url_open("/web/login/totp", allow_redirects=False)
-        self.assertIn("sso_error=account_changed", response.headers["Location"])
-        self.assertNotIn("pre_uid", self._current_session())
+        for name, change, restore in (
+            (
+                "access",
+                lambda: user.write({"usl_pocketid_access": False}),
+                lambda: user.write({"usl_pocketid_access": True}),
+            ),
+            (
+                "identity",
+                lambda: self.identity.write({"active": False}),
+                lambda: self.identity.write({"active": True}),
+            ),
+            (
+                "provider",
+                lambda: self.provider._usl_pocketid_environment_write({"enabled": False}),
+                lambda: self.provider._usl_pocketid_environment_write({"enabled": True}),
+            ),
+        ):
+            with self.subTest(change=name):
+                self.env.flush_all()
+                self.opener.cookies.clear()
+                self._authenticate_with_pocket_id()
+                self.assertEqual(self._current_session()["pre_uid"], self.user.id)
+                change()
+                self.env.flush_all()
+                response = self.url_open("/web/login/totp", allow_redirects=False)
+                self.assertIn(
+                    "sso_error=account_changed", response.headers.get("Location", ""),
+                )
+                self.assertNotIn("pre_uid", self._current_session())
+            restore()
 
     def _current_session(self):
         return session_store().get(self.opener.cookies["session_id"])
