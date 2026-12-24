@@ -13811,6 +13811,17 @@ msgid "Blockers: %(blocks)s. Technical failures: %(errors)s. Warnings: %(warning
 msgstr "Blocages : %(blocks)s. Échecs techniques : %(errors)s. Avertissements : %(warnings)s. Informations : %(info)s. Contrôles réussis : %(passed)s, dont %(exports)s sur la disponibilité des exports. Sans objet : %(na)s."
 
 #. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_l10n_fr_fec_export_wizard__rebuild_export_company_ids
+msgid "Exported Companies"
+msgstr "Sociétés exportées"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/fec_export_wizard.py:0
+msgid "The company to export is unknown. Open the FEC export again and select Generate."
+msgstr "La société à exporter est inconnue. Rouvrez l’export FEC et sélectionnez Générer."
+
+#. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_l10n_fr_fec_export_wizard__rebuild_period_entry_count
 msgid "Entries in the selected period"
 msgstr "Écritures de la période"

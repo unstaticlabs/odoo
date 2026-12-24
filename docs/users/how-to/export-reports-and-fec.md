@@ -65,10 +65,16 @@ or posting permissions. Previously generated documents remain unchanged.
 
 ## FEC
 
-1. Open **Reporting > Comptes et journaux > FEC**.
+1. Check the company in the company selector. Then open
+   **Reporting > Comptes et journaux > FEC**.
 2. Confirm the proposed fiscal-year start and end dates. The defaults honor
    the exceptional first company exercise when applicable.
 3. Keep **Test File** selected for validation or read-only accountant retrieval.
 4. Select **Generate**.
 
 Only an Accounting Manager can deliberately generate the final mode that may update a lock date. The read-only accountant receives a complete posted-entries test FEC.
+
+The file covers the company that is active when you select **Generate**, not
+your default company. If you open the FEC from a closing, the file covers the
+**Closing Company** that the dialog shows. A final FEC updates the lock date of
+that same company only.

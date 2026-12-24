@@ -5809,7 +5809,6 @@
         "route:http:GET,POST:/my/journal/<int:journal_id>/unsubscribe",
         "route:http:GET:/my/invoices/overdue",
         "route:http:GET:/payment/pay",
-        "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>",
         "route:http:POST:/api/signaturit_authentication_status/1/webhooks",
         "route:http:POST:/my/deactivate_account",
         "route:http:POST:/peppol/webhook/message-state-update",
@@ -9821,7 +9820,6 @@
         "rpc:l10n_fr.fec.export.wizard.action_unarchive",
         "rpc:l10n_fr.fec.export.wizard.check_field_access",
         "rpc:l10n_fr.fec.export.wizard.copy_translations",
-        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action",
         "rpc:l10n_fr.fec.export.wizard.default_get",
         "rpc:l10n_fr.fec.export.wizard.export_data",
         "rpc:l10n_fr.fec.export.wizard.fields_get",
@@ -12890,7 +12888,6 @@
         "route:http:GET,POST:/my/journal/<int:journal_id>/unsubscribe": "f54a3c59ef385797cb8e5123181f8a8948bb8c7bef2229f01372e5717cb2f8da",
         "route:http:GET:/my/invoices/overdue": "c2721dc25abb1ae979c214510a312754be1ecc41243f289ff60fd8b40fac1e35",
         "route:http:GET:/payment/pay": "94057d46455c16e5778de00a461db6edb3528f5ad7c54e978d564e85d43e03f9",
-        "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>": "c6ae80d8ddea33570ab42a1bc60048f7d16f9c643cecadefea5eaa4df2f1392d",
         "route:http:POST:/api/signaturit_authentication_status/1/webhooks": "bec6841e98af27d3047807f765e061f9149592b9ccd1e3f2ef1b7dee3e8399d2",
         "route:http:POST:/my/deactivate_account": "ff13fbe5a73c2aa2aa562e8a9c10dd87c91a5cd65553563442e37322274a612d",
         "route:http:POST:/peppol/webhook/message-state-update": "4b3dbccc31f139ae035d8b1f0d5a136ff79c240b462efda30ab22c0b4e1e6d20",
@@ -16902,7 +16899,6 @@
         "rpc:l10n_fr.fec.export.wizard.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:l10n_fr.fec.export.wizard.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:l10n_fr.fec.export.wizard.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
-        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action": "71c52691bb1e4b2b1e66b8735c67305166d6401f130ed6a791cdc95c8e4bfee6",
         "rpc:l10n_fr.fec.export.wizard.default_get": "531c4e60eff823f31cb08216674ab0f9a37f109ed87115c57b19c04a114bdb51",
         "rpc:l10n_fr.fec.export.wizard.export_data": "9abc57bb2c47a63840dfa9a722c4daec180f005d22dcd7ad5c701e6981a0019f",
         "rpc:l10n_fr.fec.export.wizard.fields_get": "efb5dde15660aa5eed8239e5cee1d2a277af0dec938b02e2cd509100b5b318d3",
@@ -73489,6 +73485,7 @@
         "rpc:l10n_fr.fec.export.wizard.copy",
         "rpc:l10n_fr.fec.export.wizard.copy_data",
         "rpc:l10n_fr.fec.export.wizard.create",
+        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action",
         "rpc:l10n_fr.fec.export.wizard.generate_fec",
         "rpc:l10n_fr.fec.export.wizard.get_view",
         "rpc:l10n_fr.fec.export.wizard.get_views",
@@ -81475,6 +81472,10 @@
         "rpc:l10n_fr.fec.export.wizard.create": {
           "reversal_action": "rpc:l10n_fr.fec.export.wizard.unlink"
         },
+        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action": {
+          "rationale": "Records the active companies on the transient dialog and returns its download link; selecting Generate again replaces them.",
+          "reversal_action": "rpc:l10n_fr.fec.export.wizard.write"
+        },
         "rpc:l10n_fr.fec.export.wizard.generate_fec": {
           "reversal_action": "rpc:l10n_fr.fec.export.wizard.write"
         },
@@ -87247,6 +87248,7 @@
         "rpc:l10n_fr.fec.export.wizard.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:l10n_fr.fec.export.wizard.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
         "rpc:l10n_fr.fec.export.wizard.create": "defb09421b4e85b95041535bdb2707c6886c813bbfccfd5695bf04cdc27bd797",
+        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action": "afec43c26f1a3b49d73776486cd0607f714951fb1ef6b403619413ce3919fda1",
         "rpc:l10n_fr.fec.export.wizard.generate_fec": "80eb13a8c6dbc00b6bba7df7971ca40ab4a9ceea82cc1207ac39806b4cb7a83d",
         "rpc:l10n_fr.fec.export.wizard.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:l10n_fr.fec.export.wizard.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
@@ -149964,6 +149966,7 @@
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/einvoice_transport.py:pdp.registration.button_register_pdp_participant:sudo:1",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/einvoice_transport.py:pdp.registration.button_trigger_authentication:sudo:1",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create:orm_create:1",
+        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create_fec_report_action:orm_write:1",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.write:orm_write:1",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/french_tax_report.py:rebuild.account.report.export.wizard._french_tax_control_warning:orm_create:1",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/french_tax_report.py:rebuild.account.report.export.wizard._french_tax_control_warning:sudo:1",
@@ -155486,6 +155489,9 @@
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create:orm_create:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:l10n_fr.fec.export.wizard.create"
         },
+        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create_fec_report_action:orm_write:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:l10n_fr.fec.export.wizard.create_fec_report_action"
+        },
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.write:orm_write:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:l10n_fr.fec.export.wizard.write"
         },
@@ -158865,6 +158871,7 @@
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/einvoice_transport.py:pdp.registration.button_register_pdp_participant:sudo:1": "1a129d93bcb484eafcdf3d8ac5bb35f088aa167e7acea3ef7674b0fe344920cd",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/einvoice_transport.py:pdp.registration.button_trigger_authentication:sudo:1": "17dc092c3985e6b3fed3d79bb345aba8cebe3e4539678e6b9a84ab72b8731b15",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create:orm_create:1": "e3a88ea726537c059a3cb3ba649a1d7dad248f6714a4892a67cdb85b1e73c025",
+        "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create_fec_report_action:orm_write:1": "4051cffb575805e97f76e81e744f4badc55de05bfa4db62b9e7dbfb0d87a4c1b",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.write:orm_write:1": "d12794018122c50118c8982e98cbe449dce754a0d1270b7f70dde839f4bfc3c3",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/french_tax_report.py:rebuild.account.report.export.wizard._french_tax_control_warning:orm_create:1": "6e23b0147fb640a73a20aa4ded7b14513d71369e6453f4d87f48e448c81bb57d",
         "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/french_tax_report.py:rebuild.account.report.export.wizard._french_tax_control_warning:sudo:1": "ad9053af4e7050ad38f3407e1667db894f34811aabfe9d07dc79dee63d7a8902",
@@ -190424,6 +190431,7 @@
         "client:project:addons/project/static/src/views/analytic_account_form/analytic_account_form_controller.js:if:rpc:1",
         "client:stock_account:addons/stock_account/static/src/stock_valuation/controller.js:if:rpc:1",
         "route:http:ANY:/account/init_tests_shared_js_python",
+        "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>",
         "route:jsonrpc:ANY:/account/post_tests_shared_js_python",
         "rpc:b2c.import.batch.action_correct_chart",
         "ui:account.account_analytic_account_view_form_inherit:button:object:action_view_invoice:1",
@@ -191036,6 +191044,12 @@
         "route:http:ANY:/account/init_tests_shared_js_python": {
           "targets": [
             "rpc:ir.config_parameter.get_str"
+          ]
+        },
+        "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>": {
+          "rationale": "The download only hands the recorded companies of the dialog to generate_fec, which owns the file and the optional lock date.",
+          "targets": [
+            "rpc:l10n_fr.fec.export.wizard.generate_fec"
           ]
         },
         "route:jsonrpc:ANY:/account/post_tests_shared_js_python": {
@@ -193695,6 +193709,7 @@
         "client:project:addons/project/static/src/views/analytic_account_form/analytic_account_form_controller.js:if:rpc:1": "26db2507236674e5b1a20d32987690877907bae804c97fd51e432dae85f06b11",
         "client:stock_account:addons/stock_account/static/src/stock_valuation/controller.js:if:rpc:1": "5beee0f36b0b33b0f5caa5ce03e5f836429243213aceacdf86656baf32fad763",
         "route:http:ANY:/account/init_tests_shared_js_python": "eaeb15ea0f3c8df4bb57b1ca96c89bc34e1bf6211610228c54193cbd3a5d2070",
+        "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>": "500c72883caed76967c9838818b1e2fec96db7bbd15960841330c9f686dd5a1b",
         "route:jsonrpc:ANY:/account/post_tests_shared_js_python": "ccb7a30f4dd3aad5fe1519351083a934189fb4d606495711ad51a61a0a35a052",
         "rpc:b2c.import.batch.action_correct_chart": "17b0afa6a7380c7743f44abf72c44687097f7703576604f7d729edeffacbadf2",
         "ui:account.account_analytic_account_view_form_inherit:button:object:action_view_invoice:1": "9ececcccc6b3e5080ed51ea206174c1a3b20ba95eaca7787f8acd323bb41a067",

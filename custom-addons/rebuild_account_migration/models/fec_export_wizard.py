@@ -14,6 +14,12 @@ class L10nFrFecExportWizard(models.TransientModel):
     rebuild_closing_company_id = fields.Many2one(
         "res.company", string="Closing Company", readonly=True,
     )
+    # Company of the click and its selected branches, active company first.
+    rebuild_export_company_ids = fields.Json(
+        "Exported Companies",
+        default=lambda self: self._rebuild_active_company_ids(),
+        readonly=True,
+    )
     rebuild_can_generate_official_fec = fields.Boolean(
         compute="_compute_rebuild_can_generate_official_fec",
     )
@@ -154,6 +160,29 @@ class L10nFrFecExportWizard(models.TransientModel):
         result["file_name"] = result["file_name"].removesuffix(".txt")
         return result
 
+    @api.model
+    def _rebuild_active_company_ids(self):
+        return self.env.company._accessible_branches().ids
+
+    def _rebuild_download_wizard(self):
+        """This wizard in the companies recorded when Generate was selected.
+
+        The browser downloads the file with a new request that does not say
+        which company is active. Odoo would then export, and lock, the user's
+        default company. ``env.company`` rechecks access to the recorded ones.
+        """
+        self.ensure_one()
+        if not self.rebuild_export_company_ids:
+            raise UserError(
+                self.env._(
+                    "The company to export is unknown. Open the FEC export "
+                    "again and select Generate.",
+                ),
+            )
+        return self.with_context(
+            allowed_company_ids=self.rebuild_export_company_ids,
+        )
+
     def _rebuild_closing_company_wizard(self):
         if self.rebuild_closing_company_id:
             # Download starts a new HTTP request. Native env.company rechecks
@@ -235,6 +264,7 @@ class L10nFrFecExportWizard(models.TransientModel):
         # browser has left the app. ``generate_fec`` repeats the check for the
         # download URL and the report workbench.
         self._rebuild_closing_company_wizard()._rebuild_check_unaffected_earnings_account_code()
+        self.write({"rebuild_export_company_ids": self._rebuild_active_company_ids()})
         return {
             "type": "ir.actions.act_url",
             "url": f"/usl/accounting/fec/{self.id}",
