@@ -75,6 +75,7 @@ or posting permissions. Previously generated documents remain unchanged.
 Only an Accounting Manager can deliberately generate the final mode that may update a lock date. The read-only accountant receives a complete posted-entries test FEC.
 
 The file covers the company that is active when you select **Generate**, not
-your default company. If you open the FEC from a closing, the file covers the
+your default company. If the active company is a branch, the file does not cover
+its parent company or the other branches of that parent. If you open the FEC from a closing, the file covers the
 **Closing Company** that the dialog shows. A final FEC updates the lock date of
 that same company only.

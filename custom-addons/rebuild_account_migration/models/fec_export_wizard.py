@@ -15,11 +15,9 @@ class L10nFrFecExportWizard(models.TransientModel):
         "res.company", string="Closing Company", readonly=True,
     )
     # Company of the click and its selected branches, active company first.
-    rebuild_export_company_ids = fields.Json(
-        "Exported Companies",
-        default=lambda self: self._rebuild_active_company_ids(),
-        readonly=True,
-    )
+    # Only Generate writes it. No default: Odoo would also write it on the
+    # dialogs opened before the upgrade that adds this column.
+    rebuild_export_company_ids = fields.Json("Exported Companies", readonly=True)
     rebuild_can_generate_official_fec = fields.Boolean(
         compute="_compute_rebuild_can_generate_official_fec",
     )

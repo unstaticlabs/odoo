@@ -211,8 +211,9 @@ class TestFecExport(HttpCase):
         })
         self.assertFalse(wizard.test_file)
         locks_before = (company.fiscalyear_lock_date, company.tax_lock_date)
-        # The button itself now refuses (see the dialog test); this is the URL
-        # route, which the report workbench and old links still reach.
+        # The button itself refuses (see the dialog test). Record the company as
+        # the button does, to prove that the link repeats the check.
+        wizard.rebuild_export_company_ids = company.ids
         url = f"/usl/accounting/fec/{wizard.id}"
         self.authenticate(administrator.login, self.password)
         response = self.url_open(url)
@@ -260,6 +261,9 @@ class TestFecExport(HttpCase):
         with self.assertRaises(UserError) as caught:
             wizard.create_fec_report_action()
         self.assertIn(company_b.display_name, str(caught.exception))
+        # The button refused before it recorded a company. Record the active one
+        # to prove that the link also judges the closing company.
+        wizard.rebuild_export_company_ids = company_a.ids
         self.authenticate(self.user.login, self.password)
         download = self.url_open(f"/usl/accounting/fec/{wizard.id}")
         self.assertNotIn(b"JournalCode|", download.content)

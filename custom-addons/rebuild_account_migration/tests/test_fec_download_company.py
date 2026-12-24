@@ -151,12 +151,36 @@ class TestFecDownloadCompany(HttpCase):
         self.assertNotIn(b"JournalCode|", response.content)
         self.assertEqual(self._locks(), [False, False])
 
-    def test_dialog_without_a_recorded_company_is_refused(self):
-        """A dialog opened before this release never falls back on a guess."""
-        wizard = self._wizard(self.user_both, self.company_b, test_file=False)
-        wizard.rebuild_export_company_ids = False
+    def _assert_link_is_refused(self, wizard):
         response = self._download(
             self.user_both, f"/usl/accounting/fec/{wizard.id}",
         )
+        self.assertIn(b"The company to export is unknown", response.content)
         self.assertNotIn(b"JournalCode|", response.content)
+        self.assertNotIn("attachment", response.headers.get("Content-Disposition", ""))
         self.assertEqual(self._locks(), [False, False])
+
+    def test_dialog_without_a_recorded_company_is_refused(self):
+        """The link of a dialog on which nobody selected Generate."""
+        wizard = self._wizard(self.user_both, self.company_b, test_file=False)
+        self.assertFalse(wizard.rebuild_export_company_ids)
+        self._assert_link_is_refused(wizard)
+
+    def test_dialog_opened_before_the_upgrade_is_refused(self):
+        """The upgrade adds the column on existing rows and must not fill it."""
+        wizard = self._wizard(self.user_both, self.company_b, test_file=False)
+        self.env.flush_all()
+        self.env.cr.execute(
+            "ALTER TABLE l10n_fr_fec_export_wizard DROP COLUMN rebuild_export_company_ids",
+        )
+        self.env.invalidate_all()
+        self.registry.init_models(
+            self.env.cr, [wizard._name], {"module": "rebuild_account_migration"},
+            install=False,
+        )
+        self.env.cr.execute(
+            "SELECT rebuild_export_company_ids FROM l10n_fr_fec_export_wizard WHERE id = %s",
+            [wizard.id],
+        )
+        self.assertEqual(self.env.cr.fetchone(), (None,))
+        self._assert_link_is_refused(wizard)
