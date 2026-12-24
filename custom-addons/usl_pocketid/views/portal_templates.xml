@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_my_security" inherit_id="portal.portal_my_security" name="Pocket ID portal security">
+        <xpath expr="//section[@name='portal_change_password']/form" position="attributes">
+            <attribute name="t-if">not usl_uses_only_pocketid</attribute>
+        </xpath>
+        <xpath expr="//section[@name='portal_change_password']/form" position="after">
+            <div t-if="usl_uses_only_pocketid" class="alert alert-info" role="status">
+                You sign in with Pocket ID. Change your password, passkeys, and second factor in Pocket ID.
+            </div>
+        </xpath>
+    </template>
+</odoo>

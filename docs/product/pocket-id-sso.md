@@ -177,6 +177,8 @@ make authentication tests pass.
 - Own security change: a person who changes their own password, passkeys, or
   second factor stays signed in on that device. Odoo first checks that the
   session is still valid. A session that ended stays ended.
+- Portal password page: `/my/security` changes a local password. A person who
+  signs in only with Pocket ID gets a message that sends them to Pocket ID.
 - Pocket ID outage: existing Odoo sessions continue until normal expiry or
   revocation and new SSO login fails closed. Emergency access requires an
   incident-approved deployment flag and an expiry of at most one hour; the

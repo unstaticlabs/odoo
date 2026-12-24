@@ -1085,18 +1085,44 @@ class ResUsers(models.Model):
         self._usl_check_own_session()
         return super().action_totp_disable()
 
+    @api.model
+    def change_password(self, old_passwd, new_passwd):
+        if self.env.user._usl_uses_only_pocketid():
+            raise UserError(
+                _(
+                    "You sign in with Pocket ID. Change your password, passkeys, "
+                    "and second factor in Pocket ID.",
+                ),
+            )
+        return super().change_password(old_passwd, new_passwd)
+
+    def _usl_is_pocketid_governed(self):
+        pocketid_provider = self.env.ref(
+            "usl_pocketid.provider_pocketid",
+            raise_if_not_found=False,
+        ).sudo()
+        return (
+            self.usl_pocketid_access
+            or self.usl_identity_classification == "active"
+            or self.oauth_provider_id == pocketid_provider
+        )
+
+    def _usl_uses_only_pocketid(self):
+        self.ensure_one()
+        return self._usl_is_pocketid_governed() or (
+            is_sso_only(self.env) and not self.usl_local_break_glass
+        )
+
     def _check_credentials(self, credential, env):
+        # Odoo calls this method on an empty recordset for the current user.
+        self = self or self.browse(self.env.uid)  # noqa: PLW0642
         self.ensure_one()
         pocketid_provider = self.env.ref(
             "usl_pocketid.provider_pocketid",
             raise_if_not_found=False,
         ).sudo()
         sso_only = is_sso_only(self.env)
-        is_pocketid_governed = (
-            self.usl_pocketid_access
-            or self.usl_identity_classification == "active"
-            or self.oauth_provider_id == pocketid_provider
-        )
+        is_pocketid_governed = self._usl_is_pocketid_governed()
         is_pocketid_oauth = (
             credential.get("type") == "oauth_token"
             and self.usl_pocketid_access
