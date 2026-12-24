@@ -165,6 +165,86 @@ class UslDocumentOperation(models.Model):
         )
         return candidates.with_user(self.env.user)._filtered_access("read")[:1]
 
+    def _link_policy(self):
+        """Return the relationship policy that this upload was filed under."""
+        self.ensure_one()
+        operation = self.sudo()
+        return {
+            "archive_mode": operation.archive_mode,
+            "policy_role": operation.document_role,
+            "attachment_origin": operation.attachment_origin,
+            "policy_reason": operation.policy_reason,
+        }
+
+    def _waiting_outcome(self):
+        """Return what became of a held upload that waited for another one.
+
+        Return nothing while the first upload runs. If it ended without a
+        document, this upload failed as well: the file is in no archive.
+        """
+        self.ensure_one()
+        operation = self.sudo()
+        if self.state != "duplicate" or not (operation.context_json or {}).get(
+            "waits_for_upload",
+        ):
+            return {}
+        Document = self.env["usl.document"]
+        documents = Document._find_same_content(
+            operation.checksum, operation.company_id,
+        )
+        if documents:
+            visible = documents.with_user(self.env.user)._filtered_access("read")[:1]
+            return {
+                "document_id": visible.id,
+                "error_message": visible._held_message(
+                    record_level=operation.res_model and operation.confidentiality,
+                ),
+            }
+        self.env.cr.execute(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM pg_locks
+                 WHERE locktype = 'advisory' AND granted AND objsubid = 1
+                   AND pid != pg_backend_pid()
+                   AND database = (
+                       SELECT oid FROM pg_database WHERE datname = current_database()
+                   )
+                   AND ((classid::bigint << 32) | objid::bigint)
+                       = hashtextextended(%s, 0)
+            )
+            """,
+            [
+                Document._upload_content_key(
+                    operation.checksum, operation.company_id,
+                ),
+            ],
+        )
+        # The lock first: an upload that ends in between has committed by then.
+        if self.env.cr.fetchone()[0] or Document._upload_is_running(
+            operation.checksum, operation.company_id, operation,
+        ):
+            return {}
+        return {
+            "state": "failed",
+            "error_message": _(
+                "This file was not archived: the earlier upload of the same file "
+                "did not finish. Upload the file again.",
+            ),
+        }
+
+    def _follow_first_upload(self):
+        """Record the outcome for the uploads that waited for another one."""
+        for operation in self:
+            as_uploader = operation.with_user(operation.user_id).with_context(
+                lang=operation.user_id.lang or self.env.lang,
+                allowed_company_ids=operation.company_id.ids,
+            )
+            values = as_uploader._waiting_outcome()
+            if values:
+                context = dict(operation.context_json)
+                context.pop("waits_for_upload")
+                operation.sudo().write({**values, "context_json": context})
+
     def _held_source_record(self):
         """Return the readable record this file was meant for, or False."""
         self.ensure_one()
@@ -180,14 +260,23 @@ class UslDocumentOperation(models.Model):
 
     def _workspace_values(self):
         self.ensure_one()
-        held = self.state == "duplicate"
+        outcome = self._waiting_outcome()
+        state = outcome.get("state", self.state)
+        held = state == "duplicate"
         existing = self._held_document()
         record = self._held_source_record() if held else False
-        document = existing if held else self.document_id or self.target_document_id
+        # An administrator can settle an upload with a document that the
+        # uploader cannot read: do not name it.
+        archived = self.document_id._filtered_access("read")
+        document = (
+            existing
+            if held
+            else archived or self.target_document_id._filtered_access("read")
+        )
         return {
             "id": self.id,
             "name": self.name,
-            "state": self.state,
+            "state": state,
             "status_label": {
                 "pending": _("Queued"),
                 "uploading": _("Sending to Documents"),
@@ -195,17 +284,24 @@ class UslDocumentOperation(models.Model):
                 "archived": _("Archived"),
                 "duplicate": _("Needs attention"),
                 "failed": _("Failed"),
-            }[self.state],
-            "error": self.error_message,
+            }[state],
+            "error": outcome.get("error_message", self.error_message),
+            # The workspace asks again while another upload sends the file.
+            "waiting": bool(
+                held
+                and not outcome
+                and (self.sudo().context_json or {}).get("waits_for_upload"),
+            ),
             # A held file is in no document of its own: callers read
             # document_id as "archived there".
-            "document_id": False if held else self.document_id.id,
+            "document_id": False if held else archived.id,
             "document_name": document.name or self.name,
             "existing_document_id": existing.id,
             "existing_document_name": existing.name,
             "can_attach": bool(
                 record
                 and existing.availability_state in ("available", "permission_error")
+                and not existing._level_conflicts_with(self.confidentiality)
                 and existing.has_access("write"),
             ),
             "record_name": record.display_name if record else False,
@@ -267,17 +363,23 @@ class UslDocumentOperation(models.Model):
             raise UserError(
                 _("The record of this upload no longer exists, or you cannot open it."),
             )
+        if document._level_conflicts_with(self.confidentiality):
+            raise UserError(document._held_message(record_level=self.confidentiality))
         context = self.sudo().context_json or {}
+        policy = self._link_policy()
         version = document.sudo()._version_with_checksum(self.checksum)
-        targets = [(record._name, record.id)]
+        targets = {(record._name, record.id): policy["policy_role"]}
         for target in context.get("related_records") or []:
             key = (target["model"], int(target["id"]))
             related = self.env[key[0]].browse(key[1]).exists()
-            if key not in targets and related and related.has_access("read"):
-                targets.append(key)
-        for res_model, res_id in targets:
+            if related and related.has_access("read"):
+                targets[key] = target.get("document_role") or policy["policy_role"]
+        for (res_model, res_id), role in targets.items():
             document.link_to_record(
-                res_model, res_id, version_id=version.paperless_version_id or None,
+                res_model,
+                res_id,
+                version_id=version.paperless_version_id or None,
+                **{**policy, "policy_role": role},
             )
         # A document that belongs to the record keeps its own level or takes
         # the stricter one of this upload; tell the person which one applies.
@@ -494,22 +596,16 @@ class UslDocumentOperation(models.Model):
                 and document.metadata_hash
             ):
                 known_metadata_hashes.add(document.metadata_hash)
-            if (
-                known_metadata_hashes
-                and operation.metadata_hash not in known_metadata_hashes
-            ):
-                operation.sudo().write(
-                    {
-                        "state": "duplicate",
-                        "document_id": document.id,
-                        "error_message": _(
-                            "Paperless matched identical content to an "
-                            "archive document with a different "
-                            "classification fingerprint. Review the "
-                            "classification before linking it.",
-                        ),
-                    },
+            if known_metadata_hashes and (
+                operation.metadata_hash not in known_metadata_hashes
+                or not self.env["usl.document"]._upload_can_reuse(
+                    document,
+                    operation,
+                    operation.context_json or {},
+                    operation._source_record_reference(),
                 )
+            ):
+                self.env["usl.document"]._upload_hold(operation, {}, document)
                 return None
         if document:
             values.pop("source", None)
@@ -553,6 +649,13 @@ class UslDocumentOperation(models.Model):
             },
         )
         return document_cache.create(values)
+
+    def _source_record_reference(self):
+        """Return the source record without an access check, or False."""
+        self.ensure_one()
+        if not self.res_id or self.res_model not in self.env:
+            return False
+        return self.env[self.res_model].sudo().browse(self.res_id)
 
     def _poll_bind_versions(self, document, payload):
         """Align original timestamps and the current version with this operation."""
@@ -638,6 +741,14 @@ class UslDocumentOperation(models.Model):
                 availability_state="available",
             )
             archive_context = operation.context_json or {}
+            if existing and not self.env["usl.document"]._upload_can_reuse(
+                existing,
+                operation,
+                archive_context,
+                operation._source_record_reference(),
+            ):
+                self.env["usl.document"]._upload_hold(operation, {}, existing)
+                return
             if existing and (archive_context or not operation.res_model):
                 if matching_version:
                     archive_context = {
@@ -695,6 +806,12 @@ class UslDocumentOperation(models.Model):
             raise AccessError(
                 _("Only Documents administrators may run the ingestion scheduler."),
             )
+        self.search(
+            [("state", "=", "duplicate"), ("acknowledged", "=", False)],
+            order="create_date, id",
+        ).filtered(
+            lambda item: (item.context_json or {}).get("waits_for_upload"),
+        )._follow_first_upload()
         operations = self.search(
             [("state", "=", "processing")],
             order="create_date, id",

@@ -3519,17 +3519,6 @@ msgstr ""
 
 #. module: usl_documents
 #. odoo-python
-#: code:addons/usl_documents/models/document.py:0
-msgid ""
-"Paperless matched identical content to an archive document with a different "
-"classification fingerprint. Review the classification before linking it."
-msgstr ""
-"Paperless a associé un contenu identique à un document d'archive dont "
-"l'empreinte de classification est différente. Vérifiez la classification "
-"avant de le lier."
-
-#. module: usl_documents
-#. odoo-python
 #: code:addons/usl_documents/models/metadata.py:0
 msgid "Paperless matching expressions are limited to 256 characters."
 msgstr ""
@@ -7109,18 +7098,6 @@ msgstr "%(count)s autres"
 #. module: usl_documents
 #. odoo-python
 #: code:addons/usl_documents/models/document_lifecycle.py:0
-msgid "1 record that you cannot see"
-msgstr "1 enregistrement que vous ne pouvez pas voir"
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document_lifecycle.py:0
-msgid "%(count)s records that you cannot see"
-msgstr "%(count)s enregistrements que vous ne pouvez pas voir"
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document_lifecycle.py:0
 msgid "“%(document)s” is still linked to: %(records)s. Remove every link before permanent deletion."
 msgstr "« %(document)s » est encore lié à : %(records)s. Retirez tous les liens avant la suppression définitive."
 
@@ -7201,3 +7178,33 @@ msgstr "Niveau de ce fichier dans Documents"
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Hide this message. Documents does not change."
 msgstr "Masquer ce message. Documents ne change pas."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "other records that you cannot see"
+msgstr "d’autres enregistrements que vous ne pouvez pas voir"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "a record that no longer exists"
+msgstr "un enregistrement qui n’existe plus"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: “%(document)s” already contains it. That document is “%(level)s”, so it cannot be attached to this record."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : « %(document)s » le contient déjà. Ce document a le niveau « %(level)s » : il ne peut pas être rattaché à cet enregistrement."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: “%(document)s” already contains it. Ask a Documents administrator to attach it to this record."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : « %(document)s » le contient déjà. Demandez à un administrateur de Documents de le rattacher à cet enregistrement."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "This file was not archived: the earlier upload of the same file did not finish. Upload the file again."
+msgstr "Ce fichier n’a pas été archivé : l’import précédent du même fichier n’a pas abouti. Importez le fichier à nouveau."

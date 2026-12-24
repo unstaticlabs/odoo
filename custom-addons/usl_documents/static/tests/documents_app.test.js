@@ -551,6 +551,44 @@ test("an upload held as a duplicate stays explained instead of spinning", async 
     );
 });
 
+test("a held upload follows the first upload of the same file until it ends", async () => {
+    const waiting = {
+        id: 44,
+        operation_id: 44,
+        name: "statement.pdf",
+        state: "duplicate",
+        status_label: "Needs attention",
+        error: "An earlier upload is still in progress.",
+        message: "An earlier upload is still in progress.",
+        waiting: true,
+    };
+    onRpc("usl.document", "workspace_data", () => emptyWorkspace);
+    onRpc("usl.document", "upload_from_odoo", () => waiting);
+    onRpc("usl.document.operation", "poll", ({ args }) => {
+        expect.step(`poll ${args[0][0]}`);
+        return {
+            44: {
+                ...waiting,
+                state: "failed",
+                status_label: "Failed",
+                error: "The earlier upload did not finish. Upload the file again.",
+                waiting: false,
+            },
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, { props: { action: action() } });
+    await contains("input[type=file]", { visible: false }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await expect.waitForSteps(["poll 44"]);
+    await waitFor(".alert-danger");
+
+    expect(".alert-danger").toHaveText(/Upload the file again/);
+    expect(".fa-spin").toHaveCount(0);
+});
+
 const heldWithDocument = {
     id: 43,
     operation_id: 43,

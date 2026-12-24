@@ -5485,7 +5485,7 @@ class TestDocuments(TransactionCase):
 
         self.assertEqual(operation.state, "duplicate")
         self.assertEqual(operation.document_id, document)
-        self.assertIn("classification fingerprint", operation.error_message)
+        self.assertIn("already contains it", operation.error_message)
         self.assertEqual(document.metadata_hash, "a" * 64)
         self.assertFalse(document.link_ids)
 

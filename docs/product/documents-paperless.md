@@ -296,9 +296,19 @@ message names the existing document only to a person who can read it. That
 person can select **Open existing document**, and **Attach to this record** when
 the upload came from a record. Otherwise the message asks for a Documents
 administrator, who sees the document and can attach it. The attached document
-keeps the stricter level of the two. A file that the record already has, or
-that has the same classification, is linked without a question. A copy in
+keeps the stricter level of the two, and the link keeps the evidence policy of
+the upload. A file that the record already has, or that has the same
+classification, is linked without a question if the person can read that
+document. The readers of an **HR restricted** or **Creator private** document
+stay the same, and it cannot be attached to a record that has another level.
+Only a person who can edit a document can make its level stricter. A copy in
 another company never holds an upload.
+
+When two people send the same file at the same time, one upload goes to
+Paperless and the other waits in **Needs attention**. If the first upload fails,
+the second one is marked **Failed** and asks for the file again. **Upload new
+version** does not look for a copy in other documents: it always adds the file
+to the open document.
 
 An upload can ask for a confidentiality level. Without one, the record decides,
 or the file is **Internal**. Odoo keeps the requested level, or refuses the
@@ -364,8 +374,10 @@ later replacement does not silently change the evidence for an older business
 decision.
 
 A document can go to Trash only after its last Odoo link is removed. The refusal
-names the linked records that the person can see, and counts the others. A link
-to a record that no longer exists does not count. A person can still use
+names the linked records that the person can see. It says when there are other
+records that they cannot see, without a number. A link to a record that no
+longer exists does not count; a permanent deletion still names it as a record
+that no longer exists. A person can still use
 Paperless to move a linked document to Trash. Such documents disappear from
 ordinary search but retain their stable Odoo relationships. **Trash** shows
 them as **In Trash**, suppresses normal edit/download actions, and offers

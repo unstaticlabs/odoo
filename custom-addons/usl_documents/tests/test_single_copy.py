@@ -4,8 +4,9 @@ import base64
 import hashlib
 from contextlib import contextmanager
 from unittest.mock import patch
+from uuid import uuid4
 
-from odoo import Command
+from odoo import Command, api
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -347,6 +348,22 @@ class TestSingleCopy(TransactionCase):
             document.id,
         )
 
+    def test_a_held_upload_fails_when_the_first_one_fails(self):
+        with self._archive():
+            first = self._upload()
+            second = self._upload(self.colleague, self.task)
+        self.assertTrue(second["waiting"])
+        self._operation(first).sudo().state = "failed"
+        held = self._operation(second, self.colleague)
+        self.assertEqual(held._workspace_values()["state"], "failed")
+        held.sudo()._follow_first_upload()
+        self.assertEqual(held.state, "failed")
+        self.assertIn("Upload the file again", held.error_message)
+        with self._archive() as upload:
+            again = self._upload(self.colleague, self.task)
+        upload.assert_called_once()
+        self.assertEqual(again["state"], "processing")
+
     def test_file_in_trash_is_restored_instead_of_uploaded(self):
         self._document(availability_state="trashed")
         with self._archive() as upload, self.assertRaisesRegex(UserError, "in Trash"):
@@ -367,7 +384,8 @@ class TestSingleCopy(TransactionCase):
             message = str(refusal.exception)
             self.assertIn("Copy Supplier", message)
             self.assertIn("Copy Task", message)
-            self.assertIn("1 enregistrement que vous ne pouvez pas voir", message)
+            self.assertIn("d’autres enregistrements que vous ne pouvez pas voir", message)
+            self.assertNotRegex(message, r"\d")
             self.assertNotIn("Hidden", message)
             self.assertEqual(document.availability_state, "available")
             detail = as_user.document_detail(document.id)
@@ -410,6 +428,189 @@ class TestSingleCopy(TransactionCase):
         ):
             as_manager.permanently_delete_from_trash()
         deletion.assert_not_called()
+
+    def test_permanent_deletion_says_that_a_linked_record_is_gone(self):
+        document = self._document()
+        task = self.task.copy()
+        document.link_to_record("project.task", task.id)
+        self.env.cr.execute("DELETE FROM project_task WHERE id = %s", [task.id])
+        self.env.invalidate_all()
+        blocker = document.with_user(self.manager)._links_blocker(permanent=True)
+        self.assertIn("a record that no longer exists", blocker)
+        self.assertNotIn("cannot see", blocker)
+
+    # Readers of the existing document ---------------------------------------
+
+    def _readers(self, document):
+        self.env.invalidate_all()
+        return [
+            person.login
+            for person in (self.user, self.colleague, self.third)
+            if document.with_user(person).has_access("read")
+        ]
+
+    def _restricted_document(self, level, owner, **values):
+        document = self.env["usl.document"].with_user(owner).sudo().create(
+            {
+                "name": "Restricted statement",
+                "paperless_id": 7001,
+                "company_id": self.company.id,
+                "confidentiality": level,
+                "access_scope": "company",
+                "review_state": "classified",
+                "permission_sync_state": "synchronized",
+                "checksum": CHECKSUM,
+                "metadata_hash": "0" * 64,
+                **values,
+            },
+        )
+        return document.sudo(False)
+
+    def _assert_upload_keeps_the_readers(self, level):
+        self.third = self._person("copy-third", "project.group_project_user")
+        if level == "hr":
+            self.user.group_ids += self.env.ref("usl_documents.group_documents_hr")
+        document = self._restricted_document(level, self.user)
+        with self._archive() as upload:
+            document.with_user(self.user).link_to_record(
+                "project.task", self.task.id,
+            )
+            before = self._readers(document)
+            result = self._upload(self.colleague, self.task)
+            _attachment, queued = self._queued_attachment(
+                self.task, self.colleague,
+            )
+            queued._process_native_attachment()
+        upload.assert_not_called()
+        self.assertEqual(before, [self.user.login])
+        self.assertEqual(self._readers(document), before)
+        self.assertEqual(document.access_scope, "company")
+        self.assertEqual(document.confidentiality, level)
+        self.assertEqual(result["state"], "duplicate")
+        self.assertFalse(result["document_id"])
+        self.assertFalse(result["existing_document_id"])
+        self.assertNotIn("Restricted", str(result))
+        self.assertEqual(queued.state, "duplicate")
+        self.assertFalse(queued.document_id)
+        self.assertNotIn("Restricted", queued.error_message)
+
+    def test_upload_on_a_task_keeps_the_readers_of_an_hr_document(self):
+        self._assert_upload_keeps_the_readers("hr")
+
+    def test_upload_on_a_task_keeps_the_readers_of_a_private_document(self):
+        self._assert_upload_keeps_the_readers("private")
+
+    def test_owner_uploads_again_and_the_readers_stay_the_same(self):
+        self.third = self._person("copy-third", "project.group_project_user")
+        document = self._restricted_document("private", self.user)
+        with (
+            self._archive() as upload,
+            patch.object(
+                PaperlessClient,
+                "update_document_metadata",
+                return_value={"id": document.paperless_id, "title": document.name},
+            ),
+        ):
+            document.with_user(self.user).link_to_record(
+                "project.task", self.task.id,
+            )
+            result = self._upload(record=self.task)
+        upload.assert_not_called()
+        self.assertEqual(result["document_id"], document.id)
+        self.assertEqual(self._readers(document), [self.user.login])
+        self.assertEqual(self._links(document), {("project.task", self.task.id)})
+
+    def test_two_people_upload_the_same_private_file(self):
+        self.third = self._person("copy-third", "project.group_project_user")
+        Document = self.env["usl.document"]
+        with self._archive():
+            first = self._upload(confidentiality="private")
+        fingerprint = self._operation(first).sudo().metadata_hash
+        self._operation(first).sudo().unlink()
+        document = self._restricted_document(
+            "private", self.user, metadata_hash=fingerprint,
+        )
+        with self._archive() as upload:
+            result = self._upload(self.colleague, confidentiality="private")
+        upload.assert_not_called()
+        self.assertEqual(result["state"], "duplicate")
+        self.assertFalse(result["document_id"])
+        self.assertFalse(result["existing_document_id"])
+        self.assertNotIn("Restricted", str(result))
+        self.assertEqual(self._readers(document), [self.user.login])
+        self.assertEqual(Document.search_count([("checksum", "=", CHECKSUM)]), 1)
+
+    def test_hr_document_is_not_attached_to_a_record_of_another_level(self):
+        self.user.group_ids += self.env.ref("usl_documents.group_documents_hr")
+        document = self._restricted_document("hr", self.user)
+        with self._archive():
+            result = self._upload(record=self.task)
+            self.assertEqual(result["existing_document_id"], document.id)
+            self.assertFalse(result["can_attach"])
+            self.assertIn("cannot be attached to this record", result["message"])
+            with self.assertRaisesRegex(UserError, "cannot be attached"):
+                self._operation(result).action_attach_existing()
+        self.assertFalse(self._links(document))
+
+    def test_a_reader_does_not_raise_the_level(self):
+        document = self._document()
+        document.link_to_record("project.task", self.task.id)
+        Document = type(self.env["usl.document"])
+        has_access = Document.has_access
+
+        def read_only(records, operation):
+            return operation == "read" and has_access(records, operation)
+
+        with (
+            self._archive() as upload,
+            patch.object(Document, "has_access", read_only),
+        ):
+            result = self._upload(record=self.task, confidentiality="accounting")
+        upload.assert_not_called()
+        self.assertEqual(result["state"], "duplicate")
+        self.assertFalse(result["can_attach"])
+        self.assertEqual(document.confidentiality, "internal")
+
+    # Accounting evidence ----------------------------------------------------
+
+    def _held_journal_entry(self):
+        entry = self.env["account.move"].with_user(self.manager).create(
+            {"move_type": "entry"},
+        )
+        document = self._document()
+        _attachment, operation = self._queued_attachment(entry, self.manager)
+        operation._process_native_attachment()
+        self.assertEqual(operation.state, "duplicate")
+        self.assertEqual(operation.archive_mode, "mandatory")
+        self.assertEqual(operation.document_role, "evidence")
+        return entry, document, operation
+
+    def _assert_evidence_link(self, document, entry, operation):
+        link = document.sudo().link_ids.filtered(
+            lambda item: item.res_model == "account.move"
+            and item.res_id == entry.id,
+        )
+        self.assertEqual(link.archive_mode, "mandatory")
+        self.assertEqual(link.policy_role, "evidence")
+        self.assertEqual(link.document_role, "evidence")
+        self.assertEqual(link.attachment_origin, operation.attachment_origin)
+        self.assertEqual(link.policy_reason, operation.policy_reason)
+        self.assertTrue(document.accounting_evidence)
+        self.assertEqual(operation.state, "archived")
+
+    def test_attach_keeps_the_accounting_evidence_policy(self):
+        with self._archive():
+            entry, document, operation = self._held_journal_entry()
+            operation.with_user(self.manager).action_attach_existing()
+        self._assert_evidence_link(document, entry, operation)
+
+    def test_a_link_made_by_hand_takes_the_accounting_evidence_policy(self):
+        with self._archive():
+            entry, document, operation = self._held_journal_entry()
+            document.with_user(self.manager).link_to_record(
+                "account.move", entry.id,
+            )
+        self._assert_evidence_link(document, entry, operation)
 
     # Level ------------------------------------------------------------------
 
@@ -510,3 +711,71 @@ class TestSingleCopy(TransactionCase):
                 env=service, record=self.task, confidentiality="private",
             )
         self.assertEqual(result["confidentiality"], "private")
+
+
+@tagged("post_install", "-at_install", "usl_documents")
+class TestSingleCopyAtTheSameTime(TransactionCase):
+    """Two transactions send the same file; only one reaches Paperless."""
+
+    def setUp(self):
+        super().setUp()
+        self.content = f"%PDF-1.4 two transactions {uuid4()}".encode()
+        self.checksum = hashlib.sha256(self.content).hexdigest()
+        self.addCleanup(self._remove_operations)
+
+    def _remove_operations(self):
+        with self.registry.cursor() as cr:
+            cr.execute(
+                "DELETE FROM usl_document_operation WHERE checksum = %s",
+                [self.checksum],
+            )
+
+    def _upload_in(self, cr):
+        env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+        result = env["usl.document"].upload_from_odoo(
+            "statement.pdf",
+            base64.b64encode(self.content).decode(),
+            "application/pdf",
+        )
+        return env["usl.document.operation"].browse(result["operation_id"]), result
+
+    @contextmanager
+    def _paperless(self):
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(
+                PaperlessClient, "upload_multipart", return_value="task-copy",
+            ) as upload,
+        ):
+            yield upload
+
+    def test_the_second_upload_waits_while_the_first_one_is_open(self):
+        with (
+            self._paperless() as upload,
+            self.registry.cursor() as first_cr,
+            self.registry.cursor() as second_cr,
+        ):
+            self._upload_in(first_cr)
+            held, result = self._upload_in(second_cr)
+            self.assertEqual(result["state"], "duplicate")
+            self.assertTrue(result["waiting"])
+            upload.assert_called_once()
+            # The first one ends without an archive: the second one says so.
+            first_cr.rollback()
+            self.assertEqual(held._workspace_values()["state"], "failed")
+            second_cr.rollback()
+
+    def test_the_second_upload_sees_a_commit_after_its_first_read(self):
+        with (
+            self._paperless() as upload,
+            self.registry.cursor() as first_cr,
+            self.registry.cursor() as second_cr,
+        ):
+            second_cr.execute("SELECT count(*) FROM usl_document_operation")
+            self._upload_in(first_cr)
+            first_cr.commit()
+            held, result = self._upload_in(second_cr)
+            self.assertEqual(result["state"], "duplicate")
+            self.assertTrue(held._workspace_values()["waiting"])
+            upload.assert_called_once()
+            second_cr.rollback()

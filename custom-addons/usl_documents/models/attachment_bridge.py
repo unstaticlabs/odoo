@@ -409,7 +409,12 @@ class UslDocument(models.Model):
                     or bool(context.get("accounting_evidence"))
                 ),
                 "access_scope": (
-                    "linked_record"
+                    # The readers of a restricted document stay the same: a
+                    # link must not hand it over to the readers of a record.
+                    "company"
+                    if document.access_scope == "company"
+                    and document.confidentiality in ("hr", "private")
+                    else "linked_record"
                     if "linked_record" in access_scopes
                     else (
                         context.get("access_scope")
@@ -868,11 +873,16 @@ class UslDocumentOperation(models.Model):
                     attachment,
                     context=raw_context,
                 )
-                trashed._register_trashed_archive_context(
-                    archive_context,
-                    submitted_by=self.user_id,
-                    access_user=self._archive_context_access_user(),
-                )
+                if self.env["usl.document"]._upload_can_reuse(
+                    trashed, self, raw_context, source_record,
+                ):
+                    trashed._register_trashed_archive_context(
+                        archive_context,
+                        submitted_by=self.user_id,
+                        access_user=self._archive_context_access_user(),
+                    )
+                else:
+                    trashed = trashed.browse()
                 self.sudo().write(
                     {
                         "state": "failed",

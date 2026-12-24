@@ -3512,6 +3512,10 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(result.message, { type: "warning" });
                 }
                 await this.load();
+                if (result.waiting) {
+                    // Another upload sends this file: follow how it ends.
+                    await this.pollOperation(result.operation_id);
+                }
                 if (result.document_id) {
                     // The identical archive document was reused: like a
                     // finished upload, nothing is left to follow.
@@ -3802,6 +3806,11 @@ export class DocumentsWorkspaceView extends Component {
                         status.error || "Paperless processing failed.",
                         { type: "danger", sticky: true }
                     );
+                    await this.load();
+                    return;
+                }
+                if (status.state === "duplicate" && !status.waiting) {
+                    // The banner says what the person can do now.
                     await this.load();
                     return;
                 }

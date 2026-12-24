@@ -200,7 +200,9 @@ class UslDocument(models.Model):
             company=company,
             availability_state="available",
         )
-        if existing:
+        if existing and self._upload_can_reuse(
+            existing, operation, archive_context, source_record,
+        ):
             retry_operation.acknowledge()
             if source_record and self._paperless().configured:
                 archive_context = self._prepare_archive_context(
@@ -222,7 +224,7 @@ class UslDocument(models.Model):
             company=company,
             availability_state="trashed",
         )
-        if trashed:
+        if trashed and not existing:
             raise UserError(
                 _(
                     "Identical content and classification are already in Trash. "
@@ -245,7 +247,7 @@ class UslDocument(models.Model):
             original_modified_at,
         )
         same_content = self._upload_same_content(
-            checksum, metadata_hash, company, source_record, operation,
+            checksum, company, source_record, operation, archive_context,
         )
         if same_content["reuse"]:
             retry_operation.acknowledge()
@@ -270,6 +272,9 @@ class UslDocument(models.Model):
         if same_content["in_progress"]:
             if operation:
                 return operation._wait_for_archive_sync()
+            operation_values["context_json"] = {
+                **archive_context, "waits_for_upload": True,
+            }
             return self._upload_hold(
                 operation,
                 operation_values,
@@ -289,7 +294,11 @@ class UslDocument(models.Model):
         mirrored, mirrored_version, same_remote_content, unknown_remote_matches = (
             self._upload_remote_matches(checksum, metadata_hash, company)
         )
-        if mirrored:
+        if mirrored and not self._upload_can_reuse(
+            mirrored, operation, archive_context, source_record,
+        ):
+            same_remote_content |= mirrored
+        elif mirrored:
             retry_operation.acknowledge()
             return self._upload_reuse_document(
                 mirrored,
@@ -353,27 +362,124 @@ class UslDocument(models.Model):
         }
 
     @api.model
+    def _upload_content_key(self, checksum, company):
+        """Name the lock that one upload of a file holds until it commits."""
+        return f"usl_documents:content:{company.id}:{checksum}"
+
+    @api.model
+    def _upload_in_progress(self, checksum, company, operation):
+        """Say if another upload sends this file, and reserve it if not.
+
+        Another transaction can send the file and not be visible here. The
+        lock covers it until it commits, and its operation covers it then.
+        """
+        self.env.cr.execute(
+            "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
+            [self._upload_content_key(checksum, company)],
+        )
+        if not self.env.cr.fetchone()[0]:
+            return True
+        return self._upload_is_running(checksum, company, operation)
+
+    @api.model
+    def _upload_is_running(self, checksum, company, operation):
+        """Say if another upload of this file runs, or ended a moment ago.
+
+        This transaction keeps its first snapshot, so a new one reads what the
+        others committed since then.
+        """
+        operations = self.env["usl.document.operation"].sudo()
+        same_file = [
+            ("checksum", "=", checksum),
+            ("company_id", "=", company.id),
+            ("id", "!=", operation.id),
+        ]
+        if operations.search_count(
+            [*same_file, ("state", "in", ("uploading", "processing"))], limit=1,
+        ):
+            return True
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT id FROM usl_document_operation
+                 WHERE checksum = %s AND company_id = %s AND id != %s
+                   AND state IN ('uploading', 'processing', 'archived')
+                """,
+                [checksum, company.id, operation.id or 0],
+            )
+            committed = {row[0] for row in new_cr.fetchall()}
+        known = operations.search([*same_file, ("state", "=", "archived")])
+        return bool(committed - set(known.ids))
+
+    @api.model
+    def _upload_can_reuse(self, document, operation, archive_context, source_record):
+        """Say if this upload can use this document without a decision.
+
+        The uploader must read the document already, and nothing may change for
+        its readers: a restricted document gets no link to a record with
+        another level, and only a person who can edit it makes it stricter.
+        ``document`` comes from an elevated search; the caller is ``self.env``.
+        """
+        if self.env.su and not operation:
+            return True
+        person = (
+            operation._archive_context_access_user() if operation else self.env.user
+        )
+        document = document.sudo()
+        as_person = document.with_user(person).with_context(
+            allowed_company_ids=[
+                int(archive_context.get("company_id") or 0) or person.company_id.id,
+            ],
+        )
+        if not as_person.has_access("read"):
+            return False
+        level = archive_context.get("confidentiality") or "internal"
+        if (
+            source_record
+            and not document._is_linked_to(source_record)
+            and document._level_conflicts_with(level)
+        ):
+            return False
+        stricter = CONFIDENTIALITY_ORDER[level] > CONFIDENTIALITY_ORDER.get(
+            document.confidentiality, 0,
+        ) or (
+            archive_context.get("accounting_evidence")
+            and not document.accounting_evidence
+        )
+        return not stricter or as_person.has_access("write")
+
+    def _is_linked_to(self, record):
+        self.ensure_one()
+        return bool(
+            self.sudo().link_ids.filtered(
+                lambda link: link.active
+                and link.res_model == record._name
+                and link.res_id == record.id,
+            ),
+        )
+
+    def _level_conflicts_with(self, level):
+        """Say if a record of this level is wrong for a restricted document."""
+        self.ensure_one()
+        own_level = self.sudo().confidentiality
+        return own_level in ("hr", "private") and level != own_level
+
+    @api.model
     def _upload_same_content(
-        self, checksum, metadata_hash, company, source_record, operation,
+        self, checksum, company, source_record, operation, archive_context,
     ):
         """Look for this file in Documents, whatever its classification.
 
-        ``reuse`` is a document that needs no decision: the source record has
-        it already, or it carries the same classification. ``documents`` are
-        the others, and ``in_progress`` says that the file is on its way.
+        ``reuse`` is a document that the source record has already, and that
+        needs no decision. ``documents`` are all the documents with this file,
+        and ``in_progress`` says that the file is on its way.
         """
         documents = self._find_same_content(checksum, company)
         reuse = documents.filtered(
-            lambda document: document._archive_fingerprint_version(
-                checksum, metadata_hash,
-            )[0]
-            or (
-                source_record
-                and document.link_ids.filtered(
-                    lambda link: link.active
-                    and link.res_model == source_record._name
-                    and link.res_id == source_record.id,
-                )
+            lambda document: source_record
+            and document._is_linked_to(source_record)
+            and self._upload_can_reuse(
+                document, operation, archive_context, source_record,
             ),
         )[:1]
         if not documents:
@@ -389,17 +495,8 @@ class UslDocument(models.Model):
         return {
             "reuse": reuse,
             "documents": documents,
-            "in_progress": bool(
-                self.env["usl.document.operation"].sudo().search_count(
-                    [
-                        ("checksum", "=", checksum),
-                        ("company_id", "=", company.id),
-                        ("state", "in", ("uploading", "processing")),
-                        ("id", "!=", operation.id),
-                    ],
-                    limit=1,
-                ),
-            ),
+            "in_progress": not documents
+            and self._upload_in_progress(checksum, company, operation),
         }
 
     @api.model
@@ -444,20 +541,13 @@ class UslDocument(models.Model):
         visible = self.browse()
         if documents and not service:
             visible = documents.with_user(person)._filtered_access("read")[:1]
-        if visible:
-            message = (
-                _(
-                    "This file was not archived again: “%(document)s” already "
-                    "contains it. Open that document, and attach it to this "
-                    "record if it belongs here.",
-                    document=visible.name,
-                )
-                if values.get("res_model")
-                else _(
-                    "This file was not archived again: “%(document)s” already "
-                    "contains it.",
-                    document=visible.name,
-                )
+        if not message and not service:
+            message = visible._held_message(
+                record_level=(
+                    values.get("confidentiality") or operation.confidentiality
+                    if values.get("res_model") or operation.res_model
+                    else False
+                ),
             )
         elif documents and service:
             message = _(
@@ -465,12 +555,6 @@ class UslDocument(models.Model):
                 "contains it. A Documents administrator must link that document "
                 "to the record. Then try again.",
             )
-        message = message or _(
-            "This file was not archived: the archive already holds it, "
-            "in a document you cannot see. Ask a Documents "
-            "administrator to give you access to that document rather "
-            "than uploading this file again.",
-        )
         operation = self._upload_store_operation(
             operation,
             {
@@ -493,6 +577,47 @@ class UslDocument(models.Model):
             "operation_id": operation.id,
             "message": message,
         }
+
+    def _held_message(self, *, record_level=False):
+        """Explain a held upload to a person who can read this document.
+
+        An empty recordset stands for a document that the person cannot read.
+        """
+        if not self:
+            return _(
+                "This file was not archived: the archive already holds it, "
+                "in a document you cannot see. Ask a Documents "
+                "administrator to give you access to that document rather "
+                "than uploading this file again.",
+            )
+        self.ensure_one()
+        if not record_level:
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it.",
+                document=self.name,
+            )
+        if self._level_conflicts_with(record_level):
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it. That document is “%(level)s”, so it cannot be "
+                "attached to this record.",
+                document=self.name,
+                level=self._confidentiality_values()["confidentiality_label"],
+            )
+        if not self.has_access("write"):
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it. Ask a Documents administrator to attach it to "
+                "this record.",
+                document=self.name,
+            )
+        return _(
+            "This file was not archived again: “%(document)s” already "
+            "contains it. Open that document, and attach it to this "
+            "record if it belongs here.",
+            document=self.name,
+        )
 
     @api.model
     def _upload_decode_content(self, filename, content_base64, confidentiality):
@@ -810,6 +935,18 @@ class UslDocument(models.Model):
         metadata_hash,
     ):
         """Attach the upload's classification to an identical existing document."""
+        if document._level_conflicts_with(archive_context.get("confidentiality")):
+            # The record has this restricted document already: add no reader.
+            archive_context = {
+                **archive_context,
+                "related_records": [
+                    target
+                    for target in archive_context.get("related_records") or []
+                    if document._is_linked_to(
+                        self.env[target["model"]].browse(int(target["id"])),
+                    )
+                ],
+            }
         if version:
             archive_context = {
                 **archive_context,
@@ -995,6 +1132,13 @@ class UslDocument(models.Model):
                 document.with_user(
                     self.env.ref("base.user_root"),
                 ).action_sync_permissions()
+        link = document.link_ids.filtered(
+            lambda item: item.active
+            and item.res_model == res_model
+            and item.res_id == res_id,
+        )
+        for operation in held:
+            link._keep_strictest_policy(**operation._link_policy())
         held.write(
             {
                 "state": "archived",
@@ -1002,22 +1146,22 @@ class UslDocument(models.Model):
                 "error_message": False,
             },
         )
+        document.reconcile_linked_classification(limit=1000)
 
     def _links_blocker(self, *, permanent=False):
         """Explain which records still need this document, or return False.
 
-        Name only the records the current user can read, and count the others.
-        A link to a record that no longer exists protects nothing, except from
-        a permanent deletion.
+        Name only the records the current user can read, and say that others
+        exist. A link to a record that no longer exists protects nothing,
+        except from a permanent deletion.
         """
         self.ensure_one()
-        links = self.sudo().link_ids.filtered("active")
-        if not permanent:
-            links = links.filtered(
-                lambda link: link.res_model in self.env
-                and self.env[link.res_model].sudo().browse(link.res_id).exists(),
-            )
-        if not links:
+        every_link = self.sudo().link_ids.filtered("active")
+        links = every_link.filtered(
+            lambda link: link.res_model in self.env
+            and self.env[link.res_model].sudo().browse(link.res_id).exists(),
+        )
+        if not (every_link if permanent else links):
             return False
         visible = links & self._accessible_active_links().sudo()
         shown = visible[:10]
@@ -1030,15 +1174,12 @@ class UslDocument(models.Model):
             for link in shown
         ]
         others = len(visible) - len(shown)
-        hidden = len(links) - len(visible)
         if others:
             names.append(_("%(count)s more", count=others))
-        if hidden:
-            names.append(
-                _("1 record that you cannot see")
-                if hidden == 1
-                else _("%(count)s records that you cannot see", count=hidden),
-            )
+        if links - visible:
+            names.append(_("other records that you cannot see"))
+        if permanent and every_link - links:
+            names.append(_("a record that no longer exists"))
         values = {"document": self.name, "records": ", ".join(names)}
         if permanent:
             return _(
