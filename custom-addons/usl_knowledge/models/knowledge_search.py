@@ -7,10 +7,13 @@ Both give a relevance between 0 and 1.
 
 import json
 import re
+from collections import defaultdict
+from string import punctuation
+from unicodedata import normalize
 
 from odoo import api, fields, models
 from odoo.fields import Domain
-from odoo.tools import SQL, split_every
+from odoo.tools import SQL, remove_accents, split_every
 
 from odoo.addons.usl_home.models.task_semantics import TEXT_LIMIT, _configured_model, _embeddings
 
@@ -29,8 +32,37 @@ HEADING = TEXT_LIMIT - PASSAGE - 2
 BATCH = 32
 
 
+# Each letter with the accents it may have, in one sign or as signs of their own after it.
+# The database of production has no unaccent, and translate() reads long texts ten times slower.
+ACCENTED = defaultdict(str)
+for _sign in map(chr, range(0xC0, 0x250)):
+    if re.fullmatch("[a-z]", _letter := remove_accents(_sign).lower()):
+        ACCENTED[_letter] += _sign
+MARKS = "".join(map(chr, range(0x300, 0x370)))
+
+
+def pattern(query):
+    """What finds these words with or without accents, for PostgreSQL as for Python."""
+    def one(sign):
+        letter = remove_accents(sign).lower()
+        if letter in ACCENTED:
+            return f"[{letter}{ACCENTED[letter]}{sign}][{MARKS[0]}-{MARKS[-1]}]*"
+        if sign in "'’":
+            return "['’]"
+        return f"\\{sign}" if sign in punctuation else sign
+
+    def one_or_two(found):
+        signs = found[0].lower()
+        for joined, (first, second) in (("œ", "oe"), ("æ", "ae")):
+            if signs in (joined, first + second):
+                return f"(?:{one(first)}{one(second)}|{joined})"
+        return one(found[0])
+
+    return re.sub("oe|œ|ae|æ|.", one_or_two, normalize("NFC", query), flags=re.I | re.S)
+
+
 def words(query):
-    return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", query)
+    return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", normalize("NFC", query))
 
 
 def pieces(paragraph):
@@ -98,35 +130,39 @@ class KnowledgeSearch(models.Model):
         if operator not in ("ilike", "="):
             return NotImplemented
         query = " ".join((value or "").split())
-        said = [Domain("name", "ilike", word) | Domain("text", "ilike", word) for word in words(query)]
-        found = Domain.AND(said) if said else Domain("name", "ilike", query) | Domain("text", "ilike", query)
-        if self.env.registry.has_trigram and sum(char.isalpha() for char in query) >= 4:
-            near = SQL(
-                "SELECT id FROM usl_knowledge_canvas WHERE strict_word_similarity(%s, %s) >= %s",
-                self._folded(SQL("%s", query)), self._folded(SQL("name")), NEAR_SPELLING,
-            )
-            found |= Domain("id", "in", near)
-        return found
+        asked = [pattern(word) for word in words(query) or [query]]
+        near = self.env.registry.has_trigram and sum(char.isalpha() for char in query) >= 4
+
+        def found(table):
+            said = SQL(" AND ").join(self._says(table, word) for word in asked)
+            return SQL("((%s) OR %s >= %s)", said, self._likeness(table.name, query), NEAR_SPELLING) if near else SQL("(%s)", said)
+
+        return Domain.custom(to_sql=found)
 
     @api.model
-    def _folded(self, value):
-        return self.env.registry.unaccent(SQL("lower(%s::text)", value))
+    def _says(self, table, word):
+        return SQL("(%s ~* %s OR (%s IS NOT NULL AND %s ~* %s))", table.name, word, table.text, table.text, word)
+
+    @api.model
+    def _likeness(self, name, query):
+        """How near the spelling of a search is to a name, as SQL."""
+        plain = "".join(letter * len(signs) for letter, signs in ACCENTED.items())
+        name = SQL("translate(%s, %s, %s)", name, "".join(ACCENTED.values()) + MARKS, plain)
+        return SQL("strict_word_similarity(%s, lower(%s))", remove_accents(query).lower(), name)
 
     @api.model
     def _relevance(self, table, query):
         """How well the words of a file answer, as SQL: in its name first, then in its text."""
-        name, text = (self._folded(SQL("coalesce(%s, '')", column)) for column in (table.name, table.text))
-        whole = self._folded(SQL("%s", query))
-        every = [self._folded(SQL("%s", word)) for word in words(query)] or [whole]
-        near = SQL("strict_word_similarity(%s, %s)", whole, name) if self.env.registry.has_trigram else SQL("0.5")
+        whole, every = pattern(query), [pattern(word) for word in words(query) or [query]]
         return SQL(
-            """CASE WHEN %(name)s = %(whole)s THEN 1 WHEN starts_with(%(name)s, %(whole)s) THEN 0.95
-                    WHEN strpos(%(name)s, %(whole)s) > 0 THEN 0.9 WHEN %(all_in_name)s THEN 0.85
-                    WHEN strpos(%(text)s, %(whole)s) > 0 THEN 0.75 WHEN %(all_in_text)s THEN 0.65
+            """CASE WHEN %(name)s ~* %(is_name)s THEN 1 WHEN %(name)s ~* %(starts_name)s THEN 0.95
+                    WHEN %(name)s ~* %(whole)s THEN 0.9 WHEN %(all_in_name)s THEN 0.85
+                    WHEN %(text)s ~* %(whole)s THEN 0.75 WHEN %(all_in_text)s THEN 0.65
                     ELSE 0.3 + 0.4 * %(near)s END""",
-            name=name, text=text, whole=whole, near=near,
-            all_in_name=SQL(" AND ").join(SQL("strpos(%s, %s) > 0", name, word) for word in every),
-            all_in_text=SQL(" AND ").join(SQL("strpos(%s || ' ' || %s, %s) > 0", name, text, word) for word in every),
+            name=table.name, text=table.text, whole=whole, is_name=f"^{whole}$", starts_name=f"^{whole}",
+            near=self._likeness(table.name, query) if self.env.registry.has_trigram else SQL("0.5"),
+            all_in_name=SQL(" AND ").join(SQL("%s ~* %s", table.name, word) for word in every),
+            all_in_text=SQL(" AND ").join(self._says(table, word) for word in every),
         )
 
     def _related(self):
@@ -160,8 +196,7 @@ class KnowledgeSearch(models.Model):
     def _around(self, text, query):
         """The part of a text where the search is found."""
         for wanted in (query, *sorted(words(query), key=len, reverse=True)):
-            # Folded letter by letter, to cut the text at the same place.
-            if found := re.search(re.escape(wanted), text, re.I):
+            if found := re.search(pattern(wanted), text, re.I):
                 start = max(0, found.start() - 60)
                 start = text.rfind(" ", 0, start) + 1 if start else 0
                 return ("…" if start else "") + " ".join(text[start:start + EXCERPT].split())
