@@ -1616,11 +1616,13 @@ msgstr "Je n’ai pas pu terminer cette réponse. Votre retour est enregistré."
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "I need one more detail to prepare the draft."
 msgstr "Il me manque une précision pour préparer la proposition."
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "I prepared a draft. Review it before sending."
 msgstr "J’ai préparé une proposition. Vérifiez-la avant de l’envoyer."
 
@@ -1738,6 +1740,7 @@ msgstr "Traitement toujours en cours…"
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "What happened, and what did you expect instead?"
 msgstr "Que s’est-il passé et qu’attendiez-vous à la place ?"
 
@@ -1833,37 +1836,49 @@ msgstr "Ce retour est retiré."
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "Feedback withdrawn."
 msgstr "Retour retiré."
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "Only the reporter can withdraw this feedback."
 msgstr "Seul l’auteur peut retirer ce retour."
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "Withdrawn feedback cannot be retried."
 msgstr "Un retour retiré ne peut pas être relancé."
 
 #. module: usl_feedback
 #. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "Withdrawn feedback cannot be sent to the product team."
 msgstr "Un retour retiré ne peut pas être envoyé à l’équipe produit."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "Only the reporter can reply through this feedback conversation."
 msgstr "Seul l’auteur peut répondre dans cette conversation de retour."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
 msgid "Post a reply before asking the feedback assistant to continue."
 msgstr "Publiez une réponse avant de demander à l’assistant de continuer."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/feedback_agent_run.py:0
 msgid "I need one detail to prepare a useful draft."
 msgstr "Il me manque une précision pour préparer un brouillon utile."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/feedback_agent_run.py:0
 msgid "What were you trying to do, and what happened instead?"
 msgstr "Que cherchiez-vous à faire et que s’est-il passé à la place ?"
 
@@ -1880,14 +1895,20 @@ msgid "I prepared a draft from your report. Review it before sending."
 msgstr "J’ai préparé un brouillon à partir de votre retour. Relisez-le avant de l’envoyer."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Odoo will use fixed local replies. No feedback will be sent to Gemini."
 msgstr "Odoo utilisera des réponses locales prédéfinies. Aucun retour ne sera envoyé à Gemini."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Fixed local replies are ready. No external request was made."
 msgstr "Les réponses locales prédéfinies sont prêtes. Aucune requête externe n’a été effectuée."
 
 #. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Select a Gemini model first."
 msgstr "Sélectionnez d’abord un modèle Gemini."
 
@@ -2471,36 +2492,43 @@ msgid "Feedback: UX"
 msgstr "Retour produit : UX"
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Gemini model access"
 msgstr "Accès aux modèles Gemini"
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Gemini structured reply"
 msgstr "Réponse structurée de Gemini"
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Projects MCP access"
 msgstr "Accès au MCP Projets"
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "Gemini Projects MCP lookup"
 msgstr "Recherche de Gemini via le MCP Projets"
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "%(stage)s: %(reason)s"
 msgstr "%(stage)s : %(reason)s"
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "External feedback checks are disabled on a neutralized database."
 msgstr "Les vérifications externes de l’assistant sont désactivées sur une base neutralisée."
 
 #. module: usl_feedback
+#. odoo-python
 #: code:addons/usl_feedback/models/res_config_settings.py:0
 msgid "The Projects MCP endpoint could not be reached. Check its URL and service status."
 msgstr "Le MCP Projets est inaccessible. Vérifiez son URL et l’état du service."
@@ -2614,3 +2642,21 @@ msgstr "Pull request (obsolète)"
 #: model:ir.model.fields,help:usl_feedback.field_project_task__usl_feedback_pr_url
 msgid "Deprecated: use the generic Link field. Kept for history only."
 msgstr "Obsolète : utilisez le champ Lien générique. Conservé pour l'historique uniquement."
+
+#. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
+msgid "Only feedback maintainers can open a card directly on the board."
+msgstr "Seuls les responsables des retours peuvent ouvrir une carte directement sur le tableau."
+
+#. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/models/project_task.py:0
+msgid "Feedback release identity must be an exact 40-character SHA or Unknown."
+msgstr "L’identité de version du retour doit être un SHA exact de 40 caractères ou Unknown."
+
+#. module: usl_feedback
+#. odoo-python
+#: code:addons/usl_feedback/wizard/feedback_submission.py:0
+msgid "The screenshot must belong to this feedback draft's attachments."
+msgstr "La capture d’écran doit faire partie des pièces jointes de ce brouillon de retour."

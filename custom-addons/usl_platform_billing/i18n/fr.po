@@ -2961,3 +2961,9 @@ msgstr "à vérifier"
 #: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_usl_platform_billing_platform_form
 msgid "processing"
 msgstr "en cours"
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/payout.py:0
+msgid "Only draft or cancelled payouts can be deleted."
+msgstr "Seuls les versements en brouillon ou annulés peuvent être supprimés."
