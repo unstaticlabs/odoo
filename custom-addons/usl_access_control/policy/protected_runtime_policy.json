@@ -715,11 +715,6 @@
       }
     },
     {
-      "action_key": "rpc:ir.attachment.action_remove_archived_from_record",
-      "action_name": "permanently delete attachment evidence from a business record",
-      "classification": "protected"
-    },
-    {
       "action_key": "rpc:ir.attachment.unlink",
       "action_name": "permanently delete attachment evidence from a business record",
       "classification": "protected"

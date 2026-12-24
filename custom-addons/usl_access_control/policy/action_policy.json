@@ -3982,26 +3982,6 @@
     },
     {
       "action_keys": [
-        "rpc:ir.attachment.action_remove_archived_from_record"
-      ],
-      "classification": "protected",
-      "consequence": "Removes a file from a business record. It permanently deletes the file when Documents does not confirm an available copy of its current content.",
-      "domain": "documents_and_communications",
-      "evidence_id": "documents-record-attachment-removal-20261224",
-      "id": "protected.documents_and_communications.record_attachment_removal",
-      "overrides": {
-        "rpc:ir.attachment.action_remove_archived_from_record": {
-          "action_name": "permanently delete attachment evidence from a business record",
-          "guard_key": "guard:evidence.attachment.delete"
-        }
-      },
-      "rationale": "Before any write, the server takes the lock that uploads and Trash share, and asks Paperless for the document and its checksums. A confirmed copy keeps the ordinary removal. In every other case, also when Paperless does not answer, the central guard decides, with the same authority and audit as the native attachment deletion. JSON-2 does not expose protected actions to Agents.",
-      "reviewed_digests": {
-        "rpc:ir.attachment.action_remove_archived_from_record": "a185e1f45361569651140bf18935865e0d7780529d16961d50628960f1478bf0"
-      }
-    },
-    {
-      "action_keys": [
         "server_action:hr.action_hr_employee_create_users",
         "server_action:hr.action_hr_employee_create_users_confirmation"
       ],
@@ -226199,6 +226179,26 @@
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/links": "81053d4c22799e184ff623454c49b30abecf67773b6782af47866c8194f488d7",
         "rpc:usl.knowledge.passage.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "ui:usl_knowledge.cron_meaning_ir_actions_server": "cf1764164ba2880c8e6486b1817d67ada294168c660fd6c52356b6b1e5d96f21"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:ir.attachment.action_remove_archived_from_record"
+      ],
+      "classification": "protected",
+      "consequence": "Removes a file from a business record. It permanently deletes the file when Documents does not confirm an available copy of its current content.",
+      "domain": "documents_and_communications",
+      "evidence_id": "documents-record-attachment-removal-20261224",
+      "id": "protected.documents_and_communications.record_attachment_removal",
+      "overrides": {
+        "rpc:ir.attachment.action_remove_archived_from_record": {
+          "action_name": "permanently delete attachment evidence from a business record",
+          "guard_key": "guard:evidence.attachment.delete"
+        }
+      },
+      "rationale": "Before any write, the server takes the lock that uploads and Trash share, and asks Paperless for the document and its checksums. A confirmed copy keeps the ordinary removal. In every other case, also when Paperless does not answer, the central guard decides, with the same authority and audit as the native attachment deletion. JSON-2 does not expose protected actions to Agents.",
+      "reviewed_digests": {
+        "rpc:ir.attachment.action_remove_archived_from_record": "a185e1f45361569651140bf18935865e0d7780529d16961d50628960f1478bf0"
       }
     },
     {
