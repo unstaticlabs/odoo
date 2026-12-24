@@ -179,6 +179,8 @@ class UslDocumentLink(models.Model):
             ("res_model", "=", res_model),
             ("res_id", "=", res_id),
         ], limit=1)
+        if not existing.active and not allow_trashed_link:
+            document._reserve_for_link()
         if existing:
             diagnostics = {}
             if not existing.active:

@@ -1159,6 +1159,13 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
             )
             cr.execute(
                 """
+                DELETE FROM usl_document_link WHERE document_id IN (
+                    SELECT id FROM usl_document WHERE checksum = %s)
+                """,
+                [self.checksum],
+            )
+            cr.execute(
+                """
                 DELETE FROM mail_message WHERE model = 'usl.document' AND res_id IN (
                     SELECT id FROM usl_document WHERE checksum = %s)
                 """,
@@ -1168,7 +1175,7 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
                 "DELETE FROM usl_document WHERE checksum = %s", [self.checksum],
             )
 
-    def _committed_document(self):
+    def _committed_document(self, **values):
         with self.registry.cursor() as cr:
             env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
             return env["usl.document"].sudo().with_context(
@@ -1183,8 +1190,15 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
                     "permission_sync_state": "synchronized",
                     "checksum": self.checksum,
                     "metadata_hash": "0" * 64,
+                    **values,
                 },
             ).id
+
+    def _link_in(self, cr, document_id):
+        env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+        return env["usl.document"].browse(document_id).link_to_record(
+            "res.company", env.company.id,
+        )
 
     def _trash_in(self, cr, document_id):
         env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
@@ -1215,6 +1229,53 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
             with self.assertRaisesRegex(UserError, "Needs attention"):
                 self._trash_in(trash_cr, document_id)
             trash_cr.rollback()
+
+    def test_trash_is_refused_while_a_record_gets_a_link(self):
+        document_id = self._committed_document(
+            access_scope="company", review_state="reviewed",
+        )
+        with (
+            self.registry.cursor() as link_cr,
+            self.registry.cursor() as trash_cr,
+        ):
+            trash_cr.execute("SELECT count(*) FROM usl_document_link")
+            self._link_in(link_cr, document_id)
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._trash_in(trash_cr, document_id)
+            link_cr.commit()
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._trash_in(trash_cr, document_id)
+            trash_cr.rollback()
+            with self.assertRaisesRegex(UserError, "still linked"):
+                self._trash_in(trash_cr, document_id)
+            trash_cr.rollback()
+            # The same transaction can remove the last link, then use Trash.
+            env = api.Environment(trash_cr, self.env.ref("base.user_admin").id, {})
+            env["usl.document"].browse(document_id).unlink_from_record(
+                "res.company", env.company.id,
+            )
+            self._trash_in(trash_cr, document_id)
+            trash_cr.rollback()
+
+    def test_a_record_gets_no_link_to_a_document_that_goes_to_trash(self):
+        document_id = self._committed_document(
+            access_scope="company", review_state="reviewed",
+        )
+        with (
+            self.registry.cursor() as trash_cr,
+            self.registry.cursor() as link_cr,
+        ):
+            link_cr.execute("SELECT count(*) FROM usl_document")
+            self._trash_in(trash_cr, document_id)
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._link_in(link_cr, document_id)
+            trash_cr.commit()
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._link_in(link_cr, document_id)
+            link_cr.rollback()
+            with self.assertRaisesRegex(UserError, "Only an available"):
+                self._link_in(link_cr, document_id)
+            link_cr.rollback()
 
     def test_an_upload_is_not_held_by_a_document_that_goes_to_trash(self):
         document_id = self._committed_document()

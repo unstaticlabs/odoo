@@ -1266,9 +1266,58 @@ class UslDocument(models.Model):
             active_test=False,
         ).search([], order="id")
 
-    def _reserve_for_trash(self):
-        """Stop new held uploads of this file until this transaction ends."""
+    def _reserve_links(self, *, shared):
+        """Reserve the links of this document until this transaction ends."""
         self.ensure_one()
+        function = "pg_try_advisory_xact_lock" + ("_shared" if shared else "")
+        self.env.cr.execute(
+            f"SELECT {function}(hashtextextended(%s, 0))",
+            [f"usl_documents:links:{self.id}"],
+        )
+        if not self.env.cr.fetchone()[0]:
+            raise UserError(self._content_is_busy_message())
+
+    def _reserve_for_link(self):
+        """Keep this document out of Trash while a record gets a link to it."""
+        self._reserve_links(shared=True)
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT 1 FROM usl_document
+                 WHERE id = %s AND availability_state = 'trashed'
+                """,
+                [self.id],
+            )
+            if new_cr.fetchone():
+                raise UserError(self._content_is_busy_message())
+
+    def _check_no_link_since_snapshot(self):
+        """Refuse when another transaction linked this document a moment ago.
+
+        This transaction cannot see such a link. A link that it removed itself
+        is still in the other transactions, but its row is in the snapshot.
+        """
+        known = self.sudo().link_ids.filtered("active").ids
+        self.env.cr.execute("SELECT pg_current_snapshot()::text")
+        snapshot = self.env.cr.fetchone()[0]
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT 1 FROM usl_document_link
+                 WHERE document_id = %s AND active AND id != ALL(%s::int[])
+                   AND NOT pg_visible_in_snapshot(
+                       xmin::text::xid8, %s::pg_snapshot)
+                """,
+                [self.id, known, snapshot],
+            )
+            if new_cr.fetchone():
+                raise UserError(self._content_is_busy_message())
+
+    def _reserve_for_trash(self):
+        """Stop new links and held uploads until this transaction ends."""
+        self.ensure_one()
+        self._reserve_links(shared=False)
+        self._check_no_link_since_snapshot()
         checksums = self._content_checksums()
         for company in self._content_companies():
             for checksum in checksums:
