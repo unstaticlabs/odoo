@@ -219,6 +219,15 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sorted(file.name for file in (app.store.root / "Moves").iterdir()), ["Other.md", "Thought.md"])
         self.assertEqual((app.store.root / "Moves/Other.md").read_text(), "[[Thought]]\n")
 
+    async def test_odoo_gives_the_key_of_the_reports(self):
+        for key in ("key", None):
+            app.passes.clear()
+            claims = {"aud": "repositories", "exp": time.time() + 60, "repositories": [], **({"key": key} if key else {})}
+            with patch.object(app, "_ask_odoo", return_value=claims):
+                self.assertEqual(await self.request("POST", "/repositories", b"token"), (200, b"{}"))
+            self.assertEqual(app.reports.key, "key")
+        self.assertEqual(json.loads((app.store.state_root / "reports.json").read_text())["key"], "key")
+
     async def test_when_odoo_does_not_answer(self):
         with patch.object(app, "_ask_odoo", side_effect=urllib.error.URLError("down")):
             self.assertEqual((await self.request("GET", "/image?path=a.png", token="x"))[0], 503)

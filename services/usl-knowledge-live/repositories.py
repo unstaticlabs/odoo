@@ -175,6 +175,10 @@ class Repositories:
         link = self.links.get(folder, {})
         return set(link.get("deleted", [])) - set(link.get("done", []))
 
+    def leaving(self, path: str) -> bool:
+        """Whether Odoo deleted this file, which is still here."""
+        return any(path in self._to_delete(folder) for folder in self.links)
+
     async def report(self, folder: str) -> dict:
         waiting = self._to_delete(folder)
         found = (str(file.relative_to(self.store.root)) for file in (self.store.root / folder).rglob("*.canvas") if file.is_file())

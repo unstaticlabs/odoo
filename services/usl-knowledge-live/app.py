@@ -26,6 +26,7 @@ from starlette.websockets import WebSocketDisconnect
 
 import canvas_doc
 from repositories import Repositories
+from reports import Reports
 from rooms import CLOSE_AGAIN, CLOSE_EXPIRED, IMAGE_TYPES, PASS, Client, Conflict, Store, is_note, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
@@ -49,6 +50,10 @@ def _call_odoo(name: str, params: dict, timeout: int):
 
 def _ask_odoo(token: str) -> dict | None:
     return _call_odoo("pass", {"token": token}, 10)
+
+
+def _tell_odoo(key: str, notes: list[dict]) -> dict | None:
+    return _call_odoo("notes", {"token": key, "notes": notes}, 60)
 
 
 async def read_pass(token: str, audience: str = "canvas") -> dict:
@@ -219,6 +224,7 @@ async def follow_repositories(request) -> Response:
     """Odoo gives its list of Git repositories, and learns how each one does."""
     try:
         claims = await read_pass((await request.body()).decode(), "repositories")
+        reports.renew(claims.get("key"))
         return JSONResponse(await repositories.follow(claims["repositories"]))
     except (PermissionError, ValueError):
         return Response(status_code=403)
@@ -250,7 +256,8 @@ async def health(request) -> Response:
 async def lifespan(app):
     await store.prepare()
     repositories.load()
-    tasks = [asyncio.create_task(part.run()) for part in (store, repositories)]
+    reports.load()
+    tasks = [asyncio.create_task(part.run()) for part in (store, repositories, reports)]
     yield
     for task in tasks:
         task.cancel()
@@ -259,6 +266,7 @@ async def lifespan(app):
 
 store = Store(Path(os.environ["USL_KNOWLEDGE_ROOT"]), Path(os.environ["USL_KNOWLEDGE_STATE"]))
 repositories = Repositories(store)
+reports = Reports(store, _tell_odoo, repositories.leaving)
 app = Starlette(
     routes=[
         WebSocketRoute("/live", live),

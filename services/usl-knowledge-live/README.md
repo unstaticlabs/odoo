@@ -117,6 +117,23 @@ replace.
 - What Git still changes under the old name goes to the new one. `moves.json`, in
   `USL_KNOWLEDGE_STATE`, holds the last 5,000 moves.
 
+## What Odoo knows of the files
+
+Odoo searches in the canvases and the notes, and follows the links between them. It
+sends a `key` with the list of repositories, and `reports.py` then posts
+`{"token": key, "notes": [{"path", "text", "at"}]}` to `/usl_knowledge/notes`: every file once
+at the start, then each one that changed, once nobody writes in it for 3 seconds, or
+after 15. It finds what another program changed within a minute.
+
+- `text` is what the note says. For a canvas, it is its text cards, the names of its
+  zones, and a link for each card that shows a canvas or a note. `null` tells that a note is
+  gone. `at` is when the file changed, in seconds.
+- Odoo answers `{"known": true, "later": [paths]}`. The files of a folder that has no
+  project yet go again with the next list of repositories. After `{"known": false}`, this
+  service waits for the next key.
+- What Odoo did not take goes again, after a minute at most. The key and the notes that
+  Odoo knows are in `USL_KNOWLEDGE_STATE/reports.json`.
+
 ## Git repositories
 
 The folder of the files is one repository, committed here. In Odoo, **Knowledge >

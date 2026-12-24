@@ -1,0 +1,223 @@
+"""Tell Odoo what the notes and the canvases say, for its search and its links.
+
+Odoo gives a key with its list of repositories. With it, this service sends each file
+once at its start, then after each change, wherever that came from. Odoo may be away or
+refuse: what it did not take waits here, and nobody who writes waits for it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from pathlib import Path, PurePosixPath
+
+from rooms import KINDS, Store, is_note, kind_of, write_atomic
+
+_logger = logging.getLogger("usl.knowledge.live")
+
+FILES, BYTES = 200, 2 * 1024 * 1024
+# How long nobody writes in a file before it goes, and the longest that it waits.
+CALM, MOST = 3.0, 15.0
+# How often to look for files that another program changed.
+LOOK = 60.0
+PAUSE = 60.0
+
+
+class Reports:
+    def __init__(self, store: Store, call, leaving=lambda path: False) -> None:
+        # `call` gives the files to Odoo and returns its answer. `leaving`: Odoo deleted this one.
+        self.store, self.call, self.leaving = store, call, leaving
+        self.file = store.state_root / "reports.json"
+        self.key: str | None = None
+        # Odoo said that the key is too old: the next list of repositories has another one.
+        self.refused = False
+        # The notes that Odoo knows, to tell it when one is gone, also after a restart.
+        self.known: set[str] = set()
+        self.seen: dict[str, tuple] = {}
+        # When each file that Odoo does not have yet changed first, and last.
+        self.waiting: dict[str, tuple[float, float]] = {}
+        # Files of a folder that has no project yet.
+        self.later: set[str] = set()
+        self.looked = self.retry_at = float("-inf")
+        self.pause, self.size = 0.0, FILES
+        # The last commit of each repository that was read, and when each of its files changed.
+        self.dates: dict[str, tuple[str, dict[str, int]]] = {}
+        store.wrote = self.soon
+
+    def load(self) -> None:
+        try:
+            saved = json.loads(self.file.read_text("utf-8"))
+        except (FileNotFoundError, ValueError):
+            return
+        self.key, self.known = saved["key"], {*saved["notes"]}
+
+    def _keep(self) -> None:
+        write_atomic(self.file, json.dumps({"key": self.key, "notes": sorted(self.known)}, ensure_ascii=False).encode())
+
+    def renew(self, key: str | None) -> None:
+        """Take the key that came with a list of repositories."""
+        self.waiting |= dict.fromkeys(self.later - self.waiting.keys(), (float("-inf"),) * 2)
+        self.later.clear()
+        # Odoo is there: no need to wait any more.
+        self.pause, self.retry_at = 0.0, float("-inf")
+        if key:
+            self.key, self.refused = key, False
+            self._keep()
+
+    def soon(self, path: str) -> None:
+        now = time.monotonic()
+        self.waiting[path] = (self.waiting.get(path, (now,))[0], now)
+
+    async def run(self) -> None:
+        while True:
+            try:
+                await self.step()
+            except Exception:
+                _logger.exception("What the files say cannot be sent to Odoo yet")
+                self._wait()
+            await asyncio.sleep(1)
+
+    def _wait(self) -> None:
+        self.pause = min(PAUSE, max(1.0, 2 * self.pause))
+        self.retry_at = time.monotonic() + self.pause
+        # One file that Odoo does not take must not keep the others back.
+        self.size = max(1, self.size // 2)
+
+    async def step(self) -> None:
+        if not self.key or self.refused or time.monotonic() < self.retry_at:
+            return
+        if time.monotonic() - self.looked >= LOOK:
+            found = await asyncio.to_thread(self._look)
+            first, self.looked = self.looked == float("-inf"), time.monotonic()
+            missing = (self.known if first else self.seen.keys()) - found.keys()
+            for path in [*(path for path, stamp in found.items() if self.seen.get(path) != stamp), *missing]:
+                self.waiting.setdefault(path, (float("-inf"),) * 2)
+            self.seen = found
+        now = time.monotonic()
+        due = {path: when for path, when in self.waiting.items() if now - when[1] >= CALM or now - when[0] >= MOST}
+        if due:
+            await self._send(due)
+
+    def _look(self) -> dict[str, tuple]:
+        """Every canvas and note, with what tells that it changed."""
+        found = {}
+
+        def fail(error):
+            # A folder that cannot be read does not mean that its notes are gone.
+            raise error
+
+        for folder, folders, files in os.walk(self.store.root, onerror=fail):
+            folders[:] = [name for name in folders if not name.startswith(".")]
+            place = Path(folder).relative_to(self.store.root)
+            for name in files:
+                path = PurePosixPath(place, name)
+                if path.suffix in KINDS and self.store.shared(path) and (stamp := self._stamp(str(path))):
+                    found[str(path)] = stamp
+        return found
+
+    def _stamp(self, path: str) -> tuple | None:
+        try:
+            stat = (self.store.root / path).stat()
+        except FileNotFoundError:
+            return None
+        return stat.st_mtime_ns, stat.st_size
+
+    def _read(self, paths: list[str]) -> tuple[list[dict], dict[str, tuple | None], list[str]]:
+        """What some files say: as many as one call takes, their stamps, and those that say nothing to Odoo."""
+        said, stamps, silent, size = [], {}, [], 0
+        for path in paths:
+            if path not in self.store.untold and self.store.moved_to(path):
+                # Odoo moved it: it knows.
+                silent.append(path)
+                continue
+            stamp, text = self._stamp(path), None
+            if stamp:
+                try:
+                    text = kind_of(path).words((self.store.root / path).read_bytes().decode(errors="replace"))
+                except (ValueError, FileNotFoundError):
+                    # A canvas that cannot be read says what it said before.
+                    silent.append(path)
+                    continue
+                # Two things that a database does not hold.
+                text = text.replace("\0", "").encode(errors="replace")[:BYTES].decode(errors="ignore")
+            elif not is_note(path):
+                silent.append(path)
+                continue
+            size += len((text or "").encode())
+            if said and size > BYTES:
+                break
+            stamps[path] = stamp
+            said.append({"path": path, "text": text})
+        return said, stamps, silent
+
+    async def _send(self, due: dict[str, tuple[float, float]]) -> None:
+        # A note renamed in Git is one that is gone and a new one, which Odoo recognises when
+        # they come together. After a failure, those that were not sent yet go first.
+        wanted = [path for path in (due if self.pause else sorted(due, key=lambda path: PurePosixPath(path).name)) if not self.leaving(path)]
+        said, stamps, silent = await asyncio.to_thread(self._read, wanted[: self.size])
+        for path in {*silent, *(due.keys() - {*wanted})}:
+            self.waiting.pop(path, None)
+        self.known -= {*silent}
+        if not said:
+            return
+        for note in said:
+            note["at"] = await self._changed_at(note["path"], stamps[note["path"]])
+        try:
+            answer = await asyncio.to_thread(self.call, self.key, said)
+            if not isinstance(answer, dict) or "known" not in answer:
+                raise ValueError(f"Odoo did not take {len(said)} files: {str(answer)[:200]}")
+        except (OSError, ValueError) as error:
+            if not self.pause:
+                _logger.warning("Odoo does not know what the files say yet: %s", error)
+            self._wait()
+            for note in said:
+                # The others go first.
+                if when := self.waiting.pop(note["path"], None):
+                    self.waiting[note["path"]] = when
+            return
+        if not answer["known"]:
+            self.refused = True
+            return
+        self.pause, self.size = 0.0, min(FILES, 2 * self.size)
+        known = set(self.known)
+        for note in said:
+            path = note["path"]
+            if self.waiting.get(path) == due[path]:
+                del self.waiting[path]
+            if stamps[path]:
+                self.seen[path] = stamps[path]
+                known |= {path} if is_note(path) else set()
+            else:
+                self.seen.pop(path, None)
+                known.discard(path)
+        self.later |= {*answer.get("later", [])} & stamps.keys()
+        if known != self.known:
+            self.known = known
+            self._keep()
+
+    async def _changed_at(self, path: str, stamp: tuple | None) -> int:
+        """When a file changed: with its last commit, or on the disk when that is not committed yet."""
+        folder = self.store.folder_of(path)
+        if stamp and any(path in entry["paths"] for entry in self.store.pending.values()):
+            return stamp[0] // 10**9
+        committed = (await self._dates(folder)).get(str(PurePosixPath(path).relative_to(folder)))
+        return committed or (stamp[0] // 10**9 if stamp else int(time.time()))
+
+    async def _dates(self, folder: str) -> dict[str, int]:
+        read, dates = self.dates.get(folder, (None, {}))
+        try:
+            head = (await self.store.git("rev-parse", "HEAD", at=folder)).strip()
+            if head != read:
+                said = await self.store.git("log", "-z", "--name-only", "--format=%x1e%at", head, *([f"^{read}"] if read else []), at=folder)
+                for commit in said.split("\x1e")[1:]:
+                    moment, _, names = commit.partition("\0")
+                    for name in names.removeprefix("\n").split("\0"):
+                        dates[name] = max(int(moment), dates.get(name, 0))
+                self.dates[folder] = head, dates
+        except RuntimeError:
+            # Nothing is committed yet, or Git does not work: the date of the file does.
+            return {}
+        return dates
