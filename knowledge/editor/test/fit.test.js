@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fitAll } from "../src/fit.js";
+import { fitAll, stepOf, unreadable } from "../src/fit.js";
 
 /** A card of 200 x 100 whose letters are half as wide as they are tall. */
 function card(text, sizes) {
@@ -45,4 +45,19 @@ test("a linked card keeps to its own sizes", () => {
     const [name, long] = [card("Oui", "12 34"), card("mot ".repeat(4000), "12 34")];
     fitAll([name, long]);
     assert.deepEqual([sizeOf(name), sizeOf(long)], [34, 12]);
+});
+
+test("only a text that nobody can read becomes lines", () => {
+    const hidden = (size, zoom) => unreadable(zoom).split(" ").includes(String(stepOf(size)));
+    assert.equal(unreadable(1), "");
+    assert.deepEqual([14, 60, 200].map((size) => hidden(size, 0.04)), [true, true, false]);
+    // Whatever its size, no text of 3 pixels or more is taken away.
+    for (let size = 6; size <= 200; size++) {
+        for (const zoom of [0.01, 0.04, 0.1, 0.2, 0.5]) {
+            assert.ok(size * zoom < 3 || !hidden(size, zoom), `${size} at ${zoom}`);
+        }
+    }
+    const box = card("Oui");
+    fitAll([box]);
+    assert.equal(box.dataset.step, stepOf(sizeOf(box)));
 });

@@ -21,4 +21,6 @@ def ask_odoo(token):
 
 
 app._ask_odoo = ask_odoo
-uvicorn.run(app.app, port=int(sys.argv[1]), log_level="error", ws="websockets")
+# The process that opens the images reads this file again.
+if __name__ == "__main__":
+    uvicorn.run(app.app, port=int(sys.argv[1]), log_level="error", ws="websockets")
