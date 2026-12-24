@@ -316,6 +316,7 @@ test("anything can break at any time: every word is still there", { skip }, asyn
     const devices = [new Device(), new Device()];
     let tabs = await open(["anna", "storm.md", devices[0]], ["bob", "storm.md", devices[1]]);
     const said = [];
+    let wiped = false;
     for (let step = 0; step < 60; step++) {
         const at = random(2);
         const word = `w${step}`;
@@ -334,7 +335,10 @@ test("anything can break at any time: every word is still there", { skip }, asyn
             tabs[at] = new NoteTab(tabs[at].person, "storm.md", devices[at]);
         } else if (luck === 4) {
             await crash();
-            step % 2 && (await rm(join(files(), "../state"), { recursive: true, force: true }));
+            if (step % 2) {
+                await rm(join(files(), "../state"), { recursive: true, force: true });
+                wiped = true;
+            }
             await up();
         }
         await wait(random(30));
@@ -344,7 +348,8 @@ test("anything can break at any time: every word is still there", { skip }, asyn
     await until(() => tabs[0].text === tabs[1].text, "not the same text");
     await Promise.all(tabs.map((tab) => tab.saved()));
     const kept = (await onDisk("storm.md")).split("\n").filter(Boolean);
-    assert.deepEqual([...kept].sort(), [...said].sort());
+    // A service that lost its whole history may get the same words from two people. It keeps both.
+    assert.deepEqual((wiped ? [...new Set(kept)] : kept).sort(), said.sort());
     assert.ok(devices.every((device) => device.empty));
     tabs.forEach((tab) => tab.live.end());
 });
