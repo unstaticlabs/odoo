@@ -1713,6 +1713,28 @@ msgid "Evidence file:"
 msgstr "Fichier justificatif :"
 
 #. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Evidence files:"
+msgstr "Fichiers justificatifs :"
+
+#. module: usl_documents
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__other_version_ids
+msgid "Other files"
+msgstr "Autres fichiers"
+
+#. module: usl_documents
+#: model:ir.model.fields,help:usl_documents.field_usl_document_link__other_version_ids
+msgid "Other versions of the document that support this business record."
+msgstr "Autres versions du document qui justifient cet enregistrement."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "This file stays on its record: Documents has no copy of it that you can attach again. Ask a Documents administrator."
+msgstr "Ce fichier reste sur son enregistrement : Documents n’en a aucune copie que vous pouvez joindre à nouveau. Adressez-vous à un administrateur de Documents."
+
+#. module: usl_documents
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_paperless_correspondent__matching_algorithm__3
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_paperless_document_type__matching_algorithm__3
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_paperless_metadata_mixin__matching_algorithm__3

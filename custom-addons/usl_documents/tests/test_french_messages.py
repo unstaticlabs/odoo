@@ -21,6 +21,21 @@ class TestFrenchMessages(TransactionCase):
                 "Relevé bancaire %(period)s",
             ),
             (
+                "usl_documents",
+                "This file stays on its record: Documents has no copy of it that you "
+                "can attach again. Ask a Documents administrator.",
+                "Ce fichier reste sur son enregistrement\u00a0: Documents n’en a aucune "
+                "copie que vous pouvez joindre à nouveau. Adressez-vous à un "
+                "administrateur de Documents.",
+            ),
+            (
+                "usl_documents_accounting",
+                "Documents does not follow this upload any more. Choose Retry "
+                "Documents to send the official statement again.",
+                "Documents ne suit plus cet envoi. Choisissez «\u00a0Réessayer dans "
+                "Documents\u00a0» pour envoyer à nouveau le relevé officiel.",
+            ),
+            (
                 "usl_docs",
                 "The user guide is available to internal users only.",
                 "Le guide d’utilisation est réservé aux utilisateurs internes.",
@@ -43,6 +58,7 @@ class TestFrenchMessages(TransactionCase):
     def test_messages_of_the_browser_load_in_french(self):
         for module, source, expected in (
             ("usl_documents", "Created", "Créé"),
+            ("usl_documents", "Evidence files:", "Fichiers justificatifs\u00a0:"),
             ("usl_documents", "Unclassified", "Non classé"),
             ("usl_documents", "Not reported", "Non renseigné"),
             ("usl_documents", "Choose a date…", "Choisir une date…"),

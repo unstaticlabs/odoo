@@ -44,6 +44,11 @@ open.
 Unmatched or suspense movements remain visible as separate non-blocking
 accounting hygiene.
 
+If Paperless refuses the PDF because another document already contains it, the
+statement shows the failure. A Documents administrator links that document to the
+bank statement, then **Retry Documents** uses it. Nothing changes in the entries
+or the reconciliation.
+
 ## Evidence and corrections
 
 Statement dates come from validated retained files before the email subject.

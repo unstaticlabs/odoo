@@ -35802,6 +35802,7 @@
     "rpc:ir.attachment.action_archive_in_paperless",
     "rpc:ir.attachment.action_keep_in_documents",
     "rpc:ir.attachment.action_keep_in_documents_from_ui",
+    "rpc:ir.attachment.action_remove_from_record_keep_in_documents",
     "rpc:ir.attachment.check",
     "rpc:ir.attachment.copy",
     "rpc:ir.attachment.copy_data",

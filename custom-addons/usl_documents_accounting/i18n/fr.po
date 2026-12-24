@@ -423,8 +423,9 @@ msgid "Saved version"
 msgstr "Version enregistrée"
 
 #. module: usl_documents_accounting
-msgid "Official statement is not safely stored in Documents."
-msgstr "Le relevé officiel n’est pas conservé de manière sûre dans Documents."
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "<strong>Official statement is not safely stored in Documents.</strong>"
+msgstr "<strong>Le relevé officiel n’est pas conservé de manière sûre dans Documents.</strong>"
 
 #. module: usl_documents_accounting
 msgid "Correct the Documents issue, then use <em>Retry Documents</em>."
@@ -505,3 +506,28 @@ msgstr "Plusieurs enregistrements Documents contenant exactement le PDF officiel
 #: code:addons/usl_documents_accounting/models/bank_statement.py:0
 msgid "Documents evidence repaired: the exact official statement version was retained and %(count)s conflicting link(s) were deactivated without deleting their documents."
 msgstr "Justificatif Documents réparé : la version exacte du relevé officiel a été conservée et %(count)s lien(s) en conflit ont été désactivés sans supprimer leurs documents."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Documents does not follow this upload any more. Choose Retry Documents to send the official statement again."
+msgstr "Documents ne suit plus cet envoi. Choisissez « Réessayer dans Documents » pour envoyer à nouveau le relevé officiel."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Another document in Documents already contains this official statement. A Documents administrator must link that document to this bank statement. Then choose Retry Documents."
+msgstr "Un autre document de Documents contient déjà ce relevé officiel. Un administrateur de Documents doit lier ce document à ce relevé bancaire. Choisissez ensuite « Réessayer dans Documents »."
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid ""
+"Use <em>Retry Documents</em> after a temporary outage. If the message\n"
+"                        reports conflicting Documents records, keep the accepted PDF and ask\n"
+"                        a Documents administrator to resolve the links. Replace the PDF only\n"
+"                        when the accepted file is damaged or incomplete."
+msgstr ""
+"Utilisez <em>Réessayer dans Documents</em> après une indisponibilité temporaire. Si le message "
+"signale un conflit dans Documents, conservez le PDF accepté et demandez à un administrateur de "
+"Documents de corriger les liens. Ne remplacez le PDF que si le fichier accepté est endommagé ou "
+"incomplet."

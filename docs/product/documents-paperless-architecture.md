@@ -297,7 +297,12 @@ Removing an attachment from its record follows the same caution.
 only a full reconciliation finds the deletion. So it is a first filter: the
 removal takes the shared side of the same lock, then reads the root from
 Paperless and compares the checksums with the current attachment. Without that
-proof, it calls the central guard `evidence.attachment.delete`.
+proof, it calls the central guard `evidence.attachment.delete`. The recoverable
+action `action_remove_from_record_keep_in_documents` refuses in that case and
+never reaches the guard.
+
+The test of a file import undoes its rows. So it sends no change of readers to
+Paperless, which cannot undo one. The import itself sends them.
 
 If the same file is still on its way to
 Paperless, a queued attachment waits and an interactive upload is held. Including target record IDs in the metadata

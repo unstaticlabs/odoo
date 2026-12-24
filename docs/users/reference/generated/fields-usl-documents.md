@@ -344,6 +344,7 @@ false
 | **Document Role** (`document_role`) | selection | yes | Current Odoo presentation role. Promotion or demotion changes only this relationship and never uploads another Paperless file. Values: **Evidence**, **Library**, **Background**. |
 | **Linked At** (`linked_at`) | datetime | yes |  |
 | **Linked By** (`linked_by_id`) | many2one → `res.users` | yes |  |
+| **Other files** (`other_version_ids`) | many2many → `usl.document.version` |  | Other versions of the document that support this business record. |
 | **Policy Reason** (`policy_reason`) | char | yes |  |
 | **Policy Role** (`policy_role`) | selection | yes | Document role resolved by the business archive policy. Values: **Evidence**, **Library**, **Background**. |
 | **Record Name** (`record_name`) | char | yes |  |

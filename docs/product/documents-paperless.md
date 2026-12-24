@@ -348,6 +348,14 @@ is in Trash, missing, or deleted, when the file was replaced and the new content
 is not archived, and when Paperless does not answer. The refusal says what to do:
 restore the document, wait for the archive, or try again.
 
+`action_remove_from_record_keep_in_documents` on an attachment is the
+recoverable form of this removal, for people and Agents with the same rights. It
+works only when Paperless confirms the copy, and when the caller can attach that
+document again. The answer gives the document in `document_id`, for
+`link_to_record`. It never removes a last copy, also for a person with the
+**Irreversible Actions** permission. Agents cannot use the general removal,
+because it can delete a last copy.
+
 **Upload new
 version** does not look for a copy in other documents: it always adds the file
 to the open document.
@@ -420,9 +428,12 @@ Restoring an earlier file creates a new current Paperless version and preserves
 every prior version; it never overwrites the received original. A relationship
 to a business record stores the exact supporting file-version identity, so a
 later replacement does not silently change the evidence for an older business
-decision.
+decision. When a record needs several versions of one document, the relationship
+keeps the first one and adds the others under **Evidence files**.
 
-A document can go to Trash only after its last Odoo link is removed. The refusal
+A document can go to Trash only after its last Odoo link is removed. When one
+person links a document while another person moves it to Trash, only the first
+action succeeds, and the other person reads why. The refusal
 names the linked records that the person can see. It says when there are other
 records that they cannot see, without a number. A link to a record that no
 longer exists does not count; a permanent deletion still names it as a record
