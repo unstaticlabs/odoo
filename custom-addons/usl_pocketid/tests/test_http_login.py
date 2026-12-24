@@ -598,6 +598,21 @@ class TestPocketIDHttpLogin(HttpCase):
                 self.user.write({"oauth_uid": self.identity.subject})
                 self.identity.write({"active": True})
 
+    def test_access_removal_holds_after_the_next_sign_in(self):
+        unused_device = self._sign_in_new_device("token-one")
+        self.user.remove_oauth_access_token()
+        new_device = self._sign_in_new_device("token-two")
+        self.assertTrue(self._open_app(new_device))
+        self.assertFalse(self._open_app(unused_device))
+
+    def test_identity_enabled_again_does_not_restore_sessions(self):
+        unused_device = self._sign_in_new_device("token-one")
+        self.identity.write({"active": False})
+        self.identity.write({"active": True})
+        new_device = self._sign_in_new_device("token-two")
+        self.assertTrue(self._open_app(new_device))
+        self.assertFalse(self._open_app(unused_device))
+
     def test_open_app_survives_a_session_rotation(self):
         """Two requests hold the old cookie when the session rotates."""
         cookie = self._sign_in_new_device("token-one")

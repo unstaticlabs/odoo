@@ -4,7 +4,6 @@ import time
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
-from odoo.tools import SQL
 
 from ..exceptions import PocketIDAccessDenied, PocketIDReason
 from ..policy import (
@@ -165,6 +164,18 @@ class ResUsers(models.Model):
         string="Last Pocket ID sign-in",
         compute="_compute_usl_pocketid_security_summary",
         compute_sudo=True,
+    )
+
+    usl_oauth_session_key = fields.Char(
+        string="OAuth session key",
+        copy=False,
+        readonly=True,
+        prefetch=False,
+        groups=fields.NO_ACCESS,
+        help=(
+            "Every session of the user depends on this value. It changes when "
+            "the access token is removed or the linked identity changes."
+        ),
     )
 
     def _compute_usl_sso_only_login(self):
@@ -1008,25 +1019,27 @@ class ResUsers(models.Model):
 
     def _get_session_token_fields(self):
         # Each sign-in stores a new access token. With its value in the session
-        # token, a sign-in on one device signs out all the others. The identity
-        # binding and the presence of a token are what a session depends on.
+        # token, a sign-in on one device signs out all the others.
         return (super()._get_session_token_fields() - {"oauth_access_token"}) | {
-            "oauth_uid",
+            "usl_oauth_session_key",
         }
 
-    @api.model
-    def _get_invalidation_fields(self):
-        return super()._get_invalidation_fields() | {"oauth_access_token"}
-
-    def _get_session_token_query_params(self):
-        params = super()._get_session_token_query_params()
-        # NULL without a token, so that other sign-in methods are not affected.
-        params["select"] = SQL(
-            "%s, CASE WHEN res_users.oauth_access_token IS NOT NULL THEN TRUE END"
-            " AS has_oauth_access_token",
-            params["select"],
-        )
-        return params
+    def write(self, vals):
+        users = self.sudo()
+        signed_out = users.browse()
+        if "oauth_access_token" in vals and not vals["oauth_access_token"]:
+            signed_out |= users.filtered("oauth_access_token")
+        if "oauth_uid" in vals:
+            signed_out |= users.filtered(
+                lambda user: user.oauth_uid != (vals["oauth_uid"] or False),
+            )
+        result = super().write(vals)
+        # A new key also holds after the next sign-in, which stores a token again.
+        for user in signed_out:
+            super(ResUsers, user).write(
+                {"usl_oauth_session_key": secrets.token_urlsafe(32)},
+            )
+        return result
 
     def _check_credentials(self, credential, env):
         self.ensure_one()

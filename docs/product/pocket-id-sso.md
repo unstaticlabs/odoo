@@ -164,10 +164,12 @@ make authentication tests pass.
   but never rewrites the Odoo user or changes the durable link.
 - Conflict: denies login and requires an explicit administrator decision.
 - Several devices: a sign-in on one device keeps the sessions of the others.
-  Odoo binds a session to the linked Pocket ID subject and to the presence of an
-  OAuth token, not to the value of the token, because each sign-in stores a new
-  one. To sign out one device, revoke it in the user's list of devices. To sign
-  out all of them, remove the access token or disable the identity.
+  Odoo binds a session to a key stored on the user, not to the OAuth token,
+  because each sign-in stores a new token. The key changes when the token is
+  removed or the linked subject changes, so a later sign-in does not restore the
+  sessions that this ended. To sign out one device, revoke it in the user's list
+  of devices. To sign out all of them, remove the access token or disable the
+  identity.
   The release that introduces this rule changes how the binding is computed, so
   each Pocket ID user signs in one more time after it.
 - Pocket ID outage: existing Odoo sessions continue until normal expiry or

@@ -54,6 +54,7 @@ false
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | **Sealed emergency administrator** (`usl_local_break_glass`) | boolean |  | Independent administrator accepted only on the audited emergency route during a short deployment-approved incident window. |
+| **OAuth session key** (`usl_oauth_session_key`) | char |  | Every session of the user depends on this value. It changes when the access token is removed or the linked identity changes. |
 | **OIDC identities** (`usl_oidc_identity_ids`) | one2many → `usl.oidc.identity` |  |  |
 | **Pocket ID login enabled** (`usl_pocketid_access`) | boolean |  | Allow an already governed Pocket ID identity to log in as this user. |
 | **Pre-approve verified email link** (`usl_pocketid_email_link`) | boolean |  | Allow first-login linking only when the verified Pocket ID email uniquely and exactly matches this active governed user. |
