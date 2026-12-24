@@ -385,7 +385,9 @@ class Repositories:
         """Give notes the name that they have in Git now: {former name: new name}.
 
         One that somebody has open or changed here moves with its history, so that they go on
-        in it. The merge gives all the others their new place.
+        in it. The merge gives all the others their new place. A note keeps its name while
+        there is a file with it, unless that one is another note from here: Git cannot tell a
+        note renamed before a new one took its name from one that was copied, then rewritten.
         """
         names: dict[str, str] = {}
         both = await self._ask(folder, "rev-parse", "--verify", "--quiet", BOTH)
@@ -397,6 +399,8 @@ class Repositories:
         here, there = await self._files(folder, "HEAD"), await self._files(folder, theirs)
         # Never from a project to another one: other people read it.
         pairs = {old: new for old, new in zip(olds, news, strict=False) if is_note(old) and is_note(new) and len({path_of(folder, name).split("/")[0] for name in (old, new)}) == 1}
+        taken = {*pairs.values()}
+        pairs = {old: new for old, new in pairs.items() if old not in there or old in taken}
         order: list[str] = []
         for old in pairs:
             chain = []

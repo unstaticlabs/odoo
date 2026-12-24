@@ -110,11 +110,11 @@ def words(raw: str) -> str:
     return "\n\n".join(part for part in said if part.strip())
 
 
-def replace(doc: Doc, old: str, new: str) -> bool:
-    """Replace some words in the text cards, and say whether they were there."""
+def replace(doc: Doc, changes: dict[str, str]) -> bool:
+    """Replace some links in the text cards, and say whether there were any."""
     with doc.transaction(origin="move"):
         texts = [node["text"] for node in roots(doc)[0].values() if isinstance(node.get("text"), Text)]
-        return any([replace_all(text, old, new) for text in texts])
+        return any([replace_all(text, changes) for text in texts])
 
 
 def _moved(file, source: str, target: str) -> str | None:

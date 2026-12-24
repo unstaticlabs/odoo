@@ -77,7 +77,11 @@ class Reports:
     def moved(self, source: str, target: str) -> None:
         """Odoo gave a file another name. It has this one now, also if the file leaves before it is sent."""
         self.known = self.known - {source} | ({target} if is_note(target) else set())
-        self._keep()
+        try:
+            self._keep()
+        except OSError:
+            # A full disk. The file has moved: what is written here later says it.
+            _logger.exception("The move of %s to %s is not written in the reports yet", source, target)
 
     async def run(self) -> None:
         while True:

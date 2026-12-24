@@ -949,6 +949,10 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.move("Studio/Shelf.md", "Studio/deep/Shelf.md", [])
         self.assertEqual([self.store.find_file("Studio/deep/Shelf.md", name) for name in ("../Rooms/images/a b.png", "../Rooms/kiln.png", "alone.png")], shown)
         self.assertTrue(self.raw("Studio/deep/Shelf.md").startswith("![[../Rooms/images/a b.png|300]] ![[../Rooms/kiln.png]] ![[alone.png]]"))
+        # The new link of one is what another one was.
+        self.note("![[../images/a b.png]] ![[images/a b.png]]\n", "Studio/Rooms/Two.md")
+        await self.store.move("Studio/Rooms/Two.md", "Studio/Two.md", [])
+        self.assertEqual(self.raw("Studio/Two.md"), "![[images/a b.png]] ![[Rooms/images/a b.png]]\n")
         # Another name in the same folder changes nothing in it.
         before = self.raw("Studio/deep/Shelf.md")
         await self.store.move("Studio/deep/Shelf.md", "Studio/deep/Bench.md", [])

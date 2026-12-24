@@ -172,10 +172,13 @@ class NoteDocTest(unittest.TestCase):
         text = "[[Kiln]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Kiln|`it`]] [[Kiln]]"
         doc = Doc()
         n.fill(doc, {"raw": text})
-        self.assertTrue(n.replace(doc, "[[Kiln]]", "[[Oven]]"))
-        self.assertTrue(n.replace(doc, "[[Kiln|`it`]]", "[[Oven|`it`]]"))
+        self.assertTrue(n.replace(doc, {"[[Kiln]]": "[[Oven]]", "[[Kiln|`it`]]": "[[Oven|`it`]]"}))
         self.assertEqual(n.export(doc)["raw"], "[[Oven]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven|`it`]] [[Oven]]")
-        self.assertFalse(n.replace(doc, "[[Kiln]]", "[[Oven]]"))
+        self.assertFalse(n.replace(doc, {"[[Kiln]]": "[[Oven]]"}))
+        self.assertFalse(n.replace(doc, {}))
+        # One becomes what another one was.
+        self.assertTrue(n.replace(doc, {"[[Oven]]": "[[Lamp]]", "[[Oven|`it`]]": "[[Oven]]"}))
+        self.assertEqual(n.export(doc)["raw"], "[[Lamp]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven]] [[Lamp]]")
 
     def test_offline_work_is_brought_once(self):
         doc = note("the tide is high\n")

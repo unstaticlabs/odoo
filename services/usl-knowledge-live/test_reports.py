@@ -262,6 +262,33 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         await self.start()
         self.assertEqual(await self.told(), {"Studio/Thought.md": None})
 
+    async def test_a_note_moves_on_a_full_disk(self):
+        self.write("Studio/Idea.md", "one")
+        self.reports.renew("key")
+        await self.told()
+        with patch.object(reports, "write_atomic", side_effect=OSError(28, "No space left")), self.assertLogs(reports._logger, "ERROR"):
+            await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        await self.start()
+        self.assertEqual(await self.told(), {"Studio/Thought.md": "one"})
+
+    async def test_odoo_renames_a_note_and_never_said_that_it_knew_its_name(self):
+        self.write("Studio/Idea.md", "one")
+        self.reports.renew("key")
+        await self.told()
+        await self.store.take_name("Studio/Idea.md", "Studio/Thought.md")
+        # It took this, and its answer was lost.
+        self.answer = OSError("cut")
+        with self.assertLogs(reports._logger, "WARNING"):
+            await self.told(after=4)
+        await self.store.move("Studio/Thought.md", "Studio/Last.md", [])
+        self.answer = {"known": True}
+        self.assertEqual(await self.told(after=500), {"Studio/Last.md": "one"})
+        self.assertFalse(self.store.untold())
+        # A later note with its first name opens.
+        self.write("Studio/Idea.md", "two")
+        self.assertEqual(await self.told(after=1000), {"Studio/Idea.md": "two"})
+        self.assertFalse(self.store.left("Studio/Idea.md", time.time() + rooms.MOVING + 1))
+
     async def test_a_large_folder_renamed_in_git(self):
         for number in range(300):
             self.write(f"Studio/Old/{number}.md", f"note {number}")

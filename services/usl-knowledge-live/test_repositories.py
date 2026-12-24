@@ -1370,14 +1370,36 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
                     self.store.told(f"Studio/{name}", self.store.names_before(f"Studio/{name}"))
                 self.assertEqual([self.store.left(f"Studio/{first}", time.time() + late) for late in (-1, 1)], [True, False])
 
-    async def test_a_new_note_takes_the_name_that_another_one_leaves_in_one_push(self):
-        text = "".join(f"line {number} of this note\n" for number in range(20))
-        self.push({"Idea.md": text})
+    async def test_a_note_copied_then_rewritten_keeps_its_name(self):
+        """As somebody archives the note of a week. Git says the same of one renamed before a new one took its name."""
+        week, new = ("".join(f"{word}, line {number} of this note\n" for number in range(20)) for word in ("week", "new"))
+        board = canvas({**picture("card"), "file": "Studio/Week.md"})
+        self.push({"Week.md": week, "Board.canvas": board})
         await self.link()
-        self.push({"Idea.md": "".join(f"something else, {number}\n" for number in range(30)), "Old.md": text})
+        for opened in (False, True):
+            with self.subTest(opened=opened):
+                page = opened and Page(self.store.room("Studio/Week.md"))
+                if page:
+                    page.type(" from Odoo", "line 19 of this note")
+                    page.room.save()
+                self.pull()
+                self.push({"Week.md": week if opened else new, f"Archive {opened}.md": self.sent_as("Week.md")})
+                self.assertIsNone((await self.link())["problem"])
+                self.assertEqual((self.store.moves, self.sent_as("Board.canvas")), ([], board))
+                self.assertEqual(self.note(f"Archive {opened}.md"), new if opened else week)
+                self.assertEqual(self.sent_as("Week.md").replace(" from Odoo", ""), week if opened else new)
+        self.assertEqual(self.sent_as("Week.md").count(" from Odoo"), 1)
+
+    async def test_a_note_whose_name_goes_to_a_copy_of_another_one(self):
+        """One keeps its name, the other moves out of the way of the copy."""
+        plan, draft, new = ("".join(f"{word}, line {number} of this note\n" for number in range(20)) for word in ("plan", "draft", "new"))
+        self.push({"Plan.md": plan, "Draft.md": draft})
+        await self.link()
+        Page(self.store.room("Studio/Draft.md")).type(" from Odoo", "line 3")
+        self.push({"Plan.md": new, "Draft.md": plan, "Later.md": draft})
         self.assertIsNone((await self.link())["problem"])
-        self.assertEqual((self.sent_as("Old.md"), self.store.names_before("Studio/Old.md")), (text, ["Studio/Idea.md"]))
-        self.assertIn("something else, 7", self.note())
+        self.assertEqual([self.sent_as(f"{name}.md") for name in ("Plan", "Draft", "Later")], [new, plan, draft.replace("line 3", "line 3 from Odoo")])
+        self.assertEqual([(move["from"], move["to"]) for move in self.store.moves], [("Studio/Draft.md", "Studio/Later.md")])
 
     async def test_two_notes_that_swap_their_names_in_one_push(self):
         """Git does not say which one was free first: each name then has the text that it has in Git."""

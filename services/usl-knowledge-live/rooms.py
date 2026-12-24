@@ -752,6 +752,9 @@ class Store:
                     self.room(source)
                 if room := self.rooms.get(source):
                     room.save()
+                # Odoo gives this name, so it knows the moves that led to it, also when its last answer was lost.
+                if names := self.names_before(source):
+                    self.told(source, names)
                 edits = [*edits, *await asyncio.to_thread(self._keep_files, source, target)]
                 move = await self._new_move(source, target, edits, apart=[*apart])
             self.moved(source, target)
@@ -858,9 +861,10 @@ class Store:
         for path in showing:
             if path.split("/")[0] not in move.get("apart", []) and canvas_doc.move_file(self.room(path).doc, source, target):
                 changed.add(path)
+        links: dict[str, dict[str, str]] = {}
         for edit in move["edits"]:
-            if self._replace(edit["path"], edit["old"], edit["new"]):
-                changed.add(edit["path"])
+            links.setdefault(edit["path"], {}).setdefault(edit["old"], edit["new"])
+        changed |= {path for path, changes in links.items() if self._replace(path, changes)}
         for path in changed:
             if room := self.rooms.get(path):
                 try:
@@ -886,11 +890,11 @@ class Store:
                         found.append(str(path))
         return found
 
-    def _replace(self, path: str, old: str, new: str) -> bool:
+    def _replace(self, path: str, changes: dict[str, str]) -> bool:
         with contextlib.suppress(ValueError):
             if self.resolve(path).is_file() and self.shared(PurePosixPath(path)):
                 room = self.room(path)
-                return not room.problem and room.kind.replace(room.doc, old, new)
+                return not room.problem and room.kind.replace(room.doc, changes)
         return False
 
     async def _commit_moves(self, folder: str) -> None:

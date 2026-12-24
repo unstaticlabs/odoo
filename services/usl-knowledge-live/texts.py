@@ -122,15 +122,18 @@ def edit_text(text: Text, new: str) -> None:
             text.insert(first, wanted)
 
 
-def replace_all(text: Text, old: str, new: str) -> bool:
-    """Replace a link wherever it is, except in code, and say whether it was there."""
+def replace_all(text: Text, changes: dict[str, str]) -> bool:
+    """Replace links wherever they are, except in code, and say whether there were any.
+
+    All at once: one may become what another one was.
+    """
     said = str(text)
     code = [found.span() for found in _CODE.finditer(said)]
-    places = [found.start() for found in re.finditer(re.escape(old), said)] if old else []
+    wanted = "|".join(re.escape(old) for old in sorted(changes, key=len, reverse=True) if old)
     # What a link shows may be code: only where it starts tells.
-    places = [place for place in places if not any(start <= place < end for start, end in code)]
-    for place in reversed(places):
-        first = len(said[:place].encode())
-        del text[first : first + len(old.encode())]
-        text.insert(first, new)
-    return bool(places)
+    links = [link for link in re.finditer(wanted, said) if not any(start <= link.start() < end for start, end in code)] if wanted else []
+    for link in reversed(links):
+        first = len(said[: link.start()].encode())
+        del text[first : first + len(link[0].encode())]
+        text.insert(first, changes[link[0]])
+    return bool(links)

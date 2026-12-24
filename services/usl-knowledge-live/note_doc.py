@@ -76,9 +76,9 @@ def links(text: str):
         yield found[0], unquote(path), write
 
 
-def replace(doc: Doc, old: str, new: str) -> bool:
+def replace(doc: Doc, changes: dict[str, str]) -> bool:
     with doc.transaction(origin="move"):
-        return replace_all(root(doc), old, new)
+        return replace_all(root(doc), changes)
 
 
 def root(doc: Doc) -> Text:
