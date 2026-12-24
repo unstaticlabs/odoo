@@ -824,7 +824,7 @@ export class DocumentsWorkspaceView extends Component {
         for (const [key, label] of Object.entries({
             source: _t("Source"),
             confidentiality: _t("Privacy"),
-            reviewState: _t("Review"),
+            reviewState: _t("Review state"),
             dateFrom: _t("Document date from"),
             dateTo: _t("Document date to"),
             addedFrom: _t("Added from"),

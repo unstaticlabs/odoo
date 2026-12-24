@@ -6,10 +6,12 @@ from contextlib import contextmanager
 from unittest.mock import patch
 from uuid import uuid4
 
+from psycopg2.errors import SerializationFailure
+
 from odoo import Command, api, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, JsonRpcException, TransactionCase, tagged
-from odoo.tools import mute_logger
+from odoo.tools import BinaryBytes, mute_logger
 
 from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.addons.usl_documents.models.paperless_client import (
@@ -208,6 +210,14 @@ class SingleCopyCommon(TransactionCase):
         except (UserError, JsonRpcException) as error:
             return str(error)
         return self.fail("The call was not refused")
+
+    def _end_with_commit(self):
+        """Run what a real commit runs: a test never commits."""
+        self.env.flush_all()
+        self.env.cr.postrollback.clear()
+        with self.enter_registry_test_mode():
+            self.env.cr.postcommit.run()
+        self.env.invalidate_all()
 
     def _assert_same_readers_after_retry(self, document, readers, people):
         """The next synchronization gives Paperless the readers of Odoo."""
@@ -537,15 +547,14 @@ class TestSingleCopy(SingleCopyCommon):
             self._paperless_readers(PaperlessUnavailable("timeout")) as readers,
         ):
             operation._process_native_attachment()
-            self.assertIn(
-                "Nothing was changed",
-                self._refused(operation.with_user(self.user).action_attach_existing),
-            )
+            with self.assertRaisesRegex(UserError, "Nothing was changed"):
+                operation.with_user(self.user).action_attach_existing()
+            self._end_with_commit()
             self.assertEqual(readers[document.paperless_id], set())
             self._assert_same_readers_after_retry(document, readers, [self.colleague])
 
     def test_undone_queue_item_is_repaired_when_paperless_applied_it(self):
-        """The queue catches the error outside, so its own savepoint is undone."""
+        """The queue undoes one item, goes on, and commits."""
         self._map_to_paperless(self.colleague)
         self.hidden_task.project_id.message_subscribe(self.user.partner_id.ids)
         document = self._document(access_scope="company")
@@ -556,8 +565,8 @@ class TestSingleCopy(SingleCopyCommon):
 
         def then_fail(item):
             process(item)
-            message = "later step"
-            raise ValueError(message)
+            message = "could not serialize access"
+            raise SerializationFailure(message)
 
         for error in (None, PaperlessUnavailable("timeout")):
             operation.write({"state": "pending", "next_attempt_at": False})
@@ -578,9 +587,74 @@ class TestSingleCopy(SingleCopyCommon):
                 self.env["usl.document.operation"].cron_process_attachment_queue()
                 self.assertEqual(readers[document.paperless_id], set())
                 self.assertEqual(document.access_scope, "company")
+                # A second write of the same row here could stop the whole run.
+                self.assertEqual(document.permission_sync_state, "synchronized")
+                self._end_with_commit()
                 self._assert_same_readers_after_retry(
                     document, readers, [self.colleague],
                 )
+
+    def _move_task_by_import(self, *rows, dryrun=False):
+        lines = [".id,project_id/.id,priority", *rows]
+        return self.env["base_import.import"].create(
+            {
+                "res_model": "project.task",
+                "file": BinaryBytes("\n".join(lines).encode()),
+                "file_type": "text/csv",
+                "file_name": "tasks.csv",
+            },
+        ).execute_import(
+            [".id", "project_id/.id", "priority"],
+            [],
+            {"has_headers": True, "quoting": '"', "separator": ",", "encoding": "utf-8"},
+            dryrun=dryrun,
+        )
+
+    def test_an_import_that_odoo_undoes_is_repaired(self):
+        """The import undoes its own savepoint, then the request commits."""
+        if "base_import.import" not in self.env:
+            self.skipTest("The import is not installed")
+        self._map_to_paperless(self.colleague)
+        document = self._document(access_scope="linked_record")
+        with self._archive(), self._paperless_readers() as readers:
+            document.link_to_record("project.task", self.task.id)
+            document._recompute_linked_record_access(sync_permissions=True)
+            self._end_with_commit()
+            self.assertEqual(document.permission_sync_state, "synchronized")
+            expected = readers[document.paperless_id]
+            self.assertEqual(expected, {40 + self.colleague.id})
+            hidden = self.hidden_task.project_id.id
+            right = f"{self.task.id},{hidden},0"
+            wrong = f"{self.task.id},{hidden},not-a-priority"
+            fields_to_load = [".id", "project_id/.id", "priority"]
+            for name, call in (
+                ("test", lambda: self._move_task_by_import(right, dryrun=True)),
+                ("wrong row", lambda: self._move_task_by_import(right, wrong)),
+                (
+                    "load",
+                    lambda: self.env["project.task"].load(
+                        fields_to_load, [right.split(","), wrong.split(",")],
+                    ),
+                ),
+            ):
+                with self.subTest(name):
+                    result = call()
+                    self.assertEqual(bool(result["ids"]), name == "test")
+                    self.assertEqual(readers[document.paperless_id], set())
+                    self._end_with_commit()
+                    self.assertEqual(self.task.project_id, self.project)
+                    self._assert_same_readers_after_retry(
+                        document, readers, [self.colleague],
+                    )
+                    self._end_with_commit()
+                    self.assertEqual(document.permission_sync_state, "synchronized")
+
+            with self.subTest("correct import"):
+                self.assertTrue(self._move_task_by_import(right)["ids"])
+                self._end_with_commit()
+                self.assertEqual(self.task.project_id.id, hidden)
+                self.assertEqual(document.permission_sync_state, "synchronized")
+                self.assertEqual(readers[document.paperless_id], set())
 
     def test_company_change_waits_until_paperless_removes_the_former_readers(self):
         self._map_to_paperless(self.colleague)
@@ -1842,11 +1916,14 @@ class TestUndoneAccessChange(SingleCopyCommon, HttpCase):
 
     def test_a_refused_change_of_a_person_is_repaired(self):
         """The other changes of access that stop after a call to Paperless."""
+        irreversible = self.env.ref(
+            "usl_access_control.group_irreversible_actions", raise_if_not_found=False,
+        )
+        if not irreversible:
+            self.skipTest("usl_access_control is not installed")
         self._map_to_paperless(self.colleague)
         document = self._document(access_scope="company")
-        self.boss.group_ids |= self.env.ref("base.group_system") | self.env.ref(
-            "usl_access_control.group_irreversible_actions",
-        )
+        self.boss.group_ids |= self.env.ref("base.group_system") | irreversible
         mapping = self.env["usl.paperless.user.mapping"].sudo().search(
             [("user_id", "=", self.colleague.id)],
         )

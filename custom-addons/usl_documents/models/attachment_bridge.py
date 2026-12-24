@@ -1037,7 +1037,7 @@ class UslDocumentOperation(models.Model):
         )
         for operation in operations:
             try:
-                with self.env["usl.document"]._access_savepoint():
+                with self.env.cr.savepoint():
                     operation._process_native_attachment()
             except Exception as error:  # noqa: BLE001 - cron must isolate bad items
                 _logger.exception(

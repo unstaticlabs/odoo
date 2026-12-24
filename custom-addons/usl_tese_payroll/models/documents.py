@@ -100,7 +100,7 @@ class UslTesePayslip(models.Model):
         skipped = 0
         for payslip in self.sudo().filtered("attachment_id"):
             try:
-                with self.env["usl.document"]._access_savepoint():
+                with self.env.cr.savepoint():
                     document = payslip._reconcile_one_archived_payslip_document(
                         operation_model,
                     )

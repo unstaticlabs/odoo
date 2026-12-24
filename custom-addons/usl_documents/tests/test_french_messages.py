@@ -51,7 +51,7 @@ class TestFrenchMessages(TransactionCase):
             ("usl_documents", "Unknown correspondent", "Correspondant inconnu"),
             ("usl_documents", "No date", "Sans date"),
             ("usl_documents", "Moved on", "Déplacé le"),
-            ("usl_documents", "Review", "À vérifier"),
+            ("usl_documents", "Review state", "Vérification"),
             ("usl_documents", "Linked record: %s", "Enregistrement lié : %s"),
             (
                 "usl_documents",

@@ -1,6 +1,6 @@
 import logging
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -1360,19 +1360,20 @@ class UslDocument(models.Model):
         return {user_id for user_id, documents in visible.items() if documents}
 
     def _access_sent(self):
-        """Return the documents whose readers this transaction sent to Paperless.
+        """Return what this transaction sent to Paperless, for each document.
 
-        The value says if Paperless did not answer. Paperless keeps what it
-        applied when Odoo undoes the transaction, so a rollback marks these
-        documents for the permission retry of the next synchronization.
+        The value is the time that the document stores with the result, and if
+        Paperless did not answer. Paperless keeps what it applied when Odoo
+        undoes a change: a whole request, or only a savepoint, as the test of
+        an import does. So the end of the transaction, a commit or a rollback,
+        looks for the documents that lost their result.
         """
-        callbacks = self.env.cr.postrollback
-        sent = callbacks.data.get("usl_documents.access_sent")
+        cr = self.env.cr
+        sent = cr.postrollback.data.get("usl_documents.access_sent")
         if sent is None:
-            sent = callbacks.data["usl_documents.access_sent"] = {}
+            sent = cr.postrollback.data["usl_documents.access_sent"] = {}
             registry = self.env.registry
 
-            @callbacks.add
             def send_again():
                 # Another transaction can hold a document: do not wait long,
                 # and try again once on a new snapshot.
@@ -1380,10 +1381,10 @@ class UslDocument(models.Model):
                     if not sent:
                         return
                     try:
-                        with registry.cursor() as cr:
-                            cr.execute("SET LOCAL lock_timeout = '2s'")
-                            env = api.Environment(cr, SUPERUSER_ID, {})
-                            env["usl.document"].browse(sent)._send_access_again()
+                        with registry.cursor() as new_cr:
+                            new_cr.execute("SET LOCAL lock_timeout = '2s'")
+                            env = api.Environment(new_cr, SUPERUSER_ID, {})
+                            env["usl.document"]._send_undone_access_again(sent)
                     except Exception as error:
                         if last or not isinstance(
                             error, PG_CONCURRENCY_EXCEPTIONS_TO_RETRY,
@@ -1397,17 +1398,22 @@ class UslDocument(models.Model):
                     else:
                         return
 
+            cr.postrollback.add(send_again)
+            cr.postcommit.add(send_again)
         return sent
 
-    def _send_access_again(self):
-        """Let the next synchronization send the readers of these documents."""
+    @api.model
+    def _send_undone_access_again(self, sent):
+        """Let the next synchronization send the readers that Odoo restored."""
         self.sudo().search(
             [
-                ("id", "in", self.ids),
+                ("id", "in", list(sent)),
                 ("paperless_id", "!=", False),
                 ("availability_state", "in", ("available", "permission_error")),
                 ("permission_sync_state", "!=", "failed"),
             ],
+        ).filtered(
+            lambda document: document.permission_checked_at != sent[document.id][0],
         ).with_context(
             usl_documents_cache_write=True,
             skip_permission_invalidation=True,
@@ -1419,21 +1425,6 @@ class UslDocument(models.Model):
             },
         )
 
-    @contextmanager
-    def _access_savepoint(self):
-        """Open a savepoint whose rollback also repairs the readers in Paperless."""
-        sent = self._access_sent()
-        earlier = dict(sent)
-        sent.clear()
-        try:
-            with self.env.cr.savepoint():
-                yield
-        except Exception:
-            self.browse(sent)._send_access_again()
-            raise
-        finally:
-            sent.update({**earlier, **sent})
-
     def _access_refusal(self, message):
         """Return the error to raise when Paperless keeps a removed reader.
 
@@ -1442,7 +1433,7 @@ class UslDocument(models.Model):
         """
         error = UserError(message)
         sent = self._access_sent()
-        if any(sent.get(document_id) for document_id in self.ids):
+        if any(sent[item][1] for item in self.ids if item in sent):
             error.__cause__ = PaperlessUnavailable(message)
         return error
 
@@ -1458,7 +1449,7 @@ class UslDocument(models.Model):
         self.ensure_one()
         archive = self.with_user(self.env.ref("base.user_root"))
         before = archive._paperless_audience()
-        with self._access_savepoint():
+        with self.env.cr.savepoint():
             yield
             if before - archive._paperless_audience():
                 if archive.permission_sync_state != "synchronized":
@@ -1529,7 +1520,9 @@ class UslDocument(models.Model):
             for offset in range(0, len(documents), PERMISSION_SYNC_BATCH_SIZE):
                 batch = documents[offset : offset + PERMISSION_SYNC_BATCH_SIZE]
                 client = batch[0]._paperless()
-                sent.update(dict.fromkeys(batch.ids, False))
+                # With the microseconds, no other result has the same time.
+                checked_at = datetime.now(UTC).replace(tzinfo=None)
+                sent.update(dict.fromkeys(batch.ids, (checked_at, False)))
                 try:
                     if len(batch) == 1:
                         client.set_document_permissions(
@@ -1545,14 +1538,14 @@ class UslDocument(models.Model):
                         )
                 except PaperlessError as error:
                     unavailable = isinstance(error, PaperlessUnavailable)
-                    sent.update(dict.fromkeys(batch.ids, unavailable))
+                    sent.update(dict.fromkeys(batch.ids, (checked_at, unavailable)))
                     batch.sudo().with_context(
                         skip_permission_invalidation=True,
                         usl_documents_cache_write=True,
                     ).write({
                         "permission_sync_state": "failed",
                         "permission_sync_error": str(error),
-                        "permission_checked_at": fields.Datetime.now(),
+                        "permission_checked_at": checked_at,
                         "availability_state": "permission_error",
                     })
                 else:
@@ -1562,7 +1555,7 @@ class UslDocument(models.Model):
                     ).write({
                         "permission_sync_state": "synchronized",
                         "permission_sync_error": False,
-                        "permission_checked_at": fields.Datetime.now(),
+                        "permission_checked_at": checked_at,
                         "availability_state": "available",
                     })
         return True
