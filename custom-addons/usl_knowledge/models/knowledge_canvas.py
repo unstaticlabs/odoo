@@ -34,6 +34,8 @@ PREVIEW_FIELDS = 6
 ZONE_FIELDS = {"stage_id": "type_ids", "milestone_id": "milestone_ids"}
 # A canvas and a note are both files of the shared repository, told apart by their end.
 ENDS = {"note": ".md", "canvas": ".canvas"}
+# The live service keeps the state of a file under its path, on disks that take names of 255 bytes.
+PATH_BYTES = 220
 # How late the list of the records on a canvas may reach Odoo.
 LATE_LIST = timedelta(minutes=2)
 # The largest number a record can have.
@@ -124,7 +126,15 @@ class KnowledgeCanvas(models.Model):
         """Return a file no other one has ever used."""
         folder = self._project_folder(project, given)
         stem = "/".join([folder, *self._places(place), self._file_name(name, _("Untitled") if kind == "note" else "Canvas")])
-        return self._free(stem, ENDS[kind], self._used_paths(folder) | given)
+        path = self._free(stem, ENDS[kind], self._used_paths(folder) | given)
+        self._check_length(path)
+        return path
+
+    @api.model
+    def _check_length(self, path):
+        # As the live service names what it keeps of this file.
+        if len(path.replace("%", "%25").replace("/", "%2F").encode()) > PATH_BYTES:
+            raise UserError(_("This name is too long for a file. Choose a shorter one."))
 
     @api.model
     def _deleted_in(self, folder):

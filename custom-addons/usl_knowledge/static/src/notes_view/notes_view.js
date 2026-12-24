@@ -134,7 +134,7 @@ class NotesController extends Component {
     /** `from` is the place of the file that leads to this one; none for the list. */
     open(file, { newTab, heading, isNew } = {}, from = -1) {
         if (newTab) {
-            return browser.open(pageOf(file), "_blank");
+            return browser.open(pageOf(file, heading), "_blank");
         }
         const { state } = this;
         const at = state.stack.indexOf(file.id);

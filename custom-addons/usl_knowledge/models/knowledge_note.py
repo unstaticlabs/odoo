@@ -24,8 +24,6 @@ CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?P
 WIKI = re.compile(r"(?P<before>\[\[)(?P<target>[^\[\]|#^\\\n]++)(?P<after>[^\[\]\n]*\]\])")
 MARKDOWN = re.compile(r"(?P<before>\]\()(?P<target><[^<>\n]+>|(?:[^()\s<>]|\([^()\s<>]*\))+)(?P<after>(?:[ \t]+\"[^\"\n]*\")?\))")
 ADDRESS = re.compile(r"https?://[^\s<>()\[\]\"]+")
-# The live service keeps the state of a file under its path, on disks that take names of 255 bytes.
-PATH_BYTES = 220
 # What a card and a mention show of a note.
 EXCERPT = 240
 
@@ -37,10 +35,16 @@ def without_code(text):
     return CODE.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
 
 
-def replace_link(text, old, new):
-    """The same text with one link written another way, except in its code. The live service does the same."""
-    readable = without_code(text)
-    return re.sub(re.escape(old), lambda found: new if readable[found.start()] == old[0] else found[0], text)
+def replace_links(text, changes):
+    """The same text with links written another way, except in its code. The live service does the same.
+
+    All at once: one may become what another one was.
+    """
+    readable, new = without_code(text), {}
+    for change in changes:
+        new.setdefault(change["old"], change["new"])
+    wanted = "|".join(map(re.escape, sorted(new, key=len, reverse=True)))
+    return re.sub(wanted, lambda found: new[found[0]] if readable[found.start()] == found[0][0] else found[0], text)
 
 
 def links(text):
@@ -245,8 +249,7 @@ class KnowledgeNote(models.Model):
         path = "/".join([folder, *self._places(place), self._file_name(name, _("Untitled"))]) + ENDS["note"]
         if path == old:
             return
-        if len(quote(path, safe="").encode()) > PATH_BYTES:
-            raise UserError(_("This name is too long for a file. Choose a shorter one."))
+        self._check_length(path)
         others = {used for used in self._used_paths(folder) if used != old.lower()}
         if path.lower() in others:
             raise UserError(_("“%s” is the name of another note in this folder, or of one that was deleted. Choose another name.", self._stem(path)))
@@ -257,8 +260,7 @@ class KnowledgeNote(models.Model):
         edits = everywhere._edits(path)
         everywhere.write({"path": path, "name": self._stem(path)})
         for file, changes in edits.items():
-            for change in changes:
-                file.text = replace_link(file.text, change["old"], change["new"])
+            file.text = replace_links(file.text, changes)
         self.env.flush_all()
         live_service.move(self.env, old, path, [
             {"path": path if file == self else file.path, **change} for file, changes in edits.items() for change in changes

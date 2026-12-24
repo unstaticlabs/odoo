@@ -17,7 +17,7 @@ export function useOpenPage() {
     const action = useService("action");
     return ({ id, kind }, { newTab, heading, isNew } = {}) =>
         newTab
-            ? browser.open(pageOf({ id, kind }), "_blank")
+            ? browser.open(pageOf({ id, kind }, heading), "_blank")
             : action.doAction(`usl_knowledge.action_${kind}`, { additionalContext: { active_id: id, usl_heading: heading, usl_is_new: isNew } });
 }
 
@@ -33,7 +33,7 @@ export class FileAction extends Component {
         const { config, services } = this.env;
         this.sheet = {
             id,
-            heading: heading || undefined,
+            heading: heading || router.current.heading || undefined,
             isNew: Boolean(isNew),
             comment: comment || Number(router.current.comment) || undefined,
             openFile: openPage,

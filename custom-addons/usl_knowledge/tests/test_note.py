@@ -181,6 +181,12 @@ class TestNote(NoteCase):
         self.assertEqual(shelf.resolve(["Demo studio/Rooms/Lamp"])[0]["id"], near.id)
         shelf.name = "Rack"
         self.assertIn("[[Week]] [[Rack#Top]]", shelf.text)
+        # The new link of one is what another one was.
+        self.note("Bowl", place="Heat/Heat")
+        self.note("Bowl", place="Heat/Heat/Heat")
+        both = self.note("Both", "[one](Heat/Bowl.md) [two](Heat/Heat/Bowl.md)", place="Heat")
+        both.place = ""
+        self.assertEqual(both.text, "[one](Heat/Heat/Bowl.md) [two](Heat/Heat/Heat/Bowl.md)")
 
     def test_a_name_that_is_taken_changes_nothing(self):
         for name in ("Week", "week"):
@@ -188,6 +194,10 @@ class TestNote(NoteCase):
                 self.kiln.name = name
         with self.assertRaises(UserError):
             self.kiln.place = "/".join(["A long folder " * 5] * 4)
+        with self.assertRaisesRegex(UserError, "too long"):
+            self.note("New", place="/".join(["A long folder " * 5] * 4))
+        # Accents and spaces count as on the disk.
+        self.assertEqual(self.note("é" * 48, place="à côté " * 9).name, "é" * 48)
         self.assertFalse(self.moved)
         self.kiln.name = "Kiln"
         self.assertFalse(self.moved, "the same name")

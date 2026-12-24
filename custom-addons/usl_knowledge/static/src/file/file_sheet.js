@@ -9,8 +9,8 @@ import { RecordDialog } from "../record_dialog/record_dialog";
 import { Discussion, useDiscussion } from "./discussion";
 import { callFile, callOdoo, choicesOf, FILES, keyOf, loadEditor, opened, tellRefused } from "./live_files";
 
-/** The address of the page of a file. */
-export const pageOf = ({ id, kind }) => `/odoo/${id}/${kind}`;
+/** The address of the page of a file, or of a part of it: "#Heading". */
+export const pageOf = ({ id, kind }, heading) => `/odoo/${id}/${kind}${heading ? `?heading=${encodeURIComponent(heading)}` : ""}`;
 
 /** A note or a canvas, written live with the others. It gives the shared editors their access to Odoo. */
 export class FileSheet extends Component {

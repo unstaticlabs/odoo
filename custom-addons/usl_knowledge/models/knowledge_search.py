@@ -12,7 +12,7 @@ from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.tools import SQL, split_every
 
-from odoo.addons.usl_home.models.task_semantics import _configured_model, _embeddings
+from odoo.addons.usl_home.models.task_semantics import TEXT_LIMIT, _configured_model, _embeddings
 
 from .knowledge_note import EXCERPT, plain
 
@@ -24,11 +24,24 @@ FAR, NEAR = 0.46, 0.7
 BEHIND_BEST = 0.12
 # A passage is one idea for the model: a section, or a part of a long one.
 PASSAGE, SHORT = 1500, 200
+# The model reads so many characters in all. The end of the headings is the nearest to the text.
+HEADING = TEXT_LIMIT - PASSAGE - 2
 BATCH = 32
 
 
 def words(query):
     return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", query)
+
+
+def pieces(paragraph):
+    """Cut a paragraph longer than a passage, such as a list: after a line, a sentence or a word."""
+    while len(paragraph) > PASSAGE:
+        start = paragraph[:PASSAGE]
+        ends = (start.rfind("\n"), start.rfind(". ") + 1, start.rfind(" "), PASSAGE)
+        end = next(end for end in ends if end >= PASSAGE / 2)
+        yield paragraph[:end].strip()
+        paragraph = paragraph[end:].strip()
+    yield paragraph
 
 
 def passages(name, text):
@@ -41,9 +54,10 @@ def passages(name, text):
         lines.clear()
         parts = [""]
         for paragraph in re.split(r"\n{2,}", content):
-            if parts[-1] and len(parts[-1]) + len(paragraph) > PASSAGE:
-                parts.append("")
-            parts[-1] = f"{parts[-1]}\n\n{paragraph}".strip()
+            for piece in pieces(paragraph):
+                if parts[-1] and len(parts[-1]) + 2 + len(piece) > PASSAGE:
+                    parts.append("")
+                parts[-1] = f"{parts[-1]}\n\n{piece}".strip()
         for part in filter(None, parts):
             heading = " > ".join([name, *(title for _level, title in above if title != name)])
             if found and len(part) < SHORT and len(found[-1][1]) < SHORT and found[-1][0].startswith(name):
@@ -256,7 +270,7 @@ class KnowledgePassage(models.Model):
         self.env.flush_all()
         rows = self.env.execute_query(SQL("SELECT id, heading, text FROM usl_knowledge_passage WHERE embedding_model IS DISTINCT FROM %s ORDER BY id DESC LIMIT %s", model[2], 10 * BATCH))
         for some in split_every(BATCH, rows):
-            vectors = _embeddings(model, [f"{heading}\n\n{text or ''}"[:2048] for _id, heading, text in some])
+            vectors = _embeddings(model, [f"{heading[-HEADING:]}\n\n{text or ''}" for _id, heading, text in some])
             if vectors is None:
                 return
             for (passage, _heading, _text), vector in zip(some, vectors):

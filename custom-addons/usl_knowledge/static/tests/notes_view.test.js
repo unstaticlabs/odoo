@@ -120,6 +120,9 @@ test("side by side, a link opens after the file that has it", async () => {
     expect(await address()).toBe("1-4");
     await contains(".o_usl_row:contains(Heat 10)").click();
     expect(await address()).toBe("2");
+    patchWithCleanup(browser, { open: (url) => expect.step(url) });
+    sheets[2].openFile({ id: 3, kind: "note" }, { newTab: true, heading: "#Up & down" });
+    expect.verifySteps(["/odoo/3/note?heading=%23Up%20%26%20down"]);
 });
 
 test.tags("desktop");

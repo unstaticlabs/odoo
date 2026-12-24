@@ -5,7 +5,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
 
-import { crash, Device, files, python, start, stop, Tab, up, wait } from "./tabs.js";
+import { crash, Device, files, PORT, python, start, stop, Tab, up, wait } from "./tabs.js";
 
 const skip = !existsSync(python) && "no Python environment for the live service";
 const { LiveNote } = await import("../src/note.js");
@@ -36,6 +36,8 @@ const until = async (done, why) => {
     }
     assert.fail(why);
 };
+/** Odoo gives a note another path. */
+const moved = async (from, to) => assert.equal((await fetch(`http://127.0.0.1:${PORT}/move`, { method: "POST", body: `move.${from}>${to}` })).status, 200);
 const open = (...tabs) => Promise.all(tabs.map(([person, note, device]) => new NoteTab(person, note, device).ready()));
 
 before(() => skip || start());
@@ -229,6 +231,30 @@ test("an image shows before it is sent, and arrives in the folder of the note", 
     assert.equal(await (await bob.live.image(path.split("/").at(-1))).text(), "png");
     assert.equal(await onDisk(path), "png");
     [anna, bob].forEach((tab) => tab.live.end());
+});
+
+test("an image waits while its note goes to another folder", { skip }, async () => {
+    const [anna, bob] = await open(["anna", "Shop~Trip.md"], ["bob", "Shop~Trip.md"]);
+    bob.type("Hello ");
+    await bob.saved();
+    await anna.says("Hello ");
+    await anna.away();
+    const name = anna.live.addImage(new File(["png"], "boat.png", { type: "image/png" })).split("/").at(-1);
+    anna.type(`![[${name}]]`);
+    await wait(50);
+    bob.live.end();
+    await moved("Shop/Trip.md", "Attic/Trip.md");
+    await anna.kill();
+    // Another visit finds it on this device.
+    const later = new NoteTab("anna", "Attic~Trip.md", anna.device);
+    later.host.key = anna.host.key;
+    later.live.end();
+    later.open();
+    await later.says(`Hello ![[${name}]]`);
+    await later.saved();
+    assert.equal(await onDisk(`Attic/images/${name}`), "png");
+    assert.ok(anna.device.empty);
+    later.live.end();
 });
 
 test("an image that comes late shows in a note that is open", { skip }, async () => {

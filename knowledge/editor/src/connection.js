@@ -527,7 +527,9 @@ export class Live {
         const tried = new Set();
         for (let image; (image = [...this.images.values()].find((one) => !tried.has(one))); tried.add(image)) {
             try {
-                await this._http(`image?path=${encodeURIComponent(image.path)}`, { method: "POST", body: image.file });
+                // A note may have gone to another folder meanwhile. It names the image alone.
+                const path = `${this.imageFolder}/${image.path.split("/").at(-1)}`;
+                await this._http(`image?${new URLSearchParams({ path })}`, { method: "POST", body: image.file });
                 this.images.delete(image.path);
                 await this._forget("images", [image]);
             } catch {

@@ -74,6 +74,16 @@ class TestSearch(NoteCase):
         self.assertLessEqual(max(len(text) for _heading, text in found), knowledge_search.PASSAGE)
         self.assertEqual(passages("Empty", ""), [("Empty", "")])
 
+    def test_a_long_paragraph_makes_several_passages(self):
+        """The model only reads the start of a longer text."""
+        rows = [f"- item {number} of a long list" for number in range(200)]
+        for text, cut in (("\n".join(rows), "\n"), (" ".join(f"Sentence {number}." for number in range(300)), " "), ("word " * 900, " "), ("x" * 4000, "")):
+            with self.subTest(text=text[:20]):
+                found = [part for _heading, part in passages("List", text)]
+                self.assertGreater(len(found), 2)
+                self.assertLessEqual(max(map(len, found)), knowledge_search.PASSAGE)
+                self.assertEqual(cut.join(found), text.strip())
+
     def with_meaning(self):
         if not self.env["usl.knowledge.passage"]._has_vectors():
             self.skipTest("The database has no pgvector")
