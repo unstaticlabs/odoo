@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.modules.module import get_module_path, load_script
 from odoo.tests import TransactionCase, tagged
 
 from ..controllers import documents as documents_controller_module
@@ -2013,6 +2014,133 @@ class TestDocuments(TransactionCase):
         self.assertEqual(upload.call_args.kwargs["created"], "2026-02-11")
         self.assertEqual(upload.call_args.kwargs["document_type_id"], 41)
         self.assertEqual(upload.call_args.kwargs["tag_ids"], [52])
+
+    def _linked_hr_document(self, record, paperless_id=1207):
+        document = self._document(
+            paperless_id,
+            name="Restricted staff file",
+            confidentiality="hr",
+            access_scope="linked_record",
+            checksum="c" * 64,
+        )
+        self.env["usl.document.version"].sudo().create(
+            {
+                "document_id": document.id,
+                "paperless_version_id": str(paperless_id),
+                "label": "Restricted version",
+                "is_current": True,
+            },
+        )
+        document.link_to_record(record._name, record.id)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        return document
+
+    def _assert_not_listed(self, document, record, user):
+        documents = self.env["usl.document"].with_user(user)
+        with self.subTest("documents"):
+            self.assertFalse(documents.search([("id", "=", document.id)]))
+            self.assertFalse(documents.search_count([("name", "=", document.name)]))
+        with self.subTest("versions"):
+            self.assertFalse(
+                self.env["usl.document.version"].with_user(user).search(
+                    [("document_id", "=", document.id)],
+                ),
+            )
+        with self.subTest("workspace"):
+            workspace = documents.workspace_data(workspace="all")
+            self.assertNotIn(
+                document.id, [item["id"] for item in workspace["documents"]],
+            )
+        with self.subTest("search of Home and of the connector"), patch.object(
+            PaperlessClient,
+            "scoped_search",
+            return_value={
+                "results": [{"id": document.paperless_id, "rank": 1}],
+                "truncated": False,
+            },
+        ):
+            found = documents.mcp_search("Restricted staff", mode="exact")
+            self.assertNotIn(document.id, [item["id"] for item in found["results"]])
+        with self.subTest("detail"), self.assertRaises(AccessError):
+            documents.browse(document.id).document_detail(document.id)
+        if record.with_user(user).has_access("read"):
+            with self.subTest("counter"):
+                self.assertEqual(
+                    record.with_user(user).archived_document_count, 0,
+                )
+
+    def test_hr_document_of_an_employee_needs_the_hr_archive_role(self):
+        employee = self.env["hr.employee"].create(
+            {"name": "Synthetic employee", "company_id": self.company_a.id},
+        )
+        document = self._linked_hr_document(employee)
+        self.assertNotIn(self.user, document.permitted_user_ids)
+        self._assert_not_listed(document, employee, self.user)
+
+    def test_hr_document_of_a_readable_record_needs_the_hr_archive_role(self):
+        document = self._linked_hr_document(self.partner_a)
+        self.assertTrue(self.partner_a.with_user(self.user).has_access("read"))
+        self._assert_not_listed(document, self.partner_a, self.user)
+
+        self.user.group_ids += self.env.ref("usl_documents.group_documents_hr")
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertTrue(document.with_user(self.user).has_access("read"))
+        self.assertEqual(
+            self.partner_a.with_user(self.user).archived_document_count, 1,
+        )
+
+    def test_upgrade_sends_the_readers_of_hr_documents_again(self):
+        self._verified_mapping([
+            {
+                "user_id": self.user.id,
+                "paperless_user_id": 21,
+                "paperless_username": "documents-user",
+                "sync_state": "synchronized",
+            },
+            {
+                "user_id": self.manager.id,
+                "paperless_user_id": 22,
+                "paperless_username": "admin",
+                "sync_state": "synchronized",
+            },
+        ])
+        with patch.object(
+            PaperlessClient, "set_document_permissions", return_value={},
+        ):
+            restricted = self._linked_hr_document(self.partner_a)
+            ordinary = self._document(1208, access_scope="linked_record")
+            ordinary.link_to_record("res.partner", self.partner_a.id)
+            (restricted | ordinary).with_user(self.manager).action_sync_permissions()
+        rule = self.env.ref("usl_documents.rule_document_user_policy")
+        installed = rule.domain_force
+        rule.domain_force = installed.replace(
+            "('confidentiality', '!=', 'hr')", "(1, '=', 1)",
+        )
+        self.assertTrue(restricted.with_user(self.user).has_access("read"))
+
+        path = (
+            f"{get_module_path('usl_documents')}/migrations/saas~19.3.1.12.0/"
+            "post-restricted-linked-readers.py"
+        )
+        load_script(path, "restricted_linked_readers_test").migrate(self.env.cr, "")
+
+        self.env.invalidate_all()
+        self.assertEqual("".join(rule.domain_force.split()), "".join(installed.split()))
+        self.assertFalse(restricted.with_user(self.user).has_access("read"))
+        self.assertTrue(ordinary.with_user(self.user).has_access("read"))
+        self.assertEqual(ordinary.permission_sync_state, "synchronized")
+        with patch.object(
+            PaperlessClient, "set_document_permissions", return_value={},
+        ) as sync:
+            self.env["usl.document"].with_user(
+                self.manager,
+            )._retry_failed_permission_syncs()
+        sync.assert_called_once_with(
+            restricted.paperless_id, view_users=[22], change_users=[22],
+        )
+        self.assertEqual(restricted.permission_sync_state, "synchronized")
 
     def test_company_and_accountant_permissions_do_not_leak_metadata(self):
         internal = self._document(103)

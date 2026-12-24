@@ -962,6 +962,9 @@ class UslDocument(models.Model):
             reader_env = user._document_permission_reader_env()
             for model_name, record_ids in linked_ids_by_model.items():
                 try:
+                    # Some models answer a search from a public directory.
+                    # Only the access to the record itself opens a document.
+                    reader_env[model_name].check_access("read")
                     readable_ids[user.id, model_name] = set(
                         reader_env[model_name]
                         .search([("id", "in", list(record_ids))])
