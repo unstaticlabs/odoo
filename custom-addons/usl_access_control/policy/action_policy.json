@@ -109305,7 +109305,7 @@
         "rpc:usl.document.intake.message_update": "828521b3aad47bbb3c2c0086f0aad67cb493ed0980bf2021775b50695eac29f1",
         "rpc:usl.document.intake.notify_cancel_by_type": "528b72e8f6bbf60f288ae1e017b5c7e4733a9765520f12bb1a5a51379da903f8",
         "rpc:usl.document.intake.set_message_pin": "9baf99f91a0aaa874eac4b4dc5ca89e14716a1d917f369e29ab0155ff18cd0a8",
-        "rpc:usl.document.link.create_for_record": "0f99f8f6a240ee0b772ac6d5e188178f9e5d6ba95e0ca021ea83b622ad0e60be",
+        "rpc:usl.document.link.create_for_record": "9c76dbb65ed252e06db8eb646b9bd375fd9a854d15eab8a8fa884013991f9758",
         "rpc:usl.document.link.get_views": "b9c336cd83d7ad7897897eb2051f041dee2c0b88c6700048eb29dac3681cddb3",
         "rpc:usl.document.link.message_change_thread": "137cabe06b00b1e4b877e5692c132cbe9f3639d0e43993cdf80e2344dbca0943",
         "rpc:usl.document.link.message_mail_with_source": "1875a51fe3cadd1205e37e9c808f00880c2c0dd342ffa5d5320c22295de8f347",
@@ -126589,7 +126589,7 @@
         "rpc:usl.document.intake.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.document.intake.unlink": "dfcb679122b765fd10a3d3ade09fc672c37dd00add17bad0d1f8c74b75ea2af5",
         "rpc:usl.document.intake.write": "d25540fa4595a0993c58c7b85771d1674c654ab26f13740a0781996f497a9acf",
-        "rpc:usl.document.link.create": "a5f68195249b5bd9c172268749cff5318a4d3cad229fb5e1149f305faf76ed2e",
+        "rpc:usl.document.link.create": "a18474d2fec100e9d6e4fd893f9863488a5ac05a2f286f17a63d33a05765d581",
         "rpc:usl.document.link.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.document.link.mixin.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:usl.document.link.mixin.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
@@ -159557,7 +159557,7 @@
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._archive_or_reconcile_bank_evidence:sudo:8": "7b41cc4ff7c3103450db697cc60d7af183fcf4e199885a1320abfe99cac5dfba",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._bank_evidence_accepted:orm_write:1": "80ec6d8c16c7fa85a9dd682ff0ee5ffbe597696e3999a85cc67f4cc18658a765",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._bank_evidence_accepted:sudo:1": "6c8078c29fd9b1445ac87c7b8f00f237cb86a6826132a7585938c61882667632",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._cron_archive_accepted_bank_evidence:sudo:1": "b2d2f2d559588c880e01b8eab13293ac70d301a4794175335a5f973e4795f90b",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._cron_archive_accepted_bank_evidence:sudo:1": "f6e53e6c17ea22889d9469241fe070af1db13d88ab6e9e805e37c6f363d237fa",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._fail_bank_evidence:orm_write:1": "8e5e9a9ddaa923e29155f6ea7ca203aeb95cafb8088117dae9a4a933cd4dbc3c",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._fail_bank_evidence:orm_write:2": "6403c2206ab197aac38f94a79f760111c126f7b4c74cb6dd3265b63650e3f408",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._fail_bank_evidence:sudo:1": "08ed6d1fefad02cb7eebd5f74b5c24ff227a039362236bb824c1700800a1888a",
@@ -159594,12 +159594,12 @@
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.statement.action_archive_bank_evidence:sudo:1": "1525f0f257150dd69226f81b1493f2e69ffa338814503607b8376098acdeebcf",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.statement.action_open_evidence:sudo:1": "cb1b2c1e23fffec89ce45836a7f6c008a08bc40883834c79fa130640559e8e08",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document._upload_can_reuse:sudo:1": "aa9191e2ebf3036a67fdbf8f8c5c6e1e41c378f37f07f1ff4da563a7a30ebaa1",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:message_send:1": "1a07c5fa21a1e4876249640956c302fe9e72f36339956ca4d2e109c8a82359bc",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:orm_write:1": "9b1112c29d7ec7a4fb1b0218bb5db867301dc7522b52e709e0c15428231bb34e",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:orm_write:2": "e86815d13a7e34b956f939b12b9129f476774b1e642378e1b3de92e901604c30",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:1": "0beff4d1a8870391b3d249136ba3e8f23477c88e0cab8e76fc91c379f54424ea",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:2": "5a11abf0cbb8b1245a07fa80782e8aa3c2f0179402ff84d3849b07f7682d339f",
-        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:3": "984c6b4ec1e03e1464bfdc2ab850faeb6bb5a7f98c6af52cb6a4c17890a67741",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:message_send:1": "0ddedfec7e3ac3be6d3ec69fc49acdbc89f34165b57cf2fdb708541fd20c4f12",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:orm_write:1": "df73af0fb6fcda74fb4c904f79a48535d5d43a2bed514fa18fe4a4071ec6226d",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:orm_write:2": "281a74d24c950bf39cb989d98b9d08d6c935e7829d9d5b213ae84f74970e3efb",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:1": "1c0f2a697ca9d4ec8892ce5361d31b3aef9f04d249ec48c74670200271741998",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:2": "fb67399882862c543b4eb621d12e2ef271523147f789082b82b31dfb447da355",
+        "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:3": "97e920c52ea1d1c0e45ba7fe9afb21787eaa05fb23c28aa92a37c01af2cd974b",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.operation._adopt_synchronized_document:orm_write:1": "81140e2aeecf8ea15207a04a9c69f026ac779de0ff21c93d1a7f0f3e09b06912",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.operation._adopt_synchronized_document:orm_write:2": "9daec46cfa448e91cc88e6b4727bad4a4e9173a89e238ec91270720f69e47a03",
         "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.operation._adopt_synchronized_document:sudo:1": "460e8b94a3d4b06d15706a024ad4603d06ef678d7cd89e9c0f2e8f849f8556d4",
@@ -170711,6 +170711,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_new_version:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._forget_versions:orm_write:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._forget_versions:sudo:1",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._former_link:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_strictest_policy:orm_write:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_strictest_policy:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_versions:orm_write:1",
@@ -170719,6 +170720,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._named_versions:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._reserve_documents:sudo:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_create:1",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_write:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_create:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:1",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:2",
@@ -175183,6 +175185,9 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._forget_versions:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._former_link:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_strictest_policy:orm_write:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -175206,6 +175211,9 @@
         },
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_create:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_write:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:usl.document.link.create"
         },
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_create:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:usl.document.link.create_for_record"
@@ -178087,6 +178095,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_lifecycle.py:usl.document.upload_new_version:sudo:1": "963c30d97836c96a2be38085262914508d7dbaf698f9603dedb5a91425d6c086",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._forget_versions:orm_write:1": "737e95e1a92b014644fc64cce0a82f62fed055418b87f73efad1e48274ea3799",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._forget_versions:sudo:1": "0f80fb2c5a638ef87356a88f40d256445df7eaa8d1d1a31841168fd5045ac32d",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._former_link:sudo:1": "863bd85bb7741d6edf6ab00a4fba3ee37ac8a84ecb074b7500eb76e777f8bed4",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_strictest_policy:orm_write:1": "c8668f31c9e27429adeb5755996d05eb94d7bda59b17af1699913b17962d6058",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_strictest_policy:sudo:1": "8ce151fe2cf6f2d0aa897d0ce99a5113e42b3cb443b62804fc3f8f0348a92552",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_versions:orm_write:1": "6fa5323e052ce4f37b5e28c3e674c67039f32e7d11932e02bc5d8b60300e6cb7",
@@ -178094,15 +178103,16 @@
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._keep_versions:sudo:2": "92229a02a3e094edc5cddb3ebb55c1e4b3141e9869fa1683eec1a6bee7cbbf09",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._named_versions:sudo:1": "93323537d4079f7a876579e9e7940995b2d7fb4cb05d167c29decfee131b9b10",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._reserve_documents:sudo:1": "7a514bcfd7137d2001ff0ceedbf83c7bc90d57bff8deee7db8dce7e87f6d9f01",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_create:1": "d45557e3135f7a0436678944918703a108e26af266e79dc84047461688d235c2",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_create:1": "8ac8ceb80af801d4403ee5cf11c650bb656f584ee87fbdff083e9624aebbf7c3",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:1": "5e1172562ee1138920ddd50d18896dd9edc5317f5746c2d41294c71aae75e65e",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:2": "737796de03b3213fefffb697ba1e352fcb7ebee33349459c9cd5cc111b68b41e",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:1": "408e54adaceb0850351d1896913d1915371c6288e2de658b6073c432026700c4",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:2": "721bfb2ebb497350b9200b3c115ae55d28d00090e42ff41554fcb274a24016fc",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:3": "135f36f25ecfe740f6df2738e5c65ad9665e7c110b9cfa31bbc9ed78deefd75a",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:4": "26054639e5aaa491dd35de0c0ce5a3d1452a4dc9b6d3c75bd3337681c9db8951",
-        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:5": "0e2864fe5bc29c4787d394cc0d255734bd4bbf9b3f7fc8961d655aeba44ea15d",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_create:1": "7975d968679a1fc8a097c0b4734444d435a9a2ce0e9a736ba109e38ab6e95b1a",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_write:1": "31e9b1a0db3bf1141a54b91ee650c38cab2d608ca71995ae9529e2ccfe9ec8f3",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_create:1": "01e02271e482cd388949691b1d4f5615b17af3c6483da89edd1fe4cf17cc235d",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:1": "d97c325487028491be7a829d4baafbcb2906cfd258252bc6e611f41f73145d56",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:2": "8d09356fb91fda81493bb0ba919b70d30c54e85341efc1c3ad07a2f8b9e06c3f",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:1": "7a83bcbaf3977574f834fe52d9554a2e2852861df3f07e78dc072051a6896db5",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:2": "6ae09537e27605245b41a6c211243f65c52437b8daa80f7545d2a04804c29eb7",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:3": "8f6305febab2c805d52ff590a918a2a44caac6fdf1455d1924ed1b5c289c26d3",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:4": "1a3d3145175eda1e66e3805da840464804173753f271f3d033dc18bc95a0a94c",
+        "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:5": "1c4fe63fc4443f1d1ea1c0aa8ce768d713c9a6d5006ecbf2df1493a50559a3db",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.unlink:orm_unlink:1": "303334d97310e7e7a4dd9ffa9b2314d78a4a3a8eb18b258a574db1c6ee7ff17b",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.unlink:orm_unlink:2": "da7b3232d4a3b13231eeccaa61974558bf1982e22c301a8f7c5f9e6c311ffcd2",
         "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.write:orm_write:1": "0b2700046c7520ccfce1bf7fdd6d81446f150c2cbeba5f8549835867af093972",
@@ -226490,7 +226500,7 @@
       },
       "rationale": "Needs the Documents administrator right, the accountant right and write access to the statement, and works only for a document that contains the exact official PDF, or for the document that the statement has already, which then gets that PDF as a new version; the earlier versions stay. It writes the level of the document: confidentiality becomes accounting, and accounting_evidence, retention_hold and review_state are set. It also adds a link and tags, and deactivates the links of the statement to other documents; link_to_record activates such a link again. An administrator unlinks the document (unlink_from_record), then writes the former level again (write) and the former tags (update_archive_metadata). The document, its versions and its history stay.",
       "reviewed_digests": {
-        "rpc:usl.document.action_use_for_bank_statement": "c055ed3a3fdb871faa8efb977d116ea301ea0146380bc53d94a270fb6b6b67da"
+        "rpc:usl.document.action_use_for_bank_statement": "3a9a80899cdf79b46bd7422d84fde0654594fccb516e927defc21283272b8d79"
       }
     }
   ],

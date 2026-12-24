@@ -4,12 +4,12 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from itertools import product
 from unittest.mock import patch
 
-from psycopg2.errors import SerializationFailure
+from psycopg2.errors import SerializationFailure, UniqueViolation
 
 from odoo import SUPERUSER_ID, Command
 from odoo.exceptions import AccessError, LockError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
-from odoo.tools import BinaryBytes, file_open
+from odoo.tools import BinaryBytes, file_open, mute_logger
 
 from odoo.addons.usl_documents.models.document import UslDocument
 from odoo.addons.usl_documents.models.document_lifecycle import (
@@ -1615,6 +1615,180 @@ class TestAccountingDocumentContexts(TransactionCase):
                 calls["update_version"].assert_not_called()
                 self.assertEqual(source_file.paperless_archive_state, "archived")
                 savepoint.rollback()
+
+    def test_a_deactivated_link_is_used_again(self):
+        """After another choice, by the button, by hand and by the queue."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        plain, administrator = self._plain_accountant(), self._changing_accountant()
+        for path in ("button", "button, link removed", "by hand", "queue", "chosen"):
+            with self.subTest(path), self.cr.savepoint() as savepoint:
+                first, second = (
+                    self._archived_document(source_file, paperless_id=98001 + number)
+                    for number in range(2)
+                )
+                with self._paperless(source_file):
+                    for document in (first, second):
+                        document.with_user(administrator).link_to_record(
+                            statement._name, statement.id, version_id="bank-version-1",
+                        )
+                    self._send(statement, source_file, "person", plain)
+                    link, other = first.link_ids, second.link_ids
+                    self._choose_document(second, statement, administrator)
+                    self.assertEqual(source_file.paperless_document_id, second)
+                    self.assertEqual((link.active, other.active), (False, True))
+                    if path == "by hand":
+                        first.with_user(administrator).link_to_record(
+                            statement._name, statement.id,
+                        )
+                        self.assertTrue(link.active)
+                        self.assertEqual(link.version_id, "bank-version-1")
+                        savepoint.rollback()
+                        continue
+                    if path != "button":
+                        second.with_user(administrator).unlink_from_record(
+                            statement._name, statement.id,
+                        )
+                    second.with_user(administrator).write({"confidentiality": "private"})
+                    before = self._policy(second)[0]
+                    if path in ("queue", "chosen"):
+                        second.with_context(usl_documents_cache_write=True).write(
+                            {"availability_state": "trashed"},
+                        )
+                        if path == "chosen":
+                            first.with_user(administrator).write(
+                                {"confidentiality": "private"},
+                            )
+                        else:
+                            first.with_context(usl_documents_cache_write=True).write(
+                                {
+                                    "metadata_hash": self._statement_metadata_hash(
+                                        source_file,
+                                    ),
+                                },
+                            )
+                        source_file._bank_evidence_accepted()
+                        self._send(statement, source_file, "queue", administrator)
+                    else:
+                        statement.with_user(plain).action_archive_bank_evidence()
+                        self._assert_neutral_failure(source_file)
+                        self._choose_document(first, statement, administrator)
+                self.env.invalidate_all()
+                if path == "chosen":
+                    self._assert_neutral_failure(source_file)
+                    self.assertFalse(link.active)
+                    self.assertEqual(first.confidentiality, "private")
+                else:
+                    self.assertEqual(source_file.paperless_archive_state, "archived")
+                    self.assertEqual(source_file.paperless_document_id, first)
+                    self.assertTrue(link.active)
+                    self.assertEqual(link.version_id, "bank-version-1")
+                    self.assertTrue(first._is_accounting_evidence())
+                    self.assertFalse(source_file._paperless_integrity_error())
+                after = self._policy(second)[0]
+                before.pop("link_ids")
+                self.assertFalse(after.pop("link_ids"))
+                self.assertEqual(after, before)
+                savepoint.rollback()
+
+    def test_one_statement_with_an_error_does_not_stop_the_queue(self):
+        statement, bad, content = self._bank_evidence_fixture()
+        august = {
+            "period_start": dt.date(2026, 8, 1), "period_end": dt.date(2026, 8, 31),
+        }
+        ingestion = bad.ingestion_id.copy({"name": "August bank evidence", **august})
+        attachment = self.env["ir.attachment"].sudo().create(
+            {
+                "name": "august.pdf",
+                "raw": content + b"\n% second synthetic statement\n",
+                "mimetype": "application/pdf",
+                "res_model": ingestion._name,
+                "res_id": ingestion.id,
+                "company_id": bad.company_id.id,
+            },
+        )
+        good = bad._from_attachment(ingestion, attachment)
+        former_line = statement.line_ids
+        line = former_line.create(
+            {
+                "name": "Second movement",
+                "payment_ref": "Second movement",
+                "journal_id": former_line.journal_id.id,
+                "date": dt.date(2026, 8, 15),
+                "amount": 10,
+                "provider_code": "shine",
+                "provider_account_id": former_line.provider_account_id,
+                "provider_transaction_id": "ARCHIVE-FITID-2",
+            },
+        )
+        good.write(
+            {
+                "statement_id": self.env["account.bank.statement"].create(
+                    {
+                        "name": "August 2026",
+                        "date": dt.date(2026, 8, 31),
+                        "ingestion_config_id": statement.ingestion_config_id.id,
+                        "balance_start": 10,
+                        "balance_end_real": 20,
+                        "balances_confirmed": True,
+                        "line_ids": [Command.set(line.ids)],
+                        **august,
+                    },
+                ).id,
+                **august,
+            },
+        )
+        good._accept_evidence()
+        (bad | good).write({"paperless_requested_by_id": self._plain_accountant().id})
+        queue = self.env["account.bank.ingestion.file"].with_user(SUPERUSER_ID)
+        archive = type(bad)._archive_or_reconcile_bank_evidence
+
+        def database(file):
+            file.env.cr.execute("SELECT 1 / 0")
+
+        def program(_file):
+            message = "Secret detail"
+            raise KeyError(message)
+
+        def busy(_file):
+            message = "Changed"
+            raise SerializationFailure(message)
+
+        for fault, state in ((database, "failed"), (program, "failed"), (busy, "pending")):
+            with self.subTest(fault.__name__), self.cr.savepoint() as savepoint:
+                def run(file, fault=fault):
+                    return fault(file) if file.id == bad.id else archive(file)
+
+                with (
+                    self._paperless(good),
+                    patch.object(
+                        type(bad), "_archive_or_reconcile_bank_evidence", run,
+                    ),
+                    mute_logger(
+                        "odoo.sql_db",
+                        "odoo.addons.usl_documents_accounting.models.bank_statement",
+                    ),
+                ):
+                    queue._cron_archive_accepted_bank_evidence()
+                self.assertLess(bad.id, good.id)
+                self.assertEqual(bad.paperless_archive_state, state)
+                if state == "failed":
+                    self._assert_neutral_failure(bad)
+                self.assertEqual(good.paperless_archive_state, "processing")
+                savepoint.rollback()
+
+    def test_a_click_at_the_same_moment_reads_the_text_of_a_second_click(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        administrator = self._changing_accountant()
+        document = self._other_document(source_file)
+        with (
+            self._paperless(source_file),
+            patch.object(
+                type(document), "link_to_record", side_effect=UniqueViolation("Linked"),
+            ),
+        ):
+            statement.action_archive_bank_evidence()
+            with self.assertRaisesRegex(UserError, "any more"):
+                self._choose_document(document, statement, administrator)
 
     def test_a_corrected_file_waits_while_paperless_works(self):
         statement, first_file, _content = self._bank_evidence_fixture()

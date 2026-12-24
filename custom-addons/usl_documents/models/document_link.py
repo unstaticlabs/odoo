@@ -116,7 +116,49 @@ class UslDocumentLink(models.Model):
             for values in vals_list
             if values.get("active", True)
         )
-        return super().create(vals_list)
+        former = [self._former_link(values) for values in vals_list]
+        created = iter(
+            super().create(
+                [
+                    values
+                    for values, link in zip(vals_list, former, strict=True)
+                    if not link
+                ],
+            ),
+        )
+        links = self.browse()
+        for values, link in zip(vals_list, former, strict=True):
+            if link:
+                link.with_context(usl_documents_defer_access_sync=True).write(
+                    {
+                        "active": True,
+                        "linked_by_id": self.env.user.id,
+                        "linked_at": fields.Datetime.now(),
+                        "version_id": False,
+                        "other_version_ids": [Command.clear()],
+                        **values,
+                    },
+                )
+            links |= link or next(created)
+        return links
+
+    def _former_link(self, values):
+        """Return the inactive link of this document and record, if there is one.
+
+        The database keeps one link for both. A new link uses that row again. The
+        versions of the former link do not come back: their files can have left
+        the record.
+        """
+        former = self.sudo().with_context(active_test=False).search(
+            [
+                ("document_id", "=", values.get("document_id")),
+                ("res_model", "=", values.get("res_model")),
+                ("res_id", "=", values.get("res_id")),
+                ("active", "=", False),
+            ],
+            limit=1,
+        )
+        return self.browse(former.id)
 
     @api.model
     def _reserve_documents(self, document_ids):
@@ -203,15 +245,14 @@ class UslDocumentLink(models.Model):
             ("document_id", "=", document.id),
             ("res_model", "=", res_model),
             ("res_id", "=", res_id),
+            ("active", "=", True),
         ], limit=1)
-        if existing.active and not allow_trashed_link:
+        if existing and not allow_trashed_link:
             # A new link reserves the document when it is written. This one
             # stays the same, but another person can remove it and use Trash.
             document._reserve_for_link()
         if existing:
             diagnostics = {}
-            if not existing.active:
-                diagnostics["active"] = True
             if version_id and not existing.version_id:
                 diagnostics["version_id"] = str(version_id)
             if existing.policy_reason == "legacy_relationship_backfill_pending":

@@ -1,10 +1,11 @@
 import base64
 import logging
 
-from psycopg2.errors import SerializationFailure
+from psycopg2.errors import SerializationFailure, UniqueViolation
 
 from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import AccessError, LockError, UserError
+from odoo.sql_db import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from odoo.addons.usl_accounting.models.bank_statement_review import (
     is_accounting_operator,
@@ -291,7 +292,17 @@ class AccountBankIngestionFile(models.Model):
             limit=limit,
         )
         for source_file in files:
-            source_file._process_bank_evidence_archive()
+            try:
+                with self.env.cr.savepoint():
+                    source_file._process_bank_evidence_archive()
+            except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
+                # Another transaction has this statement now: the next run asks.
+                _logger.info("Bank statement file %s is busy", source_file.id)
+            except Exception as error:  # noqa: BLE001 - isolate each statement
+                _logger.warning(
+                    "Bank statement file %s stopped", source_file.id, exc_info=True,
+                )
+                source_file._fail_bank_evidence(error)
 
     def _process_bank_evidence_archive(self):
         for source_file in self:
@@ -1078,24 +1089,29 @@ class UslDocument(models.Model):
         ).exists()
         statement._assert_account_user()
         statement.check_access("write")
+        gone = _(
+            "This document does not contain the official statement any more. "
+            "Open the bank statement again.",
+        )
         if not statement or self not in statement.bank_evidence_match_ids:
-            raise UserError(
-                _(
-                    "This document does not contain the official statement any more. "
-                    "Open the bank statement again.",
-                ),
-            )
+            raise UserError(gone)
         if not self._is_accounting_evidence():
             self.write({"confidentiality": "accounting", "accounting_evidence": True})
         evidence = statement.accepted_evidence_id.sudo()
         evidence.paperless_requested_by_id = self.env.user
-        self.with_context(usl_documents_defer_access_sync=True).link_to_record(
-            statement._name,
-            statement.id,
-            version_id=self._version_with_checksum(evidence.sha256).paperless_version_id,
-            policy_role="evidence",
-            policy_reason="managed_bank_statement_evidence",
-        )
+        version = self._version_with_checksum(evidence.sha256)
+        try:
+            with self.env.cr.savepoint():
+                self.with_context(usl_documents_defer_access_sync=True).link_to_record(
+                    statement._name,
+                    statement.id,
+                    version_id=version.paperless_version_id,
+                    policy_role="evidence",
+                    policy_reason="managed_bank_statement_evidence",
+                )
+        except UniqueViolation as error:
+            # Another click made the link a moment ago.
+            raise UserError(gone) from error
         others = self.env["usl.document.link"].sudo().search(
             [
                 ("res_model", "=", statement._name),

@@ -127,7 +127,8 @@ The statement then shows a failure, and an accountant who is also a Documents
 administrator selects **Use this document** on the statement. The statement then
 uses that document only. Its links to other documents are deactivated, and those
 documents stay in Documents. If the statement cannot use the selected document,
-nothing changes. A document of another company never changes.
+nothing changes. A document of another company never changes. You can link or
+select one of those documents again later.
 
 Bank-statement certification requires the accepted PDF to be available in
 Paperless, classified as accounting evidence for the same company, linked to

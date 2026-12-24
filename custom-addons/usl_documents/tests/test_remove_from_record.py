@@ -482,6 +482,56 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
                     self.assertFalse(self._links(document))
                     savepoint.rollback()
 
+    def test_a_link_that_is_made_again_is_a_new_link(self):
+        """Whether the former link was removed or only deactivated."""
+        for record, former, code in product(
+            (self.task, self.partner), ("removed", "deactivated"),
+            ("link_to_record", "create"),
+        ):
+            with (
+                self.subTest(record._name, former=former, code=code),
+                self.cr.savepoint() as savepoint,
+            ):
+                document = self._document_with_two_versions()
+                document.sudo().with_context(usl_documents_policy_write=True).write(
+                    {"access_scope": "linked_record"},
+                )
+                for number in ("7301", "7302"):
+                    document.link_to_record(record._name, record.id, version_id=number)
+                link = document.sudo().link_ids
+                self.assertTrue(link.other_version_ids)
+                readers = document.sudo().permitted_user_ids
+                self.assertIn(self.user, readers)
+                if former == "removed":
+                    document.unlink_from_record(record._name, record.id)
+                else:
+                    link.write({"active": False})
+                self.assertFalse(self._links(document))
+                self.assertNotEqual(document.sudo().permitted_user_ids, readers)
+                if code == "create":
+                    again = self.env["usl.document.link"].sudo().create(
+                        {
+                            "document_id": document.id,
+                            "res_model": record._name,
+                            "res_id": record.id,
+                            "record_name": record.display_name,
+                            "company_id": self.company.id,
+                            "version_id": "7302",
+                        },
+                    )
+                    document._recompute_linked_record_access()
+                else:
+                    again = document.link_to_record(
+                        record._name, record.id, version_id="7302",
+                    ).sudo()
+                self.assertEqual(again == link, former == "deactivated")
+                self.assertTrue(again.active)
+                self.assertEqual(again.version_id, "7302")
+                self.assertFalse(again.other_version_ids)
+                self.assertEqual(self._links(document), {(record._name, record.id)})
+                self.assertEqual(document.sudo().permitted_user_ids, readers)
+                savepoint.rollback()
+
     def _link_of_an_older_version(self, document):
         """Make the link as Odoo made it before it named several files."""
         link = document.sudo().link_ids.filtered("active")

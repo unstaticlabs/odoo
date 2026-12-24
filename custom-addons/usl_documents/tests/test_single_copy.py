@@ -1783,13 +1783,15 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
                 [("document_id", "=", document_id)],
             ).write({"active": True})
 
-        for name, call in (("create", create), ("activate", activate)):
+        for name, call in (
+            ("create", create), ("activate", activate), ("link again", self._link_in),
+        ):
             for first in ("link", "trash"):
                 with self.subTest(name, first=first):
                     document_id = self._committed_document(
                         access_scope="company", review_state="reviewed",
                     )
-                    if name == "activate":
+                    if name != "create":
                         with self.registry.cursor() as cr:
                             create(cr, document_id).write({"active": False})
                     with (

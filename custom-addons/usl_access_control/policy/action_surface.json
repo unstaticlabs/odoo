@@ -68115,7 +68115,7 @@
       ],
       "sources": [
         {
-          "line": 171,
+          "line": 172,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         },
         {
@@ -68309,7 +68309,7 @@
       ],
       "sources": [
         {
-          "line": 204,
+          "line": 205,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         },
         {
@@ -1370548,7 +1370548,7 @@
         "rpc:usl.document.with_context",
         "rpc:usl.document.write"
       ],
-      "digest": "c055ed3a3fdb871faa8efb977d116ea301ea0146380bc53d94a270fb6b6b67da",
+      "digest": "3a9a80899cdf79b46bd7422d84fde0654594fccb516e927defc21283272b8d79",
       "guards": [],
       "key": "rpc:usl.document.action_use_for_bank_statement",
       "kind": "rpc",
@@ -1370559,7 +1370559,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "de704aa9c830cc5bd8efaf7d71a069340fedcd74e3d32c58e2f6d034e2e1b8d6",
+      "runtime_digest": "bf3fc00e692e552bd2439ac8b49c84e3908e7855d0a913ef3d801d6766d97491",
       "sinks": [
         "message_send",
         "orm_write",
@@ -1370567,7 +1370567,7 @@
       ],
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         },
         {
@@ -1382982,7 +1382982,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 386,
+          "line": 427,
           "path": "custom-addons/usl_documents/models/document_link.py"
         },
         {
@@ -1383139,9 +1383139,11 @@
       "delegates": [
         "rpc:mail.thread.with_context",
         "rpc:usl.agent.sudo",
+        "rpc:usl.document.link.browse",
+        "rpc:usl.document.link.sudo",
         "rpc:usl.document.sudo"
       ],
-      "digest": "a5f68195249b5bd9c172268749cff5318a4d3cad229fb5e1149f305faf76ed2e",
+      "digest": "a18474d2fec100e9d6e4fd893f9863488a5ac05a2f286f17a63d33a05765d581",
       "guards": [],
       "key": "rpc:usl.document.link.create",
       "kind": "rpc",
@@ -1383156,7 +1383158,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "a71d4991dae466e10a4c17a0ba601100991e1403b6ae9a8bd8530025c3eaae22",
+      "runtime_digest": "b8bc54575696e35c9ffad657367e54af394eac5749d54b96bd103790bd292d05",
       "sinks": [
         "message_send",
         "orm_create",
@@ -1383192,6 +1383194,8 @@
       "unresolved_delegates": [
         "rpc:mail.thread.with_context",
         "rpc:usl.agent.sudo",
+        "rpc:usl.document.link.browse",
+        "rpc:usl.document.link.sudo",
         "rpc:usl.document.sudo"
       ]
     },
@@ -1383201,7 +1383205,7 @@
       "delegates": [
         "rpc:usl.document.link.sudo"
       ],
-      "digest": "0f99f8f6a240ee0b772ac6d5e188178f9e5d6ba95e0ca021ea83b622ad0e60be",
+      "digest": "9c76dbb65ed252e06db8eb646b9bd375fd9a854d15eab8a8fa884013991f9758",
       "guards": [],
       "key": "rpc:usl.document.link.create_for_record",
       "kind": "rpc",
@@ -1383212,7 +1383216,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "40f877af4ca87266e14437aff9ac1f99625eb42a583fa09a31acff81bd5818c5",
+      "runtime_digest": "14a64f7acb05dc109028fa165e5789bb94f30335bd828f5dc193284b0da661af",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -1383220,7 +1383224,7 @@
       ],
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         },
         {
@@ -1386948,12 +1386952,12 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 443,
-          "path": "custom-addons/usl_documents/models/document_link.py"
-        },
-        {
           "line": 46,
           "path": "addons/mail/models/models.py"
+        },
+        {
+          "line": 484,
+          "path": "custom-addons/usl_documents/models/document_link.py"
         },
         {
           "line": 663,
@@ -1387399,7 +1387403,7 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 460,
+          "line": 501,
           "path": "custom-addons/usl_documents/models/document_link.py"
         },
         {
@@ -1404586,7 +1404590,7 @@
       ],
       "sources": [
         {
-          "line": 1029,
+          "line": 1040,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         },
         {
@@ -1711055,7 +1711059,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 353,
+          "line": 394,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711070,7 +1711074,22 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 353,
+          "line": 394,
+          "path": "custom-addons/usl_documents/models/document_link.py"
+        }
+      ]
+    },
+    {
+      "digest": "863bd85bb7741d6edf6ab00a4fba3ee37ac8a84ecb074b7500eb76e777f8bed4",
+      "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link._former_link:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 145,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711085,7 +1711104,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 302,
+          "line": 343,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711100,7 +1711119,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 302,
+          "line": 343,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711115,7 +1711134,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 321,
+          "line": 362,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711130,7 +1711149,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 321,
+          "line": 362,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711145,7 +1711164,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 321,
+          "line": 362,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711160,7 +1711179,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 333,
+          "line": 374,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711175,13 +1711194,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 122,
+          "line": 164,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "d45557e3135f7a0436678944918703a108e26af266e79dc84047461688d235c2",
+      "digest": "7975d968679a1fc8a097c0b4734444d435a9a2ce0e9a736ba109e38ab6e95b1a",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1711199,7 +1711218,25 @@
       ]
     },
     {
-      "digest": "8ac8ceb80af801d4403ee5cf11c650bb656f584ee87fbdff083e9624aebbf7c3",
+      "digest": "31e9b1a0db3bf1141a54b91ee650c38cab2d608ca71995ae9529e2ccfe9ec8f3",
+      "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_documents"
+      ],
+      "parents": [
+        "rpc:usl.document.link.create"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 99,
+          "path": "custom-addons/usl_documents/models/document_link.py"
+        }
+      ]
+    },
+    {
+      "digest": "01e02271e482cd388949691b1d4f5615b17af3c6483da89edd1fe4cf17cc235d",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1711211,13 +1711248,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "5e1172562ee1138920ddd50d18896dd9edc5317f5746c2d41294c71aae75e65e",
+      "digest": "d97c325487028491be7a829d4baafbcb2906cfd258252bc6e611f41f73145d56",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1711229,13 +1711266,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "737796de03b3213fefffb697ba1e352fcb7ebee33349459c9cd5cc111b68b41e",
+      "digest": "8d09356fb91fda81493bb0ba919b70d30c54e85341efc1c3ad07a2f8b9e06c3f",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1711247,13 +1711284,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "408e54adaceb0850351d1896913d1915371c6288e2de658b6073c432026700c4",
+      "digest": "7a83bcbaf3977574f834fe52d9554a2e2852861df3f07e78dc072051a6896db5",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1711265,13 +1711302,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "721bfb2ebb497350b9200b3c115ae55d28d00090e42ff41554fcb274a24016fc",
+      "digest": "6ae09537e27605245b41a6c211243f65c52437b8daa80f7545d2a04804c29eb7",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1711283,13 +1711320,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "135f36f25ecfe740f6df2738e5c65ad9665e7c110b9cfa31bbc9ed78deefd75a",
+      "digest": "8f6305febab2c805d52ff590a918a2a44caac6fdf1455d1924ed1b5c289c26d3",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1711301,13 +1711338,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "26054639e5aaa491dd35de0c0ce5a3d1452a4dc9b6d3c75bd3337681c9db8951",
+      "digest": "1a3d3145175eda1e66e3805da840464804173753f271f3d033dc18bc95a0a94c",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:4",
       "kind": "sink",
       "modules": [
@@ -1711319,13 +1711356,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
     },
     {
-      "digest": "0e2864fe5bc29c4787d394cc0d255734bd4bbf9b3f7fc8961d655aeba44ea15d",
+      "digest": "1c4fe63fc4443f1d1ea1c0aa8ce768d713c9a6d5006ecbf2df1493a50559a3db",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/document_link.py:usl.document.link.create_for_record:sudo:5",
       "kind": "sink",
       "modules": [
@@ -1711337,7 +1711374,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 148,
+          "line": 190,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711355,7 +1711392,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 443,
+          "line": 484,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711373,7 +1711410,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 443,
+          "line": 484,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1711391,7 +1711428,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 460,
+          "line": 501,
           "path": "custom-addons/usl_documents/models/document_link.py"
         }
       ]
@@ -1715432,7 +1715469,7 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715447,7 +1715484,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715462,7 +1715499,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715477,7 +1715514,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715492,7 +1715529,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715507,7 +1715544,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715522,7 +1715559,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715537,7 +1715574,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715552,7 +1715589,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715567,7 +1715604,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715582,7 +1715619,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715597,7 +1715634,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715612,7 +1715649,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715627,7 +1715664,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715642,7 +1715679,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 330,
+          "line": 341,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715657,7 +1715694,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 268,
+          "line": 269,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715672,13 +1715709,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 268,
+          "line": 269,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "b2d2f2d559588c880e01b8eab13293ac70d301a4794175335a5f973e4795f90b",
+      "digest": "f6e53e6c17ea22889d9469241fe070af1db13d88ab6e9e805e37c6f363d237fa",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:account.bank.ingestion.file._cron_archive_accepted_bank_evidence:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1715687,7 +1715724,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 283,
+          "line": 284,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715702,7 +1715739,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 477,
+          "line": 488,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715717,7 +1715754,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 693,
+          "line": 704,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715732,7 +1715769,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 693,
+          "line": 704,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715747,7 +1715784,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 693,
+          "line": 704,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715762,7 +1715799,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 693,
+          "line": 704,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715777,7 +1715814,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 648,
+          "line": 659,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715792,7 +1715829,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 648,
+          "line": 659,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715807,7 +1715844,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 543,
+          "line": 554,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715822,7 +1715859,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 605,
+          "line": 616,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715837,7 +1715874,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 605,
+          "line": 616,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715852,7 +1715889,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 605,
+          "line": 616,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715867,7 +1715904,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 825,
+          "line": 836,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715882,7 +1715919,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 809,
+          "line": 820,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715897,7 +1715934,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 728,
+          "line": 739,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715912,7 +1715949,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 728,
+          "line": 739,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715927,7 +1715964,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 712,
+          "line": 723,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715942,7 +1715979,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 592,
+          "line": 603,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715957,7 +1715994,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715972,7 +1716009,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1715987,7 +1716024,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716002,7 +1716039,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716017,7 +1716054,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716032,7 +1716069,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716047,7 +1716084,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 845,
+          "line": 856,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716062,7 +1716099,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 296,
+          "line": 307,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716077,7 +1716114,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 296,
+          "line": 307,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716092,7 +1716129,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 296,
+          "line": 307,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716107,7 +1716144,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 296,
+          "line": 307,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716122,7 +1716159,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 296,
+          "line": 307,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716137,7 +1716174,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 504,
+          "line": 515,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716152,7 +1716189,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 554,
+          "line": 565,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716167,7 +1716204,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 554,
+          "line": 565,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716182,7 +1716219,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 152,
+          "line": 153,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716197,7 +1716234,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 129,
+          "line": 130,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716215,7 +1716252,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 171,
+          "line": 172,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716233,7 +1716270,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 204,
+          "line": 205,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716248,13 +1716285,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1052,
+          "line": 1063,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "1a07c5fa21a1e4876249640956c302fe9e72f36339956ca4d2e109c8a82359bc",
+      "digest": "0ddedfec7e3ac3be6d3ec69fc49acdbc89f34165b57cf2fdb708541fd20c4f12",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:message_send:1",
       "kind": "sink",
       "modules": [
@@ -1716266,13 +1716303,13 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "9b1112c29d7ec7a4fb1b0218bb5db867301dc7522b52e709e0c15428231bb34e",
+      "digest": "df73af0fb6fcda74fb4c904f79a48535d5d43a2bed514fa18fe4a4071ec6226d",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1716284,13 +1716321,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "e86815d13a7e34b956f939b12b9129f476774b1e642378e1b3de92e901604c30",
+      "digest": "281a74d24c950bf39cb989d98b9d08d6c935e7829d9d5b213ae84f74970e3efb",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1716302,13 +1716339,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "0beff4d1a8870391b3d249136ba3e8f23477c88e0cab8e76fc91c379f54424ea",
+      "digest": "1c0f2a697ca9d4ec8892ce5361d31b3aef9f04d249ec48c74670200271741998",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1716320,13 +1716357,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "5a11abf0cbb8b1245a07fa80782e8aa3c2f0179402ff84d3849b07f7682d339f",
+      "digest": "fb67399882862c543b4eb621d12e2ef271523147f789082b82b31dfb447da355",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1716338,13 +1716375,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
     },
     {
-      "digest": "984c6b4ec1e03e1464bfdc2ab850faeb6bb5a7f98c6af52cb6a4c17890a67741",
+      "digest": "97e920c52ea1d1c0e45ba7fe9afb21787eaa05fb23c28aa92a37c01af2cd974b",
       "key": "sink:usl_documents_accounting:custom-addons/usl_documents_accounting/models/bank_statement.py:usl.document.action_use_for_bank_statement:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1716356,7 +1716393,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1066,
+          "line": 1077,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716371,7 +1716408,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 983,
+          "line": 994,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716386,7 +1716423,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 983,
+          "line": 994,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716401,7 +1716438,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 983,
+          "line": 994,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716416,7 +1716453,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 983,
+          "line": 994,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716431,7 +1716468,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 976,
+          "line": 987,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716449,7 +1716486,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1029,
+          "line": 1040,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1716467,7 +1716504,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1029,
+          "line": 1040,
           "path": "custom-addons/usl_documents_accounting/models/bank_statement.py"
         }
       ]
@@ -1796731,14 +1796768,14 @@
       "manifest_sha256": "5dee9319526bebf67866592f1dd112ca2303cb907c73789314772acc51e0b57a",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "4ab960f80dc3934e5b99e96b416d54b33463195a428fdb98f54d6e2f67e72672",
+      "source_sha256": "bc4bd79c8c9cd75991e35d9785971c5e3d1326ed26ad567989b3711840a1dc9b",
       "version": "saas~19.3.1.12.1"
     },
     {
       "manifest_sha256": "1a4f31777f86adebff8beae1853de8a435788c79184f55f45b123076048619df",
       "name": "usl_documents_accounting",
       "origin": "custom",
-      "source_sha256": "e42e62d1cafd726a6b3c1b7fbcd7516bc7a518b0a1aa09f01e920e26a84d0425",
+      "source_sha256": "513e6a9ae22374e71c85ca81591a43eb03d0b3c5f1597f4b85592e93662ac1d1",
       "version": "saas~19.3.1.4.5"
     },
     {
