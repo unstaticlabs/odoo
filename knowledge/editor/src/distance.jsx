@@ -5,10 +5,11 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { MANY, areaOf, awayFrom, meets } from "./area.js";
 import { unreadable } from "./fit.js";
+import { Safe } from "./nodes.jsx";
 import { AFAR, FEW, sketch } from "./sketch.js";
 
 /** Says on the canvas which texts are too far to read and which cards are too far to draw. No card renders again. */
-export function Distance({ element, items }) {
+export function Distance({ element, items, pointer }) {
     const steps = useViewportStore((view) => unreadable(view.transform[2]));
     const last = useRef();
     const area = useViewportStore((view) => (last.current = areaOf(view, last.current)));
@@ -27,13 +28,16 @@ export function Distance({ element, items }) {
         }
     }, [area, items]);
     useLayoutEffect(() => () => element.querySelectorAll("[data-away]").forEach((card) => card.removeAttribute("data-away")), []);
-    return crowded && <Sketch element={element} all={items.filter((item) => item.selected).length > FEW} />;
+    // Without the drawing, the browser paints the cards.
+    return crowded && <Safe of={items}><Sketch element={element} pointer={pointer} all={items.filter((item) => item.selected).length > FEW} /></Safe>;
 }
 
 /** One drawing for all the cards of a crowded screen. */
-function Sketch({ element, all }) {
+function Sketch({ element, pointer, all }) {
     const canvas = useRef();
     const drawing = useRef();
+    // Obsidian moves a canvas from one window to another.
+    const page = element.ownerDocument;
     const [transform, width, height] = [useViewportStore((view) => view.transform), useViewportStore((view) => view.width), useViewportStore((view) => view.height)];
     useLayoutEffect(() => {
         const root = element.querySelector(".uk-canvas");
@@ -41,11 +45,11 @@ function Sketch({ element, all }) {
         return () => delete root.dataset.sketched;
     }, [all]);
     useLayoutEffect(() => {
-        drawing.current = sketch(element.querySelector(".uk-canvas"), canvas.current);
+        drawing.current = sketch(element.querySelector(".uk-canvas"), canvas.current, pointer.current);
         return () => drawing.current.stop();
-    }, []);
+    }, [page]);
     // In the same frame as the cards that the browser still paints.
-    useLayoutEffect(() => drawing.current.show({ transform, width, height }), [transform, width, height]);
+    useLayoutEffect(() => drawing.current.show({ transform, width, height }), [page, transform, width, height]);
     return <ViewportPortal><canvas ref={canvas} className="uk-sketch" /></ViewportPortal>;
 }
 

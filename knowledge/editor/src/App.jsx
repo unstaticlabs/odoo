@@ -814,7 +814,7 @@ function Canvas({ live, host, element, t }) {
                 proOptions={{ hideAttribution: false }}
             >
                 <FirstView ready={shown} empty={!nodes.length} />
-                {!copying && <Distance element={element} items={items} />}
+                {!copying && <Distance element={element} items={items} pointer={pointer} />}
                 <Grid />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>

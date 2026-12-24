@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { covers, partOf, placed, written } from "../src/sketch.js";
+import { covers, LINED, paint, partOf, placed, written } from "../src/sketch.js";
 
 /** A page where each letter is 10 wide and a line holds `most` letters. A line only breaks at a space, or in a longer word. */
 function text(data, most) {
@@ -62,4 +63,16 @@ test("a drawing does for the screen while it shows all of it, close to its own s
     // Closer it blurs, further it leaves the sides of the screen empty.
     const around = (zoom) => view(500 - (200 / 0.1) * zoom, 300 - (100 / 0.1) * zoom, zoom);
     assert.deepEqual([0.12, 0.14, 0.16, 0.08, 0.06].map((zoom) => covers(part, around(zoom))), [true, true, false, true, false]);
+});
+
+test("a text becomes a line in the drawing when it does on its card, so a heading stays readable", async () => {
+    const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+    const [, lined] = styles.match(/\[data-step="200"\]\) :is\(([^)]*)\) \{[^}]*line-through/);
+    assert.equal(LINED, lined);
+    assert.doesNotMatch(LINED, /uk-h/);
+});
+
+test("a card narrower than its border does not stop the drawing", () => {
+    const pen = { beginPath() {}, stroke() {}, ellipse: (x, y, wide, high) => assert.ok(wide >= 0 && high >= 0, `${wide} x ${high}`) };
+    paint(pen, { x: 0, y: 0, width: 0, height: 60, round: true, fill: "rgba(0, 0, 0, 0)", stroke: "#000", thick: 3, opacity: 1, paths: [], images: [], texts: [] }, 0.1);
 });

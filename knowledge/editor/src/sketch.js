@@ -1,15 +1,20 @@
 // The board from afar. No browser moves hundreds of cards at once without a jolt, Firefox
 // and Safari least of all: one drawing shows them instead, a little larger than the screen,
 // and moves with the board as an image does. The cards stay on the page, and those
-// under the pointer answer it: they are clicked, moved and written in as before.
+// under the pointer answer it: they are clicked, moved and written in as before. A finger
+// moves the board, and a card once it is chosen.
 
-import { readable, stepOf } from "./fit.js";
+import { readable } from "./fit.js";
 
 /** Below this zoom, corners and shadows are too small to see. */
 export const AFAR = 0.15;
 
 /** The browser goes on painting these cards itself, as the style sheet says. */
-const PAINTED = ".uk-shell-group, :has(.uk-editor), .uk-canvas:not([data-sketched=all]) .selected";
+const PAINTED = ".uk-shell-group, :focus-within, :has(.uk-editor), .uk-canvas:not([data-sketched=all]) .selected";
+/** What changes with each step of a zoom, or is never in the drawing. */
+const APART = ".uk-handle, .react-flow__resize-control, .uk-shell-group";
+/** The texts that become lines when they are too far to read, as the style sheet says. */
+export const LINED = ".uk-p, .uk-li > div, blockquote, .uk-title, .uk-excerpt";
 /** With more chosen cards, they are in the drawing too: Safari stops when it has hundreds to put over one. */
 export const FEW = 20;
 
@@ -91,10 +96,10 @@ function read(shell) {
     const walk = page.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     const range = page.createRange();
     for (let text; (text = walk.nextNode()); ) {
-        const { color, font, fontSize } = page.defaultView.getComputedStyle(text.parentElement);
+        const { color, font } = page.defaultView.getComputedStyle(text.parentElement);
         range.selectNode(text);
         const bars = Array.from(range.getClientRects(), within).map(([x, y, w, h]) => [x, y + h * 0.3, w, h * 0.4]);
-        const step = Number(text.parentElement.closest("[data-step]")?.dataset.step) || stepOf(parseFloat(fontSize));
+        const step = Number(text.parentElement.closest(LINED)?.closest("[data-step]")?.dataset.step) || Infinity;
         let lines;
         bars.length && texts.push({ color, font, step, bars, lines: () => (lines ??= written(text, inside(shell))) });
     }
@@ -119,13 +124,15 @@ function read(shell) {
 }
 
 const NONE = "rgba(0, 0, 0, 0)";
+/** Or a pen: neither is over a card before it touches it. */
+const isFinger = (pointerType) => pointerType === "touch" || pointerType === "pen";
 
-function paint(pen, card, zoom) {
+export function paint(pen, card, zoom) {
     const { x, y, width, height, fill, stroke, thick } = card;
     pen.globalAlpha = card.opacity;
     if (card.round) {
         pen.beginPath();
-        pen.ellipse(x + width / 2, y + height / 2, (width - thick) / 2, (height - thick) / 2, 0, 0, 7);
+        pen.ellipse(x + width / 2, y + height / 2, Math.max(0, width - thick) / 2, Math.max(0, height - thick) / 2, 0, 0, 7);
     }
     if (fill !== NONE) {
         pen.fillStyle = fill;
@@ -192,8 +199,8 @@ function paint(pen, card, zoom) {
     pen.restore();
 }
 
-/** Draws the cards of `root` on `canvas`, and again when one of them changes. */
-export function sketch(root, canvas) {
+/** Draws the cards of `root` on `canvas`, and again when one of them changes. `last` is where the pointer already is. */
+export function sketch(root, canvas, last) {
     const { body, defaultView: window } = root.ownerDocument;
     const nodes = root.querySelector(".react-flow__nodes");
     const pen = canvas.getContext("2d");
@@ -237,19 +244,43 @@ export function sketch(root, canvas) {
             draw();
         });
     };
-    let pointer;
+    let pointer = last;
     let under = [];
-    const point = () => {
-        const { left, top } = root.getBoundingClientRect();
-        const [x, y] = [0, 1].map((at) => (pointer[at] - [left, top][at] - view.transform[at]) / view.transform[2]);
-        const now = cards.filter((card) => x >= card.x && y >= card.y && x <= card.x + card.width && y <= card.y + card.height).map((card) => card.shell);
+    const reach = (now) => {
         under.forEach((shell) => now.includes(shell) || shell.removeAttribute("data-under"));
         now.forEach((shell) => shell.setAttribute("data-under", ""));
         under = now;
     };
-    const follow = ({ clientX, clientY }) => {
-        pointer = [clientX, clientY];
-        point();
+    const point = (at) => {
+        const { left, top } = root.getBoundingClientRect();
+        const [toX, toY, zoom] = view.transform;
+        const [x, y] = [(at.x - left - toX) / zoom, (at.y - top - toY) / zoom];
+        reach(cards.filter((card) => x >= card.x && y >= card.y && x <= card.x + card.width && y <= card.y + card.height).map((card) => card.shell));
+    };
+    let tap;
+    const follow = ({ type, pointerType, clientX: x, clientY: y }) => {
+        root.removeAttribute("data-keys");
+        if (!isFinger(pointerType)) {
+            pointer = { x, y };
+            point(pointer);
+        } else if (type === "pointerdown") {
+            // For the click of a tap, which comes after the finger leaves. What the finger moves is already decided.
+            clearTimeout(tap);
+            pointer = undefined;
+            point({ x, y });
+        }
+    };
+    const lift = ({ pointerType }) => {
+        if (isFinger(pointerType)) {
+            tap = setTimeout(reach, 300, []);
+        }
+    };
+    // Whoever goes from card to card with the keyboard finds them all.
+    const press = ({ key }) => key === "Tab" && root.setAttribute("data-keys", "");
+    const focus = ({ target }) => {
+        known.delete(target.closest(".react-flow__node"));
+        stale = true;
+        again();
     };
     const watch = new window.MutationObserver((changes) => {
         for (const { target } of changes) {
@@ -257,8 +288,7 @@ export function sketch(root, canvas) {
             if (element === body || element === root) {
                 // Light or dark; many cards chosen, or few.
                 known.clear();
-            } else if (!element || element.closest(".uk-handle")) {
-                // The handles come and go with the zoom.
+            } else if (!element || element.closest(APART)) {
                 continue;
             }
             known.delete(element.closest(".react-flow__node"));
@@ -269,14 +299,16 @@ export function sketch(root, canvas) {
     watch.observe(nodes, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "src", "hidden", "d"] });
     watch.observe(body, { attributes: true, attributeFilter: ["class"] });
     watch.observe(root, { attributes: true, attributeFilter: ["data-sketched"] });
-    nodes.addEventListener("load", again, true);
-    const moves = ["pointermove", "pointerdown"];
-    moves.forEach((kind) => root.addEventListener(kind, follow, true));
+    const heard = [
+        [nodes, again, ["load"]], [nodes, focus, ["focusin", "focusout"]], [body, press, ["keydown"]],
+        [root, follow, ["pointermove", "pointerdown", "wheel"]], [root, lift, ["pointerup", "pointercancel"]],
+    ];
+    heard.forEach(([where, act, kinds]) => kinds.forEach((kind) => where.addEventListener(kind, act, true)));
     return {
         show(next) {
             view = next;
             part && covers(part, view) || draw();
-            pointer && point();
+            pointer && point(pointer);
             // Sharp as soon as the board stops.
             clearTimeout(rest);
             rest = setTimeout(() => drawn === view || draw(), 120);
@@ -285,9 +317,10 @@ export function sketch(root, canvas) {
             watch.disconnect();
             window.cancelAnimationFrame(frame);
             clearTimeout(rest);
-            nodes.removeEventListener("load", again, true);
-            moves.forEach((kind) => root.removeEventListener(kind, follow, true));
-            under.forEach((shell) => shell.removeAttribute("data-under"));
+            clearTimeout(tap);
+            heard.forEach(([where, act, kinds]) => kinds.forEach((kind) => where.removeEventListener(kind, act, true)));
+            reach([]);
+            root.removeAttribute("data-keys");
         },
     };
 }
