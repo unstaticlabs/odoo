@@ -6,7 +6,7 @@ export const pictureScale = (width, height) => Math.min(4, 12000 / Math.max(widt
 
 const ROOM = 24;
 /** What is there to work on the canvas, not to look at. */
-const TOOLS = ".uk-handle, .uk-editor, .uk-cursor, .uk-mismatch, .uk-hint, .uk-edge-label.is-empty, .react-flow__resize-control, .react-flow__edge-interaction, .react-flow__connectionline";
+const TOOLS = "[hidden], .uk-handle, .uk-editor, .uk-cursor, .uk-mismatch, .uk-hint, .uk-edge-label.is-empty, .react-flow__resize-control, .react-flow__edge-interaction, .react-flow__connectionline";
 /** Changes nothing in a still picture, or repeats a property under another name. */
 const USELESS = /^(outline|transition|animation|cursor|pointer-events|scroll|overscroll|will-change|-webkit-user|user-select|(block|inline)-size$|(min|max)-(block|inline)|(inset|margin|padding|border)-(block|inline|start|end))/;
 

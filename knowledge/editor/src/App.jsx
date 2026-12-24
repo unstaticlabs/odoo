@@ -8,6 +8,7 @@ import { useDrag } from "./drag.js";
 import { History, PastBar } from "./history.jsx";
 import { SlideBar, useSlides } from "./slides.jsx";
 import { starts } from "./starts.js";
+import { Distance } from "./distance.jsx";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
@@ -18,7 +19,7 @@ import {
 import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
-import { copyPicture, picture } from "./picture.js";
+import { copyPicture, picture, pictureScale } from "./picture.js";
 import { useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
@@ -43,11 +44,24 @@ const loads = (source) =>
         image.src = source;
     });
 
+/** The same object while it says the same: what every card reads would draw all of them again. */
+function useSame(value) {
+    const last = useRef(value);
+    if (last.current !== value && JSON.stringify(last.current) !== JSON.stringify(value)) {
+        last.current = value;
+    }
+    return last.current;
+}
+
 function usePeople(live) {
     const [people, setPeople] = useState([]);
     useEffect(() => {
         let frame;
-        const update = () => {
+        const update = ({ added = [], updated = [], removed = [] } = {}) => {
+            // One's own pointer moves all the time, and is not one of the others.
+            if ([...added, ...updated, ...removed].join() === String(live.doc.clientID)) {
+                return;
+            }
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() =>
                 setPeople([...live.awareness.getStates()].filter(([id, state]) => id !== live.doc.clientID && state?.user).map(([id, state]) => ({ id, ...state })))
@@ -92,8 +106,8 @@ function Canvas({ live, host, element, t }) {
     const [helping, setHelping] = useState(false);
     // While a picture is made: every card is drawn, nothing looks selected, and
     // titles have the size they have when all of the picture is on the screen.
-    const [pictureZoom, setPictureZoom] = useState(null);
-    const copying = pictureZoom !== null;
+    const [taken, setTaken] = useState(null);
+    const copying = taken !== null;
     const movable = canWrite && tool !== "hand";
     const held = useRef(null);
     // Cards about to be added that will be the chosen ones.
@@ -101,7 +115,8 @@ function Canvas({ live, host, element, t }) {
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
     // Somebody else may delete the card, or turn it into a task.
     const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
-    const { links, mismatches, zoneCounts, applyZone, putAway, choosing, settle } = useStages(live, host, t, fail, state, known, held);
+    const { links, applyZone, putAway, choosing, settle, ...stages } = useStages(live, host, t, fail, state, known, held);
+    const { mismatches, zoneCounts } = useSame(stages);
 
     // -- what React Flow draws ----------------------------------------------
     const remoteDrag = useMemo(() => Object.assign({}, ...(past ? [] : people).map((person) => person.drag || {})), [people, past]);
@@ -462,9 +477,10 @@ function Canvas({ live, host, element, t }) {
     /** `take` is what becomes of the picture of the chosen cards: copyPicture or savePicture. */
     const takePicture = async (take) => {
         const content = pictured(nodes, edges, chosen);
-        setPictureZoom(Math.min(1, 1200 / content.width));
+        const { width, height } = bounds(nodes.filter(({ id }) => content.nodes.has(id)));
+        setTaken({ zoom: Math.min(1, 1200 / width), scale: pictureScale(width, height) });
         await take(picture(element.querySelector(".uk-canvas"), content), { host, t, element, name: (zone && zone.label) || host.name });
-        setPictureZoom(null);
+        setTaken(null);
     };
 
     // -- keyboard and clipboard ---------------------------------------------
@@ -619,7 +635,7 @@ function Canvas({ live, host, element, t }) {
         }
     };
 
-    const editors = useMemo(() => Object.fromEntries((past ? [] : people).filter((p) => p.editing).map((p) => [p.editing, p.user])), [people, past]);
+    const editors = useSame(useMemo(() => Object.fromEntries((past ? [] : people).filter((p) => p.editing).map((p) => [p.editing, p.user])), [people, past]));
     const latestBeside = useRef(addBeside);
     latestBeside.current = addBeside;
     const quick = useCallback((...args) => latestBeside.current(...args), []);
@@ -630,8 +646,8 @@ function Canvas({ live, host, element, t }) {
     };
     const context = useMemo(
         // The stages of now say nothing about a card in an earlier version.
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, pictureZoom, addBeside: quick, version: past?.id }),
-        [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, pictureZoom, quick, past, presenting]
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
+        [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, taken, quick, past, presenting]
     );
     const list = (which) => {
         setListing(listing === which ? null : which);
@@ -781,7 +797,6 @@ function Canvas({ live, host, element, t }) {
                 disableKeyboardA11y
                 zIndexMode="manual"
                 elevateNodesOnSelect={false}
-                onlyRenderVisibleElements={nodes.length > 150 && !copying}
                 // An imported board can be 26,000 wide: a phone shows all of it.
                 minZoom={0.01}
                 maxZoom={4}
@@ -797,6 +812,7 @@ function Canvas({ live, host, element, t }) {
                 proOptions={{ hideAttribution: false }}
             >
                 <FirstView ready={shown} empty={!nodes.length} />
+                {!copying && <Distance element={element} items={items} />}
                 <Background gap={24} size={1.5} />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>

@@ -806,13 +806,16 @@ export class LiveCanvas {
         return response;
     }
 
-    /** An image, null when there is none, undefined when the server did not answer. A version may show others than now. */
-    async image(path, version) {
+    /**
+     * An image, null when there is none, undefined when the server did not answer. A version may show
+     * others than now. With a size, one whose sides are not much longer.
+     */
+    async image(path, version, size) {
         if (this.images.has(path)) {
             return this.images.get(path).file;
         }
         try {
-            return await (await this._http(`image?path=${encodeURIComponent(path)}${version ? `&version=${version}` : ""}`)).blob();
+            return await (await this._http(`image?${new URLSearchParams({ path, ...(version && { version }), ...(size && { size }) })}`)).blob();
         } catch (error) {
             return error.message === "404" ? null : undefined;
         }
