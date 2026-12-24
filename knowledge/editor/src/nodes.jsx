@@ -128,7 +128,9 @@ function TextEditor({ id, node, onDone }) {
         live.share({ editing: id });
         field.current.focus();
         field.current.setSelectionRange(value.length, value.length);
-        opening.current = null;
+        if (opening.current === id) {
+            opening.current = null;
+        }
         if (text.toString() !== value) {
             // Typed since the field was made.
             caret.current = [text.length, text.length];

@@ -214,7 +214,8 @@ function Canvas({ live, host, element, t }) {
     const opening = useRef(null);
     const write = (id) => {
         opening.current = id;
-        setTimeout(() => setEditing(id));
+        // Unless the next new card already waits for its own field.
+        setTimeout(() => (opening.current ?? id) === id && setEditing(id));
     };
     const writeEarly = (event) => {
         const id = opening.current;
