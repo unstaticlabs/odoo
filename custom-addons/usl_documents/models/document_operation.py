@@ -572,7 +572,11 @@ class UslDocumentOperation(models.Model):
                     operation.paperless_task_id,
                 )
             except PaperlessError as error:
-                if operation._processing_is_stale():
+                if error.is_refusal:
+                    operation.sudo().write(
+                        {"state": "failed", "error_message": str(error)},
+                    )
+                elif operation._processing_is_stale():
                     operation._fail_stale_processing()
                 else:
                     operation.sudo().write({"error_message": str(error)})
@@ -597,7 +601,15 @@ class UslDocumentOperation(models.Model):
                     if operation._processing_is_stale():
                         operation._fail_stale_processing()
                     else:
-                        operation.sudo().write({"error_message": str(error)})
+                        message = (
+                            _(
+                                "Another change of this document runs now. The "
+                                "upload waits, and goes on in a few minutes.",
+                            )
+                            if isinstance(error, LockError)
+                            else str(error)
+                        )
+                        operation.sudo().write({"error_message": message})
             elif operation._processing_is_stale():
                 operation._fail_stale_processing()
         return {

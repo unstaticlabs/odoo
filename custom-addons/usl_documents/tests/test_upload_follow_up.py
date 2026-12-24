@@ -6,7 +6,7 @@ from itertools import product
 from unittest.mock import patch
 
 from odoo import SUPERUSER_ID
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, LockError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -130,6 +130,38 @@ class TestUploadFollowUp(SingleCopyCommon):
                     self._poll_with(operation, code, task)
                     self.assertEqual(operation.state, "failed")
                 savepoint.rollback()
+
+    def test_a_refusal_of_the_task_request_ends_at_once(self):
+        """An unknown task is an empty list, so a 404 is not about the task."""
+        states = dict.fromkeys((404, 408, 429, 500, 502, 503, 504), "processing")
+        states.update(dict.fromkeys((400, 401, 403, 406, 422), "failed"))
+        queue = self.env["usl.document.operation"].with_user(SUPERUSER_ID)
+        for code, state in states.items():
+            with self.subTest(code=code), self.cr.savepoint() as savepoint:
+                _document, operation = self._uploaded(
+                    "processing", document_id=False, paperless_task_id="task-1",
+                )
+                with self._answer(code):
+                    queue.cron_poll_operations()
+                    self.assertEqual(operation.state, state)
+                    self.assertTrue(operation.error_message)
+                    operation.processing_started_at = "2020-01-01 00:00:00"
+                    queue.cron_poll_operations()
+                    self.assertEqual(operation.state, "failed")
+                savepoint.rollback()
+
+    def test_a_busy_document_waits_with_a_text_for_people(self):
+        _document, operation = self._uploaded(
+            "processing", document_id=False, paperless_task_id="task-1",
+        )
+        with patch.object(
+            type(operation), "_poll_succeeded_task",
+            side_effect=LockError("Cannot grab a lock on records"),
+        ):
+            self._poll_with(operation, 500, {"status": "success"})
+        self.assertEqual(operation.state, "processing")
+        self.assertIn("The upload waits", operation.error_message)
+        self.assertNotIn("lock", operation.error_message)
 
     def test_a_success_without_a_document_ends_at_the_time_limit(self):
         _document, operation = self._uploaded(

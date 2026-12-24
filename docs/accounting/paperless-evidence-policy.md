@@ -114,9 +114,18 @@ it. A retry goes on with that upload before it sends another one. The statement
 can always use the document that its own upload created, while that document is
 accounting evidence. When the synchronization sees that document first, the
 upload gives it the level of accounting evidence only if nobody chose who can
-read it. It never replaces a level that a person chose. For another document, the rights of that person decide: they
-must read it already, and must be able to change it when it gets a new version or
-the level of accounting evidence. Otherwise a Documents administrator decides.
+read it. For another document, the rights of that person decide: they must read
+it already, and must be able to change it when it gets a new version or the
+level of accounting evidence. Otherwise a Documents administrator decides.
+
+One rule comes before all the others. When a person chose who can read a
+document, and the document is not accounting evidence, the archive of a statement
+never changes the level, the tags, or the readers of that document. The rights
+of the person who sends the statement make no difference. The rule applies to a
+first send, a retry, the queue, a corrected file, and a link that exists already.
+The statement then shows a failure, and an accountant who is also a Documents
+administrator selects **Use this document** on the statement. A document of
+another company never changes.
 
 Bank-statement certification requires the accepted PDF to be available in
 Paperless, classified as accounting evidence for the same company, linked to

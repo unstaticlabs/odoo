@@ -15,6 +15,10 @@ _logger = logging.getLogger(__name__)
 
 BANK_STATEMENT_TAG_NAME = "Bank statement"
 
+# The context of all that the archive of a statement does: the company of the
+# statement. ``usl.document.write`` then refuses to replace a chosen access.
+STATEMENT_COMPANY = "usl_bank_statement_company_id"
+
 
 class AccountBankStatement(models.Model):
     _name = "account.bank.statement"
@@ -130,9 +134,11 @@ class AccountBankStatement(models.Model):
                 evidence.paperless_archive_state == "failed"
                 and statement._may_choose_bank_evidence()
             ):
-                matches = evidence._documents_with_same_file().with_env(
-                    self.env,
-                )._filtered_access("read")
+                # Without the file, the document of the statement can get it.
+                matches = (
+                    evidence._documents_with_same_file()
+                    or evidence._linked_documents()
+                ).with_env(self.env)._filtered_access("read")
             statement.bank_evidence_match_ids = matches.ids
 
     def _may_choose_bank_evidence(self):
@@ -286,6 +292,9 @@ class AccountBankIngestionFile(models.Model):
 
     def _process_bank_evidence_archive(self):
         for source_file in self:
+            source_file = source_file.with_context(  # noqa: PLW2901
+                **{STATEMENT_COMPANY: source_file.sudo().company_id.id},
+            )
             self.env.cr.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
                 [f"account.bank.ingestion.file.archive:{source_file.id}"],
@@ -527,6 +536,17 @@ class AccountBankIngestionFile(models.Model):
             states=("available", "permission_error", "trashed"),
         )
 
+    def _linked_documents(self):
+        """Return the documents that the statement has now. Elevated search."""
+        self.ensure_one()
+        return self.env["usl.document.link"].sudo().search(
+            [
+                ("res_model", "=", self.statement_id._name),
+                ("res_id", "=", self.statement_id.id),
+                ("active", "=", True),
+            ],
+        ).document_id
+
     def _upload_to_follow(self):
         """Return the upload of this file that a retry goes on with.
 
@@ -541,13 +561,7 @@ class AccountBankIngestionFile(models.Model):
             ],
             order="id desc",
         )
-        linked = self.env["usl.document.link"].sudo().search(
-            [
-                ("res_model", "=", self.statement_id._name),
-                ("res_id", "=", self.statement_id.id),
-                ("active", "=", True),
-            ],
-        ).document_id
+        linked = self._linked_documents()
         last = uploads[:1]
         if last.state == "failed" and last.paperless_task_id:
             last.write(
@@ -588,7 +602,8 @@ class AccountBankIngestionFile(models.Model):
         """Say if this document can support the statement without a decision.
 
         Each path asks this one question: the first send, the queues, the answer
-        of Paperless, a retry, and a new version (``change``).
+        of Paperless, a retry, and a new version (``change``). The access that
+        a person chose comes first, whatever the rights of the one who asks.
 
         The statement can use the document that one of its own uploads created,
         while it is accounting evidence. For another document, the person who
@@ -598,9 +613,9 @@ class AccountBankIngestionFile(models.Model):
         """
         self.ensure_one()
         document = document.sudo()
-        evidence = (
-            document.accounting_evidence and document.confidentiality == "accounting"
-        )
+        if not document._open_to_bank_statement(self.company_id):
+            return False
+        evidence = document._is_accounting_evidence()
         if evidence and self.env["usl.document.operation"].sudo().search_count(
             [
                 ("bank_evidence_file_id.statement_id", "=", self.statement_id.id),
@@ -631,13 +646,14 @@ class AccountBankIngestionFile(models.Model):
 
         A person who can change the document made the link, and that is their
         decision. It ends when the statement used the document already and
-        someone gave it another level since then: the rights decide again.
+        someone gave it another level since then: the rights decide again. An
+        access that a person chose comes first here too.
         """
         self.ensure_one()
         document = document.sudo()
-        if (
-            document.accounting_evidence and document.confidentiality == "accounting"
-        ) or not self.sudo().search_count(
+        if not document._open_to_bank_statement(self.company_id):
+            return False
+        if document._is_accounting_evidence() or not self.sudo().search_count(
             [
                 ("statement_id", "=", self.statement_id.id),
                 ("paperless_document_id", "=", document.id),
@@ -825,10 +841,6 @@ class AccountBankIngestionFile(models.Model):
     def _pin_paperless_version(self, document):
         self.ensure_one()
         document = document.sudo()
-        if document.company_id and document.company_id != self.company_id:
-            raise UserError(
-                _("The archived document belongs to a different company."),
-            )
         version = document.version_ids.filtered(
             lambda item: item.checksum == self.sha256,
         )[:1]
@@ -947,26 +959,44 @@ class UslDocumentOperation(models.Model):
         readonly=True,
     )
 
+    def _poll_succeeded_task(self, task):
+        return super(
+            UslDocumentOperation, self._for_bank_statement(),
+        )._poll_succeeded_task(task)
+
+    def _poll_failed_task(self, task):
+        return super(
+            UslDocumentOperation, self._for_bank_statement(),
+        )._poll_failed_task(task)
+
+    def _for_bank_statement(self):
+        """Name the statement company when this is the upload of a statement."""
+        source_file = self.sudo().bank_evidence_file_id
+        if not source_file:
+            return self
+        return self.with_context(**{STATEMENT_COMPANY: source_file.company_id.id})
+
     def _adopt_synchronized_document(self, document):
         """Give the level of the statement only when nobody chose another one.
 
-        Without that, the rights of the person who asked decide, as for each
-        other document.
+        The synchronization gives one level only, so another one is a choice,
+        also from before Documents recorded the choices.
         """
         source_file = self.sudo().bank_evidence_file_id
         if not source_file:
             return super()._adopt_synchronized_document(document)
         document = document.sudo()
         source_file._lock_document(document)
-        if document.accounting_evidence and document.confidentiality == "accounting":
+        if not document._open_to_bank_statement(source_file.company_id):
+            return False
+        if document._is_accounting_evidence():
             return True
         if (
-            document.access_chosen
-            or document.confidentiality != "internal"
+            document.confidentiality != "internal"
             or document.accounting_evidence
             or document.access_scope != "company"
         ):
-            return source_file._may_use_document(document, self)
+            return False
         document.with_context(usl_documents_policy_write=True).write(
             {"confidentiality": "accounting", "accounting_evidence": True},
         )
@@ -975,6 +1005,45 @@ class UslDocumentOperation(models.Model):
 
 class UslDocument(models.Model):
     _inherit = "usl.document"
+
+    def _is_accounting_evidence(self):
+        self.ensure_one()
+        return self.accounting_evidence and self.confidentiality == "accounting"
+
+    def _open_to_bank_statement(self, company):
+        """Say if the archive of a statement of this company can change the access.
+
+        It never replaces the access that a person chose, whatever the rights of
+        the one who sends the statement. Only ``action_use_for_bank_statement``
+        does that. A document of another company stays as it is.
+        """
+        self.ensure_one()
+        return self.company_id in (company, self.company_id.browse()) and (
+            not self.access_chosen or bool(self._is_accounting_evidence())
+        )
+
+    def write(self, vals):
+        """Refuse each new access that the archive of a statement must not give.
+
+        All paths end here, so a path that did not ask before cannot pass.
+        """
+        company = self.env["res.company"].browse(
+            self.env.context.get(STATEMENT_COMPANY),
+        )
+        if (
+            company
+            and {
+                "company_id", "confidentiality", "accounting_evidence",
+                "access_scope", "permitted_user_ids",
+            }.intersection(vals)
+            and not all(
+                document._open_to_bank_statement(company) for document in self.sudo()
+            )
+        ):
+            raise AccessError(
+                self.env["account.bank.ingestion.file"]._ask_administrator_message(),
+            )
+        return super().write(vals)
 
     def _upload_can_reuse(self, document, operation, archive_context, source_record):
         """Apply the rule of the statement when the upload is one of a statement.
@@ -991,7 +1060,11 @@ class UslDocument(models.Model):
         return source_file._may_use_document(document, operation)
 
     def action_use_for_bank_statement(self):
-        """Link this document to the failed statement that has the same file."""
+        """Make this document the evidence of the failed statement.
+
+        This is the decision of an administrator: it gives the level itself, and
+        the archive of the statement then finds accounting evidence.
+        """
         self.ensure_one()
         self._require_manager()
         statement = self.env["account.bank.statement"].browse(
@@ -1006,6 +1079,8 @@ class UslDocument(models.Model):
                     "Open the bank statement again.",
                 ),
             )
+        if not self._is_accounting_evidence():
+            self.write({"confidentiality": "accounting", "accounting_evidence": True})
         evidence = statement.accepted_evidence_id.sudo()
         evidence.paperless_requested_by_id = self.env.user
         self.link_to_record(
@@ -1016,7 +1091,7 @@ class UslDocument(models.Model):
             policy_reason="managed_bank_statement_evidence",
         )
         evidence._process_bank_evidence_archive()
-        if evidence.paperless_archive_state != "archived":
+        if evidence.paperless_archive_state not in ("processing", "archived"):
             raise UserError(
                 evidence.paperless_archive_error or evidence._ask_administrator_message(),
             )

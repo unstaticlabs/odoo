@@ -28,7 +28,7 @@
                     <strong>Official statement is not safely stored in Documents.</strong>
                     <div><field name="bank_evidence_archive_error" readonly="1" nolabel="1"/></div>
                     <div class="mt-2" groups="usl_documents.group_documents_manager" invisible="not bank_evidence_match_ids">
-                        <p class="mb-1">These documents contain the official statement. Choose the one to use:</p>
+                        <p class="mb-1">Choose the document to use for the official statement. If it does not contain the statement yet, it gets a new version:</p>
                         <field name="bank_evidence_match_ids" readonly="1" nolabel="1" mode="list,kanban">
                             <list create="0" delete="0" edit="0">
                                 <field name="name"/>

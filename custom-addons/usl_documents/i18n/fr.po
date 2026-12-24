@@ -3656,6 +3656,12 @@ msgstr ""
 "Odoo conserve sa trace et son historique d’audit."
 
 #. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "Another change of this document runs now. The upload waits, and goes on in a few minutes."
+msgstr "Une autre modification de ce document est en cours. L’envoi attend et reprendra dans quelques minutes."
+
+#. module: usl_documents
 #. odoo-javascript
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0

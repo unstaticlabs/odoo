@@ -23,6 +23,16 @@ IMPORT_TEST = "usl_documents.import_test"
 class PaperlessError(UserError):
     """A safe, actionable Paperless integration error."""
 
+    @property
+    def is_refusal(self):
+        """Say if Paperless refused the request, so that a new try fails too.
+
+        Paperless answers an unknown task with an empty list. So a 404 comes
+        from the way to Paperless, and it can be temporary, as 408 and 429.
+        """
+        status = getattr(self.__cause__, "code", None) or 0
+        return 400 <= status < 500 and status not in (404, 408, 429)
+
 
 class PaperlessUnavailable(PaperlessError):
     pass

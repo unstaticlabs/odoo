@@ -676,6 +676,7 @@ class TestAccountingDocumentContexts(TransactionCase):
             [
                 "confidentiality", "accounting_evidence", "retention_hold",
                 "review_state", "tag_ids", "link_ids", "company_id",
+                "access_scope", "access_chosen", "permitted_user_ids",
             ],
         )
 
@@ -1357,8 +1358,171 @@ class TestAccountingDocumentContexts(TransactionCase):
                 self.assertEqual(self._policy(document), before)
                 calls["set_document_permissions"].assert_not_called()
         with self._paperless(source_file):
+            # Also an administrator must choose the document in clear words.
             statement.with_user(changing).action_archive_bank_evidence()
+            self._assert_neutral_failure(source_file)
+            self.assertEqual(self._policy(document), before)
+            self._choose_document(document, statement, changing)
         self.assertEqual(source_file.paperless_archive_state, "archived")
+
+    def _choose_document(self, document, statement, administrator):
+        statement.invalidate_recordset()
+        document.with_user(administrator).with_context(
+            bank_statement_id=statement.id,
+        ).action_use_for_bank_statement()
+
+    def _send_until_the_end(self, statement, source_file, person, first, **answers):
+        """Run the queues and send again, as people do when it does not work."""
+        with self._paperless(source_file, **answers) as calls:
+            for _retry in range(2):
+                if person and first == "person":
+                    statement.with_user(person).action_archive_bank_evidence()
+                self._run_queues("statement" if first == "queue" else "documents")
+                if source_file.paperless_archive_state == "failed":
+                    if person:
+                        statement.with_user(person).action_archive_bank_evidence()
+                    else:
+                        source_file._process_bank_evidence_archive()
+            # The last try can send the file again, and Paperless answers later.
+            self._run_queues()
+        return calls
+
+    def test_no_sender_replaces_the_access_that_a_person_chose(self):
+        """Each sender, each level and each path: one rule, without exceptions."""
+        statement, first_file, _content = self._bank_evidence_fixture()
+        administrator = self._changing_accountant()
+        other_company = self.env["res.company"].sudo().create({"name": "Other synthetic"})
+        company = {"company_id": first_file.company_id.id}
+        senders = {
+            "plain accountant": self._plain_accountant(),
+            "Documents user": new_test_user(
+                self.env,
+                login="bank-documents-user",
+                groups="account.group_account_user,usl_documents.group_documents_user",
+            ),
+            "Documents administrator": self._changing_accountant("bank-other-manager"),
+            "nobody": None,
+        }
+        levels = {
+            "nobody chose": None,
+            "private": {"confidentiality": "private", **company},
+            "hr": {"confidentiality": "hr", **company},
+            "internal": {"confidentiality": "internal", **company},
+            "linked record": {
+                "confidentiality": "internal", "access_scope": "linked_record", **company,
+            },
+            "accounting evidence": {
+                "confidentiality": "accounting", "accounting_evidence": True, **company,
+            },
+            "other company": {"company_id": other_company.id},
+        }
+        paths = (
+            "first poll", "retry", "queue", "manual link", "corrected file",
+            "corrected file on its way",
+        )
+        for (sender, person), (level, choice), path in product(
+            senders.items(), levels.items(), paths,
+        ):
+            with (
+                self.subTest(sender=sender, level=level, path=path),
+                self.cr.savepoint() as savepoint,
+            ):
+                source_file, answers = first_file, {}
+                how = "person" if person and path != "queue" else "queue"
+                if path == "manual link":
+                    root = self.env.ref("base.user_root")
+                    first_file.paperless_requested_by_id = person or root
+                    first_file.ingestion_id.config_id.responsible_user_id = person or root
+                    document = self._synchronize(first_file)
+                    with self._paperless(first_file):
+                        document.with_user(administrator).link_to_record(
+                            statement._name, statement.id,
+                            version_id=document.version_ids.paperless_version_id,
+                        )
+                else:
+                    self._send(statement, first_file, how, person)
+                if path in ("first poll", "retry", "queue"):
+                    document = self._synchronize(first_file)
+                elif path != "manual link":
+                    with self._paperless(first_file):
+                        self._run_queues()
+                    document = first_file.paperless_document_id
+                    self.assertEqual(first_file.paperless_archive_state, "archived")
+                    source_file = self._corrected_file(
+                        statement, first_file, person or self.env.ref("base.user_root"),
+                    )
+                    answers["get_document"] = {
+                        "id": 98001,
+                        "title": "Statement",
+                        "tags": document.tag_ids.mapped("paperless_id"),
+                        "versions": [
+                            {"id": 98001, "checksum": first_file.sha256, "is_root": True},
+                            {"id": 98002, "checksum": source_file.sha256},
+                        ],
+                    }
+                    if path == "corrected file on its way":
+                        self._send(statement, source_file, how, person)
+                        self.assertEqual(
+                            source_file.paperless_archive_state, "processing",
+                        )
+                if choice:
+                    with self._paperless(source_file, **answers):
+                        writer = document.with_user(administrator)
+                        if level == "other company":
+                            writer = document.with_context(
+                                usl_documents_policy_write=True,
+                            )
+                        writer.write(choice)
+                        document.with_user(SUPERUSER_ID).action_sync_permissions()
+                self.env.flush_all()
+                before = self._policy(document)
+                first = {"retry": "person", "queue": "queue"}.get(path, "documents")
+                if path in ("manual link", "corrected file") and person:
+                    first = "person"
+                calls = self._send_until_the_end(
+                    statement, source_file, person, first, **answers,
+                )
+                if level in ("nobody chose", "accounting evidence"):
+                    self.assertEqual(source_file.paperless_archive_state, "archived")
+                    self.assertEqual(source_file.paperless_document_id, document)
+                    self.assertTrue(document._is_accounting_evidence())
+                    savepoint.rollback()
+                    continue
+                self._assert_neutral_failure(source_file)
+                self.assertEqual(self._policy(document), before)
+                calls["update_document_metadata"].assert_not_called()
+                calls["set_document_permissions"].assert_not_called()
+                calls["update_version"].assert_not_called()
+                if level != "other company":
+                    with self._paperless(source_file, **answers):
+                        self._choose_document(document, statement, administrator)
+                        self._run_queues()
+                    self.assertEqual(source_file.paperless_archive_state, "archived")
+                    self.assertEqual(source_file.paperless_document_id, document)
+                    self.assertTrue(document._is_accounting_evidence())
+                savepoint.rollback()
+
+    def test_the_document_itself_refuses_the_level_of_a_statement(self):
+        """A path that does not ask before cannot replace the access either."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        administrator = self._changing_accountant()
+        document = self._synchronize(source_file)
+        with self._paperless(source_file) as calls:
+            document.with_user(administrator).write({"confidentiality": "private"})
+            before = self._policy(document)
+            archive = source_file.with_context(
+                usl_bank_statement_company_id=source_file.company_id.id,
+            )
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                archive._pin_paperless_version(document.with_env(archive.env))
+            with (
+                patch.object(type(source_file), "_may_use_document", return_value=True),
+                patch.object(type(source_file), "_link_decides", return_value=True),
+            ):
+                statement.with_user(administrator).action_archive_bank_evidence()
+        self._assert_neutral_failure(source_file)
+        self.assertEqual(self._policy(document), before)
+        calls["set_document_permissions"].assert_not_called()
 
     def test_a_document_that_changes_at_the_same_moment_is_left(self):
         statement, source_file, _content = self._bank_evidence_fixture()

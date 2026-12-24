@@ -352,12 +352,6 @@ msgid "Synchronize Documents access for the archived original before certificati
 msgstr "Synchronisez l’accès Documents de l’original archivé avant la certification."
 
 #. module: usl_documents_accounting
-#. odoo-python
-#: code:addons/usl_documents_accounting/models/bank_statement.py:0
-msgid "The archived document belongs to a different company."
-msgstr "Le document archivé appartient à une autre société."
-
-#. module: usl_documents_accounting
 msgid "The archived original is unavailable in Documents. Restore or repair it before relying on this checkpoint."
 msgstr "L’original archivé est indisponible dans Documents. Restaurez-le ou réparez-le avant de vous fier à ce contrôle."
 
@@ -539,8 +533,8 @@ msgstr "Documents contenant ce relevé officiel"
 
 #. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
-msgid "These documents contain the official statement. Choose the one to use:"
-msgstr "Ces documents contiennent le relevé officiel. Choisissez celui à utiliser :"
+msgid "Choose the document to use for the official statement. If it does not contain the statement yet, it gets a new version:"
+msgstr "Choisissez le document à utiliser pour le relevé officiel. S’il ne contient pas encore le relevé, il reçoit une nouvelle version :"
 
 #. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
