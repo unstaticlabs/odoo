@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { areaOf, meets } from "../src/area.js";
+import { areaOf, awayFrom, meets } from "../src/area.js";
 
 const seen = (left, top, zoom) => ({ transform: [left, top, zoom], width: 1000, height: 600 });
 const card = (x, y, width = 100, height = 100) => ({ position: { x, y }, width, height });
@@ -37,4 +37,14 @@ test("a small move keeps the same part, a closer look gets a smaller one", () =>
     assert.equal(areaOf(seen(500, -300, 0.1), area), area);
     assert.equal(areaOf(seen(0, 0, 0.2), area), area);
     assert.equal(areaOf(seen(0, 0, 1), area).width, 3000);
+});
+
+test("the card somebody writes in stays drawn however far it is", () => {
+    const cards = (many) => Array.from({ length: many }, (_, index) => ({ id: `${index}`, ...card(index * 5000, 0) }));
+    const area = areaOf(seen(0, 0, 1));
+    const away = awayFrom(cards(200), area, "120");
+    assert.equal(away.size, 198);
+    assert.ok(!away.has("0") && !away.has("120") && away.has("121"));
+    // Tab reaches every card of a board this small.
+    assert.equal(awayFrom(cards(150), area).size, 0);
 });

@@ -478,7 +478,7 @@ function Canvas({ live, host, element, t }) {
     const takePicture = async (take) => {
         const content = pictured(nodes, edges, chosen);
         const { width, height } = bounds(nodes.filter(({ id }) => content.nodes.has(id)));
-        setTaken({ zoom: Math.min(1, 1200 / width), scale: pictureScale(width, height) });
+        setTaken({ nodes: content.nodes, zoom: Math.min(1, 1200 / width), scale: pictureScale(width, height) });
         await take(picture(element.querySelector(".uk-canvas"), content), { host, t, element, name: (zone && zone.label) || host.name });
         setTaken(null);
     };

@@ -338,11 +338,11 @@ const FileNode = memo(function FileNode(props) {
     return <Card {...props} />;
 });
 
-function NoteNode({ id, data, selected, busy = false }) {
+function NoteNode({ id, data, selected, busy = false, failed = false }) {
     const { file } = data.node;
     return (
         <Frame id={id} node={data.node} selected={selected} className="uk-file">
-            <div className="uk-body" aria-busy={busy}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>
+            <div className="uk-body" aria-busy={busy} data-failed={failed || undefined}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>
         </Frame>
     );
 }
@@ -350,14 +350,14 @@ function NoteNode({ id, data, selected, busy = false }) {
 function PictureNode(props) {
     const { id, data, selected, positionAbsoluteX: x, positionAbsoluteY: y } = props;
     const { file, width, height } = data.node;
-    const { small, sharp, busy } = usePicture(useContext(CanvasContext), file, { x, y, width, height });
+    const { small, sharp, busy, failed } = usePicture(useContext(CanvasContext), file, { id, x, y, width, height });
     if (!small) {
-        return <NoteNode {...props} busy={busy} />;
+        return <NoteNode {...props} busy={busy} failed={failed} />;
     }
     const name = file.split("/").pop();
     return (
         <Frame id={id} node={data.node} selected={selected} className="uk-image">
-            <img src={small} alt={sharp ? "" : name} draggable={false} decoding="sync" hidden={Boolean(sharp)} aria-busy={busy} />
+            <img src={small} alt={sharp ? "" : name} draggable={false} decoding="sync" hidden={Boolean(sharp)} aria-busy={busy} data-failed={failed || undefined} />
             {sharp && <img src={sharp} alt={name} draggable={false} decoding="sync" />}
         </Frame>
     );
