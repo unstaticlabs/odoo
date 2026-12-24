@@ -91,6 +91,8 @@ class TestProjectContributor(TransactionCase):
                 with self.subTest(model=model, kind=kind):
                     said = self.called(self.env[model].browse(record.id), "web_read", spec)
                     self.assertNotIn("Private", str(said))
+                    if kind == "form" and self.env[model].with_user(self.contributor).has_access("create"):
+                        self.called(self.env[model].with_context(default_project_id=self.shared.id), "onchange", {}, [], spec)
         days = self.called(self.env["project.task"], "get_unusual_days", "2026-12-21", "2026-12-27")
         self.assertEqual((days["2026-12-23"], days["2026-12-27"]), (False, True))
 
@@ -283,6 +285,62 @@ class TestProjectContributor(TransactionCase):
                 self.assertNotIn("Unseen", str(groups))
                 self.assertEqual(sum(group["__count"] for group in groups), 1)
 
+    def sell(self, project):
+        """Sell the work of this project, and give its order line."""
+        product = self.env["product.product"].create({"name": "Hours", "type": "service", "service_policy": "delivered_milestones"})
+        order = self.env["sale.order"].create({"partner_id": self.client.id, "order_line": [Command.create({"product_id": product.id})]})
+        project.write({"allow_billable": True, "partner_id": self.client.id, "sale_line_id": order.order_line.id})
+        return order.order_line
+
+    def test_a_link_they_see_empty_is_not_saved_empty(self):
+        """A form sends the order line back as empty, since this person sees it so. The task keeps the one Odoo gives it."""
+        if "sale_line_id" not in self.task._fields:
+            self.skipTest("Sales is not installed")
+        line, other = self.sell(self.shared), self.sell(self.hidden)
+        milestone = self.env["project.milestone"].create({"name": "Launch", "project_id": self.shared.id, "sale_line_id": other.id})
+        Task = self.env["project.task"]
+        new = {"name": "New", "project_id": self.shared.id, "sale_line_id": False}
+        own = Task.with_user(self.contributor).create({"name": "To-do"})
+        for more in (self.env["res.groups"], self.env.ref("sales_team.group_sale_salesman")):
+            self.contributor.group_ids += more
+            cases = {
+                "new": (Task, new, line),
+                "sub-task of a list": (Task.with_context(default_sale_line_id=False), {"name": "Sub-task", "project_id": self.shared.id}, line),
+                "new with a milestone": (Task, {**new, "milestone_id": milestone.id}, other),
+                "moved": (own.copy({"project_id": False}), {"project_id": self.shared.id, "sale_line_id": False}, line),
+            }
+            for case, (task, vals, expected) in cases.items():
+                with self.subTest(case=case, sales=bool(more)):
+                    [row] = self.called(task, "web_save", vals, {"sale_line_id": {}})
+                    self.assertFalse(row["sale_line_id"])
+                    self.assertEqual(Task.browse(row["id"]).sale_line_id, expected)
+
+    def test_the_next_recurring_task_keeps_its_order_line(self):
+        if "sale_line_id" not in self.task._fields:
+            self.skipTest("Sales is not installed")
+        line = self.sell(self.shared)
+        self.task.write({
+            "recurring_task": True, "repeat_type": "forever", "date_deadline": "2030-01-01",
+            "child_ids": [Command.create({"name": "Part", "project_id": self.shared.id})],
+        })
+        self.assertEqual((self.task | self.task.child_ids).sale_line_id, line)
+        before = self.shared.with_context(active_test=False).task_ids
+        self.called(self.task, "web_save", {"state": "1_done"}, {"state": {}})
+        following = self.shared.with_context(active_test=False).task_ids - before
+        self.assertEqual(sorted(following.mapped("name")), ["Part", self.task.name])
+        self.assertEqual([task.sale_line_id for task in following], [line, line])
+        self.assertEqual(following.recurrence_id, self.task.recurrence_id)
+
+    def test_goes_from_one_tab_of_a_project_to_another(self):
+        action = self.called(self.shared, "action_view_tasks")
+        tabs = self.called(self.env["ir.embedded.actions"].browse([one["id"] for one in action["embedded_action_ids"] if one["id"]]), "read", ["parent_action_id"])
+        self.assertTrue(tabs)
+        for tab in tabs:
+            self.assertEqual(tab["parent_action_id"][0], action["id"])
+        settings = self.env["res.users.settings"]._find_or_create_for_user(self.contributor)
+        self.called(settings, "set_embedded_actions_setting", action["id"], self.shared.id, {"res_model": "project.task", "embedded_visibility": True})
+        self.assertTrue(settings.embedded_actions_config_ids.embedded_visibility)
+
     def test_an_activity_does_not_move_to_a_closed_record(self):
         """Odoo writes the name of the record on the activity, and tells whoever it is assigned to."""
         activity = self.task.activity_schedule("mail.mail_activity_data_todo", user_id=self.contributor.id)
@@ -424,6 +482,10 @@ class TestProjectContributor(TransactionCase):
             self.assertFalse(self.env[model].with_user(agent.user_id).has_access("read"), model)
 
     def test_saves_their_own_preferences_only(self):
+        view = self.env.ref("hr.res_users_view_form_preferences").id
+        page = self.called(self.env["res.users"], "get_views", [[view, "form"]])["views"]["form"]["arch"]
+        self.assertIn("notification_type", page)
+        self.assertNotIn("usl_sender_alias_ids", page, "They cannot add an address there")
         for vals in ({"signature": "<p>Camille</p>"}, {"tz": "Europe/Paris"}, {"notification_type": "inbox"}, {"phone": "+33200000000"}):
             self.called(self.contributor, "web_save", vals, {name: {} for name in vals})
         self.assertEqual((self.contributor.tz, self.contributor.phone), ("Europe/Paris", "+33200000000"))

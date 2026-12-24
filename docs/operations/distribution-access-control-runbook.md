@@ -73,6 +73,9 @@ can read orders, contacts, products and taxes, and each new module adds more:
 - A link that somebody else made to a record closed to them reads as empty, on a
   form, in a list and in what comes through that link (`_read_format`). A group of
   records says **No access** in place of its name.
+- A form sends that empty link back. It then never replaces the link that Odoo
+  or somebody else set (`_usl_seen_empty`), and the next occurrence of a
+  recurring task keeps its order line.
 - They cannot move an activity or a file to a record they cannot open
   (`_usl_check_documents`).
 - They are notified of nothing on a record they cannot open, even when they still

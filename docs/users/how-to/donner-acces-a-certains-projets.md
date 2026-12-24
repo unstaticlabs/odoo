@@ -30,6 +30,13 @@ autres groupes de l’utilisateur.
 2. Saisissez le nom et l’adresse e-mail, et ne gardez que les sociétés de ces projets.
 3. Dans **Droits d’accès**, choisissez **Contributeur de projet** comme **Rôle de la
    Distribution**.
+4. Dans **Pocket ID**, choisissez **Utilisateur actif géré par Pocket ID**, activez
+   **Connexion Pocket ID activée** et ajoutez une identité : le fournisseur, son
+   émetteur, et dans **Sujet** l’identifiant de la personne dans Pocket ID. Sans elle, la
+   personne ne peut pas
+   [se connecter](sign-in-with-pocket-id.md).
+
+Dans Pocket ID, ne lui donnez que le groupe qui ouvre Odoo.
 
 ## Ouvrir les projets
 
@@ -52,3 +59,6 @@ contact lui restent cachés. Il ne peut ni créer un projet, ni changer ses rég
 
 Ne lui donnez pas le dépôt Git qui contient les notes et les canvas de tous les
 projets : qui l’ouvre peut tout y lire.
+
+Quand un collègue relie quelque chose à l’une de ses tâches, Odoo écrit son nom dans les
+messages de la tâche. La personne peut l’y lire, même si elle ne peut pas l’ouvrir.

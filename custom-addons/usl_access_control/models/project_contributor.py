@@ -74,8 +74,8 @@ READ = WORK | {
     "res.session",
     "usl.knowledge.record",
 }
-# Odoo writes these itself, on the activities and the favorites of this role. They tell nothing.
-PLAIN = {"ir.actions.actions", "ir.model"}
+# Odoo writes these itself, on the activities, the favorites and the project tabs of this role. They tell nothing.
+PLAIN = {"ir.actions.actions", "ir.actions.act_window", "ir.model"}
 # What a message or an activity they see can be about.
 DOCUMENTS = (
     "project.project", "project.task", "project.update", "project.milestone", "discuss.channel", "usl.knowledge.comment",
@@ -143,7 +143,12 @@ class Base(models.AbstractModel):
             else:
                 # A form sends again what the record already had.
                 self._usl_check_linked(linked - self._origin.sudo()[name])
-        return {name: value for name, value in vals.items() if name not in closed}
+        return {name: value for name, value in vals.items() if name not in closed and not self._usl_seen_empty(name, value)}
+
+    def _usl_seen_empty(self, name, value):
+        """Whether a form may send this link as empty because they see it so. Odoo then fills it as for anybody."""
+        field = self._fields.get(name)
+        return not value and not self.env.su and field and field.type == "many2one" and field.comodel_name not in READ | PLAIN
 
     def _usl_check_linked(self, linked):
         if self.env.su and linked._name == "res.partner":
@@ -356,6 +361,32 @@ class ProjectTask(models.Model):
     def write(self, vals):
         # The form sends back the sales order item that Odoo proposes.
         return super().write(self._usl_without_closed_links(vals) if self._usl_is_contributor() else vals)
+
+
+class ProjectTaskRecurrence(models.Model):
+    _inherit = "project.task.recurrence"
+
+    @api.model
+    def _create_next_occurrences_values(self, recurrence_by_task):
+        vals_list = super()._create_next_occurrences_values(recurrence_by_task)
+        if self._usl_is_contributor():
+            # Odoo copies what this person reads. The next task keeps the links they do not see.
+            for task, vals in zip(recurrence_by_task, vals_list):
+                for name in self._get_recurring_fields_to_copy():
+                    if task._fields[name].type == "many2one":
+                        vals[name] = task.sudo()[name].id
+        return vals_list
+
+
+class ProjectMilestone(models.Model):
+    _inherit = "project.milestone"
+
+    @api.model
+    def default_get(self, fields):
+        # Odoo searches the orders for a line to propose.
+        if self._usl_is_contributor():
+            fields = [name for name in fields if name != "sale_line_id"]
+        return super().default_get(fields)
 
 
 class PortalMixin(models.AbstractModel):

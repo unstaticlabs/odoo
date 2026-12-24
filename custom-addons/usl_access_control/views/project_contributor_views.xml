@@ -31,4 +31,16 @@
             </field>
         </field>
     </record>
+
+    <!-- The addresses somebody writes to Odoo from are on a model that is closed to this role. -->
+    <record id="view_preferences_contributor" model="ir.ui.view">
+        <field name="name">res.users.preferences.project.contributor</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="usl_pocketid.view_users_preferences_sender_aliases"/>
+        <field name="arch" type="xml">
+            <page name="personal_sender_addresses" position="attributes">
+                <attribute name="groups">!usl_access_control.group_project_contributor</attribute>
+            </page>
+        </field>
+    </record>
 </odoo>

@@ -26,6 +26,11 @@ their tasks, notes and canvases. The role wins over the other groups of the user
 1. Open **Settings > Users & Companies > Users** and click **New**.
 2. Enter the name and the email address, and keep only the companies of these projects.
 3. In **Access Rights**, choose **Project Contributor** as **Distribution Role**.
+4. In **Pocket ID**, choose **Active Pocket ID-managed user**, turn on **Pocket ID login
+   enabled**, and add an identity: the provider, its issuer, and in **Subject** the user
+   ID of the person in Pocket ID. Without it they cannot [sign in](sign-in-with-pocket-id.md).
+
+In Pocket ID, give them only the group that opens Odoo.
 
 ## Open the projects
 
@@ -48,3 +53,6 @@ have no Agent or API key, and cannot link Obsidian.
 
 Do not give them the Git repository that holds the notes and canvases of all projects:
 whoever opens it reads everything in it.
+
+When a colleague links something to one of their tasks, Odoo writes its name in the
+messages of the task. They can read it there, even if they cannot open it.
