@@ -30,7 +30,8 @@ def task_content_execution(model, domain):
     scope instead. A failed SQL transaction must be rolled back by its caller;
     issuing cleanup SQL then would mask the original database exception.
     """
-    if not any(condition.field_expr == "usl_search_text" for condition in Domain(domain).iter_conditions()):
+    # A report on tasks reaches the same content through "task_id.usl_search_text".
+    if not any(condition.field_expr.split(".")[-1] == "usl_search_text" for condition in Domain(domain).iter_conditions()):
         yield
         return
     cr = model.env.cr

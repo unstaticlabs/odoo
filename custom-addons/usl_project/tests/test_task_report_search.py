@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from lxml import etree
 
 from odoo import Command
@@ -44,6 +46,39 @@ class TestTaskReportSearch(TransactionCase):
                 self.assertEqual(
                     report.formatted_read_group(in_project & Domain(domain), ["project_id"], ["__count"])[0]["__count"], 1,
                 )
+
+    def test_a_text_search_in_tasks_analysis_runs_without_jit(self):
+        """Compiling this broad search costs seconds: every way to read the report avoids it."""
+        cr = self.env.cr
+        cr.execute("SELECT set_config('jit', 'on', true)")
+        execute = cr.execute
+        settings = []
+
+        def observe(query, *args, **kwargs):
+            text = query._sql_tuple[0] if hasattr(query, "_sql_tuple") else query
+            if isinstance(text, str) and text.lstrip().startswith("SELECT") and "report_project_task_user" in text:
+                execute("SHOW jit")
+                settings.append(cr.fetchone()[0])
+            return execute(query, *args, **kwargs)
+
+        report, typed = self._typed_domain("Copper kettle")
+        content = Domain("project_id", "=", self.project.id) & Domain(typed)
+        plain = Domain("project_id", "=", self.project.id)
+        reads = {
+            "list": lambda domain: report.search_fetch(domain, ["name"]),
+            "count": report.search_count,
+            "graph": lambda domain: report.formatted_read_group(domain, ["project_id"], ["__count"]),
+            "pivot": lambda domain: report.formatted_read_grouping_sets(domain, [[], ["project_id"]], ["__count"]),
+        }
+        for name, read in reads.items():
+            for domain, expected in ((content, "off"), (plain, "on")):
+                with self.subTest(read=name, jit=expected):
+                    settings.clear()
+                    with patch.object(cr, "execute", observe):
+                        read(domain)
+                    self.assertEqual(set(settings), {expected})
+                    cr.execute("SHOW jit")
+                    self.assertEqual(cr.fetchone()[0], "on")
 
     def test_a_task_without_access_stays_out_of_the_report_search(self):
         self.project.privacy_visibility = "followers"
