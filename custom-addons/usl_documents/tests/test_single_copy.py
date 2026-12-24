@@ -442,6 +442,46 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertTrue(document.with_user(self.user).has_access("read"))
         self.assertFalse(document.with_user(self.colleague).has_access("read"))
 
+    def _record_counts(self, record):
+        return (record.archived_document_count, record.document_archive_failure_count)
+
+    def test_each_reader_has_their_own_counts(self):
+        """The readers of one transaction do not share the counts of a record."""
+        linked = self._restricted_document(
+            "private", self.user, paperless_id=7002, checksum="1" * 64,
+        )
+        linked.sudo().link_to_record("project.task", self.task.id)
+        self._restricted_document("private", self.user)
+        with self._archive():
+            result = self._upload(record=self.task)
+        self.assertEqual(result["state"], "duplicate")
+        self.env.invalidate_all()
+        expected = [(self.user, 1), (self.colleague, 0), (self.manager, 1)]
+        for person, count in (*expected, *reversed(expected)):
+            with self.subTest(person=person.login):
+                self.assertEqual(
+                    self._record_counts(self.task.with_user(person)), (count, count),
+                )
+
+    def test_the_counts_follow_the_active_companies(self):
+        second = self.env["res.company"].create({"name": "Second Copy Company"})
+        self.user.sudo().company_ids |= second
+        linked = self._document(7002, access_scope="company", checksum="1" * 64)
+        linked.link_to_record("project.task", self.task.id)
+        self._document(access_scope="company")
+        with self._archive():
+            result = self._upload(record=self.task)
+        self.assertEqual(result["state"], "duplicate")
+        self.env.invalidate_all()
+        for companies, count in (
+            (self.company, 1), (second, 0), (self.company | second, 1),
+        ):
+            with self.subTest(companies=companies.mapped("name")):
+                task = self.task.with_user(self.user).with_context(
+                    allowed_company_ids=companies.ids,
+                )
+                self.assertEqual(self._record_counts(task), (count, count))
+
     def _paperless_refuses_permissions(self):
         return patch.object(
             PaperlessClient,

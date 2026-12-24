@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 
@@ -17,6 +17,7 @@ class DocumentLinkMixin(models.AbstractModel):
         string="Document archive issues", compute="_compute_document_archive_status",
     )
 
+    @api.depends_context("uid", "allowed_company_ids")
     def _compute_archived_document_count(self):
         """Count readable documents in a bounded number of queries.
 
@@ -72,6 +73,7 @@ class DocumentLinkMixin(models.AbstractModel):
                 counts[record.id] & visible_document_ids,
             )
 
+    @api.depends_context("uid", "allowed_company_ids")
     def _compute_document_archive_status(self):
         # A status count is safe to expose on an already-authorized business
         # record. The technical operation itself retains its stricter owner /
