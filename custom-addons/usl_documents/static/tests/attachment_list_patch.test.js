@@ -106,6 +106,9 @@ async function openChatterAttachment({
             if (message.includes("The original stays attached here")) {
                 expect(options).toEqual({ type: "success" });
                 expect.step("notified");
+            } else if (message.includes("is in Trash")) {
+                expect(options).toEqual({ type: "warning" });
+                expect.step("blocked");
             } else if (message.includes("cannot read this type")) {
                 expect(options).toEqual({ type: "info" });
                 expect.step("explained");
@@ -310,6 +313,34 @@ test("stale local attachment refreshes into its existing archived removal", asyn
     await contains(".modal-title", { text: "Remove document from this record?" });
     await contains(".o_usl_unlink_document");
     await contains(".o_usl_unlink_trash_document:disabled");
+});
+
+test.tags("desktop");
+test("the last copy says why it stays on its record", async () => {
+    const { setDetail } = await openChatterAttachment();
+    setDetail({
+        state: "archived",
+        last_copy: true,
+        can_remove_from_record: false,
+        removal_blocker: "The document is in Trash.",
+    });
+    await click(".o-mail-Attachment-unlink");
+    await expect.waitForSteps(["blocked"]);
+    await contains(".modal", { count: 0 });
+});
+
+test.tags("desktop");
+test("the last copy is deleted like a native file by an authorized person", async () => {
+    const { setDetail } = await openChatterAttachment();
+    onRpc("/mail/attachment/delete", () => {
+        expect.step("native-delete");
+        return null;
+    });
+    setDetail({ state: "archived", last_copy: true, can_remove_from_record: true });
+    await click(".o-mail-Attachment-unlink");
+    await contains(".modal-title", { text: "Delete Attachment" });
+    await click(".modal-footer button", { text: "Delete Attachment" });
+    await expect.waitForSteps(["native-delete"]);
 });
 
 test.tags("desktop");

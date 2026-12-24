@@ -337,10 +337,16 @@ itself, and its menu offers **Keep in Documents**. An upload that has no
 attachment is marked **Failed** and asks for the file again.
 
 A person who can edit the record can remove a held attachment from it. This
-does not change the existing document, and closes the held upload. If the document
-is in Trash, a Documents administrator restores it first. If no
-document contains the file any more, the attachment is the last copy, and only a
-person with the right to delete permanently can remove it.
+does not change the existing document, and closes the held upload.
+
+An archived or held attachment leaves its record only when an available document
+contains its current content. At that moment, Odoo keeps the document out of
+Trash and asks Paperless for the document and its checksums. In all other cases,
+the attachment counts as the last copy, and only a person with the
+**Irreversible Actions** permission can remove it. This applies when the document
+is in Trash, missing, or deleted, when the file was replaced and the new content
+is not archived, and when Paperless does not answer. The refusal says what to do:
+restore the document, wait for the archive, or try again.
 
 **Upload new
 version** does not look for a copy in other documents: it always adds the file
@@ -464,7 +470,10 @@ unrelated internal, HR, or private material. HR files require the HR archive
 role (**HR Document Reader**), also when they are linked to a record that the
 person can read. That role does not replace access to the record: without the
 right to read the linked employee or payslip, the person does not see its
-documents either. Search results and direct routes apply Odoo authorization before
+documents either. This applies to every confidentiality level: an internal,
+accounting, or private document that only an employee links is open only to people
+who can read that employee. Search results and direct routes apply Odoo
+authorization before
 returning a title, tag, thumbnail, preview, version, or byte.
 
 Direct Paperless work uses an individually mapped Paperless identity backed by

@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import inspect
 import io
 import json
@@ -150,7 +151,18 @@ class TestDocuments(TransactionCase):
                 "res_id": record.id,
             },
         )
-        document = self._document(paperless_id)
+        document = self._document(
+            paperless_id,
+            checksum=hashlib.sha256(bytes(attachment.raw)).hexdigest(),
+        )
+        # Paperless confirms the file before it leaves its record.
+        self.startPatcher(
+            patch.object(
+                PaperlessClient,
+                "get_document",
+                return_value={"versions": [{"checksum": document.checksum}]},
+            ),
+        )
         document.link_to_record(record._name, record.id)
         operation = self.env["usl.document.operation"].sudo().search(
             [("source_attachment_id", "=", attachment.id)],

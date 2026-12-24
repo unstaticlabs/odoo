@@ -289,7 +289,16 @@ A root cannot go to Trash from Odoo while such an operation waits for it: the
 held bytes are in no other archive document. The two actions exclude each other
 with the advisory lock of the upload, and each reads the last commit of the
 other. Odoo cannot refuse a deletion in Paperless itself, so the queue sends a
-held attachment again when its uploader has no root left to use. If the same file is still on its way to
+held attachment again when its uploader has no root left to use.
+
+Removing an attachment from its record follows the same caution.
+`availability_state` mirrors Paperless and can be some minutes old, or older when
+only a full reconciliation finds the deletion. So it is a first filter: the
+removal takes the shared side of the same lock, then reads the root from
+Paperless and compares the checksums with the current attachment. Without that
+proof, it calls the central guard `evidence.attachment.delete`.
+
+If the same file is still on its way to
 Paperless, a queued attachment waits and an interactive upload is held. Including target record IDs in the metadata
 hash was also rejected because it would force a redundant archive upload for
 every task or bill link. Paperless automatic duplicate handling remains a final

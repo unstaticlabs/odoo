@@ -208,7 +208,7 @@ class TestDocumentCheckedCallers(TransactionCase):
         with patch.object(
             PaperlessClient, "permanently_delete_trashed_documents", return_value={},
         ) as provider:
-            with self.assertRaisesRegex(UserError, "Remove every Odoo relationship"):
+            with self.assertRaisesRegex(UserError, "Remove every link before permanent deletion"):
                 document.with_user(self.authorized).action_permanently_delete_from_trash()
             provider.assert_not_called()
         self.assertTrue(link.active)

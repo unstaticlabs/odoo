@@ -1296,8 +1296,18 @@ class TestHeldAttachmentRemoval(SingleCopyCommon, HttpCase):
     def _delete(self, attachment, person, token=None):
         self.env.flush_all()
         self.authenticate(person.login, person.login)
-        with patch.object(
-            PaperlessClient, "_request", side_effect=AssertionError("No provider call"),
+        # The removal asks Paperless if it still has the file, and nothing else.
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                side_effect=AssertionError("No other provider call"),
+            ),
+            patch.object(
+                PaperlessClient,
+                "get_document",
+                return_value={"versions": [{"checksum": CHECKSUM}]},
+            ),
         ):
             return self.make_jsonrpc_request(
                 "/mail/attachment/delete",

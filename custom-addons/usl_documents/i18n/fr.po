@@ -6200,6 +6200,18 @@ msgstr "Choisissez une action de retrait de document prise en charge."
 
 #. module: usl_documents
 #. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "“%(attachment)s” was permanently deleted. Documents did not confirm another copy of this file."
+msgstr "« %(attachment)s » a été supprimé définitivement. Documents n’a pas confirmé d’autre exemplaire de ce fichier."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "Documents cannot confirm now that it still holds this file, so the file stays on its record. Try again in a few minutes."
+msgstr "Documents ne peut pas confirmer pour le moment qu’il conserve encore ce fichier. Le fichier reste donc sur son enregistrement. Réessayez dans quelques minutes."
+
+#. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/attachment_bridge.py:0
 msgid "This file is not safely archived yet. Keep it in Documents and wait for archiving to finish before removing it."
 msgstr "Ce fichier n’est pas encore archivé de manière sûre. Conservez-le dans Documents et attendez la fin de l’archivage avant de le retirer."
