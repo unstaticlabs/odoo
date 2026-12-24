@@ -111,7 +111,7 @@ function read(shell) {
         const room = boxes.some(([x, y, w, h]) => x + w > left + wide + 1 || y + h > top + high + 1) && [left, top, wide, high];
         const step = Number(text.parentElement.closest(LINED)?.closest("[data-step]")?.dataset.step) || Infinity;
         let lines;
-        bars.length && texts.push({ color, font, opacity, step, bars, room, lines: () => (lines ??= written(text, inside(shell))) });
+        bars.length && texts.push({ color, font, opacity, step, bars, room, struck: Boolean(text.parentElement.closest("del")), lines: () => (lines ??= written(text, inside(shell))) });
     }
     const images = Array.from(card.querySelectorAll("img:not([hidden])"), (image) => ({ image, box: within(image.getBoundingClientRect()), fit: page.defaultView.getComputedStyle(image).objectFit }));
     const paths = Array.from(card.querySelectorAll(".uk-diamond path, .uk-stroke path:last-child"), (path) => {
@@ -193,7 +193,7 @@ export function paint(pen, card, zoom) {
     pen.rect(x, y, width, height);
     pen.clip();
     pen.translate(x, y);
-    for (const { color, font, opacity, step, bars, room, lines } of card.texts) {
+    for (const { color, font, opacity, step, bars, room, struck, lines } of card.texts) {
         if (room) {
             pen.save();
             pen.beginPath();
@@ -207,6 +207,7 @@ export function paint(pen, card, zoom) {
             const { fontBoundingBoxAscent: rise } = pen.measureText("");
             for (const line of lines()) {
                 pen.fillText(line.said, line.x, line.y + rise);
+                struck && pen.fillRect(line.x, line.y + rise * 0.7, pen.measureText(line.said).width, rise / 12);
             }
         } else {
             pen.globalAlpha = 0.3 * opacity * card.opacity;

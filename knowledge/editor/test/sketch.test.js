@@ -91,3 +91,15 @@ test("a line drawn by hand is thicker when its card is larger, and a long title 
     assert.deepEqual(calls.filter(([name]) => name === "rect"), [["rect", 10, 20, 300, 200], ["rect", 0, 0, 300, 40]]);
     assert.equal(names.filter((name) => name === "save").length, names.filter((name) => name === "restore").length);
 });
+
+test("a text crossed out on its card is crossed out in the drawing while it can be read", () => {
+    const drawn = (zoom) => {
+        const calls = [];
+        const pen = new Proxy({}, { get: (_, name) => (...args) => (calls.push([name, ...args]), { fontBoundingBoxAscent: 100, width: 300 }), set: () => true });
+        const line = { font: "120px serif", color: "#000", opacity: 1, step: 200, bars: [], lines: () => [{ said: "Fait", x: 5, y: 10 }] };
+        paint(pen, { x: 0, y: 0, width: 900, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [], paths: [], texts: [line, { ...line, struck: true }] }, zoom);
+        return calls.filter(([name]) => name === "fillText" || name === "fillRect").map(([name, ...args]) => [name, ...args.map((one) => (typeof one === "number" ? Math.round(one) : one))]);
+    };
+    assert.deepEqual(drawn(0.1), [["fillText", "Fait", 5, 110], ["fillText", "Fait", 5, 110], ["fillRect", 5, 80, 300, 8]]);
+    assert.deepEqual(drawn(0.001), []);
+});
