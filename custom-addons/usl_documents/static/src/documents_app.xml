@@ -464,17 +464,20 @@
                     </div>
                 </header>
 
-                <div t-if="state.operation" class="px-3 pt-3">
-                    <div t-att-class="'alert mb-0 ' + (state.operation.state === 'failed' ? 'alert-danger' : state.operation.state === 'archived' ? 'alert-success' : state.operation.state === 'duplicate' ? 'alert-warning' : 'alert-info')">
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <i t-att-class="'fa ' + (state.operation.state === 'failed' ? 'fa-times-circle' : state.operation.state === 'archived' ? 'fa-check-circle' : state.operation.state === 'duplicate' ? 'fa-exclamation-triangle' : 'fa-circle-o-notch fa-spin')"/>
-                            <strong t-esc="state.operation.name"/>
-                            <span t-esc="state.operation.status_label || state.operation.state"/>
-                            <span t-if="state.operation.error" t-esc="state.operation.error"/>
-                        </div>
-                        <div t-if="['pending', 'uploading', 'processing'].includes(state.operation.state)"
-                             class="small mt-1">
-                            The original remains attached to its Odoo record. Documents will reuse identical archived content when safe or create one linked archive document.
+                <!-- Always present, so a screen reader announces the outcome. -->
+                <div class="o_usl_documents_operation" role="status">
+                    <div t-if="state.operation" class="px-3 pt-3">
+                        <div t-att-class="'alert mb-0 ' + (state.operation.state === 'failed' ? 'alert-danger' : state.operation.state === 'archived' ? 'alert-success' : state.operation.state === 'duplicate' ? 'alert-warning' : 'alert-info')">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <i t-att-class="'fa ' + (state.operation.state === 'failed' ? 'fa-times-circle' : state.operation.state === 'archived' ? 'fa-check-circle' : state.operation.state === 'duplicate' ? 'fa-exclamation-triangle' : 'fa-circle-o-notch fa-spin')"/>
+                                <strong t-esc="state.operation.name"/>
+                                <span t-esc="state.operation.status_label || state.operation.state"/>
+                                <span t-if="state.operation.error" t-esc="state.operation.error"/>
+                            </div>
+                            <div t-if="['pending', 'uploading', 'processing'].includes(state.operation.state)"
+                                 class="small mt-1">
+                                The original remains attached to its Odoo record. Documents will reuse identical archived content when safe or create one linked archive document.
+                            </div>
                         </div>
                     </div>
                 </div>

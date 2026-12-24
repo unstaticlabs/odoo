@@ -2058,6 +2058,30 @@ msgstr ""
 
 #. module: usl_documents
 #. odoo-python
+#: code:addons/usl_documents/models/attachment_bridge.py:0
+msgid ""
+"This file is not archived yet: the archive already holds it, and Odoo has not "
+"synchronized that copy. Odoo tries again automatically after the next "
+"synchronization."
+msgstr ""
+"Ce fichier n’est pas encore archivé : l’archive le contient déjà et Odoo n’a "
+"pas encore synchronisé cette copie. Odoo réessaie automatiquement après la "
+"prochaine synchronisation."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid ""
+"This file is not archived yet: the archive already holds it, and Odoo has not "
+"synchronized that copy. Try again in a few minutes, after the next "
+"synchronization."
+msgstr ""
+"Ce fichier n’est pas encore archivé : l’archive le contient déjà et Odoo n’a "
+"pas encore synchronisé cette copie. Réessayez dans quelques minutes, après la "
+"prochaine synchronisation."
+
+#. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_lifecycle.py:0
 msgid ""
 "This file was not archived: the archive already holds it, in a document you "

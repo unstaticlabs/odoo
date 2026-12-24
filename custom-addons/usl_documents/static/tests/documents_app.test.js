@@ -530,6 +530,7 @@ test("an upload held as a duplicate stays explained instead of spinning", async 
     await mountWithCleanup(DocumentsWorkspace, {
         props: { action: action() },
     });
+    expect(".o_usl_documents_operation[role=status]").toHaveCount(1);
     await contains("input[type=file]", { visible: false }).click();
     await setInputFiles([
         new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
@@ -544,6 +545,10 @@ test("an upload held as a duplicate stays explained instead of spinning", async 
     expect(".fa-spin").toHaveCount(0);
     // The paragraph is shown once, in the banner: no toast repeats it.
     expect(".o_notification").toHaveCount(0);
+    // A live region that was there before the upload announces the outcome.
+    expect(".o_usl_documents_operation[role=status]").toHaveText(
+        /give you access to that document/
+    );
 });
 
 test("reusing an identical archive document leaves no upload in progress", async () => {

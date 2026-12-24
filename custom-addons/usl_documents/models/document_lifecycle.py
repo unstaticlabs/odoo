@@ -258,10 +258,20 @@ class UslDocument(models.Model):
             original_modified_at,
         )
         if unknown_remote_matches:
+            if operation:
+                return operation._wait_for_archive_sync()
             operation_values.update(
                 {
                     "state": "duplicate",
+                    # Elevated callers see every mirrored document, so for them
+                    # the copy is only missing until the next synchronization.
                     "error_message": _(
+                        "This file is not archived yet: the archive already holds "
+                        "it, and Odoo has not synchronized that copy. Try again in "
+                        "a few minutes, after the next synchronization.",
+                    )
+                    if self.env.su
+                    else _(
                         "This file was not archived: the archive already holds it, "
                         "in a document you cannot see. Ask a Documents "
                         "administrator to give you access to that document rather "
@@ -296,7 +306,12 @@ class UslDocument(models.Model):
                 tag_ids=archive_context.get("tag_paperless_ids"),
             )
             operation.sudo().write(
-                {"state": "processing", "paperless_task_id": task_id},
+                {
+                    "state": "processing",
+                    "paperless_task_id": task_id,
+                    # A queued attachment may have waited for the archive sync.
+                    "error_message": False,
+                },
             )
             retry_operation.acknowledge()
         except PaperlessError as error:

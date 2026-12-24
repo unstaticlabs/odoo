@@ -1943,6 +1943,154 @@ class TestDocuments(TransactionCase):
             [(held.id, "releve-fournisseur.pdf", expected_message)],
         )
 
+    def test_upload_held_from_a_record_is_not_a_failure_of_the_record(self):
+        content = b"%PDF-1.4 synthetic file held from a contact"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        partner = self.partner_a
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    [self._paperless_v10_document(911, checksum)],
+                ),
+            ),
+            patch.object(
+                PaperlessClient,
+                "create_metadata",
+                autospec=True,
+                side_effect=self._remote_metadata_factory(),
+            ),
+            patch.object(PaperlessClient, "upload_multipart") as upload,
+        ):
+            result = (
+                self.env["usl.document"]
+                .with_user(self.user)
+                .upload_from_odoo(
+                    "held-from-contact.pdf",
+                    base64.b64encode(content).decode(),
+                    "application/pdf",
+                    res_model=partner._name,
+                    res_id=partner.id,
+                )
+            )
+
+        upload.assert_not_called()
+        held = self.env["usl.document.operation"].browse(result["operation_id"])
+        self.assertEqual(
+            (held.state, held.res_model, held.res_id),
+            ("duplicate", partner._name, partner.id),
+        )
+        # Nobody but the uploader could clear a badge on the record, and
+        # nothing is wrong with it: no reader of the record gets one.
+        for reader in (self.user, self.manager):
+            partner.invalidate_recordset()
+            record = partner.with_user(reader)
+            self.assertEqual(record.document_archive_failure_count, 0)
+            self.assertEqual(record.document_archive_pending_count, 0)
+        # The uploader still finds it, and can dismiss it, in Documents.
+        operations = self.env["usl.document.operation"].with_user(self.user)
+        self.assertIn(held.id, [item["id"] for item in operations.workspace_failures()])
+        operations.browse(held.id).acknowledge()
+        self.assertNotIn(
+            held.id, [item["id"] for item in operations.workspace_failures()],
+        )
+        # A real failure on the same record still counts.
+        held.sudo().copy({"state": "failed", "acknowledged": False})
+        partner.invalidate_recordset()
+        self.assertEqual(
+            partner.with_user(self.user).document_archive_failure_count, 1,
+        )
+
+    def test_queued_attachment_waits_for_the_archive_sync(self):
+        content = b"%PDF-1.4 synthetic attachment already in the archive"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        task = self.env["project.task"].create({"name": "Held attachment"})
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": "held-attachment.pdf",
+                "raw": content,
+                "mimetype": "application/pdf",
+                "res_model": task._name,
+                "res_id": task.id,
+            },
+        )
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", attachment.id)],
+        )
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    [self._paperless_v10_document(912, checksum)],
+                ),
+            ),
+            patch.object(
+                PaperlessClient,
+                "create_metadata",
+                autospec=True,
+                side_effect=self._remote_metadata_factory(),
+            ),
+            patch.object(
+                PaperlessClient, "upload_multipart", return_value="task-after-sync",
+            ) as upload,
+        ):
+            self.assertFalse(operation._process_native_attachment())
+            upload.assert_not_called()
+            self.assertEqual(operation.state, "pending")
+            self.assertGreater(operation.next_attempt_at, fields.Datetime.now())
+            self.assertIn("tries again automatically", operation.error_message)
+            self.assertNotIn("administrator", operation.error_message)
+            self.assertEqual(attachment.usl_documents_ledger_state, "pending")
+            self.assertEqual(task.document_archive_failure_count, 0)
+            self.assertEqual(task.document_archive_pending_count, 1)
+
+            # The archive synchronization mirrors the copy, unclassified.
+            self._document(
+                912,
+                company_id=False,
+                review_state="needs_attention",
+                checksum=checksum,
+            )
+            operation.next_attempt_at = fields.Datetime.now()
+            self.env["usl.document.operation"].cron_process_attachment_queue()
+
+        upload.assert_called_once()
+        self.assertEqual(operation.state, "processing")
+        self.assertFalse(operation.error_message)
+
+    def test_elevated_upload_held_asks_to_try_again_after_the_sync(self):
+        content = b"%PDF-1.4 synthetic generated file already in the archive"
+        checksum = __import__("hashlib").sha256(content).hexdigest()
+        with (
+            patch.object(
+                PaperlessClient,
+                "_request",
+                autospec=True,
+                side_effect=self._paperless_351_document_list(
+                    [self._paperless_v10_document(913, checksum)],
+                ),
+            ),
+            patch.object(PaperlessClient, "upload_multipart") as upload,
+        ):
+            result = (
+                self.env["usl.document"]
+                .sudo()
+                .upload_from_odoo(
+                    "generated.pdf",
+                    base64.b64encode(content).decode(),
+                    "application/pdf",
+                    source="odoo_generated",
+                )
+            )
+        upload.assert_not_called()
+        self.assertEqual(result["state"], "duplicate")
+        self.assertIn("Try again in a few minutes", result["message"])
+        self.assertNotIn("administrator", result["message"])
+
     def _upload_file_held_by_other_company(self, uploader, allowed_companies):
         """Upload a file whose only Paperless copy is mirrored in company B.
 
