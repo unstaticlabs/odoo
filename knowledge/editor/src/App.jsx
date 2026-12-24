@@ -19,7 +19,8 @@ import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { copyPicture, picture } from "./picture.js";
-import { useRecords } from "./records.js";
+import { usePeople, useStatus } from "./people.js";
+import { refsOf, useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
@@ -43,26 +44,6 @@ const loads = (source) =>
         image.src = source;
     });
 
-function usePeople(live) {
-    const [people, setPeople] = useState([]);
-    useEffect(() => {
-        let frame;
-        const update = () => {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(() =>
-                setPeople([...live.awareness.getStates()].filter(([id, state]) => id !== live.doc.clientID && state?.user).map(([id, state]) => ({ id, ...state })))
-            );
-        };
-        live.awareness.on("change", update);
-        update();
-        return () => {
-            cancelAnimationFrame(frame);
-            live.awareness.off("change", update);
-        };
-    }, [live]);
-    return people;
-}
-
 function Canvas({ live, host, element, t }) {
     const flow = useReactFlow();
     const now = useSyncExternalStore(live.subscribe, live.getState);
@@ -75,7 +56,7 @@ function Canvas({ live, host, element, t }) {
     const { canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const known = useRecords(live, host, nodes, state, Boolean(past), fail);
+    const known = useRecords(live, host, useMemo(() => refsOf(nodes), [nodes]), state, !past, fail);
     const { keep } = known;
     const { records, edits, unsent } = useEdits(host, t, known);
     const [items, setItems] = useState([]);
@@ -664,30 +645,7 @@ function Canvas({ live, host, element, t }) {
     const stuck = !state.saved && live.refused;
     const saved = state.saved && !unsent;
     const download = () => live.download(host.project || "canvas");
-    // A moment without a word: most devices take a few milliseconds.
-    const loose = !state.kept && !state.saved && state.link !== "live";
-    const [unkept, setUnkept] = useState(false);
-    useEffect(() => {
-        const timer = setTimeout(() => setUnkept(loose), loose ? 1000 : 0);
-        return () => clearTimeout(timer);
-    }, [loose]);
-    const status = state.problem
-        ? t("The file cannot be read. Your changes are kept, and written once it is repaired.")
-        : loose && unkept
-          ? t("Not sent yet. Keep this tab open: this browser cannot keep your changes.")
-          : state.expired
-            ? t("Your Odoo session has expired. Your changes are kept on this device.")
-            : state.link === "offline"
-              ? t("Offline. Your changes are kept on this device and will be sent.")
-              : state.link === "denied"
-                ? t("You no longer have access to this canvas.")
-                : state.link === "connecting"
-                  ? t("Connecting…")
-                  : !now.canWrite
-                    ? t("Read only")
-                    : saved
-                      ? t("Saved")
-                      : t("Saving…");
+    const status = useStatus(state, saved, t) || (state.link === "connecting" ? t("Connecting…") : !now.canWrite ? t("Read only") : saved ? t("Saved") : t("Saving…"));
 
     return (
         <CanvasContext.Provider value={context}>
