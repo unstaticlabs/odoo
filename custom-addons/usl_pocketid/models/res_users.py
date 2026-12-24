@@ -1,10 +1,12 @@
 import secrets
 import time
+from functools import wraps
 
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
 from odoo.http.session import SessionExpiredException, get_valid_user_values
+from odoo.tools import consteq
 
 from odoo.addons.base.models.res_users import check_identity
 
@@ -13,6 +15,7 @@ from ..policy import (
     EMERGENCY_SESSION_KEY,
     LOGIN_POLICY_PARAMETER,
     LOGIN_POLICY_SSO_ONLY,
+    PENDING_SIGN_IN_SESSION_KEY,
     REAUTH_SESSION_KEY,
     SUPPORTED_LOGIN_POLICIES,
     desired_login_policy,
@@ -79,6 +82,39 @@ _CONFIGURATION_KEYS = {
     "subject",
     "email_link",
 }
+
+
+def _refuse_first(refuse):
+    """Call ``refuse`` before the identity check of the decorated action.
+
+    A person who cannot use the action reads why, and does not confirm their
+    identity for nothing. ``wraps`` keeps the mark of ``check_identity``, which
+    Odoo needs to run the action after the confirmation.
+    """
+    def decorator(action):
+        @wraps(action)
+        def wrapped(self, *args, **kwargs):
+            refuse(self)
+            return action(self, *args, **kwargs)
+        return wrapped
+    return decorator
+
+
+def _refuse_local_password(users):
+    if is_sso_only(users.env):
+        raise UserError(_("Passwords are disabled by the SSO-only login policy."))
+
+
+def _refuse_local_passkey(users):
+    if is_sso_only(users.env) or any(
+        user._usl_is_pocketid_governed() for user in users
+    ):
+        raise ValidationError(
+            _(
+                "Pocket ID-managed users must register and use passkeys "
+                "in Pocket ID, not in Odoo.",
+            ),
+        )
 
 
 class ResUsers(models.Model):
@@ -1087,16 +1123,14 @@ class ResUsers(models.Model):
 
     @api.model
     def change_password(self, old_passwd, new_passwd):
-        if self.env.user._usl_uses_only_pocketid():
-            raise UserError(
-                _(
-                    "You sign in with Pocket ID. Change your password, passkeys, "
-                    "and second factor in Pocket ID.",
-                ),
-            )
+        reason = self.env.user._usl_password_disabled_reason()
+        if reason:
+            raise UserError(reason)
         return super().change_password(old_passwd, new_passwd)
 
     def _usl_is_pocketid_governed(self):
+        # The second step of a sign-in runs as the public user.
+        self = self.sudo()  # noqa: PLW0642
         pocketid_provider = self.env.ref(
             "usl_pocketid.provider_pocketid",
             raise_if_not_found=False,
@@ -1113,6 +1147,53 @@ class ResUsers(models.Model):
             is_sso_only(self.env) and not self.usl_local_break_glass
         )
 
+    def _usl_password_disabled_reason(self):
+        """Return why this person cannot use an Odoo password, or ``False``."""
+        self.ensure_one()
+        if self._usl_uses_only_pocketid():
+            return _(
+                "You sign in with Pocket ID. Change your password, passkeys, "
+                "and second factor in Pocket ID.",
+            )
+        if is_sso_only(self.env) and not self._usl_has_emergency_session():
+            return _("Passwords are disabled by the SSO-only login policy.")
+        return False
+
+    def _usl_has_emergency_session(self):
+        self.ensure_one()
+        emergency = request and request.session.get(EMERGENCY_SESSION_KEY)
+        return bool(
+            self.sudo().usl_local_break_glass
+            and emergency
+            and emergency.get("uid") == self.id
+            and emergency_window_active(),
+        )
+
+    def authenticate(self, credential, user_agent_env):
+        auth_info = super().authenticate(credential, user_agent_env)
+        if request and user_agent_env and user_agent_env.get("interactive"):
+            user = self.browse(auth_info["uid"])
+            if auth_info.get("mfa") != "skip" and user._mfa_url():
+                # The second step continues only with the values of this step.
+                request.session[PENDING_SIGN_IN_SESSION_KEY] = (
+                    user._usl_pending_sign_in_token()
+                )
+            else:
+                request.session.pop(PENDING_SIGN_IN_SESSION_KEY, None)
+        return auth_info
+
+    def _usl_pending_sign_in_token(self):
+        """Summarize the values that a session of this user depends on."""
+        self.ensure_one()
+        return self._session_token_hash_compute(
+            PENDING_SIGN_IN_SESSION_KEY, self._session_token_get_values(),
+        )
+
+    def _usl_is_pending_sign_in_current(self):
+        token = request.session.get(PENDING_SIGN_IN_SESSION_KEY)
+        current = self._usl_pending_sign_in_token()
+        return bool(token and current and consteq(token, current))
+
     def _check_credentials(self, credential, env):
         # Odoo calls this method on an empty recordset for the current user.
         self = self or self.browse(self.env.uid)  # noqa: PLW0642
@@ -1125,9 +1206,9 @@ class ResUsers(models.Model):
         is_pocketid_governed = self._usl_is_pocketid_governed()
         is_pocketid_oauth = (
             credential.get("type") == "oauth_token"
-            and self.usl_pocketid_access
+            and self.sudo().usl_pocketid_access
             and pocketid_provider.enabled
-            and self.oauth_provider_id == pocketid_provider
+            and self.sudo().oauth_provider_id == pocketid_provider
         )
         if sso_only and credential.get("type") == "usl_pocketid":
             proof = request and request.session.get(REAUTH_SESSION_KEY)
@@ -1165,14 +1246,7 @@ class ResUsers(models.Model):
             and credential.get("type") == "password"
             and not noninteractive_api_attempt
         ):
-            emergency = request and request.session.get(EMERGENCY_SESSION_KEY)
-            if not (
-                env.get("interactive", True)
-                and self.usl_local_break_glass
-                and emergency
-                and emergency.get("uid") == self.id
-                and emergency_window_active()
-            ):
+            if not self._usl_has_emergency_session():
                 raise AccessDenied()
         if (
             is_pocketid_governed
@@ -1213,23 +1287,9 @@ class ResUsers(models.Model):
             return []
         return ["usl_pocketid"] if self.usl_pocketid_access else []
 
+    @_refuse_first(_refuse_local_passkey)
+    @check_identity
     def action_create_passkey(self):
-        pocketid_provider = self.env.ref(
-            "usl_pocketid.provider_pocketid",
-            raise_if_not_found=False,
-        ).sudo()
-        if is_sso_only(self.env) or any(
-            user.usl_pocketid_access
-            or user.usl_identity_classification == "active"
-            or user.oauth_provider_id == pocketid_provider
-            for user in self
-        ):
-            raise ValidationError(
-                _(
-                    "Pocket ID-managed users must register and use passkeys "
-                    "in Pocket ID, not in Odoo.",
-                ),
-            )
         return super().action_create_passkey()
 
     def action_reset_password(self):
@@ -1239,12 +1299,12 @@ class ResUsers(models.Model):
             )
         return super().action_reset_password()
 
+    @_refuse_first(_refuse_local_password)
+    @check_identity
     def preference_change_password(self):
-        if is_sso_only(self.env):
-            raise UserError(_("Passwords are disabled by the SSO-only login policy."))
         return super().preference_change_password()
 
+    @_refuse_first(_refuse_local_password)
+    @check_identity
     def action_change_password_wizard(self):
-        if is_sso_only(self.env):
-            raise UserError(_("Passwords are disabled by the SSO-only login policy."))
         return super().action_change_password_wizard()

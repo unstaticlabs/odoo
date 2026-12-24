@@ -12,6 +12,7 @@ SUPPORTED_LOGIN_POLICIES = {LOGIN_POLICY_STANDARD, LOGIN_POLICY_SSO_ONLY}
 
 REAUTH_SESSION_KEY = "usl_pocketid_reauth"
 EMERGENCY_SESSION_KEY = "usl_pocketid_emergency"
+PENDING_SIGN_IN_SESSION_KEY = "usl_pocketid_pending_sign_in"
 ID_TOKEN_SESSION_KEY = "usl_pocketid_id_token"
 END_SESSION_URL_SESSION_KEY = "usl_pocketid_end_session_url"
 

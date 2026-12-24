@@ -179,6 +179,14 @@ make authentication tests pass.
   session is still valid. A session that ended stays ended.
 - Portal password page: `/my/security` changes a local password. A person who
   signs in only with Pocket ID gets a message that sends them to Pocket ID.
+  That person also cannot confirm the deletion of their portal account with a
+  password, so the page sends them to an administrator. With the SSO-only policy,
+  the emergency administrator can change the password only in an open emergency
+  session, and otherwise reads that passwords are disabled.
+- Sign-in in two steps: a sign-in with a second factor starts again when the
+  account changed between the two steps, for example with a new password. The
+  person returns to the sign-in page. This also applies to a trusted device. A
+  passkey signs in with one step.
 - Pocket ID outage: existing Odoo sessions continue until normal expiry or
   revocation and new SSO login fails closed. Emergency access requires an
   incident-approved deployment flag and an expiry of at most one hour; the
