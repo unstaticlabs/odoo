@@ -16,6 +16,7 @@ from odoo.http.session import (
     SESSION_ROTATION_INTERVAL,
     STORED_SESSION_BYTES,
     session_store,
+    touch,
 )
 from odoo.tests import HOST, HttpCase, tagged
 from odoo.tools import config
@@ -598,20 +599,105 @@ class TestPocketIDHttpLogin(HttpCase):
                 self.user.write({"oauth_uid": self.identity.subject})
                 self.identity.write({"active": True})
 
-    def test_access_removal_holds_after_the_next_sign_in(self):
-        unused_device = self._sign_in_new_device("token-one")
-        self.user.remove_oauth_access_token()
-        new_device = self._sign_in_new_device("token-two")
-        self.assertTrue(self._open_app(new_device))
-        self.assertFalse(self._open_app(unused_device))
+    def _add_and_remove_passkey(self):
+        user = self.user.with_user(self.user).sudo()
+        user.write({
+            "auth_passkey_key_ids": [
+                Command.create({"name": "Key", "credential_identifier": "test-key"}),
+            ],
+        })
+        self.assertTrue(user.auth_passkey_key_ids)
+        user.write({
+            "auth_passkey_key_ids": [Command.delete(user.auth_passkey_key_ids.id)],
+        })
 
-    def test_identity_enabled_again_does_not_restore_sessions(self):
-        unused_device = self._sign_in_new_device("token-one")
-        self.identity.write({"active": False})
-        self.identity.write({"active": True})
-        new_device = self._sign_in_new_device("token-two")
-        self.assertTrue(self._open_app(new_device))
-        self.assertFalse(self._open_app(unused_device))
+    def _change_and_restore(self, record, field, value):
+        previous = record[field]
+        for new_value in (value, previous):
+            record.write({field: new_value})
+            self.env.flush_all()
+
+    def test_security_change_holds_after_the_next_sign_in(self):
+        """Each value of the session token, changed and then changed back."""
+        user = self.user.sudo()
+        changes = {
+            "token removed": self.user.remove_oauth_access_token,
+            "identity disabled": lambda: self._change_and_restore(
+                self.identity, "active", False,
+            ),
+            "subject changed": lambda: self._change_and_restore(
+                user, "oauth_uid", "another-subject",
+            ),
+            "user archived": lambda: self._change_and_restore(user, "active", False),
+            "login changed": lambda: self._change_and_restore(
+                user, "login", "renamed.pocketid.user@example.invalid",
+            ),
+            "password changed": lambda: user.write({"password": "a-new-password"}),
+            "two-factor changed": lambda: self._change_and_restore(
+                user, "totp_secret", "JBSWY3DPEHPK3PXP",
+            ),
+            "passkey changed": self._add_and_remove_passkey,
+        }
+        covered = {
+            "id", "login", "password", "active", "totp_secret",
+            "auth_passkey_key_ids", "usl_oauth_session_key",
+        }
+        self.assertEqual(
+            self.user._get_session_token_fields(),
+            covered,
+            "a new value of the session token needs a case here",
+        )
+        for number, (name, change) in enumerate(changes.items()):
+            with self.subTest(change=name):
+                unused_device = self._sign_in_new_device(f"old-token-{number}")
+                change()
+                self.env.flush_all()
+                new_device = self._sign_in_new_device(f"new-token-{number}")
+                self.assertTrue(self._open_app(new_device))
+                self.assertFalse(self._open_app(unused_device))
+
+    def test_response_carries_the_id_of_a_parallel_rotation(self):
+        cookie = self._sign_in_new_device("token-one")
+        self.assertTrue(self._open_app(cookie))
+        rotated = []
+
+        def touch_after_a_parallel_rotation(session):
+            parallel = session_store().get(cookie)
+            session_store().rotate(parallel, self.env, soft=True)
+            rotated.append(parallel.sid)
+            touch(session)
+
+        with patch(
+            "odoo.addons.web.controllers.home.touch",
+            side_effect=touch_after_a_parallel_rotation,
+        ):
+            self.assertTrue(self._open_app(cookie))
+
+        self.assertEqual(self.opener.cookies["session_id"], rotated[0])
+        self.assertTrue(self._open_app(rotated[0]))
+
+    def test_logout_signs_out_every_id_of_the_session(self):
+        cookie = self._sign_in_new_device("token-one")
+        self.assertTrue(self._open_app(cookie))
+        other = session_store().get(cookie)
+        other.sid = (
+            cookie[:STORED_SESSION_BYTES]
+            + session_store().generate_key()[STORED_SESSION_BYTES:]
+        )
+        other["session_token"] = self.user._compute_session_token(other.sid)
+        other["create_time"] += 1
+        session_store().save(other)
+        self.assertTrue(self._open_app(other.sid))
+        self.assertTrue(self._open_app(cookie))
+
+        self.url_open(
+            "/web/session/logout",
+            data={"csrf_token": self.csrf_token()},
+            allow_redirects=False,
+        )
+
+        self.assertFalse(self._open_app(other.sid))
+        self.assertFalse(self._open_app(cookie))
 
     def test_open_app_survives_a_session_rotation(self):
         """Two requests hold the old cookie when the session rotates."""

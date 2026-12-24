@@ -680,11 +680,13 @@ msgstr "Clé de session OAuth"
 #. module: usl_pocketid
 #: model:ir.model.fields,help:usl_pocketid.field_res_users__usl_oauth_session_key
 msgid ""
-"Every session of the user depends on this value. It changes when the access "
-"token is removed or the linked identity changes."
+"Every session of the user depends on this value. It is empty until a security "
+"change, such as an archived user or a removed access token, and each such "
+"change sets a new value."
 msgstr ""
-"Chaque session de l'utilisateur dépend de cette valeur. Elle change lorsque "
-"le jeton d'accès est supprimé ou que l'identité liée change."
+"Chaque session de l'utilisateur dépend de cette valeur. Elle est vide "
+"jusqu'à un changement de sécurité, comme l'archivage de l'utilisateur ou la "
+"suppression du jeton d'accès, et chaque changement en définit une nouvelle."
 
 #. module: usl_pocketid
 #: model:ir.model.fields,field_description:usl_pocketid.field_res_users__usl_pocketid_access

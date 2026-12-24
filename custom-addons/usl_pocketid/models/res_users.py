@@ -173,8 +173,9 @@ class ResUsers(models.Model):
         prefetch=False,
         groups=fields.NO_ACCESS,
         help=(
-            "Every session of the user depends on this value. It changes when "
-            "the access token is removed or the linked identity changes."
+            "Every session of the user depends on this value. It is empty until "
+            "a security change, such as an archived user or a removed access "
+            "token, and each such change sets a new value."
         ),
     )
 
@@ -1025,20 +1026,24 @@ class ResUsers(models.Model):
         }
 
     def write(self, vals):
+        # A sign-in changes only the access token, and it must not end the other
+        # sessions. Every other change of a value that a session depends on does,
+        # also when the value comes back later.
+        watched = self._get_session_token_fields() | {"oauth_access_token", "oauth_uid"}
+        watched = (watched - {"id", "usl_oauth_session_key"}) & set(vals)
+        if vals.get("oauth_access_token"):
+            watched.discard("oauth_access_token")
+        if not watched:
+            return super().write(vals)
         users = self.sudo()
-        signed_out = users.browse()
-        if "oauth_access_token" in vals and not vals["oauth_access_token"]:
-            signed_out |= users.filtered("oauth_access_token")
-        if "oauth_uid" in vals:
-            signed_out |= users.filtered(
-                lambda user: user.oauth_uid != (vals["oauth_uid"] or False),
-            )
+        previous = {user: [user[name] for name in watched] for user in users}
         result = super().write(vals)
-        # A new key also holds after the next sign-in, which stores a token again.
-        for user in signed_out:
-            super(ResUsers, user).write(
-                {"usl_oauth_session_key": secrets.token_urlsafe(32)},
-            )
+        for user, values in previous.items():
+            if values != [user[name] for name in watched]:
+                super(ResUsers, user).write(
+                    {"usl_oauth_session_key": secrets.token_urlsafe(32)},
+                )
+                user.flush_recordset(["usl_oauth_session_key"])
         return result
 
     def _check_credentials(self, credential, env):

@@ -15,6 +15,7 @@ from odoo.http.session import (
     SESSION_ROTATION_INTERVAL,
     STORED_SESSION_BYTES,
     SessionStore,
+    logout,
 )
 from odoo.tests import BaseCase
 
@@ -112,6 +113,47 @@ class TestSessionStoreConcurrency(BaseCase):
         self.clock.tick(SESSION_DELETION_TIMER + 1)
         self.assertSignedOut(sid)
         self.assertSignedIn(new_sid)
+
+    def test_parallel_rotations_make_one_successor(self):
+        session = self._load(self._signed_in())
+        self.store.rotate(session, None)  # as a sign-in does
+        sid = session.sid
+        self.clock.tick(SESSION_ROTATION_INTERVAL + 1)
+        first, second = self._load(sid), self._load(sid)
+        reads = [self._load(sid)]
+        get = self.store.get
+        self.store.rotate(first, None, soft=True)
+
+        # The second request read the file before the first one wrote to it.
+        def early_read(*args, **kwargs):
+            return reads.pop() if reads else get(*args, **kwargs)
+
+        with patch.object(self.store, "get", side_effect=early_read):
+            self.store.rotate(second, None, soft=True)
+
+        self.assertFalse(reads)
+        self.assertEqual(first.sid, second.sid)
+        self.assertNotEqual(first.sid, sid)
+        self.assertSignedIn(first.sid)
+
+    def test_logout_removes_every_successor(self):
+        sid = self._signed_in()
+        self.clock.tick(SESSION_ROTATION_INTERVAL + 1)
+        successor = self._load(self._rotate(sid))
+        successor["uid"] = 1
+        self.store.save(successor)
+        self.clock.tick(1)
+        other = self._load(successor.sid)
+        other.sid = sid[:STORED_SESSION_BYTES] + self.store.generate_key()[STORED_SESSION_BYTES:]
+        other["create_time"] = time.time()
+        self.store.save(other)
+
+        logout(successor)
+        self.store.rotate(successor, None)
+
+        for old_sid in (sid, other.sid):
+            self.assertIsNone(self._load(old_sid).login)
+        self.assertIsNone(self._load(successor.sid).login)
 
     def test_lost_response_recovers_only_during_the_grace_period(self):
         sid = self._signed_in()

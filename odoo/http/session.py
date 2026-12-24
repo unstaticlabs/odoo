@@ -92,6 +92,7 @@ class Session(MutableMapping):
     __slots__ = (
         '_Session__data',
         'can_save',
+        'delete_all_sids',
         'is_dirty',
         'is_new',
         'should_rotate',
@@ -100,6 +101,7 @@ class Session(MutableMapping):
 
     def __init__(self, data, sid, /, new: bool = False):
         self.can_save: bool = True
+        self.delete_all_sids: bool = False
         self.__data = {}
         self.update(data)
         self.is_dirty: bool = False
@@ -277,6 +279,9 @@ def finalize(session: Session, env: Environment) -> None:
 
 
 def logout(session: Session, *, keep_db: bool = False) -> None:
+    if session.uid is not None:
+        # The next rotation deletes every file of this session, not only this sid.
+        session.delete_all_sids = True
     db = session.db if keep_db else get_default_session()['db']  # None
     debug = session.debug
     session.clear()
@@ -420,6 +425,7 @@ def check(session: Session, request_or_env: Request | Environment) -> None:
     # Make sure we don't use a deleted session that can be saved again
     if session.get('deletion_time', float('+inf')) <= time.time():
         logout(session, keep_db=True)
+        session.delete_all_sids = False  # the successor is still valid
         e = "session is too old"
         raise SessionExpiredException(e)
     user = env['res.users'].browse(session['uid'])
@@ -439,6 +445,7 @@ def check(session: Session, request_or_env: Request | Environment) -> None:
                 env['res.device.log']._update_device(request)
             return
     logout(session, keep_db=True)
+    session.delete_all_sids = False  # another sid can have the new token
     e = "session token mismatch; likely because the user credentials changed"
     raise SessionExpiredException(e)
 
@@ -567,7 +574,8 @@ class SessionStore:
                 # the save_session is going to simply use session.sid to set a new cookie.
                 session.sid = recent_session['next_sid']
                 return
-            next_sid = static + self.generate_key()[STORED_SESSION_BYTES:]
+            # Parallel requests loaded the same key, so they get the same successor.
+            next_sid = static + (session.pop('_next_key', None) or self.generate_key()[STORED_SESSION_BYTES:])
             session['next_sid'] = next_sid
             session['deletion_time'] = time.time() + SESSION_DELETION_TIMER
             self.save(session)
@@ -577,13 +585,18 @@ class SessionStore:
             del session['deletion_time']
             del session['next_sid']
         else:
-            self.delete(session)
+            if session.delete_all_sids:
+                self.delete_from_identifiers([session.sid[:STORED_SESSION_BYTES]])
+                session.delete_all_sids = False
+            else:
+                self.delete(session)
             session.sid = self.generate_key()
         if session.uid:
             assert env, "saving this session requires an environment"
             update_session_token(session, env)
         session.should_rotate = False
         session['create_time'] = time.time()
+        session['_next_key'] = self.generate_key()[STORED_SESSION_BYTES:]
         self.save(session)
 
     def vacuum(self, max_lifetime=SESSION_LIFETIME):
@@ -683,6 +696,8 @@ def save_session(request: Request, env: Environment | None = None) -> None:
         session_store().rotate(sess, env, soft=True)
     elif sess.is_dirty:
         session_store().save(sess)
+        # A parallel request can have rotated the session: send its new cookie.
+        sess.sid = session_store().get(sess.sid, keep_sid=True).get('next_sid', sess.sid)
 
     cookie_sid = request.cookies.get('session_id')
     if sess.is_dirty or cookie_sid != sess.sid:

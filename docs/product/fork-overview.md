@@ -131,17 +131,21 @@ and timing needed to diagnose a slow or failed request.
 A session changes its id every three hours, and the old id stays valid for two
 minutes. Upstream cleans up by deleting every file of the session and then
 writing one back, so a parallel request can find no session, or can delete the
-id that the browser just received. The patch changes two methods of
-`SessionStore`:
+id that the browser just received. The patch changes `SessionStore` and its
+callers in the same file:
 
 - `delete_old_sessions` deletes only the files that are older than the session
   that cleans up;
-- `save` does not write over a session that a parallel request already rotated.
+- `save` does not write over a session that a parallel request already rotated,
+  and `save_session` then sends the id of the new session;
+- `rotate` stores the key of the next id in the session, so parallel requests
+  agree on one new session;
+- `logout` deletes every file of the session.
 
 `saas-19.3`, `saas-19.4` and `master` had the upstream behaviour on 2026-12-24.
 Upgrade cost: `master` adds `SessionStore.refresh`, which calls
 `delete_old_sessions` and does not conflict in substance. If a catch-up rewrites
-one of the two methods, take the upstream version and run
+one of these methods, take the upstream version and run
 `custom-addons/usl_pocketid/tests/test_session_store.py`: remove the patch if the
 tests pass without it.
 
