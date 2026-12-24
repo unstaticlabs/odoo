@@ -7,8 +7,18 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from .document import ARCHIVE_MODES, ATTACHMENT_ORIGINS, DOCUMENT_ROLES
-from .paperless_client import PaperlessError, PaperlessUnavailable
+from .document import (
+    ARCHIVE_MODES,
+    ATTACHMENT_ORIGINS,
+    CONFIDENTIALITY_ORDER,
+    DOCUMENT_ROLES,
+)
+from .paperless_client import (
+    PaperlessError,
+    PaperlessUnavailable,
+    PaperlessUnsupportedFile,
+    unsupported_file_message,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -356,12 +366,6 @@ class UslDocument(models.Model):
                     usl_documents_cache_write=True,
                 ).write(cache_values)
             incoming_confidentiality = context.get("confidentiality")
-            confidentiality_order = {
-                "internal": 0,
-                "accounting": 1,
-                "hr": 2,
-                "private": 3,
-            }
             confidentiality = document.confidentiality or incoming_confidentiality
             if (
                 confidentiality
@@ -370,7 +374,7 @@ class UslDocument(models.Model):
             ):
                 stricter_confidentiality = max(
                     (confidentiality, incoming_confidentiality),
-                    key=confidentiality_order.get,
+                    key=CONFIDENTIALITY_ORDER.get,
                 )
                 # Multiple trusted records may legitimately require different
                 # audiences for the same bytes. Preserve the strictest scope;
@@ -410,7 +414,12 @@ class UslDocument(models.Model):
                     or bool(context.get("accounting_evidence"))
                 ),
                 "access_scope": (
-                    "linked_record"
+                    # The readers of a restricted document stay the same: a
+                    # link must not hand it over to the readers of a record.
+                    "company"
+                    if document.access_scope == "company"
+                    and document.confidentiality in ("hr", "private")
+                    else "linked_record"
                     if "linked_record" in access_scopes
                     else (
                         context.get("access_scope")
@@ -568,6 +577,7 @@ class UslDocumentOperation(models.Model):
         [
             ("paperless_trash", "Matching archive document is in Trash"),
             ("missing_source", "Source business record was deleted"),
+            ("unsupported_file", "Documents cannot read this type of file"),
         ],
         readonly=True,
         index=True,
@@ -687,7 +697,9 @@ class UslDocumentOperation(models.Model):
                 )
             if source != "odoo_attachment" and existing.source == "odoo_attachment":
                 existing.sudo().write({"source": source})
-            if existing.state == "failed":
+            if existing.state == "failed" or (
+                existing.with_user(existing.user_id)._archive_copy_is_gone()
+            ):
                 existing.sudo().write(
                     {
                         "state": "pending",
@@ -863,17 +875,24 @@ class UslDocumentOperation(models.Model):
                 company=self.company_id,
                 availability_state="trashed",
             )
-            if trashed:
+            if trashed and trashed._readable_by(
+                self._archive_context_access_user(), self.company_id,
+            ):
                 archive_context = self.env["usl.document"]._prepare_archive_context(
                     source_record,
                     attachment,
                     context=raw_context,
                 )
-                trashed._register_trashed_archive_context(
-                    archive_context,
-                    submitted_by=self.user_id,
-                    access_user=self._archive_context_access_user(),
-                )
+                if self.env["usl.document"]._upload_can_reuse(
+                    trashed, self, raw_context, source_record,
+                ):
+                    trashed._register_trashed_archive_context(
+                        archive_context,
+                        submitted_by=self.user_id,
+                        access_user=self._archive_context_access_user(),
+                    )
+                else:
+                    trashed = trashed.browse()
                 self.sudo().write(
                     {
                         "state": "failed",
@@ -915,6 +934,9 @@ class UslDocumentOperation(models.Model):
                 },
             )
             return False
+        except PaperlessUnsupportedFile as error:
+            self._keep_unsupported_file_on_record(error.file_type)
+            return False
         except PaperlessError as error:
             self.sudo().write(
                 {
@@ -938,9 +960,63 @@ class UslDocumentOperation(models.Model):
             return False
         return result.get("state") != "pending"
 
+    def _keep_unsupported_file_on_record(self, file_type):
+        """Close this operation: the file stays on its record, nothing failed.
+
+        The attachment follows the same policy as a file whose name already
+        shows an unsupported format, so no job sends it again.
+        """
+        self.ensure_one()
+        # The queue has no language: explain it in the one of the uploader.
+        env = self.with_context(lang=self.user_id.lang or self.env.lang).env
+        self.sudo().write(
+            {
+                "state": "failed",
+                "attempt_count": self.attempt_count + 1,
+                "next_attempt_at": False,
+                "review_reason": "unsupported_file",
+                "error_message": env._(
+                    "%(reason)s The original stays attached to its record.",
+                    reason=unsupported_file_message(env, file_type),
+                ),
+                "acknowledged": True,
+                "acknowledged_at": fields.Datetime.now(),
+            },
+        )
+        attachment = self.source_attachment_id
+        if attachment.checksum != self.source_attachment_checksum:
+            # The file was replaced meanwhile: its own operation decides.
+            self.sudo().search(
+                [
+                    ("source_attachment_id", "=", attachment.id),
+                    ("source_attachment_checksum", "=", attachment.checksum),
+                ],
+            )._sync_source_attachment_ledger()
+            return
+        attachment._usl_documents_capture_policy(
+            exclusion_reason="unsupported_archive_format",
+        )
+
+    @api.model
+    def _requeue_held_attachments(self):
+        """Archive the held files whose document is gone from Paperless."""
+        held = self.sudo().search(
+            [
+                ("state", "=", "duplicate"),
+                ("acknowledged", "=", False),
+                ("source_attachment_id", "!=", False),
+            ],
+        )
+        for operation in held:
+            if operation.with_user(operation.user_id)._archive_copy_is_gone():
+                self._queue_attachment(
+                    operation.source_attachment_id, force_on_request=True,
+                )
+
     @api.model
     def cron_process_attachment_queue(self):
         self._cron_queue_existing_attachments()
+        self._requeue_held_attachments()
         now = fields.Datetime.now()
         operations = self.sudo().search(
             [

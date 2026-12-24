@@ -15,7 +15,7 @@ import { browser } from "@web/core/browser/browser";
 import { isMobileOS } from "@web/core/browser/feature_detection";
 import { Domain } from "@web/core/domain";
 import { router } from "@web/core/browser/router";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { AlertDialog, ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { DateTimeInput } from "@web/core/datetime/datetime_input";
 import { Dialog } from "@web/core/dialog/dialog";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
@@ -62,6 +62,7 @@ const FILTER_DEFAULTS = {
 };
 const DEFAULT_PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 500;
+const COLLAPSED_REVIEWS = 2;
 
 for (const key of [
     "uslDocumentsWorkspace",
@@ -269,8 +270,10 @@ export class DocumentsWorkspaceView extends Component {
         this.linkedRecordsRef = useRef("linkedRecords");
         this.detailTagsRef = useRef("detailTags");
         this.pendingSuggestionFocus = null;
+        this.pendingReviewFocus = null;
         this.pendingLinkedRecordsScroll = null;
         onPatched(() => {
+            this.focusAfterReviewsChange();
             this.scrollToLinkedRecords();
             this.focusAfterSuggestion();
         });
@@ -421,7 +424,11 @@ export class DocumentsWorkspaceView extends Component {
             savingFields: {},
             tagShortcutQuery: "",
             operation: null,
+            attaching: false,
             failedOperations: [],
+            failedOperationsCount: 0,
+            reviewsExpanded: null,
+            loadingReviews: false,
             canUpload: false,
             canEditMetadata: false,
             truncated: false,
@@ -1876,6 +1883,8 @@ export class DocumentsWorkspaceView extends Component {
         this.state.canUpload = Boolean(result.can_upload);
         this.state.canEditMetadata = Boolean(result.can_edit_metadata);
         this.state.failedOperations = result.failed_operations || [];
+        this.state.failedOperationsCount =
+            result.failed_operations_count || this.state.failedOperations.length;
         if (!this.state.operation && result.active_operation) {
             this.state.operation = result.active_operation;
             this.pollOperation(result.active_operation.id);
@@ -1962,6 +1971,7 @@ export class DocumentsWorkspaceView extends Component {
         const progressive = this.hasProgressiveSemanticSearch();
         const includeWorkspaceMetadata = !this.workspaceMetadataLoaded;
         this.state.loading = true;
+        this.state.loadingReviews = false;
         this.state.semanticRefining = false;
         this.state.error = "";
         try {
@@ -3287,15 +3297,20 @@ export class DocumentsWorkspaceView extends Component {
 
     moveToTrash() {
         const documentName = this.state.selected?.name || "Document";
-        const links = this.state.selected?.link_count || 0;
+        if (this.state.selected?.trash_blocker) {
+            this.dialog.add(AlertDialog, {
+                title: _t("This document is still in use"),
+                body: this.state.selected.trash_blocker,
+                confirmLabel: _t("Close"),
+            });
+            return;
+        }
         this.dialog.add(ConfirmationDialog, {
-            title: "Move this document to Trash?",
-            body: links
-                ? `Its ${links} Odoo link${
-                      links === 1 ? "" : "s"
-                  } will remain visible. The document cannot be permanently deleted while linked.`
-                : "The document can be restored later. Permanent deletion is a separate administrator action.",
-            confirmLabel: "Move to Trash",
+            title: _t("Move this document to Trash?"),
+            body: _t(
+                "The document can be restored later. Permanent deletion is a separate administrator action."
+            ),
+            confirmLabel: _t("Move to Trash"),
             confirmClass: "btn-danger",
             confirm: async () => {
                 try {
@@ -3311,7 +3326,7 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(
                         error.data?.message ||
                             error.message ||
-                            `“${documentName}” could not be moved to Trash.`,
+                            _t("“%s” could not be moved to Trash.", documentName),
                         { type: "danger", sticky: true }
                     );
                 }
@@ -3508,6 +3523,10 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(result.message, { type: "warning" });
                 }
                 await this.load();
+                if (result.waiting) {
+                    // Another upload sends this file: follow how it ends.
+                    await this.pollOperation(result.operation_id);
+                }
                 if (result.document_id) {
                     // The identical archive document was reused: like a
                     // finished upload, nothing is left to follow.
@@ -3801,6 +3820,11 @@ export class DocumentsWorkspaceView extends Component {
                     await this.load();
                     return;
                 }
+                if (status.state === "duplicate" && !status.waiting) {
+                    // The banner says what the person can do now.
+                    await this.load();
+                    return;
+                }
                 await new Promise((resolve) => setTimeout(resolve, 2000));
                 if (!isActive()) {
                     return;
@@ -3818,15 +3842,157 @@ export class DocumentsWorkspaceView extends Component {
         }
     }
 
+    /** The uploads to review, without the one that the banner explains. */
+    get reviewOperations() {
+        const shown = this.state.operation?.operation_id || this.state.operation?.id;
+        return this.state.failedOperations.filter((item) => item.id !== shown);
+    }
+
+    /** All the uploads to review, also the ones that are not loaded yet. */
+    get reviewCount() {
+        const explained = this.state.failedOperations.length - this.reviewOperations.length;
+        return Math.max(
+            this.state.failedOperationsCount - explained,
+            this.reviewOperations.length
+        );
+    }
+
+    /** Home keeps room for the documents until the person asks for the list. */
+    get reviewsExpanded() {
+        return (
+            this.state.reviewsExpanded ??
+            (this.state.workspace !== "home" || Boolean(this.recordContext))
+        );
+    }
+
+    get shownReviewOperations() {
+        return this.reviewsExpanded
+            ? this.reviewOperations
+            : this.reviewOperations.slice(0, COLLAPSED_REVIEWS);
+    }
+
+    get canToggleReviews() {
+        return this.reviewCount > COLLAPSED_REVIEWS;
+    }
+
+    toggleReviews() {
+        this.state.reviewsExpanded = !this.reviewsExpanded;
+        if (!this.state.reviewsExpanded && this.listScroller.el) {
+            this.listScroller.el.scrollTop = 0;
+            // The button at the end of the list is gone: keep the first one.
+            this.pendingReviewFocus = ".o_usl_toggle_reviews";
+        }
+    }
+
+    /** Keep the keyboard in the list when the button that was used is gone. */
+    focusAfterReviewsChange() {
+        const selector = this.pendingReviewFocus;
+        const target = selector && this.listScroller.el?.querySelector(selector);
+        if (target) {
+            this.pendingReviewFocus = null;
+            target.focus();
+        }
+    }
+
+    /** Load the next uploads to review, after the ones on screen. */
+    async loadMoreReviews({ takeFocus = true } = {}) {
+        // A load in progress replaces the list, so there is nothing to add to.
+        if (this.state.loadingReviews || this.state.loading) {
+            return;
+        }
+        const loadToken = this.workspaceLoadToken;
+        this.state.loadingReviews = true;
+        try {
+            const scope = this.workspaceKwargs();
+            const known = this.state.failedOperations.map((item) => item.id);
+            const next = await this.orm.call(
+                "usl.document.operation",
+                "workspace_failures",
+                [scope.linked_model, scope.linked_id, known]
+            );
+            // The answer belongs to the view that asked for it.
+            if (loadToken !== this.workspaceLoadToken) {
+                return;
+            }
+            this.state.failedOperations = [
+                ...this.state.failedOperations,
+                ...next.filter(
+                    (item) => !this.state.failedOperations.some(({ id }) => id === item.id)
+                ),
+            ];
+            if (next.length && takeFocus) {
+                this.pendingReviewFocus = `[data-review-id="${next[0].id}"]`;
+            }
+            if (!next.length) {
+                this.state.failedOperationsCount = this.state.failedOperations.length;
+            }
+        } finally {
+            if (loadToken === this.workspaceLoadToken) {
+                this.state.loadingReviews = false;
+            }
+        }
+    }
+
+    attachLabel(operation) {
+        const context = this.recordContext;
+        return context &&
+            context.resModel === operation.res_model &&
+            context.resId === operation.res_id
+            ? _t("Attach to this record")
+            : _t("Attach to “%s”", operation.record_name);
+    }
+
+    async attachExisting(operation) {
+        if (this.state.attaching) {
+            return;
+        }
+        this.state.attaching = true;
+        try {
+            const result = await this.orm.call(
+                "usl.document.operation",
+                "action_attach_existing",
+                [[operation.id]]
+            );
+            this.notification.add(
+                `${result.message} ${_t("Level: %s.", result.confidentiality_label)}`,
+                { type: "success" }
+            );
+            this.state.operation = null;
+            await this.load();
+            await this.openDocumentById(result.document_id);
+        } catch (error) {
+            this.notification.add(
+                error.data?.message ||
+                    error.message ||
+                    _t("The document could not be attached."),
+                { type: "danger", sticky: true }
+            );
+        } finally {
+            this.state.attaching = false;
+        }
+    }
+
     async dismissOperation(operation) {
         await this.orm.call(
             "usl.document.operation",
             "acknowledge",
             [[operation.id]]
         );
-        this.state.failedOperations = this.state.failedOperations.filter(
+        if (this.state.operation?.id === operation.id) {
+            this.state.operation = null;
+        }
+        const remaining = this.state.failedOperations.filter(
             (item) => item.id !== operation.id
         );
+        this.state.failedOperationsCount -=
+            this.state.failedOperations.length - remaining.length;
+        this.state.failedOperations = remaining;
+        if (
+            remaining.length < COLLAPSED_REVIEWS &&
+            this.state.failedOperationsCount > remaining.length
+        ) {
+            await this.loadMoreReviews({ takeFocus: false });
+        }
     }
 }
 

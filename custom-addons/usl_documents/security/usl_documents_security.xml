@@ -70,8 +70,9 @@
                         '&amp;',
                             ('confidentiality', '=', 'private'),
                             ('create_uid', '=', user.id),
-                '&amp;',
+                '&amp;', '&amp;',
                     ('access_scope', '=', 'linked_record'),
+                    ('confidentiality', '!=', 'hr'),
                     ('permitted_user_ids', 'in', [user.id])
         ]</field>
     </record>
@@ -171,8 +172,9 @@
                         '&amp;',
                             ('document_id.confidentiality', '=', 'private'),
                             ('document_id.create_uid', '=', user.id),
-                '&amp;',
+                '&amp;', '&amp;',
                     ('document_id.access_scope', '=', 'linked_record'),
+                    ('document_id.confidentiality', '!=', 'hr'),
                     ('document_id.permitted_user_ids', 'in', [user.id])
         ]</field>
     </record>

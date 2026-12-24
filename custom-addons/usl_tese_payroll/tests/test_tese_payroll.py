@@ -195,6 +195,43 @@ class TestTesePayroll(AccountTestInvoicingCommon):
         payslip.with_user(self.workflow_user).attachment_id = attachment
         return attachment
 
+    def test_document_message_without_the_hr_archive_role(self):
+        payslip = self._new_payslip()
+        self._attach_pdf(payslip)
+        as_reader = payslip.with_user(self.config_user)
+        self.assertFalse(
+            self.config_user.has_group("usl_documents.group_documents_hr"),
+        )
+
+        def message():
+            self.env.flush_all()
+            self.env.invalidate_all()
+            return as_reader.document_status, as_reader.document_message
+
+        before = message()
+        document, _version, _content = self._archived_pdf()
+        document.with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr", "access_scope": "linked_record"},
+        )
+        document.link_to_record(payslip._name, payslip.id)
+
+        self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", payslip.attachment_id.id)],
+        ).write({"state": "archived", "document_id": document.id})
+
+        # The message is the same with and without a document in the archive.
+        self.assertEqual(message(), before)
+        self.assertEqual(before[0], "ok")
+        self.assertIn("is attached to this payroll record", before[1])
+        self.assertNotIn("still being linked", before[1])
+        self.env.invalidate_all()
+        self.assertIn(
+            "archived in Documents",
+            payslip.with_user(self.workflow_user)
+            .with_context(allowed_company_ids=self.company.ids)
+            .document_message,
+        )
+
     def _cached_metadata(self, model_name, paperless_id, name, **values):
         values.setdefault("matching_algorithm", "0")
         return (
@@ -638,6 +675,24 @@ class TestTesePayroll(AccountTestInvoicingCommon):
                     and link.res_model == payslip._name
                     and link.res_id == payslip.id
                 ),
+            ),
+        )
+
+    def test_reconcile_leaves_a_held_upload_to_a_person(self):
+        """A held upload is not archived, so the job links nothing for it."""
+        payslip, document, _wizard, patches = self._linked_archived_payslip()
+        self._attach_pdf(payslip)
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", payslip.attachment_id.id)],
+        )
+        operation.write({"state": "duplicate", "target_document_id": document.id})
+        with patches[0], patches[1], patches[2], patches[3]:
+            payslip.sudo()._reconcile_archived_payslip_document()
+        self.assertEqual(operation.state, "duplicate")
+        self.assertFalse(
+            document.sudo().link_ids.filtered(
+                lambda link: link.res_model == payslip._name
+                and link.res_id == payslip.id,
             ),
         )
 

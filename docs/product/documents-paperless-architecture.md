@@ -276,8 +276,31 @@ employee. Changing the root intake role to library was rejected because it
 would weaken the payroll evidence classification; the relationship makes the
 same root appear in the employee's accessible Library without another upload.
 
-Content-only reuse was rejected because the same bytes can carry different
-company, HR or accounting meaning. Including target record IDs in the metadata
+Silent content-only reuse was rejected because the same bytes can carry
+different company, HR or accounting meaning. A match on content alone holds the
+upload instead: the operation waits in the state `duplicate`, and
+`action_attach_existing` links the existing root to the source record. The root
+then takes the stricter confidentiality of the two, and keeps its access scope.
+The held operation finds the existing root again for each reader, through that
+reader's own access. It stores neither the root nor its title, because the root
+can become restricted later; when it closes, it stores the root only if its
+uploader can read it. A match on content alone in Trash refuses an interactive
+upload, and holds a queued attachment, when the person can read that document.
+A root cannot go to Trash from Odoo while such an operation waits for it: the
+held bytes are in no other archive document. The two actions exclude each other
+with the advisory lock of the upload, and each reads the last commit of the
+other. Odoo cannot refuse a deletion in Paperless itself, so the queue sends a
+held attachment again when its uploader has no root left to use.
+
+Removing an attachment from its record follows the same caution.
+`availability_state` mirrors Paperless and can be some minutes old, or older when
+only a full reconciliation finds the deletion. So it is a first filter: the
+removal takes the shared side of the same lock, then reads the root from
+Paperless and compares the checksums with the current attachment. Without that
+proof, it calls the central guard `evidence.attachment.delete`.
+
+If the same file is still on its way to
+Paperless, a queued attachment waits and an interactive upload is held. Including target record IDs in the metadata
 hash was also rejected because it would force a redundant archive upload for
 every task or bill link. Paperless automatic duplicate handling remains a final
 safety signal for an unmirrored remote file, but it is not treated as proof that

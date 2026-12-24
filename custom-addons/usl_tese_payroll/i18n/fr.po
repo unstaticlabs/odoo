@@ -3650,6 +3650,12 @@ msgstr "Le PDF de paie n’a pas pu être archivé. Étape suivante : ouvrez les
 #. module: usl_tese_payroll
 #. odoo-python
 #: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "The payroll PDF is attached to this payroll record. Payroll files in Documents need the role HR Document Reader."
+msgstr "Le PDF de paie est joint à cet enregistrement de paie. Les fichiers de paie dans Documents demandent le rôle « Lecteur de documents RH »."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
 msgid "The payroll PDF is still being linked to Documents. The original remains attached to this payroll record."
 msgstr "Le PDF de paie est encore en cours de liaison à Documents. L’original reste joint à cet enregistrement de paie."
 

@@ -398,7 +398,7 @@ false
 | **Res Model** (`res_model`) | char |  |  |
 | **Retry Count** (`retry_count`) | integer |  |  |
 | **Retry Of** (`retry_of_id`) | many2one → `usl.document.operation` |  |  |
-| **Review Reason** (`review_reason`) | selection |  | Values: **Matching archive document is in Trash**, **Source business record was deleted**. |
+| **Review Reason** (`review_reason`) | selection |  | Values: **Matching archive document is in Trash**, **Source business record was deleted**, **Documents cannot read this type of file**. |
 | **Source** (`source`) | selection |  | Values: **Uploaded from Odoo**, **Archived Odoo attachment**, **Odoo-generated authoritative output**. |
 | **Source Attachment Checksum** (`source_attachment_checksum`) | char |  |  |
 | **Source Attachment** (`source_attachment_id`) | many2one → `ir.attachment` |  |  |

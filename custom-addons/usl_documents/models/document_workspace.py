@@ -473,11 +473,7 @@ class UslDocument(models.Model):
             "active_operation": self.env[
                 "usl.document.operation"
             ].current_workspace_operation(),
-            "failed_operations": (
-                self.env["usl.document.operation"].workspace_failures()
-                if selected_view and selected_view.system_rule == "attention"
-                else []
-            ),
+            **self._workspace_failure_values(selected_view, linked_model, linked_id),
         }
         if not include_workspace_metadata:
             return result
@@ -485,6 +481,26 @@ class UslDocument(models.Model):
             self._workspace_catalog_values(custom_fields, smart_views, link_facets),
         )
         return result
+
+    @api.model
+    def _workspace_failure_values(self, selected_view, linked_model, linked_id):
+        """Return the uploads that need a decision, and how many there are."""
+        record = (linked_model, linked_id) if linked_model and linked_id else ()
+        if not record and (
+            not selected_view
+            or selected_view.system_rule not in ("attention", "home")
+        ):
+            return {"failed_operations": [], "failed_operations_count": 0}
+        operation = self.env["usl.document.operation"]
+        failures = operation.workspace_failures(*record)
+        return {
+            "failed_operations": failures,
+            "failed_operations_count": failures
+            and operation.search_count(
+                operation._workspace_failures_domain(*record),
+            )
+            or 0,
+        }
 
     @api.model
     def _workspace_degraded(self, error):
@@ -665,30 +681,20 @@ class UslDocument(models.Model):
             if not linked_record:
                 raise ValidationError(_("The linked Odoo record no longer exists."))
             linked_record.check_access("read")
-            link_domain = [
-                ("link_ids.res_model", "=", linked_model),
-                ("link_ids.res_id", "=", int(linked_id)),
-                ("link_ids.active", "=", True),
-            ]
+            # Only Documents administrators may read the links themselves. This
+            # filter resolves them for a record the reader can already open.
             if mapped_partner:
-                domain.extend(
-                    [
-                        "|",
-                        ("correspondent_id.partner_id", "=", mapped_partner.id),
-                        "&",
-                        "&",
-                        *link_domain,
-                    ],
-                )
-            else:
-                domain.extend(link_domain)
+                domain += ["|", ("mapped_contact_id", "=", mapped_partner.id)]
+            domain.append(
+                ("linked_record_ref", "=", f"{linked_model}:{int(linked_id)}"),
+            )
         elif mapped_partner:
-            domain.append(("correspondent_id.partner_id", "=", mapped_partner.id))
+            domain.append(("mapped_contact_id", "=", mapped_partner.id))
         elif linked_state:
             if linked_state not in ("linked", "unlinked"):
                 raise ValidationError(_("Invalid linked-document filter."))
             domain.append(
-                ("link_ids", "!=" if linked_state == "linked" else "=", False),
+                ("has_linked_record", "=", linked_state == "linked"),
             )
         if not (
             (selected_view
@@ -901,11 +907,6 @@ class UslDocument(models.Model):
             "usl_documents.group_documents_manager",
         )
         accessible_links = document._accessible_active_links()
-        all_active_links = (
-            document.sudo().link_ids.filtered("active")
-            if can_manage
-            else accessible_links
-        )
         review_blocker = False
         if document.availability_state != "available":
             review_blocker = _(
@@ -984,6 +985,11 @@ class UslDocument(models.Model):
                 "can_trash": (
                     can_write and document.availability_state == "available"
                 ),
+                "trash_blocker": (
+                    can_write
+                    and document.availability_state == "available"
+                    and document._links_blocker()
+                ),
                 "can_manage": can_manage,
                 "can_mark_reviewed": bool(
                     can_manage
@@ -993,11 +999,12 @@ class UslDocument(models.Model):
                 ),
                 "review_blocker": review_blocker,
                 "permanent_delete_blocker": (
-                    _(
-                        "Remove the %(count)s active Odoo link(s) before permanent deletion.",
-                        count=len(all_active_links),
+                    document._links_blocker(permanent=True)
+                    if can_manage
+                    and (
+                        document.sudo().link_ids.filtered("active")
+                        or document._waiting_uploads()
                     )
-                    if can_manage and all_active_links
                     else (
                         _("A retention hold prevents permanent deletion.")
                         if can_manage and document.retention_hold

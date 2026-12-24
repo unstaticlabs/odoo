@@ -19,6 +19,8 @@ CONFIDENTIALITIES = [
     ("hr", "HR restricted"),
     ("private", "Creator private"),
 ]
+# From the widest audience to the narrowest one.
+CONFIDENTIALITY_ORDER = {"internal": 0, "accounting": 1, "hr": 2, "private": 3}
 
 ARCHIVE_MODES = [
     ("mandatory", "Mandatory retention"),
@@ -593,17 +595,9 @@ class UslDocument(models.Model):
 
     @api.model
     def _search_mapped_contact(self, operator, value):
-        if operator not in ("=", "!=", "in", "not in"):
-            raise ValidationError(_("Unsupported mapped Contact filter."))
-        values = value if operator in ("in", "not in") else [value]
-        requested = [int(item) for item in values if item]
-        visible = self.env["res.partner"].search([("id", "in", requested)])
-        if operator in ("=", "in") and requested and not visible:
-            return [("id", "=", 0)]
-        normalized = visible.ids if operator in ("in", "not in") else (
-            visible.id if visible else False
+        return self.env["usl.paperless.correspondent"]._visible_mapping_domain(
+            "correspondent_id", operator, value,
         )
-        return [("correspondent_id.partner_id", operator, normalized)]
 
     def _compute_search_helpers(self):
         visible_by_document = self._accessible_active_links_by_document()
@@ -962,6 +956,9 @@ class UslDocument(models.Model):
             reader_env = user._document_permission_reader_env()
             for model_name, record_ids in linked_ids_by_model.items():
                 try:
+                    # Some models answer a search from a public directory.
+                    # Only the access to the record itself opens a document.
+                    reader_env[model_name].check_access("read")
                     readable_ids[user.id, model_name] = set(
                         reader_env[model_name]
                         .search([("id", "in", list(record_ids))])
