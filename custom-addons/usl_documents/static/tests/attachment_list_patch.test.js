@@ -335,3 +335,27 @@ test("a held attachment opens the existing document and is removed natively", as
     await click(".modal-footer button", { text: "Delete Attachment" });
     await expect.waitForSteps(["native-delete"]);
 });
+
+test.tags("desktop");
+test("a file that was closed without its document is removed natively", async () => {
+    const { attachmentId } = await openChatterAttachment({
+        initialDetail: {
+            state: "archived",
+            status_label: "Archived",
+            operation_id: 41,
+            document_id: false,
+            copy_only: true,
+        },
+    });
+    onRpc("/mail/attachment/delete", async (request) => {
+        const { params } = await request.json();
+        expect(params.attachment_id).toBe(attachmentId);
+        expect.step("native-delete");
+        return null;
+    });
+
+    await click(".o-mail-Attachment-unlink");
+    await contains(".modal-title", { text: "Delete Attachment" });
+    await click(".modal-footer button", { text: "Delete Attachment" });
+    await expect.waitForSteps(["native-delete"]);
+});

@@ -525,8 +525,13 @@ class UslDocument(models.Model):
         )[:1]
         if not documents:
             person = operation.user_id if operation else self.env.user
-            trashed = self._find_same_content(checksum, company, trashed=True)
-            if trashed._readable_by(person, company):
+            trashed = self._find_same_content(
+                checksum, company, states=("trashed",),
+            )._readable_by(person, company)
+            if trashed and operation:
+                # The file is safe on its record: hold it until a restore.
+                return {"reuse": reuse, "documents": trashed, "in_progress": False}
+            if trashed:
                 raise UserError(
                     _(
                         "This file is already in Documents, in Trash. Restore that "
@@ -541,7 +546,9 @@ class UslDocument(models.Model):
         }
 
     @api.model
-    def _find_same_content(self, checksum, company, *, trashed=False):
+    def _find_same_content(
+        self, checksum, company, *, states=("available", "permission_error"),
+    ):
         """Return the documents of this company that hold this exact file.
 
         The search is elevated: the caller decides what a person may see. A
@@ -549,11 +556,7 @@ class UslDocument(models.Model):
         """
         return self.sudo().search(
             [
-                (
-                    "availability_state",
-                    "in",
-                    ("trashed",) if trashed else ("available", "permission_error"),
-                ),
+                ("availability_state", "in", states),
                 ("company_id", "in", (company.id, False)),
                 "|",
                 ("checksum", "=", checksum),
@@ -586,6 +589,15 @@ class UslDocument(models.Model):
         """
         person = operation.user_id if operation else self.env.user
         service = self.env.su and not operation
+        if documents and not self._reserve_for_hold(
+            documents, values.get("checksum") or operation.checksum,
+        ):
+            if operation.state == "processing":
+                # Paperless has the answer already: the next poll reads it.
+                return None
+            if operation:
+                return operation._wait_for_archive_sync()
+            raise UserError(self._content_is_busy_message())
         if operation:
             # The queue has no language: explain it in the one of the uploader.
             self = self.with_context(lang=person.lang or self.env.lang)  # noqa: PLW0642
@@ -593,13 +605,7 @@ class UslDocument(models.Model):
         if documents and not service:
             visible = documents.with_user(person)._filtered_access("read")[:1]
         if not message and not service:
-            message = visible._held_message(
-                record_level=(
-                    values.get("confidentiality") or operation.confidentiality
-                    if values.get("res_model") or operation.res_model
-                    else False
-                ),
-            )
+            message = self.browse()._held_message()
         elif documents and service:
             message = _(
                 "This file was not archived again: another document already "
@@ -617,6 +623,9 @@ class UslDocument(models.Model):
                 "next_attempt_at": False,
             },
         )
+        if visible:
+            reader = operation.with_user(person).with_context(lang=self.env.lang)
+            message = reader.sudo()._held_explanation(reader._held_document())
         # A retry held for the same reason replaces the earlier attempt in
         # Needs attention; retry_of_id keeps the history.
         operation.retry_of_id.filtered(
@@ -652,6 +661,13 @@ class UslDocument(models.Model):
                 "than uploading this file again.",
             )
         self.ensure_one()
+        if self.availability_state == "trashed":
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it, and is in Trash. A Documents administrator must "
+                "restore that document first.",
+                document=self.name,
+            )
         if not record_level:
             return _(
                 "This file was not archived again: “%(document)s” already "
@@ -1148,19 +1164,148 @@ class UslDocument(models.Model):
 
     def _held_uploads(self, res_model, res_id):
         """Return the uploads of this file that wait for this record."""
+        return self._waiting_uploads().filtered(
+            lambda item: (item.res_model, item.res_id) == (res_model, res_id),
+        )
+
+    def _content_checksums(self):
+        """Return the checksum of each file that this document holds."""
         self.ensure_one()
         document = self.sudo()
-        checksums = {document.checksum, *document.version_ids.mapped("checksum")}
+        return sorted(
+            {document.checksum, *document.version_ids.mapped("checksum")} - {False},
+        )
+
+    def _waiting_uploads(self):
+        """Return the uploads of this file that wait for a decision."""
+        self.ensure_one()
+        document = self.sudo()
         domain = [
             ("state", "=", "duplicate"),
             ("acknowledged", "=", False),
-            ("res_model", "=", res_model),
-            ("res_id", "=", res_id),
-            ("checksum", "in", [item for item in checksums if item]),
+            ("checksum", "in", document._content_checksums()),
         ]
         if document.company_id:
             domain.append(("company_id", "=", document.company_id.id))
         return self.env["usl.document.operation"].sudo().search(domain)
+
+    @api.model
+    def _content_is_busy_message(self):
+        return _(
+            "Somebody else uses the same file in Documents at this moment. Try "
+            "again in a few seconds.",
+        )
+
+    @api.model
+    def _reserve_for_hold(self, documents, checksum):
+        """Keep these documents out of Trash until this transaction ends.
+
+        Return False if one of them goes to Trash now, or went there after
+        this transaction took its snapshot.
+        """
+        documents = documents.sudo()
+        for company in documents._content_companies():
+            self.env.cr.execute(
+                "SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s, 0))",
+                [self._upload_content_key(checksum, company)],
+            )
+            if not self.env.cr.fetchone()[0]:
+                return False
+        live = documents.filtered(lambda item: item.availability_state != "trashed")
+        if not live:
+            return True
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT 1 FROM usl_document
+                 WHERE id = ANY(%s) AND availability_state = 'trashed'
+                """,
+                [live.ids],
+            )
+            return not new_cr.fetchone()
+
+    def _content_companies(self):
+        """Return the companies whose uploads can wait for these documents."""
+        documents = self.sudo()
+        if all(document.company_id for document in documents):
+            return documents.company_id.sorted("id")
+        return self.env["res.company"].sudo().with_context(
+            active_test=False,
+        ).search([], order="id")
+
+    def _reserve_for_trash(self):
+        """Stop new held uploads of this file until this transaction ends."""
+        self.ensure_one()
+        checksums = self._content_checksums()
+        for company in self._content_companies():
+            for checksum in checksums:
+                self.env.cr.execute(
+                    "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
+                    [self._upload_content_key(checksum, company)],
+                )
+                if not self.env.cr.fetchone()[0]:
+                    raise UserError(self._content_is_busy_message())
+        # This transaction keeps its first snapshot: a new one shows the
+        # uploads that were held since then.
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT id FROM usl_document_operation
+                 WHERE state = 'duplicate' AND acknowledged IS NOT TRUE
+                   AND checksum = ANY(%s) AND company_id = ANY(%s)
+                """,
+                [checksums, self._content_companies().ids],
+            )
+            committed = {row[0] for row in new_cr.fetchall()}
+        known = self.env["usl.document.operation"].sudo().search(
+            [
+                ("id", "in", list(committed)),
+                ("state", "in", ("duplicate", "archived")),
+            ],
+        )
+        if committed - set(known.ids):
+            raise UserError(self._content_is_busy_message())
+
+    def _waiting_blocker(self):
+        """Say which uploads wait for this file, or return False.
+
+        Name only the records that the current user can read.
+        """
+        self.ensure_one()
+        waiting = self._waiting_uploads()
+        if not waiting:
+            return False
+        names = []
+        hidden = False
+        for operation in waiting:
+            record = operation._held_source_record()
+            if record:
+                names.append(
+                    _(
+                        "%(model)s “%(record)s”",
+                        model=self.env["ir.model"]._get(record._name).name,
+                        record=record.display_name,
+                    ),
+                )
+            elif operation.user_id == self.env.user:
+                names.append(_("your upload “%(name)s”", name=operation.name))
+            else:
+                hidden = True
+        names = list(dict.fromkeys(names))
+        others = len(names) - 10
+        names = names[:10]
+        if others > 0:
+            names.append(_("%(count)s more", count=others))
+        if hidden:
+            names.append(_("other uploads that you cannot see"))
+        return _(
+            "“%(document)s” cannot be deleted now: the same file waits for a "
+            "decision in “Needs attention”, for: %(uploads)s. The person who "
+            "uploaded it, or a Documents administrator, must attach it or dismiss "
+            "it first.",
+            document=self.name,
+            uploads=", ".join(names),
+        )
 
     def _link_evidence_copies(self, res_model, res_id):
         """Link the records to which Odoo copied this file from this record.
@@ -1260,7 +1405,7 @@ class UslDocument(models.Model):
                 )
 
     def _links_blocker(self, *, permanent=False):
-        """Explain which records still need this document, or return False.
+        """Explain which records or uploads still need this document, or return False.
 
         Name only the records the current user can read, and say that others
         exist. A link to a record that no longer exists protects nothing,
@@ -1273,7 +1418,7 @@ class UslDocument(models.Model):
             and self.env[link.res_model].sudo().browse(link.res_id).exists(),
         )
         if not (every_link if permanent else links):
-            return False
+            return self._waiting_blocker()
         visible = links & self._accessible_active_links().sudo()
         shown = visible[:10]
         names = [
@@ -1479,6 +1624,7 @@ class UslDocument(models.Model):
         self.check_access("write")
         if self.availability_state != "available":
             raise ValidationError(_("Only an available document can be moved to Trash."))
+        self._reserve_for_trash()
         blocker = self._links_blocker()
         if blocker:
             raise UserError(blocker)
@@ -1550,6 +1696,7 @@ class UslDocument(models.Model):
             raise ValidationError(_("Only a document in Trash can be deleted."))
         if self.retention_hold:
             raise UserError(_("A retention hold blocks permanent deletion."))
+        self._reserve_for_trash()
         blocker = self._links_blocker(permanent=True)
         if blocker:
             raise UserError(blocker)

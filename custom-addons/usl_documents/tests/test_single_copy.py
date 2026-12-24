@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from odoo import Command, api
 from odoo.exceptions import AccessError, UserError
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import HttpCase, JsonRpcException, TransactionCase, tagged
 from odoo.tools import mute_logger
 
 from odoo.addons.mail.tests.common import mail_new_test_user
@@ -18,8 +18,7 @@ CONTENT = b"%PDF-1.4 synthetic file that is archived once"
 CHECKSUM = hashlib.sha256(CONTENT).hexdigest()
 
 
-@tagged("post_install", "-at_install", "usl_documents")
-class TestSingleCopy(TransactionCase):
+class SingleCopyCommon(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -140,6 +139,33 @@ class TestSingleCopy(TransactionCase):
             for link in document.sudo().link_ids.filtered("active")
         }
 
+    def _restricted_document(self, level, owner, **values):
+        document = self.env["usl.document"].with_user(owner).sudo().create(
+            {
+                "name": "Restricted statement",
+                "paperless_id": 7001,
+                "company_id": self.company.id,
+                "confidentiality": level,
+                "access_scope": "company",
+                "review_state": "classified",
+                "permission_sync_state": "synchronized",
+                "checksum": CHECKSUM,
+                "metadata_hash": "0" * 64,
+                **values,
+            },
+        )
+        return document.sudo(False)
+
+    def _set_state(self, document, state):
+        """Change the document the way a synchronization with Paperless does."""
+        document.sudo().with_context(usl_documents_cache_write=True).write(
+            {"availability_state": state},
+        )
+        self.env.invalidate_all()
+
+
+@tagged("post_install", "-at_install", "usl_documents")
+class TestSingleCopy(SingleCopyCommon):
     # One copy ---------------------------------------------------------------
 
     def test_visible_file_is_held_with_its_existing_document(self):
@@ -624,6 +650,182 @@ class TestSingleCopy(TransactionCase):
         self.assertIn("a record that no longer exists", blocker)
         self.assertNotIn("cannot see", blocker)
 
+    # Trash while an upload waits --------------------------------------------
+
+    def _assert_trash_waits_for(self, document, person, *shown):
+        """Trash is refused; the message names what this person can read."""
+        self.env.invalidate_all()
+        with (
+            patch.object(PaperlessClient, "trash_document") as trash,
+            self.assertRaises(UserError) as refusal,
+        ):
+            document.with_user(person).move_to_trash()
+        trash.assert_not_called()
+        message = str(refusal.exception)
+        for text in shown:
+            self.assertIn(text, message)
+        self.assertNotIn("Hidden", message)
+        self.assertEqual(document.availability_state, "available")
+        detail = document.with_user(person).document_detail(document.id)
+        self.assertEqual(detail["trash_blocker"], message)
+        return message
+
+    def test_trash_waits_for_the_decision_on_a_held_upload(self):
+        document = self._document()
+        with self._archive():
+            on_task = self._upload(record=self.task)
+            alone = self._upload(self.colleague)
+            message = self._assert_trash_waits_for(document, self.user, "Copy Task")
+            self.assertIn("other uploads that you cannot see", message)
+            self.assertNotIn("statement.pdf", message)
+            self._assert_trash_waits_for(
+                document, self.colleague, "Copy Task", "your upload “statement.pdf”",
+            )
+            self._operation(on_task).action_attach_existing()
+            self._operation(alone, self.colleague).acknowledge()
+            document.sudo().link_ids.unlink()
+            document.with_user(self.user).move_to_trash()
+        self.assertEqual(document.availability_state, "trashed")
+
+    def test_trash_never_names_a_record_that_the_person_cannot_see(self):
+        document = self._document()
+        with self._archive():
+            held = self._upload(self.manager, self.hidden_task)
+            self.assertEqual(held["state"], "duplicate")
+            self._assert_trash_waits_for(
+                document, self.user, "other uploads that you cannot see",
+            )
+
+    def test_trash_from_the_record_waits_for_a_held_upload_too(self):
+        document = self._document()
+        document.link_to_record("project.task", self.task.id)
+        attachment, operation = self._queued_attachment(self.task)
+        operation.write({"state": "archived", "document_id": document.id})
+        with self._archive():
+            self._upload(self.colleague)
+            as_user = attachment.with_user(self.user)
+            detail = as_user.get_keep_in_documents_details(attachment.ids)
+            self.assertFalse(detail[str(attachment.id)]["can_move_to_trash"])
+            with self.assertRaises(UserError):
+                as_user.action_remove_archived_from_record("trash")
+
+    def test_permanent_deletion_waits_for_a_held_upload(self):
+        document = self._document()
+        with self._archive():
+            held = self._upload(record=self.task)
+        self._set_state(document, "trashed")
+        as_manager = document.with_user(self.manager)
+        as_manager.approve_permanent_deletion("Synthetic cleanup")
+        with (
+            patch.object(
+                PaperlessClient, "permanently_delete_trashed_documents",
+            ) as deletion,
+        ):
+            with self.assertRaisesRegex(UserError, "Copy Task"):
+                as_manager.permanently_delete_from_trash()
+            deletion.assert_not_called()
+            detail = as_manager.document_detail(document.id)
+            self.assertIn("Copy Task", detail["permanent_delete_blocker"])
+            self._operation(held).acknowledge()
+            as_manager.permanently_delete_from_trash()
+            deletion.assert_called_once()
+
+    def test_a_held_upload_goes_on_after_a_restore(self):
+        document = self._document()
+        with self._archive():
+            held = self._operation(self._upload(record=self.task))
+            # Paperless users can move a document to Trash there.
+            self._set_state(document, "trashed")
+            values = held._workspace_values()
+            self.assertEqual(values["state"], "duplicate")
+            self.assertEqual(values["existing_document_id"], document.id)
+            self.assertFalse(values["can_attach"])
+            self.assertIn("administrator must restore that document first", values["error"])
+            payload = {
+                "id": document.paperless_id,
+                "title": document.name,
+                "versions": [{"id": 1, "checksum": CHECKSUM, "is_root": True}],
+            }
+            with (
+                patch.object(
+                    PaperlessClient, "restore_trashed_documents", return_value={},
+                ),
+                patch.object(PaperlessClient, "get_document", return_value=payload),
+            ):
+                document.with_user(self.manager).restore_from_trash()
+            self.assertTrue(held._workspace_values()["can_attach"])
+            held.action_attach_existing()
+        self.assertIn(("project.task", self.task.id), self._links(document))
+        self.assertEqual(held.sudo().state, "archived")
+
+    def test_an_upload_asks_for_the_file_when_its_document_is_gone(self):
+        document = self._document()
+        with self._archive() as upload:
+            held = self._operation(self._upload())
+            self._set_state(document, "permanently_deleted")
+            values = held._workspace_values()
+            self.assertEqual(values["state"], "failed")
+            self.assertIn("Upload the file again", values["error"])
+            again = self._upload()
+            upload.assert_called_once()
+        self.assertEqual(again["state"], "processing")
+
+    def test_a_held_attachment_is_archived_when_its_document_is_gone(self):
+        for state in ("missing", "permanently_deleted"):
+            with self.subTest(state=state), self._archive() as upload:
+                document = self._document(paperless_id=7500 + len(state))
+                attachment, operation = self._queued_attachment(self.task)
+                operation._process_native_attachment()
+                self.assertEqual(operation.state, "duplicate")
+                self._set_state(document, state)
+                detail = attachment.with_user(
+                    self.user,
+                ).get_keep_in_documents_details(attachment.ids)
+                self.assertEqual(detail[str(attachment.id)]["state"], "available")
+                self.env["usl.document.operation"]._requeue_held_attachments()
+                self.assertEqual(operation.state, "pending")
+                operation._process_native_attachment()
+                upload.assert_called_once()
+                self.assertEqual(operation.state, "processing")
+                operation.unlink()
+
+    def test_a_person_can_keep_a_held_attachment_whose_document_is_gone(self):
+        document = self._document()
+        attachment, operation = self._queued_attachment(self.task)
+        with self._archive() as upload:
+            operation._process_native_attachment()
+            self._set_state(document, "permanently_deleted")
+            attachment.with_user(self.user).action_keep_in_documents_from_ui()
+            self.assertEqual(operation.state, "pending")
+            operation._process_native_attachment()
+            upload.assert_called_once()
+
+    def test_an_attachment_waits_for_a_document_in_trash_until_the_restore(self):
+        document = self._document()
+        self._set_state(document, "trashed")
+        _attachment, operation = self._queued_attachment(self.task)
+        with self._archive() as upload:
+            operation._process_native_attachment()
+            self.env["usl.document.operation"]._requeue_held_attachments()
+            upload.assert_not_called()
+            self.assertEqual(operation.state, "duplicate")
+            self._set_state(document, "available")
+            operation.with_user(self.user).action_attach_existing()
+        self.assertEqual(operation.state, "archived")
+
+    def test_a_copy_that_can_be_attached_comes_first(self):
+        restricted = self._restricted_document("private", self.user)
+        document = self._document(paperless_id=7002)
+        self.assertLess(restricted.id, document.id)
+        with self._archive():
+            result = self._upload(record=self.task)
+        self.assertEqual(result["existing_document_id"], document.id)
+        self.assertTrue(result["can_attach"])
+        self.assertIn("Existing statement", result["message"])
+        self._operation(result).action_attach_existing()
+        self.assertIn(("project.task", self.task.id), self._links(document))
+        self.assertFalse(self._links(restricted))
+
     # Readers of the existing document ---------------------------------------
 
     def _readers(self, document):
@@ -633,23 +835,6 @@ class TestSingleCopy(TransactionCase):
             for person in (self.user, self.colleague, self.third)
             if document.with_user(person).has_access("read")
         ]
-
-    def _restricted_document(self, level, owner, **values):
-        document = self.env["usl.document"].with_user(owner).sudo().create(
-            {
-                "name": "Restricted statement",
-                "paperless_id": 7001,
-                "company_id": self.company.id,
-                "confidentiality": level,
-                "access_scope": "company",
-                "review_state": "classified",
-                "permission_sync_state": "synchronized",
-                "checksum": CHECKSUM,
-                "metadata_hash": "0" * 64,
-                **values,
-            },
-        )
-        return document.sudo(False)
 
     def _assert_upload_keeps_the_readers(self, level):
         self.third = self._person("copy-third", "project.group_project_user")
@@ -914,6 +1099,84 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
                 "DELETE FROM usl_document_operation WHERE checksum = %s",
                 [self.checksum],
             )
+            cr.execute(
+                """
+                DELETE FROM mail_message WHERE model = 'usl.document' AND res_id IN (
+                    SELECT id FROM usl_document WHERE checksum = %s)
+                """,
+                [self.checksum],
+            )
+            cr.execute(
+                "DELETE FROM usl_document WHERE checksum = %s", [self.checksum],
+            )
+
+    def _committed_document(self):
+        with self.registry.cursor() as cr:
+            env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+            return env["usl.document"].sudo().with_context(
+                usl_documents_cache_write=True,
+            ).create(
+                {
+                    "name": "Existing statement",
+                    "paperless_id": 990000 + uuid4().int % 9999,
+                    "company_id": env.company.id,
+                    "confidentiality": "internal",
+                    "review_state": "classified",
+                    "permission_sync_state": "synchronized",
+                    "checksum": self.checksum,
+                    "metadata_hash": "0" * 64,
+                },
+            ).id
+
+    def _trash_in(self, cr, document_id):
+        env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+        with patch.object(PaperlessClient, "trash_document", return_value={}):
+            return env["usl.document"].browse(document_id).move_to_trash()
+
+    def test_trash_is_refused_while_another_upload_becomes_held(self):
+        document_id = self._committed_document()
+        with (
+            self._paperless(),
+            self.registry.cursor() as upload_cr,
+            self.registry.cursor() as other_cr,
+            self.registry.cursor() as trash_cr,
+        ):
+            # Each transaction takes its snapshot before the upload is held.
+            for cr in (other_cr, trash_cr):
+                cr.execute("SELECT count(*) FROM usl_document_operation")
+            self.assertEqual(self._upload_in(upload_cr)[1]["state"], "duplicate")
+            # Two people can wait for the same document at the same time.
+            self.assertEqual(self._upload_in(other_cr)[1]["state"], "duplicate")
+            other_cr.rollback()
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._trash_in(trash_cr, document_id)
+            upload_cr.commit()
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._trash_in(trash_cr, document_id)
+            trash_cr.rollback()
+            with self.assertRaisesRegex(UserError, "Needs attention"):
+                self._trash_in(trash_cr, document_id)
+            trash_cr.rollback()
+
+    def test_an_upload_is_not_held_by_a_document_that_goes_to_trash(self):
+        document_id = self._committed_document()
+        with (
+            self._paperless() as upload,
+            self.registry.cursor() as trash_cr,
+            self.registry.cursor() as upload_cr,
+        ):
+            upload_cr.execute("SELECT count(*) FROM usl_document")
+            self._trash_in(trash_cr, document_id)
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._upload_in(upload_cr)
+            trash_cr.commit()
+            with self.assertRaisesRegex(UserError, "Try again"):
+                self._upload_in(upload_cr)
+            upload_cr.rollback()
+            with self.assertRaisesRegex(UserError, "in Trash"):
+                self._upload_in(upload_cr)
+            upload_cr.rollback()
+            upload.assert_not_called()
 
     def _upload_in(self, cr):
         env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
@@ -964,3 +1227,135 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
             self.assertTrue(held._workspace_values()["waiting"])
             upload.assert_called_once()
             second_cr.rollback()
+
+
+@tagged("post_install", "-at_install", "usl_documents")
+class TestHeldAttachmentRemoval(SingleCopyCommon, HttpCase):
+    """Remove a held file from its record through the native HTTP route."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.ref("usl_pocketid.provider_pocketid")._usl_pocketid_environment_write(
+            {"enabled": False},
+        )
+
+    def _held_attachment(self, person=None, message_type=None):
+        attachment, operation = self._queued_attachment(self.task, person)
+        with self._archive() as upload:
+            operation._process_native_attachment()
+            upload.assert_not_called()
+        self.assertEqual(operation.state, "duplicate")
+        if message_type:
+            self.env["mail.message"].create(
+                {
+                    "model": self.task._name,
+                    "res_id": self.task.id,
+                    "message_type": message_type,
+                    "body": "Synthetic message",
+                    "attachment_ids": [Command.link(attachment.id)],
+                },
+            )
+        return attachment, operation
+
+    def _delete(self, attachment, person, token=None):
+        self.env.flush_all()
+        self.authenticate(person.login, person.login)
+        with patch.object(
+            PaperlessClient, "_request", side_effect=AssertionError("No provider call"),
+        ):
+            return self.make_jsonrpc_request(
+                "/mail/attachment/delete",
+                {"attachment_id": attachment.id, "access_token": token},
+            )
+
+    def _facts(self, document):
+        self.env.invalidate_all()
+        document = document.sudo()
+        return (
+            document.availability_state,
+            document.checksum,
+            document.confidentiality,
+            document.write_date,
+            self._links(document),
+        )
+
+    def test_the_uploader_removes_a_held_file(self):
+        document = self._document()
+        document.link_to_record("res.partner", self.partner.id)
+        before = self._facts(document)
+        for message_type in (None, "comment", "notification"):
+            with self.subTest(message_type=message_type):
+                attachment, operation = self._held_attachment(
+                    message_type=message_type,
+                )
+                self._delete(attachment, self.user)
+                self.assertFalse(attachment.exists())
+                # Nothing waits for a decision any more.
+                self.assertTrue(operation.acknowledged)
+                self.assertEqual(self._facts(document), before)
+
+    def test_a_person_who_cannot_see_the_document_removes_a_held_file(self):
+        document = self._restricted_document("private", self.manager)
+        before = self._facts(document)
+        for uploader in (self.colleague, self.user):
+            with self.subTest(uploader=uploader.login):
+                attachment, _operation = self._held_attachment(uploader)
+                self.assertFalse(document.with_user(self.colleague).has_access("read"))
+                result = self._delete(attachment, self.colleague)
+                self.assertNotIn("Restricted", str(result))
+                self.assertFalse(attachment.exists())
+                self.assertEqual(self._facts(document), before)
+
+    def _closed_without_its_document(self):
+        document = self._restricted_document("private", self.manager)
+        attachment, operation = self._held_attachment(self.colleague)
+        # An administrator links it; the uploader cannot read the document.
+        document.with_user(self.manager).link_to_record(self.task._name, self.task.id)
+        self.env.invalidate_all()
+        self.assertEqual(operation.state, "archived")
+        self.assertFalse(operation.document_id)
+        return document, attachment
+
+    def test_the_page_knows_a_file_closed_without_its_document(self):
+        _document, attachment = self._closed_without_its_document()
+        detail = attachment.with_user(
+            self.colleague,
+        ).get_keep_in_documents_details(attachment.ids)[str(attachment.id)]
+        self.assertTrue(detail.get("copy_only"))
+
+    def test_a_file_closed_without_its_document_is_removed(self):
+        document, attachment = self._closed_without_its_document()
+        before = self._facts(document)
+        self._delete(attachment, self.colleague)
+        self.assertFalse(attachment.exists())
+        self.assertEqual(self._facts(document), before)
+
+    def test_a_held_file_needs_the_right_to_change_the_record(self):
+        self._document()
+        attachment, _operation = self._held_attachment()
+        reader = self._person("copy-reader")
+        self.assertFalse(attachment.with_user(reader).has_access("write"))
+        with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
+            self._delete(attachment, reader)
+        self.assertTrue(attachment.exists())
+
+    def test_a_file_on_its_way_to_the_archive_stays_protected(self):
+        self._document()
+        attachment, operation = self._held_attachment()
+        for state in ("pending", "uploading", "processing", "failed"):
+            with self.subTest(state=state):
+                operation.write({"state": state})
+                with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
+                    self._delete(attachment, self.user)
+                self.assertTrue(attachment.exists())
+
+    def test_the_last_copy_keeps_the_rule_for_a_permanent_deletion(self):
+        if "usl_access_control" not in self.env.registry._init_modules:
+            self.skipTest("The rule comes with usl_access_control")
+        document = self._document()
+        attachment, _operation = self._held_attachment()
+        self._set_state(document, "permanently_deleted")
+        with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
+            self._delete(attachment, self.user)
+        self.assertTrue(attachment.exists())

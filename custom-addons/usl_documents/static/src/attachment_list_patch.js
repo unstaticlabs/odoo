@@ -255,8 +255,12 @@ patch(AttachmentList.prototype, {
             await this.loadKeepInDocumentsStates();
         }
         const detail = this.keepInDocumentsDetail(attachment);
-        // A held file was never archived for this record: it is removed like any
+        // Documents keeps no link for a held file, or for one that was settled
+        // with a document that the uploader cannot read. It is removed like any
         // other attachment, and the existing document does not change.
+        if (detail?.copy_only) {
+            return super.onClickUnlink(...arguments);
+        }
         if (detail?.state === "archived") {
             if (!detail.can_remove_from_record) {
                 this.uslDocumentsNotification.add(

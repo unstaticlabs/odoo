@@ -163,16 +163,50 @@ class UslDocumentOperation(models.Model):
         }
 
     def _held_document(self):
-        """Return the document that already holds this file, if readable."""
+        """Return the document that already holds this file, if readable.
+
+        A copy that this reader can attach comes first. A copy in Trash is the
+        answer only when no other copy exists.
+        """
         self.ensure_one()
         Document = self.env["usl.document"]
         if self.state != "duplicate" or not self.checksum:
             return Document
         operation = self.sudo()
-        candidates = operation.document_id | Document._find_same_content(
-            operation.checksum, operation.company_id,
+        content = (operation.checksum, operation.company_id)
+        candidates = Document._find_same_content(
+            *content,
+        ) or Document._find_same_content(*content, states=("trashed",))
+        readable = candidates.with_user(self.env.user)._filtered_access("read")
+        attachable = readable.filtered(
+            lambda document: not document._level_conflicts_with(
+                operation.confidentiality,
+            )
+            and document.has_access("write"),
         )
-        return candidates.with_user(self.env.user)._filtered_access("read")[:1]
+        return (attachable or readable)[:1]
+
+    def _archive_copy_is_gone(self):
+        """Say if no document that this reader could use holds the file any more.
+
+        Someone can still delete a document in Paperless itself. A copy in
+        Trash that this reader can see is not gone: it can be restored. A file
+        that Odoo never mirrored is not gone either.
+        """
+        self.ensure_one()
+        operation = self.sudo()
+        if operation.state != "duplicate" or not operation.checksum:
+            return False
+        Document = self.env["usl.document"]
+        content = (operation.checksum, operation.company_id)
+        if Document._find_same_content(*content):
+            return False
+        gone = Document._find_same_content(
+            *content, states=("trashed", "missing", "permanently_deleted"),
+        )
+        return bool(gone) and not gone.filtered(
+            lambda document: document.availability_state == "trashed",
+        ).with_user(self.env.user)._filtered_access("read")
 
     def _link_policy(self):
         """Return the relationship policy that this upload was filed under."""
@@ -189,17 +223,29 @@ class UslDocumentOperation(models.Model):
         """Return what became of a held upload that waited for another one.
 
         Return nothing while the first upload runs. If it ended without a
-        document, this upload failed as well: the file is in no archive.
+        document, this upload failed as well: the file is in no archive. The
+        same is true when the document of a held upload is gone. An attachment
+        has its file in Odoo, so the queue sends that one again.
         """
         self.ensure_one()
         operation = self.sudo()
+        if not operation.source_attachment_id and self._archive_copy_is_gone():
+            return {
+                "state": "failed",
+                "error_message": _(
+                    "This file was not archived, and the document that contained "
+                    "it is no longer in Documents. Upload the file again.",
+                ),
+            }
         if self.state != "duplicate" or not (operation.context_json or {}).get(
             "waits_for_upload",
         ):
             return {}
         Document = self.env["usl.document"]
         documents = Document._find_same_content(
-            operation.checksum, operation.company_id,
+            operation.checksum,
+            operation.company_id,
+            states=("available", "permission_error", "trashed"),
         )
         if documents:
             return {"error_message": Document._held_stored_message()}

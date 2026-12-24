@@ -395,6 +395,20 @@ class IrAttachment(models.Model):
         details = {}
         for attachment in visible_attachments:
             operation = latest_by_attachment.get(attachment.id)
+            if (
+                operation
+                and operation._archive_copy_is_gone()
+                and operation.with_user(operation.user_id)._archive_copy_is_gone()
+            ):
+                # The file is in no document any more: offer to archive it.
+                details[str(attachment.id)] = {
+                    "state": "available",
+                    "status_label": _("Keep in Documents"),
+                    "operation_id": operation.id,
+                    "document_id": False,
+                    "error": False,
+                }
+                continue
             if operation:
                 document = operation.document_id or operation.target_document_id
                 visible_document = self.env["usl.document"]
@@ -434,6 +448,8 @@ class IrAttachment(models.Model):
                     if state == "duplicate"
                     else operation.error_message or False,
                 }
+                if attachment._usl_documents_unarchived_copy():
+                    details[str(attachment.id)]["copy_only"] = True
                 if visible_document and state == "archived":
                     res_model = attachment.res_model or operation.res_model
                     res_id = attachment.res_id or operation.res_id
@@ -462,6 +478,7 @@ class IrAttachment(models.Model):
                             "can_move_to_trash": bool(
                                 can_remove
                                 and visible_document.availability_state == "available"
+                                and not visible_document._waiting_uploads()
                                 and not (active_links - current_links),
                             ),
                         },
@@ -525,12 +542,70 @@ class IrAttachment(models.Model):
             limit=1,
         )
 
+    def _usl_documents_unarchived_copy(self):
+        """Return the operation of a file that Documents keeps no link for.
+
+        The upload was held, or it was settled with a document that the
+        uploader cannot read. Either way the attachment is only a copy on its
+        record, so its removal is not a change of Documents. A file that is on
+        its way to the archive, or that failed, is not such a copy.
+        """
+        self.ensure_one()
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", self.id)], order="id desc", limit=1,
+        )
+        if operation.source_attachment_checksum != self.sudo().checksum:
+            return operation.browse()
+        if operation.state == "duplicate" or (
+            operation.state == "archived"
+            and not operation.document_id
+            and not operation.target_document_id
+        ):
+            return operation
+        return operation.browse()
+
+    def _usl_documents_remove_copy(self, operation):
+        """Remove this copy from its record; the caller checked the right to.
+
+        The same file stays in Documents. If it is not there any more, this is
+        the last copy, and the rule for a permanent deletion applies.
+        """
+        self.ensure_one()
+        attachment = self.sudo()
+        if not self.env["usl.document"]._find_same_content(
+            operation.checksum, operation.company_id,
+        ) and hasattr(attachment, "_usl_require_irreversible_action"):
+            attachment._usl_require_irreversible_action(
+                "evidence.attachment.delete",
+                "permanently delete attachment evidence from a business record",
+            )
+        message = self.env["mail.message"].sudo().search(
+            [("attachment_ids", "in", self.ids)], limit=1,
+        )
+        name = attachment.name
+        if operation.state == "duplicate":
+            operation.write(
+                {"acknowledged": True, "acknowledged_at": fields.Datetime.now()},
+            )
+        self.with_user(SUPERUSER_ID)._delete_and_notify(message)
+        return {
+            "removed": True,
+            "message": _(
+                "“%(attachment)s” was removed from this record. Documents did not "
+                "change.",
+                attachment=name,
+            ),
+        }
+
     def action_remove_archived_from_record(self, removal="unlink"):
         """Remove a record attachment without deleting its archived original."""
         self.ensure_one()
         if removal not in {"unlink", "trash"}:
             raise ValidationError(_("Choose a supported document removal action."))
         self.check_access("write")
+        copy = self._usl_documents_unarchived_copy()
+        if copy and removal == "unlink":
+            return self._usl_documents_remove_copy(copy)
         operation = self._usl_documents_archived_operation()
         document = operation.state == "archived" and (
             operation.document_id or operation.target_document_id

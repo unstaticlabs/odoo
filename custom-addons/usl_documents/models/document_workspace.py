@@ -987,7 +987,11 @@ class UslDocument(models.Model):
                 "review_blocker": review_blocker,
                 "permanent_delete_blocker": (
                     document._links_blocker(permanent=True)
-                    if can_manage and document.sudo().link_ids.filtered("active")
+                    if can_manage
+                    and (
+                        document.sudo().link_ids.filtered("active")
+                        or document._waiting_uploads()
+                    )
                     else (
                         _("A retention hold prevents permanent deletion.")
                         if can_manage and document.retention_hold

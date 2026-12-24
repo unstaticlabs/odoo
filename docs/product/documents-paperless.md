@@ -314,7 +314,22 @@ When two people send the same file at the same time, one upload goes to
 Paperless and the other waits in **Needs attention**. If the first upload fails,
 the second one is marked **Failed** and asks for the file again. An upload that
 stays in **Sending to Documents** for more than 6 hours no longer holds the
-others. **Upload new
+others. If several documents contain the file, Documents offers one
+that can be attached to the record.
+
+Somebody can still delete the existing document in Paperless itself. While it
+is in Trash, the held upload says so to a person who can read the document. A
+Documents administrator restores the document, then the person attaches it. If nobody can restore it for the uploader,
+or if the document is gone, a held attachment goes to the archive again by
+itself, and its menu offers **Keep in Documents**. An upload that has no
+attachment is marked **Failed** and asks for the file again.
+
+A person who can edit the record can remove a held attachment from it. This
+does not change the existing document, and closes the held upload. If no
+document contains the file any more, the attachment is the last copy, and only a
+person with the right to delete permanently can remove it.
+
+**Upload new
 version** does not look for a copy in other documents: it always adds the file
 to the open document.
 
@@ -392,7 +407,15 @@ A document can go to Trash only after its last Odoo link is removed. The refusal
 names the linked records that the person can see. It says when there are other
 records that they cannot see, without a number. A link to a record that no
 longer exists does not count; a permanent deletion still names it as a record
-that no longer exists. A person can still use
+that no longer exists.
+
+Trash and permanent deletion are also refused while an upload of the same file
+waits in **Needs attention**. The refusal names the record of that upload only
+to a person who can read it. The person who uploaded the file, or a Documents
+administrator, selects **Attach to this record** or **Dismiss** first. If
+somebody uploads the file at the same moment, Odoo asks you to try again.
+
+A person can still use
 Paperless to move a linked document to Trash. Such documents disappear from
 ordinary search but retain their stable Odoo relationships. **Trash** shows
 them as **In Trash**, suppresses normal edit/download actions, and offers

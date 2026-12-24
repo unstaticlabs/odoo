@@ -3290,16 +3290,18 @@ export class DocumentsWorkspaceView extends Component {
         const documentName = this.state.selected?.name || "Document";
         if (this.state.selected?.trash_blocker) {
             this.dialog.add(AlertDialog, {
-                title: _t("This document is still linked"),
+                title: _t("This document is still in use"),
                 body: this.state.selected.trash_blocker,
                 confirmLabel: _t("Close"),
             });
             return;
         }
         this.dialog.add(ConfirmationDialog, {
-            title: "Move this document to Trash?",
-            body: "The document can be restored later. Permanent deletion is a separate administrator action.",
-            confirmLabel: "Move to Trash",
+            title: _t("Move this document to Trash?"),
+            body: _t(
+                "The document can be restored later. Permanent deletion is a separate administrator action."
+            ),
+            confirmLabel: _t("Move to Trash"),
             confirmClass: "btn-danger",
             confirm: async () => {
                 try {
@@ -3315,7 +3317,7 @@ export class DocumentsWorkspaceView extends Component {
                     this.notification.add(
                         error.data?.message ||
                             error.message ||
-                            `“${documentName}” could not be moved to Trash.`,
+                            _t("“%s” could not be moved to Trash.", documentName),
                         { type: "danger", sticky: true }
                     );
                 }

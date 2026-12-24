@@ -697,7 +697,9 @@ class UslDocumentOperation(models.Model):
                 )
             if source != "odoo_attachment" and existing.source == "odoo_attachment":
                 existing.sudo().write({"source": source})
-            if existing.state == "failed":
+            if existing.state == "failed" or (
+                existing.with_user(existing.user_id)._archive_copy_is_gone()
+            ):
                 existing.sudo().write(
                     {
                         "state": "pending",
@@ -996,8 +998,25 @@ class UslDocumentOperation(models.Model):
         )
 
     @api.model
+    def _requeue_held_attachments(self):
+        """Archive the held files whose document is gone from Paperless."""
+        held = self.sudo().search(
+            [
+                ("state", "=", "duplicate"),
+                ("acknowledged", "=", False),
+                ("source_attachment_id", "!=", False),
+            ],
+        )
+        for operation in held:
+            if operation.with_user(operation.user_id)._archive_copy_is_gone():
+                self._queue_attachment(
+                    operation.source_attachment_id, force_on_request=True,
+                )
+
+    @api.model
     def cron_process_attachment_queue(self):
         self._cron_queue_existing_attachments()
+        self._requeue_held_attachments()
         now = fields.Datetime.now()
         operations = self.sudo().search(
             [

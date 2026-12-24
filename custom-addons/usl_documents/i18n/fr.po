@@ -7146,8 +7146,8 @@ msgstr "« %(document)s » est maintenant rattaché à « %(record)s »."
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.js:0
-msgid "This document is still linked"
-msgstr "Ce document est encore lié"
+msgid "This document is still in use"
+msgstr "Ce document est encore utilisé"
 
 #. module: usl_documents
 #. odoo-javascript
@@ -7237,3 +7237,63 @@ msgstr "Documents ne sait pas lire ce type de fichier"
 #: code:addons/usl_documents/models/document_lifecycle.py:0
 msgid "This file was not archived again: another document already contains it. If you cannot see that document, ask a Documents administrator to give you access to it."
 msgstr "Ce fichier n’a pas été archivé une deuxième fois : un autre document le contient déjà. Si vous ne voyez pas ce document, demandez à un administrateur de Documents de vous y donner accès."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Move this document to Trash?"
+msgstr "Mettre ce document à la corbeille ?"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The document can be restored later. Permanent deletion is a separate administrator action."
+msgstr "Ce document pourra être restauré plus tard. La suppression définitive est une autre action, réservée à un administrateur."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” could not be moved to Trash."
+msgstr "« %s » n’a pas pu être mis à la corbeille."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: “%(document)s” already contains it, and is in Trash. A Documents administrator must restore that document first."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : « %(document)s » le contient déjà et se trouve dans la corbeille. Un administrateur de Documents doit d’abord le restaurer."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "Somebody else uses the same file in Documents at this moment. Try again in a few seconds."
+msgstr "Quelqu’un d’autre utilise le même fichier dans Documents en ce moment. Réessayez dans quelques secondes."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "your upload “%(name)s”"
+msgstr "votre import « %(name)s »"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "other uploads that you cannot see"
+msgstr "d’autres imports que vous ne pouvez pas voir"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "“%(document)s” cannot be deleted now: the same file waits for a decision in “Needs attention”, for: %(uploads)s. The person who uploaded it, or a Documents administrator, must attach it or dismiss it first."
+msgstr "« %(document)s » ne peut pas être supprimé maintenant : le même fichier attend une décision dans « Attention requise », pour : %(uploads)s. La personne qui l’a importé, ou un administrateur de Documents, doit d’abord le rattacher ou l’ignorer."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "This file was not archived, and the document that contained it is no longer in Documents. Upload the file again."
+msgstr "Ce fichier n’a pas été archivé, et le document qui le contenait n’est plus dans Documents. Importez le fichier à nouveau."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "“%(attachment)s” was removed from this record. Documents did not change."
+msgstr "« %(attachment)s » a été retiré de cet enregistrement. Rien n’a changé dans Documents."
