@@ -1,13 +1,13 @@
-# USL Paperless 3.6.2 distribution overlay
+# USL Paperless 3.6.3 distribution overlay
 
 This directory contains the only Paperless source overlay in the USL
-distribution. It applies to upstream Paperless-ngx `v3.6.2`, source commit
-`5741aca1e04327868606113588a61a10f35b3caa`, image index digest
-`sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628`.
+distribution. It applies to upstream Paperless-ngx `v3.6.3`, source commit
+`53e5bf00b0c128b4b97abf112851c0448d22293c`, image index digest
+`sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517`.
 The backend and frontend patchers verify the SHA-256 of every changed upstream
 file and reject any source drift before changing the image. The exact source
 archive is pinned at
-`sha256:85974e4d932f0e4af2e13e1e68f12154f6e4c043cad7383aef1fa8d42544ef6a`;
+`sha256:e73ce99c81357cfff080ddd86ea6db816de2fe5ec3b133b35951612a2d3d823c`;
 the frontend builder is pinned at
 `node@sha256:996f094d0487f4f9cbc9227a4ebba56e011d3653679909b04a9fa6dc7ab54aa4`.
 
@@ -32,7 +32,7 @@ Tika 3/4 server and client pair fails text extraction.
 
 ## Patch inventory
 
-Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
+Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v2+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
 
 1. `paperless_ai/semantic_api.py` adds the authenticated, read-only
    `POST /api/documents/scoped_search/` endpoint. One request carries the
@@ -86,6 +86,11 @@ Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-b
    patched `messages.fr_FR.xlf`); a message the table does not know shows the
    component's own French text. Adding a message to `service.py` or `views.py`
    means adding it to that table.
+   The Gemini section sits inside the form of **My profile**, so Enter and the
+   dialog's **Save** button save it as well. The Gemini change goes first, and
+   only the changed values are sent. If it fails, the dialog stays open, keeps
+   the input, and does not save the profile. The order matters: a new password
+   ends the session, so a Gemini request sent after it would be refused.
 6. The exact-source embedding/settings patch exposes the LlamaIndex Ollama
    client batch size as `PAPERLESS_AI_LLM_EMBEDDING_BATCH_SIZE`. The qualified
    value is 32: measured native-Metal throughput has already plateaued there,

@@ -174,8 +174,11 @@ msgstr ""
 "Note de frais soumise avec %(count)s dépenses pour contrôle du responsable."
 
 #. module: usl_expense_batch
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_create_wizard_form
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_context_apply_wizard_form
+#: code:addons/usl_expense_batch/static/src/xml/expense_batch_form.xml:0
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_wizard_form
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -369,6 +372,7 @@ msgstr "Période des dépenses"
 #. module: usl_expense_batch
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_create_wizard_form
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_list
 msgid "Expense status"
 msgstr "Statut de la dépense"
 
@@ -534,10 +538,13 @@ msgid "Name"
 msgstr "Nom"
 
 #. module: usl_expense_batch
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_expense_batch.selection__hr_expense__batch_readiness__incomplete
 #: model:ir.model.fields.selection,name:usl_expense_batch.selection__usl_expense_batch__readiness_state__incomplete
 #: model:ir.model.fields.selection,name:usl_expense_batch.selection__usl_expense_batch_create_wizard__readiness_state__incomplete
 #: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_hr_expense_search_batch
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_workspace.js:0
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_search
 msgid "Needs information"
 msgstr "Informations requises"
 
@@ -1435,10 +1442,16 @@ msgid "Batch state"
 msgstr "État du lot"
 
 #. module: usl_expense_batch
+#. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_workspace.js:0
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_search
 msgid "My batches"
 msgstr "Mes lots"
 
 #. module: usl_expense_batch
+#. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_workspace.js:0
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_search
 msgid "Exceptions"
 msgstr "Exceptions"
 
@@ -1509,6 +1522,7 @@ msgid "%(count)s %(state)s"
 msgstr "%(count)s %(state)s"
 
 #. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_list
 msgid "Expense Progress"
 msgstr "Avancement des dépenses"
 
@@ -1541,6 +1555,8 @@ msgid "Exception filtering expects a true or false value."
 msgstr "Le filtre des exceptions attend une valeur vraie ou fausse."
 
 #. module: usl_expense_batch
+#. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_workspace.js:0
 msgid "All"
 msgstr "Tous"
 
@@ -1564,13 +1580,15 @@ msgstr "Ajouter des dépenses"
 
 #. module: usl_expense_batch
 #. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_form.js:0
 msgid "%s expense(s) added to this Batch."
-msgstr "%s dépense(s) ajoutée(s) à cette note de frais."
+msgstr "%s dépense(s) ajoutée(s) à ce lot."
 
 #. module: usl_expense_batch
 #. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_progress_field.js:0
 msgid "%s expenses: %s"
-msgstr "%s notes de frais : %s"
+msgstr "%s dépenses : %s"
 
 #. module: usl_expense_batch
 #. odoo-python
@@ -1580,11 +1598,13 @@ msgstr "Appliquer le contexte à %(count)s notes de frais"
 
 #. module: usl_expense_batch
 #. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_form.js:0
 msgid "Add expenses to %s"
 msgstr "Ajouter des dépenses à %s"
 
 #. module: usl_expense_batch
 #. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/xml/expense_batch_form.xml:0
 msgid "Add selected expenses"
 msgstr "Ajouter les dépenses sélectionnées"
 
@@ -1596,10 +1616,13 @@ msgstr "Dépenses disponibles"
 
 #. module: usl_expense_batch
 #. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/js/expense_batch_form.js:0
 msgid "No unbatched draft, approved, or posted expenses are available for this employee and company."
 msgstr "Aucune dépense non regroupée au statut brouillon, approuvé ou comptabilisé n’est disponible pour cet employé et cette société."
 
 #. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/wizard/expense_batch_add_wizard.py:0
 msgid "Select at least one expense to add."
 msgstr "Sélectionnez au moins une dépense à ajouter."
 
@@ -2086,3 +2109,198 @@ msgstr "Le lot a changé. Ouvrez-le et choisissez de nouveau Soumettre le lot."
 #: code:addons/usl_expense_batch/models/expense_batch.py:0
 msgid "Batch submission completed."
 msgstr "La soumission du lot est terminée."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Only Expense or Accounting Managers can override accounts."
+msgstr "Seuls les responsables des dépenses ou de la comptabilité peuvent remplacer les comptes."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Readiness filtering expects a true or false value."
+msgstr "Le filtre de préparation attend une valeur vrai ou faux."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Every expense must already belong to this batch."
+msgstr "Chaque dépense doit déjà appartenir à ce lot."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Forced exceptions must belong to the preview."
+msgstr "Les exceptions forcées doivent figurer dans l’aperçu."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "The batch context changed. Refresh the preview before applying it."
+msgstr "Le contexte du lot a changé. Actualisez l’aperçu avant de l’appliquer."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Uncategorized"
+msgstr "Sans catégorie"
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "%(start)s → %(end)s"
+msgstr "%(start)s → %(end)s"
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "The context start date must be on or before the end date."
+msgstr "La date de début du contexte doit être antérieure ou égale à la date de fin."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Shared context revision %(revision)s applied to %(changed)s expense(s); %(exceptions)s explicit exception(s) were preserved and %(skipped)s later-stage expense(s) were skipped."
+msgstr "Révision %(revision)s du contexte commun appliquée à %(changed)s dépense(s) ; %(exceptions)s exception(s) explicite(s) conservée(s) et %(skipped)s dépense(s) à une étape ultérieure ignorée(s)."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/expense_batch.py:0
+msgid "Only draft expenses can receive shared context."
+msgstr "Seules les dépenses en brouillon peuvent recevoir le contexte commun."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/hr_expense.py:0
+msgid "account"
+msgstr "compte"
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/hr_expense.py:0
+msgid "Select expenses for one employee and one company."
+msgstr "Sélectionnez les dépenses d’un seul employé et d’une seule société."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/hr_expense.py:0
+msgid "same receipt already used"
+msgstr "même justificatif déjà utilisé"
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/models/hr_expense.py:0
+msgid "possible duplicate"
+msgstr "doublon possible"
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/wizard/expense_batch_create_wizard.py:0
+msgid "%(batch)s already covers similar dates and analytics."
+msgstr "%(batch)s couvre déjà des dates et une analytique similaires."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/wizard/expense_batch_create_wizard.py:0
+msgid "Select an existing Batch."
+msgstr "Sélectionnez un lot existant."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/wizard/expense_batch_create_wizard.py:0
+msgid "The selected Batch is no longer compatible with these expenses."
+msgstr "Le lot sélectionné n’est plus compatible avec ces dépenses."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/wizard/expense_batch_create_wizard.py:0
+msgid "%(batch)s was created and submitted."
+msgstr "%(batch)s a été créé et soumis."
+
+#. module: usl_expense_batch
+#. odoo-python
+#: code:addons/usl_expense_batch/wizard/expense_batch_create_wizard.py:0
+msgid "Expenses added to %(batch)s."
+msgstr "Dépenses ajoutées à %(batch)s."
+
+#. module: usl_expense_batch
+#. odoo-javascript
+#: code:addons/usl_expense_batch/static/src/xml/expense_batch_workspace.xml:0
+msgid "Expense Batch filters"
+msgstr "Filtres des lots de dépenses"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_search
+msgid "Context"
+msgstr "Contexte"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "<span class=\"o_stat_text\">Documents</span>"
+msgstr "<span class=\"o_stat_text\">Documents</span>"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "to review"
+msgstr "à vérifier"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "processing"
+msgstr "en cours"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "Open the evidence linked to this expense batch and review any archive processing issue."
+msgstr "Ouvrez les justificatifs liés à ce lot de dépenses et vérifiez tout problème de traitement de l’archive."
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "Batch summary"
+msgstr "Récapitulatif du lot"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "<i class=\"fa fa-long-arrow-right mx-2\" aria-label=\"To\" title=\"To\"/>"
+msgstr "<i class=\"fa fa-long-arrow-right mx-2\" aria-label=\"Au\" title=\"Au\"/>"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_form
+msgid "<i class=\"fa fa-exclamation-triangle me-1\" title=\"Needs attention\" aria-hidden=\"true\"/>"
+msgstr "<i class=\"fa fa-exclamation-triangle me-1\" title=\"Attention requise\" aria-hidden=\"true\"/>"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_search
+msgid "Draft"
+msgstr "Brouillon"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_search
+msgid "Approved"
+msgstr "Approuvé"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_search
+msgid "Posted"
+msgstr "Comptabilisé"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_search
+msgid "Date"
+msgstr "Date"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_search
+msgid "Status"
+msgstr "Statut"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_add_candidate_search
+msgid "Category"
+msgstr "Catégorie"
+
+#. module: usl_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_expense_batch.view_expense_batch_create_wizard_form
+msgid "e.g. SBFH — Canada 2026"
+msgstr "ex. : SBFH — Canada 2026"

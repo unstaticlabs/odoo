@@ -64,8 +64,8 @@ services:
     environment:
       USL_DEPLOYMENT_ENV: ${USL_DEPLOYMENT_ENV:-development}
       POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:16-bookworm}
-      PAPERLESS_IMAGE: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.2-usl.1}
-      PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628}
+      PAPERLESS_IMAGE: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
+      PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
       OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
       USL_OLLAMA_RUNTIME: ${USL_OLLAMA_RUNTIME:-container}
       PAPERLESS_AI_ENABLED: ${PAPERLESS_AI_ENABLED:-true}
@@ -172,7 +172,7 @@ services:
               *) echo "Image must include an exact tag or digest: $${image}"; exit 1;;
             esac
           done
-          [ "$${PAPERLESS_BASE_IMAGE}" = "ghcr.io/paperless-ngx/paperless-ngx@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628" ] || {
+          [ "$${PAPERLESS_BASE_IMAGE}" = "ghcr.io/paperless-ngx/paperless-ngx@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517" ] || {
             echo "Paperless distribution base digest is not qualified"; exit 1;
           }
           [ "$${PAPERLESS_AI_ENABLED}" = "true" ] || { echo "Paperless local AI index must be enabled"; exit 1; }
@@ -309,12 +309,12 @@ services:
 
   paperless-webserver:
     profiles: ["paperless"]
-    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.2-usl.1}
+    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
     build:
       context: .
       dockerfile: deploy/documents/paperless-ngx/Dockerfile
       args:
-        PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628}
+        PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     restart: unless-stopped
     depends_on:
       paperless-preflight:
@@ -405,7 +405,7 @@ services:
 
   paperless-access-init:
     profiles: ["paperless-admin"]
-    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.2-usl.1}
+    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
     restart: "no"
     depends_on:
       paperless-webserver:
@@ -426,7 +426,7 @@ services:
 
   paperless-identity-init:
     profiles: ["paperless-admin"]
-    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.2-usl.1}
+    image: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.3-usl.1}
     restart: "no"
     depends_on:
       paperless-webserver:
@@ -722,8 +722,8 @@ services:
       PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT: ${PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:-}
       PAPERLESS_AI_LLM_EMBEDDING_MODEL: ${PAPERLESS_AI_LLM_EMBEDDING_MODEL:-}
       USL_OLLAMA_MANIFEST_SHA256: ${USL_OLLAMA_MANIFEST_SHA256:-}
-      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-17}
-      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-126}
+      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-}
+      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-}
       USL_MCP_PUBLIC_ORIGIN: ${ODOO_MCP_PUBLIC_ORIGIN:-http://localhost:3000}
       USL_MCP_OAUTH_ODOO_HANDOFF: ${ODOO_MCP_OAUTH_ODOO_HANDOFF:-false}
       PAPERLESS_INTERNAL_URL: ${PAPERLESS_INTERNAL_URL:-http://paperless-webserver:8000}
@@ -864,8 +864,8 @@ services:
       USL_EREPORTING_LIVE_ENABLED: ${USL_EREPORTING_LIVE_ENABLED:-0}
       USL_DEPLOYMENT_ENV: ${USL_DEPLOYMENT_ENV:-development}
       USL_RELEASE_COMMIT: ${USL_RELEASE_COMMIT:-development}
-      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-17}
-      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-126}
+      USL_MCP_FEEDBACK_PROJECT_ID: ${USL_MCP_FEEDBACK_PROJECT_ID:-}
+      USL_MCP_FEEDBACK_STAGE_ID: ${USL_MCP_FEEDBACK_STAGE_ID:-}
       USL_POCKET_ID_ENABLED: ${USL_POCKET_ID_ENABLED:-0}
       USL_POCKET_ID_ISSUER: ${USL_POCKET_ID_ISSUER:-}
       USL_POCKET_ID_CLIENT_ID: ${USL_POCKET_ID_CLIENT_ID:-}

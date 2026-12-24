@@ -1095392,7 +1095392,7 @@
       "delegates": [
         "rpc:report.project.task.user.get_property_definition"
       ],
-      "digest": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+      "digest": "f37477c40ca7a5c5301a5ada4b9433cedac404dcac71eb8c5bbd823c74715278",
       "guards": [],
       "key": "rpc:report.project.task.user.formatted_read_grouping_sets",
       "kind": "rpc",
@@ -1095400,11 +1095400,12 @@
       "model": "report.project.task.user",
       "modules": [
         "base",
+        "usl_project",
         "web"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "a1a777e1dea172173a503fe308b5b857a127e825dc9152494d1614819d68834a",
+      "runtime_digest": "65f3dbd2bd4644c43ed723d08b4cf14224550f477c84dbea1c6778e2d3340533",
       "sinks": [
         "sudo"
       ],
@@ -1095412,6 +1095413,10 @@
         {
           "line": 1648,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 30,
+          "path": "custom-addons/usl_project/models/task_report_search.py"
         },
         {
           "line": 699,
@@ -1096146,23 +1096151,31 @@
     {
       "abstract": false,
       "archiveable": false,
-      "digest": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+      "digest": "acb1dccf0f87fb17e8a1d88bc05dd4f90c182e7ee21a728762ad0374d23e09aa",
       "guards": [],
       "key": "rpc:report.project.task.user.search_count",
       "kind": "rpc",
       "method": "search_count",
       "model": "report.project.task.user",
       "modules": [
-        "base"
+        "base",
+        "usl_project"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "123617ed36078cbf6b54e9ac2229a2f8905d7189d3d85f5e9be5765bc082d666",
+      "runtime_digest": "e86509115fdf82f325c8a25859e061f6d24c867cc9e34bd8496070752aa90a2e",
       "sinks": [],
       "sources": [
         {
           "line": 1387,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 20,
+          "path": "custom-addons/usl_project/models/task_report_search.py"
+        },
+        {
+          "path": "custom-addons/usl_project/models/task_report_search.py"
         },
         {
           "path": "odoo/orm/models.py"
@@ -1360409,7 +1360422,7 @@
         "rpc:project.task.type.sudo",
         "rpc:project.task.with_user"
       ],
-      "digest": "314133362705cdb4a3d59000f5f2b6748683416d34bd2d2618ffe6692ba40e0f",
+      "digest": "089e8d9fd0819b9f92b5f7ca71740c1c2d09f3c49232504e14f51bfc934b7519",
       "guards": [],
       "key": "rpc:usl.agent.submit_mcp_feedback",
       "kind": "rpc",
@@ -1360420,7 +1360433,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c9c00310e750b6f7bd963a226aeda9a5dd2a00b889b308c87d688963835b9337",
+      "runtime_digest": "a883a976f86893da286de0aa19cf1c2e5e3a1ff3e81d59cfa88912d2c08827e3",
       "sinks": [
         "message_send",
         "orm_create",
@@ -1360428,7 +1360441,7 @@
       ],
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         },
         {
@@ -1432192,7 +1432205,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188",
+      "digest": "834ad2536cb3b4752349f5d0c1968bc3c7d9861ca158fa0516fe45a06486f3bc",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1432203,7 +1432216,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "72a2c1b6f393e769c792c310777c348dc698136af4a72dbb55489a833918e80d",
+      "runtime_digest": "0edc1cd0458c840faff6a2dd5e7fa5ad1686f73b6f7d6dfa241e97e049d5858e",
       "sinks": [],
       "sources": [
         {
@@ -1690474,7 +1690487,7 @@
       ]
     },
     {
-      "digest": "792ba40d8638f9217f67b237fc8b542c216a6ebeedfc79497bd844f399546318",
+      "digest": "1db294ab41d3fd95dce0fa6d63becc4164657e12078806287384e82b5d314142",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:message_send:1",
       "kind": "sink",
       "modules": [
@@ -1690486,13 +1690499,13 @@
       "sink_kind": "message_send",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "1ace33d560520d7ec8cd7cb7d290aba361c8ae13a4df531d7cf8781c57a62c4d",
+      "digest": "f1255551d4f5a17894e6193aebe3d7d9470fc5e86b421c536245915360e47572",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1690504,13 +1690517,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "e0befc41a5bb6f3cf629cbeab5ff70a7414823ddc6c71a9fcaaea488db31053c",
+      "digest": "c3625c85b1cba21dd2065c99e6e7e69428ebbc5f449bddfc9f55c2112193d393",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1690522,13 +1690535,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "b9151988a2f5d746b680ae07294c677aac8b96651de2ee6739475e520e1ca87f",
+      "digest": "66f38e2fc4536627917ff256ef36a559d5c5b3095313c4c1357abbf822f1f604",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1690540,13 +1690553,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "097b63eb7ae849d3fe0888f811e775809aa75607de4baf288ba86525efdbc105",
+      "digest": "4cde34606323621e0173468bc6fa87ddd74cb0d01ec696c34a8ad31e7b342204",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1690558,13 +1690571,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
     },
     {
-      "digest": "41add250e63e54496937926c4abd40669aee25a7473e80c4a8b5fba223d7fdb0",
+      "digest": "2e1edc62abdc13a8615000d1c180c68389bec6d5c826b8485ce5943e99c2e5f8",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/agent_feedback.py:usl.agent.submit_mcp_feedback:sudo:4",
       "kind": "sink",
       "modules": [
@@ -1690576,7 +1690589,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 64,
+          "line": 72,
           "path": "custom-addons/usl_access_control/models/agent_feedback.py"
         }
       ]
@@ -1791400,7 +1791413,7 @@
       "manifest_sha256": "a0f32ea2cb882a4dfdb46f2c5a076d8cd1c926ff0a6e5cddefb306b82f81cdfe",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "e96eb5cb5fac6d05126fe38f4cfcf90aebc47e7498d82f6add1d89070e385571",
+      "source_sha256": "2a88dc9085549c91d6011912a8dbf3363cce4c3140397ea4c196e5650f3e9986",
       "version": "saas~19.3.1.8.19"
     },
     {
@@ -1791481,11 +1791494,11 @@
       "version": "saas~19.3.2.0.21"
     },
     {
-      "manifest_sha256": "884d054923e446ae8664d840ac3519d4677934b7b907fbd5ab9039c58a5a4b65",
+      "manifest_sha256": "e3d8d0cdf6b146e77f173656b63dac451f447253cb3cad355ec2077fc27ea6ee",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "ad58f33945307296700b173fdc7537a37d65d47bf12b1419fd3c9e74aee599bf",
-      "version": "saas~19.3.1.0.20"
+      "source_sha256": "e0c85234bcc9608ed0dfdf273dc1e2ecb482749cff3755ee8cfa2f069b547a80",
+      "version": "saas~19.3.1.0.21"
     },
     {
       "manifest_sha256": "e7c266babaf67f7ce2bfacfb2564b864f930651a0e3aec6d08ec8d28a74eac93",
@@ -1791530,11 +1791543,11 @@
       "version": "saas~19.3.1.4.7"
     },
     {
-      "manifest_sha256": "1ea5daff2ff3572db1e8eb85ba367027e00b014feca44f7d01fd9da34e940352",
+      "manifest_sha256": "3acb0158a66bda18293ac2a1b3d394ead1fa8a902515df29c9b84a1f9ae5389d",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "c3237a7fa4fecac3c02b79c4e2d85fc360cd092e7e1780b1b870ac252e744349",
-      "version": "saas~19.3.1.0.26"
+      "source_sha256": "8ccdb683c75e4f201af0af455211f16e1fead6485f45350b852773838d1eb6cf",
+      "version": "saas~19.3.1.0.27"
     },
     {
       "manifest_sha256": "fdc17bc172de42c3680d2f856c88ec910045db940de6d0fd31988944400cb74a",
@@ -1791561,7 +1791574,7 @@
       "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "9d56dab5db41e92ca44122f0361d96a604ecddfbdad0dcf79b7101292195fc23",
+      "source_sha256": "7215e63c67d4231fc571550d900f2f8f7cc52f82442c80a336fec3f92c31ef23",
       "version": "saas~19.3.1.0.1"
     },
     {
@@ -1791575,7 +1791588,7 @@
       "manifest_sha256": "b3db8f4d1acfff6b387bef1d2375195acae92abc3f0541845615d45670d0da17",
       "name": "web",
       "origin": "native",
-      "source_sha256": "4fc9b74cfa2bfb96125892c649793d139321663078c075beca079f4034a256aa",
+      "source_sha256": "cf8bc586157d006332766a1c47e4cd4dd62f77d7a0139769ec37e6e3392b697e",
       "version": ""
     },
     {

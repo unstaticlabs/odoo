@@ -68,7 +68,14 @@ msgid "%(company)s is the active company."
 msgstr "%(company)s est la société active."
 
 #. module: usl_locale
+#. odoo-python
 #: code:addons/usl_locale/models/res_company.py:0
 #, python-format
 msgid "Color must use the #RRGGBB format."
 msgstr "La couleur doit utiliser le format #RRGGBB."
+
+#. module: usl_locale
+#. odoo-python
+#: code:addons/usl_locale/models/ir_http.py:0
+msgid "Database neutralized for testing: no emails sent, etc. — release %(commit)s"
+msgstr "Base de données neutralisée pour les tests : aucun e-mail envoyé, etc. — version %(commit)s"
