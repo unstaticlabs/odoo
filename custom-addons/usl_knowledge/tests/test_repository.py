@@ -56,7 +56,7 @@ class TestRepository(TransactionCase, CronMixinCase):
         repository = self.link(url="https://github.com/demo/studio")
         self.assertEqual(repository.key_page, "https://github.com/demo/studio/settings/keys/new")
         self.assertEqual(repository.submodule, "git submodule add -b main git@github.com:demo/studio.git Studio")
-        self.assertEqual(self.asked[-1], [{"folder": "Studio", "url": "git@github.com:demo/studio.git", "branch": "main", "again": True, "deleted": []}])
+        self.assertEqual(self.asked[-1], [{"folder": "Studio", "url": "git@github.com:demo/studio.git", "branch": "main", "again": True, "deleted": [], "since": {}}])
         self.Repository._sync()
         self.assertFalse(self.asked[-1][0]["again"], "only when somebody asks for it")
         repository.branch = "team"

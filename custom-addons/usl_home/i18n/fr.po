@@ -350,6 +350,12 @@ msgid "No open tasks are assigned to you."
 msgstr "Aucune tâche ouverte ne vous est attribuée."
 
 #. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/content_search.py:0
+msgid "Notes and canvases"
+msgstr "Notes et canvas"
+
+#. module: usl_home
 #: model:ir.model.fields.selection,name:usl_home.selection__usl_home_favorite__target_type__action
 msgid "Odoo action"
 msgstr "Action Odoo"

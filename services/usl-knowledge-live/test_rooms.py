@@ -1,4 +1,5 @@
 import asyncio
+import errno
 import json
 import os
 import resource
@@ -7,15 +8,16 @@ import subprocess
 import tempfile
 import time
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from unittest.mock import patch
 
-from pycrdt import Doc, Map, Text, create_update_message
+from pycrdt import Doc, Map, Text, YMessageType, create_sync_message, create_update_message, handle_sync_message
 
 import canvas_doc as c
 import history
 import rooms
 from test_canvas_doc import SAMPLE
+from test_note_doc import CORPUS
 
 ANNA = {"name": "Anna", "login": "anna@example.com"}
 BOB = {"name": "Bob", "login": "bob@example.com"}
@@ -23,6 +25,56 @@ BOB = {"name": "Bob", "login": "bob@example.com"}
 
 def live(nodes):
     nodes["live"] = Map({"type": "text", "text": Text("live"), "pos": [0, 0], "size": [9, 9], "ord": 9})
+
+
+class Page:
+    """A note open in a browser. What is typed while `room` is None waits on the device."""
+
+    def __init__(self, room, user=ANNA):
+        self.doc, self.user, self.room = Doc(), user, None
+        self.text = self.doc.get("text", type=Text)
+        self.said = []
+        self.open(room)
+
+    def open(self, room, *, can_write=True):
+        self.room, self.client = room, rooms.Client(None, self.user, can_write=can_write)
+        room.join(self.client)
+        self.read()
+        room.receive(self.client, create_sync_message(self.doc))
+        self.read()
+
+    def cut(self):
+        self.room.leave(self.client)
+        self.room = None
+
+    def read(self):
+        while not self.client.queue.empty():
+            message = self.client.queue.get_nowait()
+            if isinstance(message, int):
+                self.code = message
+            elif message[:1] == bytes([rooms.MESSAGE_JSON]):
+                self.said.append(json.loads(message[1:]))
+            elif message[:1] == bytes([YMessageType.SYNC]) and (reply := handle_sync_message(message[1:], self.doc)):
+                self.room.receive(self.client, reply)
+
+    def type(self, wrote, after=""):
+        """Write something after some words that are there, or at the start."""
+        before, said = self.doc.get_state(), str(self.text)
+        self.text.insert(len(said[: said.index(after) + len(after)].encode()), wrote)
+        if self.room:
+            self.room.receive(self.client, create_update_message(self.doc.get_update(before)))
+
+    def closed(self):
+        self.read()
+        return self.code
+
+    def problem(self):
+        self.read()
+        return [said["problem"] for said in self.said if said["type"] == "status"][-1]
+
+    def __str__(self):
+        self.read()
+        return str(self.text)
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
@@ -79,7 +131,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
 
         self.edit(room, rooms.Client(None, ANNA, can_write=True), lambda nodes: nodes["n2"]["text"].insert(0, "just before a crash "))
         room.save()
-        for name, content in {"Été/images/new.png": b"png", "Été/images/staged.png": b"png", "Été/private.md": b"mine"}.items():
+        for name, content in {"Été/images/new.png": b"png", "Été/images/staged.png": b"png", "Été/private.txt": b"mine"}.items():
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_bytes(content)
         await self.store.git("add", "Été/images/staged.png")
@@ -88,7 +140,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.commit("")
         self.assertIn("just before a crash", await committed())
         self.assertEqual([await committed(f"Été/images/{name}.png") for name in ("new", "staged")], ["png", "png"])
-        self.assertIn("Été/private.md", await self.store.git("ls-files", "-z", "--others"))
+        self.assertIn("Été/private.txt", await self.store.git("ls-files", "-z", "--others"))
         await self.store.prepare()
         self.assertFalse(self.store.pending)
 
@@ -618,8 +670,515 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10), ["n1"])
         self.assertEqual([c.record_zones(room.doc, "project.task", 7, field)["n1"] for field in ("stage_id", "milestone_id")], ["z2", "m8"])
 
+    def note(self, raw, path="Studio/Idea.md"):
+        rooms.write_atomic(self.root / path, raw.encode())
+        return self.store.room(path)
+
+    def raw(self, path="Studio/Idea.md"):
+        return (self.root / path).read_bytes().decode()
+
+    async def test_a_note_is_never_rewritten_by_a_visit(self):
+        for name, raw in CORPUS.items():
+            with self.subTest(name):
+                path = f"Studio/{name}.md"
+                room = self.note(raw, path)
+                stamp = room.stamp
+                page = Page(room)
+                self.assertIsNone(page.problem())
+                room.save()
+                self.store.rooms.clear()
+                self.assertEqual(self.store.room(path).stamp, stamp)
+                self.assertEqual(self.raw(path), raw)
+        self.assertFalse(self.store.pending)
+
+    async def test_two_people_write_at_the_same_place(self):
+        room = self.note("Boats: \r\nend\r\n")
+        anna, bob = Page(room), Page(room, BOB)
+        # Neither has the words of the other yet.
+        anna.type("sail", "Boats: ")
+        bob.type("oar", "Boats: ")
+        self.assertEqual(str(anna), str(bob))
+        self.assertIn(str(anna), ("Boats: sailoar\nend\n", "Boats: oarsail\nend\n"))
+        room.save()
+        self.assertEqual(self.raw(), str(anna).replace("\n", "\r\n"))
+        await self.store.commit("Studio/Idea.md")
+        said = await self.store.git("log", "-1", "--format=%an %b", "--", "Studio/Idea.md")
+        self.assertEqual({name for name in ("Anna", "Bob") if name in said}, {"Anna", "Bob"})
+        versions = await self.store.versions("Studio/Idea.md")
+        self.assertEqual(versions, {"versions": [], "more": False})
+        anna.type("later ")
+        [before] = (await self.store.versions("Studio/Idea.md"))["versions"]
+        self.assertEqual(await self.store.version("Studio/Idea.md", before["id"]), {"text": str(bob).removeprefix("later ")})
+
+    async def test_what_was_written_offline_arrives_after_a_cut(self):
+        room = self.note("one\n\ntwo\n")
+        anna, bob = Page(room), Page(room, BOB)
+        anna.cut()
+        anna.type(" written on the train", "one")
+        bob.type(" at the office", "one")
+        room.save()
+        self.store.rooms.clear()
+        room = self.store.room("Studio/Idea.md")
+        anna.open(room)
+        room.save()
+        self.assertIn(" written on the train", self.raw())
+        self.assertIn(" at the office", self.raw())
+        self.assertEqual(anna.said[-1]["type"], "status")
+        self.assertEqual((anna.client.received, anna.problem()), (1, None))
+
+    async def test_a_new_history_takes_what_a_page_wrote_on_the_old_one(self):
+        room = self.note("the tide is high\n")
+        page = Page(room, BOB)
+        said = rooms.json_message({"type": "merge", "was": "the tide is high\n", "now": "the tide is low\n\nseen from the pier\n"})
+        for _again in range(2):
+            room.receive(page.client, said)
+        # Each counts as a change, after the answer of the page when it was opened.
+        self.assertEqual((page.client.received, str(page)), (3, "the tide is low\n\nseen from the pier\n"))
+        self.assertEqual(room.authors.keys(), {BOB["login"]})
+        self.assertEqual(page.said[-1]["got"], 1)
+        room.save()
+        page.read()
+        self.assertEqual(page.said[-1], {"type": "status", "got": 3, "problem": None})
+        # The confirmation was lost, and the service started again.
+        self.store.rooms.clear()
+        room = self.store.room("Studio/Idea.md")
+        page.open(room)
+        page.type("Early: ")
+        room.receive(page.client, said)
+        self.assertEqual(str(page), "Early: the tide is low\n\nseen from the pier\n")
+        # Nobody without the right to write, and no canvas.
+        reader = rooms.Client(None, ANNA, can_write=False)
+        canvas = self.store.room("V.canvas")
+        writer = rooms.Client(None, ANNA, can_write=True)
+        more = rooms.json_message({"type": "merge", "was": "", "now": "more"})
+        room.receive(reader, more)
+        canvas.receive(writer, more)
+        self.assertNotIn("more", str(page))
+        self.assertEqual((reader.received, writer.received), (0, 0))
+
+    async def test_a_note_survives_a_kill_between_its_file_and_its_commit(self):
+        room = self.note("one\n")
+        page = Page(room)
+        page.type(" saved", "one")
+        room.save()
+        page.type(" and not saved yet", "saved")
+        # Killed: a new process finds the file, the journal and nothing committed.
+        self.store = rooms.Store(self.root, self.state)
+        await self.store.prepare()
+        room = self.store.room("Studio/Idea.md")
+        self.assertEqual(self.raw(), "one saved and not saved yet\n")
+        page.open(room)
+        self.assertEqual(str(page), "one saved and not saved yet\n")
+        await self.store.commit("")
+        await self.store.commit("Studio/Idea.md")
+        self.assertEqual(await self.store.git("show", "HEAD:Studio/Idea.md"), "one saved and not saved yet\n")
+
+    async def test_a_note_changed_on_the_disk_while_someone_writes(self):
+        room = self.note("one\r\n\r\ntwo\r\n")
+        page = Page(room)
+        page.type(" live", "one")
+        (self.root / "Studio/Idea.md").write_bytes(b"one\r\n\r\ntwo in Obsidian\r\nthree\r\n")
+        room.read_outside_edits()
+        self.assertEqual(str(page), "one live\n\ntwo in Obsidian\nthree\n")
+        self.assertEqual(self.raw(), str(page).replace("\n", "\r\n"))
+        # Only its line breaks change.
+        (self.root / "Studio/Idea.md").write_bytes(str(page).encode())
+        room.read_outside_edits()
+        page.type("0 ")
+        room.save()
+        self.assertEqual(self.raw(), str(page))
+
+    async def test_a_note_that_leaves_the_disk_while_someone_writes_comes_back(self):
+        room = self.note("one\n")
+        page = Page(room)
+        page.type(" live", "one")
+        # Renamed by another program: the new name is another note.
+        (self.root / "Studio/Idea.md").rename(self.root / "Studio/Thought.md")
+        room.save()
+        self.assertEqual((self.raw(), self.raw("Studio/Thought.md")), ("one live\n", "one\n"))
+        (self.root / "Studio/Idea.md").write_bytes(b"")
+        room.read_outside_edits()
+        room.save()
+        self.assertEqual(self.raw(), "one live\n")
+
+    async def test_a_deleted_note_comes_back_only_when_someone_writes(self):
+        path = "Studio/Idea.md"
+        page = Page(self.note("one\n"))
+        self.store.remove(path)
+        self.assertEqual(page.problem(), "deleted")
+        for _start in range(2):
+            page.room.save()
+            page.room.read_outside_edits()
+            page.cut()
+            self.store.rooms.clear()
+            page.open(self.store.room(path))
+            self.assertEqual((page.problem(), str(page)), ("deleted", "one\n"))
+            self.assertFalse((self.root / path).exists())
+        page.type(" more", "one")
+        page.room.save()
+        self.assertEqual((self.raw(), page.problem()), ("one more\n", None))
+        # Made again by another program, it is another note.
+        self.store.remove(path)
+        self.store.rooms.clear()
+        self.assertEqual(str(Page(self.note("new\n"))), "new\n")
+
+    async def test_a_note_made_in_odoo_has_its_file_at_once(self):
+        page = Page(self.store.room("Studio/New idea.md"))
+        self.assertEqual(self.raw("Studio/New idea.md"), "")
+        page.type("first words")
+        page.room.save()
+        self.assertEqual(self.raw("Studio/New idea.md"), "first words")
+
+    async def test_a_note_that_is_not_text_is_left_as_it_is(self):
+        (self.root / "Old.md").write_bytes(b"caf\xe9\n")
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            page = Page(self.store.room("Old.md"))
+        self.assertEqual((page.problem(), str(page)), ("unreadable", ""))
+        page.room.save()
+        self.assertEqual((self.root / "Old.md").read_bytes(), b"caf\xe9\n")
+        (self.root / "Old.md").write_text("café\n", "utf-8")
+        page.room.read_outside_edits()
+        self.assertEqual((page.problem(), str(page)), (None, "café\n"))
+
+    async def test_an_image_is_sent_with_the_note_that_shows_it(self):
+        self.store.leaves = lambda folder: True
+        self.note("![[sea.png]] ![](images/my%20boat.png)\n")
+        for name in ("sea", "my boat", "unused"):
+            rooms.write_atomic(self.root / f"Studio/images/{name}.png", b"png")
+        await self.store.prepare()
+        await self.store.commit("")
+        sent = (await self.store.git("ls-files", "-z")).split("\0")
+        self.assertEqual(sorted(sent)[1:], ["Studio/Idea.md", "Studio/images/my boat.png", "Studio/images/sea.png", "V.canvas"])
+
+    async def test_the_journal_shows_a_note_at_any_moment(self):
+        page = Page(self.note("one\n"))
+        then = time.time()
+        time.sleep(0.01)
+        page.type("later ")
+        self.assertEqual(history.at(self.state, "Studio/Idea.md", then), {"raw": "one\n"})
+        self.assertEqual(history.at(self.state, "Studio/Idea.md", time.time()), {"raw": "later one\n"})
+
+    # -- moves --------------------------------------------------------------
+
+    def card(self, identifier, file):
+        return {"id": identifier, "type": "file", "file": file, "x": 0, "y": 0, "width": 9, "height": 9}
+
+    def canvas(self, *nodes, path="Studio/Board.canvas"):
+        rooms.write_atomic(self.root / path, c.serialize({"nodes": list(nodes), "edges": []}).encode())
+
+    def nodes(self, path="Studio/Board.canvas"):
+        return {node["id"]: node for node in json.loads(self.raw(path))["nodes"]}
+
+    async def test_a_note_moves_with_its_history_and_the_links_to_it(self):
+        source, target = "Studio/Idea.md", "Studio/Archive/Thought.md"
+        room = self.note("one\r\n")
+        self.note("See [[Idea]] and [[Idea]].\r\n[[Ideal]]\n", "Studio/Open.md")
+        self.note("[text](Idea.md)\n", "Shop/Closed.md")
+        self.canvas(
+            self.card("same", source), self.card("deeper", f"Vault/Projects/{source}"), self.card("other", "Studio/Other Idea.md"),
+            {"id": "text", "type": "text", "text": "read [[Idea]]", "x": 0, "y": 0, "width": 9, "height": 9},
+        )
+        await self.store.prepare()
+        await self.store.commit("")
+        page, reader = Page(room), Page(self.store.room("Studio/Open.md"), BOB)
+        epoch = room.epoch
+        page.type(" two", "one")
+        before = await self.store.git("rev-parse", "HEAD")
+        await self.store.move(source, target, [
+            {"path": "Studio/Open.md", "old": "[[Idea]]", "new": "[[Thought]]"},
+            {"path": "Shop/Closed.md", "old": "(Idea.md)", "new": "(../Studio/Archive/Thought.md)"},
+            {"path": "Studio/Board.canvas", "old": "[[Idea]]", "new": "[[Thought]]"},
+            {"path": target, "old": "two", "new": "three"},
+            {"path": "Studio/Open.md", "old": "[[Not there]]", "new": "x"},
+            {"path": "Studio/Missing.md", "old": "x", "new": "y"},
+            {"path": "../out.md", "old": "x", "new": "y"},
+        ])
+        self.assertEqual((self.raw(target), (self.root / source).exists()), ("one three\r\n", False))
+        self.assertEqual(str(reader), "See [[Thought]] and [[Thought]].\n[[Ideal]]\n")
+        self.assertEqual(self.raw("Studio/Open.md"), "See [[Thought]] and [[Thought]].\r\n[[Ideal]]\n")
+        self.assertEqual(self.raw("Shop/Closed.md"), "[text](../Studio/Archive/Thought.md)\n")
+        nodes = self.nodes()
+        self.assertEqual([nodes[i]["file"] for i in ("same", "deeper", "other")], [target, f"Vault/Projects/{target}", "Studio/Other Idea.md"])
+        self.assertEqual(nodes["text"]["text"], "read [[Thought]]")
+        # What was written before is a version of its own; all the rest is one commit.
+        said = await self.store.git("log", "--format=%s", f"{before.strip()}..HEAD")
+        self.assertEqual(said.splitlines(), [f"docs: move {source} to {target}", f"docs: update {source}"])
+        self.assertEqual(await self.store.git("status", "--porcelain"), "")
+        self.assertFalse(self.store.pending)
+        # The page is sent away, and finds the same document at the new place.
+        self.assertEqual(page.closed(), 4401)
+        page.cut()
+        page.type(" offline", "one")
+        page.open(self.store.room(target))
+        self.assertEqual({said["epoch"] for said in page.said if said["type"] == "hello"}, {epoch})
+        page.room.save()
+        self.assertEqual(self.raw(target), str(page).replace("\n", "\r\n"))
+        self.assertIn(" offline", str(page))
+        await self.store.commit(target)
+        # So do its versions and its journal, also after a restart.
+        self.store = rooms.Store(self.root, self.state)
+        await self.store.prepare()
+        self.assertEqual(self.store.room(target).epoch, epoch)
+        versions = (await self.store.versions(target))["versions"]
+        texts = [(await self.store.version(target, version["id"]))["text"] for version in versions]
+        self.assertEqual(texts, ["one three\n", "one two\n", "one\n"])
+        self.assertEqual(history.at(self.state, target, time.time())["raw"], str(page))
+        self.assertFalse([file for file in self.state.rglob("*") if "Idea.md" in file.name])
+
+    async def test_a_note_that_moves_shows_the_same_images(self):
+        for name in ("Studio/Rooms/images/a b.png", "Studio/images/a b.png", "Studio/Rooms/kiln.png", "Studio/kiln.png", "Studio/deep/images/alone.png", "Studio/Rooms/plan.pdf"):
+            rooms.write_atomic(self.root / name, name.encode())
+        said = (
+            "![[images/a b.png|300]] ![[kiln.png]] ![[alone.png]] ![[missing.png]] [[Lamp]] [[../Lamp.md]]\n"
+            "![Kiln](images/a%20b.png \"Big\") ![](<images/a b.png>) [plan](plan.pdf#page=2) ![](https://example.com/kiln.png)\n"
+            "`![[kiln.png]]`\n"
+        )
+        room = self.note(said, "Studio/Rooms/Shelf.md")
+        page = Page(room)
+        await self.store.prepare()
+        names = ("images/a b.png", "kiln.png", "alone.png")
+        shown = [self.store.find_file("Studio/Rooms/Shelf.md", name) for name in names]
+        await self.store.move("Studio/Rooms/Shelf.md", "Studio/Shelf.md", [])
+        self.assertEqual(self.raw("Studio/Shelf.md"), (
+            "![[Rooms/images/a b.png|300]] ![[Rooms/kiln.png]] ![[alone.png]] ![[missing.png]] [[Lamp]] [[../Lamp.md]]\n"
+            "![Kiln](Rooms/images/a%20b.png \"Big\") ![](<Rooms/images/a b.png>) [plan](plan.pdf#page=2) ![](https://example.com/kiln.png)\n"
+            "`![[kiln.png]]`\n"
+        ))
+        self.assertEqual([self.store.find_file("Studio/Shelf.md", name) for name in ("Rooms/images/a b.png", "Rooms/kiln.png", "alone.png")], shown)
+        page.read()
+        await self.store.move("Studio/Shelf.md", "Studio/deep/Shelf.md", [])
+        self.assertEqual([self.store.find_file("Studio/deep/Shelf.md", name) for name in ("../Rooms/images/a b.png", "../Rooms/kiln.png", "alone.png")], shown)
+        self.assertTrue(self.raw("Studio/deep/Shelf.md").startswith("![[../Rooms/images/a b.png|300]] ![[../Rooms/kiln.png]] ![[alone.png]]"))
+        # The new link of one is what another one was.
+        self.note("![[../images/a b.png]] ![[images/a b.png]]\n", "Studio/Rooms/Two.md")
+        await self.store.move("Studio/Rooms/Two.md", "Studio/Two.md", [])
+        self.assertEqual(self.raw("Studio/Two.md"), "![[images/a b.png]] ![[Rooms/images/a b.png]]\n")
+        # Another name in the same folder changes nothing in it.
+        before = self.raw("Studio/deep/Shelf.md")
+        await self.store.move("Studio/deep/Shelf.md", "Studio/deep/Bench.md", [])
+        self.assertEqual(self.raw("Studio/deep/Bench.md"), before)
+
+    async def test_what_a_page_did_not_send_before_a_move_arrives(self):
+        room = self.note("one\n")
+        page = Page(room)
+        await self.store.prepare()
+        page.cut()
+        page.type(" written on the train", "one")
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        page.open(self.store.room("Studio/Thought.md"))
+        page.room.save()
+        self.assertEqual(self.raw("Studio/Thought.md"), "one written on the train\n")
+        self.assertEqual((page.problem(), page.said[-1]["got"]), (None, 1))
+
+    async def test_a_move_asked_twice_is_done_once(self):
+        self.note("[[Idea]]\n", "Studio/Other.md")
+        self.note("one\n")
+        await self.store.prepare()
+        asked = ("Studio/Idea.md", "Studio/Idea 2.md", [{"path": "Studio/Other.md", "old": "Idea", "new": "Idea 2"}, {"path": "Studio/Idea 2.md", "old": "no", "new": "x"}])
+        for start in range(3):
+            await self.store.move(*asked)
+            self.assertEqual(self.raw("Studio/Other.md"), "[[Idea 2]]\n")
+            if start == 1:
+                self.store = rooms.Store(self.root, self.state)
+                await self.store.prepare()
+        self.assertEqual((await self.store.git("log", "--format=%s")).splitlines()[0], "docs: move Studio/Idea.md to Studio/Idea 2.md")
+        self.assertEqual(len([line for line in (await self.store.git("log", "--format=%s")).splitlines() if "move" in line]), 1)
+
+    async def test_a_move_that_was_stopped_is_finished_at_the_next_start(self):
+        self.note("[[Idea]]\n", "Studio/Other.md")
+        page = Page(self.note("one\n"))
+        page.type(" two", "one")
+        await self.store.prepare()
+        await self.store.commit("")
+        for stop in ("_showing", "_commit_moves"):
+            source, target = ("Studio/Idea.md", "Studio/Thought.md") if stop == "_showing" else ("Studio/Thought.md", "Studio/Last.md")
+            old, new = (PurePosixPath(path).stem for path in (source, target))
+            with patch.object(self.store, stop, side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                await self.store.move(source, target, [{"path": "Studio/Other.md", "old": f"[[{old}]]", "new": f"[[{new}]]"}])
+            self.store = rooms.Store(self.root, self.state)
+            await self.store.prepare()
+            self.assertEqual((self.raw(target), self.raw("Studio/Other.md")), ("one two\n", f"[[{new}]]\n"))
+            self.assertFalse((self.root / source).exists())
+            await self.store.commit_folder("")
+            self.assertEqual(await self.store.git("status", "--porcelain"), "")
+            self.assertEqual((await self.store.git("log", "-1", "--format=%s")).strip(), f"docs: move {source} to {target}")
+            self.assertEqual(str(Page(self.store.room(target))), "one two\n")
+
+    async def test_a_move_that_only_changes_capitals(self):
+        page = Page(self.note("one\n", "Studio/vision.md"))
+        self.canvas(self.card("card", "Studio/vision.md"))
+        await self.store.prepare()
+        await self.store.commit("")
+        await self.store.move("Studio/vision.md", "Studio/Vision.md", [])
+        self.assertEqual(sorted(os.listdir(self.root / "Studio")), ["Board.canvas", "Vision.md"])
+        self.assertEqual(self.nodes()["card"]["file"], "Studio/Vision.md")
+        self.assertEqual((await self.store.git("ls-files")).splitlines(), ["Studio/Board.canvas", "Studio/Vision.md", "V.canvas"])
+        page.cut()
+        page.open(self.store.room("Studio/Vision.md"))
+        page.type("more ")
+        page.room.save()
+        self.store.rooms.clear()
+        self.assertEqual(str(Page(self.store.room("Studio/Vision.md"))), "more one\n")
+
+    async def test_a_canvas_moves_too(self):
+        self.canvas({"id": "a", "type": "text", "text": "A", "x": 0, "y": 0, "width": 9, "height": 9})
+        self.canvas(self.card("card", "Studio/Board.canvas"), path="Studio/Index.canvas")
+        await self.store.prepare()
+        room = self.store.room("Studio/Board.canvas")
+        await self.store.move("Studio/Board.canvas", "Shop/Plan.canvas", [])
+        self.assertIs(self.store.room("Shop/Plan.canvas"), room)
+        self.assertEqual(self.nodes("Shop/Plan.canvas")["a"]["text"], "A")
+        self.assertEqual(self.nodes("Studio/Index.canvas")["card"]["file"], "Shop/Plan.canvas")
+
+    async def test_a_move_that_the_readers_of_another_folder_may_not_know(self):
+        self.note("one\n", "Closed/Plan.md")
+        for path in ("Closed/Board.canvas", "Open/Board.canvas", "Open/Shown.canvas"):
+            self.canvas(self.card("card", "Closed/Plan.md"), path=path)
+        await self.store.prepare()
+        self.store.room("Open/Shown.canvas")
+        await self.store.move("Closed/Plan.md", "Closed/The end of the shop.md", [], apart=["Open"])
+        said = {path: self.nodes(path)["card"]["file"] for path in ("Closed/Board.canvas", "Open/Board.canvas", "Open/Shown.canvas")}
+        self.assertEqual([*said.values()], ["Closed/The end of the shop.md", "Closed/Plan.md", "Closed/Plan.md"])
+
+    async def test_a_note_that_nobody_opened_yet_moves(self):
+        await self.store.prepare()
+        await self.store.move("Studio/New.md", "Studio/Later/Newer.md", [], new=True)
+        page = Page(self.store.room("Studio/Later/Newer.md"))
+        page.type("hello")
+        page.room.save()
+        self.assertEqual(self.raw("Studio/Later/Newer.md"), "hello")
+        self.assertEqual(self.store.moved_to("Studio/New.md"), "Studio/Later/Newer.md")
+
+    async def test_a_move_that_cannot_be(self):
+        self.note("one\n")
+        self.note("other\n", "Studio/Other.md")
+        await self.store.prepare()
+        for source, target, said in (
+            ("Studio/Idea.md", "Studio/Other.md", "exists"),
+            ("Studio/Idea.md", "Studio/OTHER.md", "exists"),
+            ("Studio/Idea.md", "Studio/Other.md/Deeper.md", "exists"),
+            ("Studio/None.md", "Studio/New.md", "unknown"),
+            ("Studio/Idea.md", "Studio/Idea.canvas", "name"),
+            ("Studio/Idea.md", f"Studio/{'long' * 60}.md", "name"),
+        ):
+            with self.assertRaisesRegex(rooms.Conflict, said):
+                await self.store.move(source, target, [])
+        for target in ("../Idea.md", "Studio/.trash/Idea.md", "Studio/Idea.txt"):
+            with self.assertRaises(ValueError):
+                await self.store.move("Studio/Idea.md", target, [])
+        self.assertEqual((self.raw(), self.raw("Studio/Other.md")), ("one\n", "other\n"))
+        self.assertFalse(self.store.moves)
+
+    async def test_a_full_disk_moves_nothing_or_all(self):
+        page = Page(self.note("one\n"))
+        self.note("[[Idea]]\n", "Studio/Other.md")
+        await self.store.prepare()
+        asked = ("Studio/Idea.md", "Studio/New/Thought.md", [{"path": "Studio/Other.md", "old": "[[Idea]]", "new": "[[Thought]]"}])
+        full = OSError(errno.ENOSPC, "full")
+        with patch.object(rooms.os, "rename", side_effect=full), self.assertRaises(OSError):
+            await self.store.move(*asked)
+        self.assertEqual((self.store.moves, self.store.moved_to("Studio/Idea.md")), ([], None))
+        page.type(" two", "one")
+        page.room.save()
+        self.assertEqual(self.raw(), "one two\n")
+        page.type(" three", "two")
+        write, target = rooms.write_atomic, self.root / "Studio/New/Thought.md"
+
+        def fills(file, *rest, **more):
+            if file.name != "moves.json" and (target.exists() or not moves):
+                raise full
+            return write(file, *rest, **more)
+
+        with patch.object(rooms, "write_atomic", fills):
+            # Before the file has its new name, then after.
+            moves = False
+            with self.assertRaises(OSError):
+                await self.store.move(*asked)
+            self.assertTrue((self.root / "Studio/Idea.md").exists())
+        page.room.save()
+        with patch.object(rooms, "write_atomic", fills), self.assertLogs("usl.knowledge.live"):
+            moves = True
+            await self.store.move(*asked)
+        for room in self.store.rooms.values():
+            room.save()
+        self.assertEqual((self.raw("Studio/New/Thought.md"), self.raw("Studio/Other.md")), ("one two three\n", "[[Thought]]\n"))
+
+    async def test_a_move_does_not_wait_for_a_long_synchronisation(self):
+        self.note("one\n")
+        await self.store.prepare()
+        async with self.store.git_lock:
+            with patch.object(rooms, "LOCKED", 0.05), self.assertRaises(TimeoutError):
+                await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        self.assertEqual(self.raw(), "one\n")
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+
+    async def test_a_page_that_was_sent_away_writes_in_no_other_note(self):
+        await self.store.prepare()
+        stale = Page(self.note("deleted\n", "Studio/Thought.md"))
+        self.store.remove("Studio/Thought.md")
+        self.note("one\n")
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        # The page does not know it yet.
+        stale.type("late ")
+        self.store.room("Studio/Thought.md").save()
+        self.store.rooms.clear()
+        self.assertEqual((self.raw("Studio/Thought.md"), str(Page(self.store.room("Studio/Thought.md")))), ("one\n", "one\n"))
+
+    async def test_the_images_of_a_canvas_that_moves_are_kept_in_git(self):
+        self.canvas(self.card("card", "Studio/images/plan.png"))
+        await self.store.prepare()
+        await self.store.commit("")
+        room = self.store.room("Studio/Board.canvas")
+        rooms.write_atomic(self.root / "Studio/images/plan.png", b"png")
+        self.store.to_commit(room, "Studio/images/plan.png")
+        with patch.object(self.store, "_commit_pending", side_effect=rooms.GitError(1, "no")), self.assertLogs("usl.knowledge.live"):
+            await self.store.move("Studio/Board.canvas", "Studio/Plan.canvas", [])
+        self.assertEqual(await self.store.git("status", "--porcelain"), "")
+        self.assertIn("Studio/images/plan.png", (await self.store.git("ls-files")).splitlines())
+
+    async def test_a_name_used_again_is_another_note(self):
+        first = self.note("first\n")
+        await self.store.prepare()
+        # A page was left open on a deleted note, whose name the next one takes.
+        stale = Page(self.note("deleted\n", "Studio/Thought.md"))
+        self.store.remove("Studio/Thought.md")
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        self.assertEqual(stale.closed(), 4401)
+        self.assertIs(self.store.room("Studio/Thought.md"), first)
+        second = Page(self.store.room("Studio/Idea.md"))
+        self.assertEqual((str(second), self.raw()), ("", ""))
+        second.type("second")
+        second.room.save()
+        # Git counts in seconds.
+        await asyncio.sleep(1.1)
+        await self.store.commit("Studio/Idea.md")
+        self.store.rooms.clear()
+        self.assertEqual(str(Page(self.store.room("Studio/Thought.md"))), "first\n")
+        self.assertEqual(str(Page(self.store.room("Studio/Idea.md"))), "second")
+        for path in ("Studio/Idea.md", "Studio/Thought.md"):
+            self.assertEqual((await self.store.versions(path))["versions"], [])
+
+    async def test_an_old_pass_never_makes_the_old_file_again(self):
+        self.note("one\n")
+        await self.store.prepare()
+        now = time.time()
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        left = self.store.left
+        self.assertEqual([left("Studio/Idea.md", now + wait) for wait in (-600, 0, 5, 60)], [True, True, True, False])
+        self.assertEqual([left("Studio/Thought.md", now + wait) for wait in (-600, 0, 5)], [True, False, False])
+        self.assertFalse(left("Studio/Other.md", now - 600))
+        # Back again, at once.
+        await self.store.move("Studio/Thought.md", "Studio/Idea.md", [])
+        self.assertEqual([left("Studio/Idea.md", now + wait) for wait in (-600, 5)], [True, False])
+        # Renamed in Git: Odoo gives passes for the former name until it knows.
+        await self.store.take_name("Studio/Idea.md", "Studio/Thought.md")
+        self.assertTrue(left("Studio/Idea.md", now + 3600))
+        self.store.told("Studio/Thought.md", ["Studio/Idea.md"])
+        self.assertEqual([left("Studio/Idea.md", now + wait) for wait in (5, 60)], [True, False])
+        self.assertEqual(self.store.names_before("Studio/Thought.md"), [])
+
     def test_paths_stay_inside_the_checkout(self):
-        for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", "note.md"):
+        for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", ".obsidian/x.md", "note.txt"):
             with self.assertRaises(ValueError):
                 self.store.resolve(path)
 

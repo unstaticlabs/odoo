@@ -23,8 +23,8 @@ vraies : ce que vous changez d'un côté se voit de l'autre.
 
 ## Ouvrir un canvas
 
-Ouvrez **Connaissances**, ou un projet puis son onglet **Canvas partagés**. Cliquez
-sur un canvas pour l'ouvrir, ou sur **Nouveau** pour en commencer un. Un canvas vide propose des
+Ouvrez **Connaissances**, ou un projet puis son onglet **Notes et canvas**. Cliquez
+sur un canvas pour l'ouvrir, ou sur **Nouveau canvas** pour en commencer un. Un canvas vide propose des
 points de départ : les étapes ou les jalons du projet, un remue-méninges, une matrice
 impact et effort, une rétrospective. Le même canvas s'ouvre depuis Obsidian une fois votre
 coffre relié à Odoo.
@@ -46,7 +46,8 @@ canvas.
 | Image | I | Vous pouvez aussi déposer ou coller des fichiers |
 | Commentaire | C | Sur une carte, il la suit |
 
-Vous pouvez aussi coller un texte, un lien ou l'adresse d'une fiche Odoo. Un lien
+Vous pouvez aussi coller un texte, un lien, l'adresse d'une fiche Odoo, ou un lien vers une
+[note](ecrire-des-notes-a-plusieurs.md) comme `[[Réunion]]`. Un lien
 montre un aperçu ; une fiche montre sa carte.
 
 Pour aller plus vite :
@@ -86,7 +87,7 @@ Tapez **?** pour voir tous les raccourcis.
   prend cette étape ou ce jalon, et une tâche qui en change dans Odoo rejoint sa zone.
 - Des zones d'étapes peuvent croiser des zones de jalons : une tâche posée là où deux
   zones se croisent prend les deux.
-- Une tâche dit où elle figure : le bouton **Canvas partagés** de sa fiche ouvre le canvas
+- Une tâche dit où elle figure : le bouton **Notes et canvas** de sa fiche ouvre le canvas
   au bon endroit.
 
 ## Discuter et décider

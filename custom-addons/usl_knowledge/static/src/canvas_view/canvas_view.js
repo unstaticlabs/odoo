@@ -16,7 +16,7 @@ import { SearchBar } from "@web/search/search_bar/search_bar";
 import { useSearchBarToggler } from "@web/search/search_bar/search_bar_toggler";
 import { standardViewProps } from "@web/views/standard_view_props";
 
-import { choicesOf, keyOf, person } from "../canvas_action/canvas_action";
+import { choicesOf, keyOf, person } from "../file/live_files";
 import { RecordDialog } from "../record_dialog/record_dialog";
 
 const MAP = "usl.knowledge.map";

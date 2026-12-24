@@ -7,6 +7,7 @@ import unittest
 from pycrdt import Doc, Text
 
 import canvas_doc as c
+import texts
 
 SAMPLE = """{
 \t"nodes":[
@@ -81,10 +82,10 @@ class MergeTest(unittest.TestCase):
         doc = Doc()
         doc["text"] = text = Text(old)
         start = time.perf_counter()
-        c._edit_text(text, new)
+        texts.edit_text(text, new)
         self.assertLess(time.perf_counter() - start, 5)
         self.assertEqual(str(text), new)
-        changes = c._differences(old, new)
+        changes = texts.differences(old, new)
         self.assertLess(sum(end - first + len(wanted) for first, end, wanted in changes), 600)
 
     def test_two_texts_without_a_common_version_both_stay(self):
