@@ -504,7 +504,7 @@ msgstr "Capturé"
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_payment_event_search
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_product_alias_search
 msgid "Channel"
-msgstr "Chaîne"
+msgstr "Canal"
 
 #. module: usl_b2c
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_channel__analytic_account_id
@@ -558,6 +558,7 @@ msgstr "Notes d’exploitation du canal commercial…"
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_payment_event__company_id
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_product_alias__company_id
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_provider_evidence__company_id
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_partner_identity__company_id
 msgid "Company"
 msgstr "Société"
 
@@ -637,7 +638,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_order_source__completeness_state__complete
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_payment_event__completeness_state__complete
 msgid "Complete"
-msgstr "Terminer"
+msgstr "Complet"
 
 #. module: usl_b2c
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_fulfilment_event__completeness_state
@@ -1259,6 +1260,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_payment_event__source_provider__medusa_legacy
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_product_alias__source_provider__medusa_legacy
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_provider_evidence__source_provider__medusa_legacy
+#: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_partner_identity__source_provider__medusa_legacy
 msgid "Legacy Goodboys / Medusa"
 msgstr "Ancien Goodboys / Medusa"
 
@@ -1367,6 +1369,7 @@ msgstr "Verrouillée par"
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_payment_event__source_provider__manual
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_product_alias__source_provider__manual
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_provider_evidence__source_provider__manual
+#: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_partner_identity__source_provider__manual
 msgid "Manual"
 msgstr "Manuel"
 
@@ -1424,7 +1427,7 @@ msgstr "Messages"
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_order__fulfilment_mode__mixed
 #: model:ir.model.fields.selection,name:usl_b2c.selection__product_template__b2c_fulfilment_mode__mixed
 msgid "Mixed"
-msgstr "Mélangé"
+msgstr "Mixte"
 
 #. module: usl_b2c
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_accounting_session_search
@@ -1469,6 +1472,7 @@ msgstr "Échéance de mon activité"
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_fulfilment_event__name
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_order__name
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_payment_event__name
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_partner_identity__name
 msgid "Name"
 msgstr "Nom"
 
@@ -1490,6 +1494,8 @@ msgstr "Commande fournisseur native"
 #. module: usl_b2c
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_order__sale_order_id
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_order_form
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_fulfilment_event__sale_order_id
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_payment_event__sale_order_id
 msgid "Native Sale Order"
 msgstr "Commande client native"
 
@@ -1688,7 +1694,7 @@ msgstr "Opérateur"
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_order_source__order_id
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_payment_event__order_id
 msgid "Order"
-msgstr "Commander"
+msgstr "Commande"
 
 #. module: usl_b2c
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_accounting_session__order_count
@@ -1789,6 +1795,7 @@ msgstr "Déclinaison d’origine"
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_payment_event__source_provider__other
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_product_alias__source_provider__other
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_provider_evidence__source_provider__other
+#: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_partner_identity__source_provider__other
 msgid "Other"
 msgstr "Autre"
 
@@ -1830,6 +1837,7 @@ msgstr "Partiel"
 
 #. module: usl_b2c
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_fulfilment_event__state__partially_fulfilled
+#: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_order__state__partially_fulfilled
 msgid "Partially fulfilled"
 msgstr "Partiellement traitée"
 
@@ -2006,7 +2014,7 @@ msgstr "Correspondances des produits et SKU"
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_payment_event_search
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_product_alias_search
 msgid "Provider"
-msgstr "Fournisseur"
+msgstr "Prestataire"
 
 #. module: usl_b2c
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_fulfilment_event__provider_event_key
@@ -2198,7 +2206,7 @@ msgstr "Preuves restreintes des prestataires"
 #: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_accounting_link__link_type__revenue
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_accounting_session_list
 msgid "Revenue"
-msgstr "Revenus"
+msgstr "Chiffre d’affaires"
 
 #. module: usl_b2c
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_order__revenue_amount
@@ -2402,6 +2410,7 @@ msgstr "Priorité de la source"
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_product_alias__source_provider
 #: model:ir.model.fields,field_description:usl_b2c.field_b2c_provider_evidence__source_provider
 #: model_terms:ir.ui.view,arch_db:usl_b2c.view_b2c_order_search
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_partner_identity__source_provider
 msgid "Source Provider"
 msgstr "Prestataire source"
 
@@ -2929,6 +2938,8 @@ msgid "This is an internal holding identity for units whose exact colour is not 
 msgstr "Il s’agit d’une identité interne temporaire pour des unités dont la couleur exacte n’est pas encore justifiée. Ne la vendez pas. Affectez les couleurs uniquement à partir d’un inventaire physique vérifié ; ne déduisez jamais le stock actuel des achats bruts."
 
 #. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_res_config_settings__allow_historical_b2c_customer_communication
+#: model_terms:ir.ui.view,arch_db:usl_b2c.res_config_settings_view_form_b2c_history
 msgid "Allow communication with historical B2C customers"
 msgstr "Autoriser la communication avec les clients B2C historiques"
 
@@ -2949,6 +2960,7 @@ msgid "Communication from historical B2C orders is disabled in Settings."
 msgstr "La communication depuis les commandes B2C historiques est désactivée dans les paramètres."
 
 #. module: usl_b2c
+#: model:ir.model.fields.selection,name:usl_b2c.selection__product_template__b2c_opening_stock_state__theoretical_reconstructed
 msgid "Theoretical history reconstructed"
 msgstr "Historique théorique reconstruit"
 
@@ -3001,6 +3013,7 @@ msgid "Historical B2C purchase order lines cannot be deleted."
 msgstr "Les lignes de commande fournisseur B2C historiques ne peuvent pas être supprimées."
 
 #. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_stock_picking_b2c_picking_source_unique
 msgid "A historical B2C stock operation can be promoted only once."
 msgstr "Une opération de stock B2C historique ne peut être créée qu’une seule fois."
 
@@ -3405,3 +3418,214 @@ msgstr "Ce lot fournisseur doit avoir exactement une nomenclature de déconditio
 #: code:addons/usl_b2c/models/product_alias.py:0
 msgid "A product alias requires a source SKU, a listing identifier, or an exact source product name and variation."
 msgstr "Un alias de produit nécessite un SKU source, un identifiant d’annonce, ou un nom de produit et une déclinaison source exacts."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_b2c_partner_identity_company_provider_identity_unique
+msgid "A provider contact identity must be unique per company."
+msgstr "L’identité d’un contact chez un prestataire doit être unique par société."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_mrp_production_b2c_production_source_unique
+msgid "A historical B2C production demand can be promoted only once."
+msgstr "Un besoin de fabrication B2C historique ne peut être créé dans Odoo qu’une seule fois."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_mrp_unbuild_b2c_unbuild_source_unique
+msgid "A historical supplier-pack conversion can be promoted only once."
+msgstr "Un déconditionnement historique de lot fournisseur ne peut être créé dans Odoo qu’une seule fois."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_purchase_order_b2c_purchase_source_unique
+msgid "A documented B2C acquisition can be promoted only once."
+msgstr "Une acquisition B2C documentée ne peut être créée dans Odoo qu’une seule fois."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_sale_order_b2c_source_order_unique
+msgid "A canonical B2C order can be promoted only once."
+msgstr "Une commande B2C canonique ne peut être créée dans Odoo qu’une seule fois."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_sale_order_line_b2c_source_line_unique
+msgid "A canonical B2C line can be promoted only once."
+msgstr "Une ligne B2C canonique ne peut être créée dans Odoo qu’une seule fois."
+
+#. module: usl_b2c
+#: model:ir.model.constraint,message:usl_b2c.constraint_stock_landed_cost_b2c_landed_cost_source_unique
+msgid "A documented historical landed cost can be promoted only once."
+msgstr "Un coût logistique historique documenté ne peut être créé dans Odoo qu’une seule fois."
+
+#. module: usl_b2c
+#: model:ir.model.fields,help:usl_b2c.field_b2c_accounting_session__accounting_link_coverage_percent
+msgid "Share of scoped records with an honest accounting disposition: a verified direct link, verified aggregate coverage, or an explicit not-applicable decision."
+msgstr "Part des enregistrements du périmètre dont le traitement comptable est établi : lien direct vérifié, couverture globale vérifiée, ou décision explicite de non-applicabilité."
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_accounting_session__aggregate_covered_count
+msgid "Aggregate Covered Count"
+msgstr "Nombre avec couverture globale"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_accounting_session__direct_accounting_link_count
+msgid "Direct Accounting Link Count"
+msgstr "Nombre de liens comptables directs"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_accounting_session__direct_accounting_link_coverage_percent
+msgid "Direct Accounting Link Coverage (%)"
+msgstr "Couverture par liens comptables directs (%)"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_accounting_session__not_applicable_link_count
+msgid "Not Applicable Link Count"
+msgstr "Nombre de liens non applicables"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_fulfilment_event__accounting_link_note
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_order__accounting_link_note
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_payment_event__accounting_link_note
+msgid "Accounting Link Note"
+msgstr "Note sur le lien comptable"
+
+#. module: usl_b2c
+#: model:ir.model.fields,help:usl_b2c.field_b2c_fulfilment_event__accounting_link_note
+#: model:ir.model.fields,help:usl_b2c.field_b2c_order__accounting_link_note
+#: model:ir.model.fields,help:usl_b2c.field_b2c_payment_event__accounting_link_note
+msgid "Explains whether accounting is linked directly, covered by an aggregate session, not applicable, or still unresolved."
+msgstr "Indique si la comptabilité est liée directement, couverte par une session globale, non applicable ou encore à résoudre."
+
+#. module: usl_b2c
+#: model:ir.model.fields,help:usl_b2c.field_b2c_fulfilment_event__sale_order_id
+#: model:ir.model.fields,help:usl_b2c.field_b2c_payment_event__sale_order_id
+msgid "Native Sales record promoted from this immutable source order."
+msgstr "Commande client native créée à partir de cette commande source immuable."
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_partner_identity__external_customer_id
+msgid "External Customer"
+msgstr "Client externe"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_b2c_partner_identity__identity_role
+msgid "Identity Role"
+msgstr "Rôle de l’identité"
+
+#. module: usl_b2c
+#: model:ir.model.fields,help:usl_b2c.field_b2c_product_alias__source_sku_is_unique
+msgid "Clear this only when provider evidence proves that the source reused one generic SKU for several distinct variants. The original SKU is preserved, while product matching also uses the exact source name and variation."
+msgstr "Décochez cette case uniquement si les preuves du prestataire montrent que la source a réutilisé un même SKU générique pour plusieurs variantes distinctes. Le SKU d’origine est conservé, et la correspondance des produits utilise aussi le nom et la déclinaison exacts de la source."
+
+#. module: usl_b2c
+#: model:ir.model.fields,help:usl_b2c.field_product_template__b2c_inventory_role
+msgid "Supplier packs remain distinct purchasing products. Unpacking them creates the individual inventory units defined by their bill of materials. Pending-allocation products are internal holding identities and are never customer-facing variants."
+msgstr "Les lots fournisseur restent des produits d’achat distincts. Leur déconditionnement crée les unités de stock individuelles définies par leur nomenclature. Les produits en attente d’affectation sont des identités internes provisoires et ne sont jamais des variantes visibles par les clients."
+
+#. module: usl_b2c
+#: model:ir.model.fields,help:usl_b2c.field_res_config_settings__allow_historical_b2c_customer_communication
+msgid "Allow customer-facing messages from reconstructed historical Sales orders. Invoice creation remains blocked because their Accounting history was restored separately."
+msgstr "Autorise les messages aux clients depuis les commandes clients historiques reconstruites. La création de factures reste bloquée, car leur historique comptable a été restauré séparément."
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_res_partner__b2c_identity_ids
+msgid "Provider identities"
+msgstr "Identités du prestataire"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_sale_order__usl_b2c_order_id
+msgid "B2C source order"
+msgstr "Commande source B2C"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_sale_order__usl_historical_source_warning
+msgid "Usl Historical Source Warning"
+msgstr "Avertissement sur la source historique"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_sale_order__usl_source_fulfilment_state
+msgid "Usl Source Fulfilment State"
+msgstr "État du traitement logistique source"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_sale_order__usl_source_payment_state
+msgid "Usl Source Payment State"
+msgstr "État du paiement source"
+
+#. module: usl_b2c
+#: model:ir.model.fields,field_description:usl_b2c.field_sale_order__usl_source_total
+msgid "Provider total"
+msgstr "Total du prestataire"
+
+#. module: usl_b2c
+#: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_partner_identity__identity_role__customer
+msgid "Customer"
+msgstr "Client"
+
+#. module: usl_b2c
+#: model:ir.model.fields.selection,name:usl_b2c.selection__b2c_partner_identity__identity_role__delivery
+msgid "Delivery recipient"
+msgstr "Destinataire de la livraison"
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.product_product_form_b2c_unpack
+#: model_terms:ir.ui.view,arch_db:usl_b2c.product_template_form_b2c
+msgid "<span class=\"o_stat_text\">Unpack supplier pack</span>"
+msgstr "<span class=\"o_stat_text\">Déconditionner le lot fournisseur</span>"
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.product_template_form_b2c
+msgid "Inventory is not yet supported by reconstructed movements or an approved physical count."
+msgstr "Le stock n’est pas encore justifié par des mouvements reconstruits ou un comptage physique approuvé."
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.product_template_form_b2c
+msgid "The current quantity is a dated theoretical position reconstructed from documented acquisitions, evidenced consumption and known reservations. Reconcile it with the September 30 physical count through a native Inventory Adjustment."
+msgstr "La quantité actuelle est une position théorique datée, reconstruite à partir des acquisitions documentées, des consommations justifiées et des réservations connues. Rapprochez-la du comptage physique du 30 septembre au moyen d’un ajustement de stock natif."
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.product_template_form_b2c
+msgid "This is a purchasing pack, not a saleable unit. Receive it as purchased, then use <strong>Unpack supplier pack</strong> above to create its individual inventory units."
+msgstr "Il s’agit d’un lot d’achat, et non d’une unité vendable. Réceptionnez-le tel qu’acheté, puis utilisez <strong>Déconditionner le lot fournisseur</strong> ci-dessus pour créer ses unités de stock individuelles."
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.res_config_settings_view_form_b2c_history
+msgid "Enables customer-facing messages from reconstructed historical Sales orders. Historical invoice creation always remains blocked."
+msgstr "Autorise les messages aux clients depuis les commandes clients historiques reconstruites. La création de factures historiques reste toujours bloquée."
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.res_config_settings_view_form_b2c_history
+msgid "Historical customer safeguards"
+msgstr "Protections des clients historiques"
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.res_partner_form_b2c_identity
+msgid "B2C identities"
+msgstr "Identités B2C"
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.sale_order_form_b2c_history
+msgid "<strong>Historical B2C order</strong>"
+msgstr "<strong>Commande B2C historique</strong>"
+
+#. module: usl_b2c
+#: model_terms:ir.ui.view,arch_db:usl_b2c.sale_order_form_b2c_history
+msgid "<span> Customer communication is governed in B2C Settings; invoice creation is disabled.</span>"
+msgstr "<span> La communication avec les clients se règle dans les paramètres B2C ; la création de factures est désactivée.</span>"
+
+#. module: usl_b2c
+#: model:product.category,name:usl_b2c.product_category_gbc_finished_products
+msgid "GBC Finished Products"
+msgstr "GBC Produits finis"
+
+#. module: usl_b2c
+#: model:product.category,name:usl_b2c.product_category_gbc_print_on_demand
+msgid "GBC Print on Demand"
+msgstr "GBC Impression à la demande"
+
+#. module: usl_b2c
+#: model:res.groups,comment:usl_b2c.group_b2c_pack_unpacker
+msgid "Receive configured supplier packs and convert them through their exact native unpacking recipe."
+msgstr "Réceptionner les lots fournisseur configurés et les convertir avec leur nomenclature de déconditionnement native exacte."
+
+#. module: usl_b2c
+#: model:res.groups.privilege,name:usl_b2c.res_groups_privilege_b2c_pack_unpacking
+msgid "Inventory Pack Processing"
+msgstr "Traitement des lots fournisseur"

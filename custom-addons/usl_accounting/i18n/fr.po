@@ -31,6 +31,7 @@ msgstr "Remise en brouillon. Cette facture n'est plus un doublon fusionné actif
 #. module: usl_accounting
 #. odoo-python
 #: code:addons/usl_accounting/models/vendor_bill_merge.py:0
+#: model_terms:ir.ui.view,arch_db:usl_accounting.vendor_bill_merge_form
 msgid "Original Bills"
 msgstr "Factures originales"
 
@@ -404,17 +405,20 @@ msgstr "Le nom d’hôte appris ne peut pas être modifié."
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.constraint,message:usl_accounting.constraint_usl_mail_pdf_pattern_signature_unique
 msgid "A learned receipt pattern can only be registered once."
 msgstr ""
 "Un modèle de justificatif appris ne peut être enregistré qu’une seule fois."
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.constraint,message:usl_accounting.constraint_usl_mail_pdf_host_hostname_unique
 msgid "A linked receipt host can only be registered once."
 msgstr "Un hôte de justificatif lié ne peut être enregistré qu’une seule fois."
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.constraint,message:usl_accounting.constraint_usl_mail_pdf_retrieval_source_message_unique
 msgid "A source email can only create one linked receipt retrieval."
 msgstr ""
 "Un e-mail source ne peut créer qu’une seule récupération de justificatif lié."
@@ -426,6 +430,8 @@ msgstr "Activer"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_host__state__active
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_pattern__state__active
 msgid "Active"
 msgstr "Actif"
 
@@ -447,16 +453,22 @@ msgstr ""
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_usl_mail_pdf_host_list
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_usl_mail_pdf_pattern_list
 msgid "Block"
 msgstr "Bloquer"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_host__state__blocked
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_pattern__state__blocked
 msgid "Blocked"
 msgstr "Bloqué"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_pattern__preferred_fetch_mode__browser
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__fetch_mode__browser
 msgid "Browser"
 msgstr "Navigateur"
 
@@ -479,6 +491,7 @@ msgstr "Choisissez un lien de justificatif avant de réessayer."
 
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_move_form_linked_receipt
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Choose another link"
 msgstr "Choisir un autre lien"
 
@@ -506,11 +519,13 @@ msgstr ""
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__confirmed_at
 msgid "Confirmed At"
 msgstr "Confirmé le"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__confirmed_by_id
 msgid "Confirmed By"
 msgstr "Confirmé par"
 
@@ -525,19 +540,24 @@ msgstr "Nombre de renvois consécutifs vers le site"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_pattern__preferred_fetch_mode__http
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__fetch_mode__http
 msgid "Direct HTTP"
 msgstr "HTTP direct"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__dismissed
 msgid "Dismissed"
 msgstr "Ignoré"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Download the link Odoo picked and remember this email format for later expenses."
 msgstr "Télécharge le lien retenu par Odoo et mémorise ce format d’e-mail pour les notes de frais suivantes."
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Download this receipt"
 msgstr "Télécharger ce justificatif"
 
@@ -550,21 +570,26 @@ msgstr "Saisissez un nom d’hôte valide."
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__failure_code
 msgid "Failure Code"
 msgstr "Code d’échec"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__failure_count
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__failure_count
 msgid "Failure Count"
 msgstr "Nombre d’échecs"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__failure_message
 msgid "Failure Message"
 msgstr "Message d’échec"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__fetch_mode
 msgid "Fetch Mode"
 msgstr "Mode de récupération"
 
@@ -586,6 +611,7 @@ msgid "Generation"
 msgstr "Génération"
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__handoff_count
 msgid "Handoff Count"
 msgstr "Nombre de renvois vers le site"
 
@@ -596,21 +622,26 @@ msgstr "Renvoi vers le site appris le"
 #. module: usl_accounting
 #. module: usl_accounting
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_candidate_wizard_line__hostname
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__hostname
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__hostname
 msgid "Hostname"
 msgstr "Nom d’hôte"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.ui.menu,name:usl_accounting.menu_usl_linked_receipt_hosts
 msgid "Hosts"
 msgstr "Hôtes"
 
 #. module: usl_accounting
+#: model:ir.model.fields,help:usl_accounting.field_usl_mail_pdf_pattern__selection_confidence
 msgid "How reliably this pattern names the receipt link, ignoring whether an unattended download can finish it."
 msgstr "Fiabilité avec laquelle ce modèle désigne le lien du justificatif, indépendamment de la possibilité de le télécharger sans intervention."
 
 #. module: usl_accounting
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_move_form_linked_receipt
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Ignore"
 msgstr "Ignorer"
 
@@ -622,6 +653,7 @@ msgstr "Libellé"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__label_tokens
 msgid "Label Tokens"
 msgstr "Termes du libellé"
 
@@ -633,11 +665,13 @@ msgstr "Dernière tentative le"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__last_success_at
 msgid "Last Success At"
 msgstr "Dernier succès le"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__last_used_at
 msgid "Last Used At"
 msgstr "Dernière utilisation le"
 
@@ -648,11 +682,13 @@ msgstr "Action apprise"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.ui.menu,name:usl_accounting.menu_usl_linked_receipt_patterns
 msgid "Learned Patterns"
 msgstr "Modèles appris"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.actions.act_window,name:usl_accounting.action_usl_mail_pdf_pattern
 msgid "Learned Receipt Patterns"
 msgstr "Modèles de justificatifs appris"
 
@@ -663,6 +699,7 @@ msgstr "Modèle appris de justificatif lié"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_pattern__state__learning
 msgid "Learning"
 msgstr "Apprentissage"
 
@@ -673,16 +710,20 @@ msgstr "Peut gérer le justificatif lié"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.actions.act_window,name:usl_accounting.action_usl_mail_pdf_host
 msgid "Linked Receipt Hosts"
 msgstr "Hôtes des justificatifs liés"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_move__linked_receipt_message
+#: model:ir.model.fields,field_description:usl_accounting.field_hr_expense__linked_receipt_message
 msgid "Linked Receipt Message"
 msgstr "Message du justificatif lié"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.actions.act_window,name:usl_accounting.action_usl_mail_pdf_retrieval
 msgid "Linked Receipt Retrievals"
 msgstr "Récupérations de justificatifs liés"
 
@@ -693,6 +734,7 @@ msgstr "État du justificatif lié"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.ui.menu,name:usl_accounting.menu_usl_linked_receipts
 msgid "Linked Receipts"
 msgstr "Justificatifs liés"
 
@@ -708,6 +750,7 @@ msgstr "Hôte de justificatif lié"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__negative_count
 msgid "Negative Count"
 msgstr "Nombre d’exemples négatifs"
 
@@ -745,6 +788,7 @@ msgstr "Odoo a retenu %(label)s sur %(host)s. Téléchargez-le ou choisissez un 
 #. module: usl_accounting
 #. module: usl_accounting
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_candidate_wizard_line__path_template
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__path_template
 msgid "Path Template"
 msgstr "Modèle de chemin"
 
@@ -755,16 +799,20 @@ msgstr "Modèle"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_usl_mail_pdf_pattern_list
 msgid "Pause"
 msgstr "Mettre en pause"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_pattern__state__paused
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_form
 msgid "Paused"
 msgstr "En pause"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__positive_count
 msgid "Positive Count"
 msgstr "Nombre d’exemples positifs"
 
@@ -775,16 +823,19 @@ msgstr "Justificatif PDF lié possible"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_candidate_wizard__candidate_ids
 msgid "Possible receipt links"
 msgstr "Liens de justificatif possibles"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__preferred_fetch_mode
 msgid "Preferred Fetch Mode"
 msgstr "Mode de récupération préféré"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_host__state__provisional
 msgid "Provisional"
 msgstr "Provisoire"
 
@@ -795,6 +846,7 @@ msgstr "Noms des paramètres de requête"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__queued
 msgid "Queued"
 msgstr "En attente"
 
@@ -804,6 +856,7 @@ msgid "Redirect Hosts"
 msgstr "Hôtes de redirection"
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__requires_handoff
 msgid "Requires Handoff"
 msgstr "Renvoi vers le site nécessaire"
 
@@ -814,16 +867,19 @@ msgstr "Récupération"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.ui.menu,name:usl_accounting.menu_usl_linked_receipt_retrievals
 msgid "Retrievals"
 msgstr "Récupérations"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__retrying
 msgid "Retrying"
 msgstr "Nouvelle tentative"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__running
 msgid "Running"
 msgstr "En cours"
 
@@ -858,16 +914,19 @@ msgid "Selected Signature"
 msgstr "Signature sélectionnée"
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__selection_confidence
 msgid "Selection Confidence"
 msgstr "Niveau de confiance du choix"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__selection_required
 msgid "Selection required"
 msgstr "Sélection requise"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__sender_domain
 msgid "Sender Domain"
 msgstr "Domaine de l’expéditeur"
 
@@ -878,6 +937,7 @@ msgstr "Message source"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__starting_host
 msgid "Starting Host"
 msgstr "Hôte de départ"
 
@@ -888,16 +948,20 @@ msgstr "Structure de l’objet"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__succeeded
 msgid "Succeeded"
 msgstr "Réussi"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__success_count
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__success_count
 msgid "Success Count"
 msgstr "Nombre de succès"
 
 #. module: usl_accounting
 #. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__superseded
 msgid "Superseded"
 msgstr "Remplacé"
 
@@ -913,6 +977,7 @@ msgid "This email no longer offers a receipt link to download."
 msgstr "Cet e-mail ne propose plus de lien de justificatif à télécharger."
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__unavailable_count
 msgid "Unavailable Count"
 msgstr "Nombre d’indisponibilités"
 
@@ -924,6 +989,7 @@ msgstr "Utiliser ce lien"
 #. module: usl_accounting
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_move_form_linked_receipt
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Teach another link"
 msgstr "Apprendre un autre lien"
 
@@ -1718,6 +1784,7 @@ msgstr "Meilleur rapprochement"
 #: code:addons/usl_accounting/models/immediate_settlement.py:0
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_purchase_mail_grouping_review__move_id
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_bill_company_transfer__bill_id
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_vendor_bill_merge_wizard__bill_ids
 msgid "Bill"
 msgstr "Facture"
 
@@ -1732,6 +1799,7 @@ msgid "Can Reconcile"
 msgstr "Peut se lettrer"
 
 #. module: usl_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_upload_form
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_confirm_form
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_exception_resolution_form
@@ -1742,6 +1810,8 @@ msgstr "Peut se lettrer"
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_expense_post_bank_match_review
 #: model_terms:ir.ui.view,arch_db:usl_accounting.bank_ingestion_period_form
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bill_company_transfer_form
+#: model_terms:ir.ui.view,arch_db:usl_accounting.vendor_bill_merge_wizard_form
+#: code:addons/usl_accounting/static/src/js/immediate_settlement.js:0
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -1811,13 +1881,11 @@ msgid ""
 "Correct the journal item, or use Confirm exceptional direction on the draft "
 "when this is a justified manual correction."
 msgstr ""
-"Vérifiez la direction du compte avant de comptabiliser.\n"
+"Vérifiez le sens du compte avant de comptabiliser.\n"
 "\n"
 "%(details)s\n"
 "\n"
-"Corrigez l'lignes d’écriture ou utilisez Confirmer l'orientation "
-"exceptionnelle sur le brouillon lorsqu'il s'agit d'une correction manuelle "
-"justifiée."
+"Corrigez la ligne comptable ou, s’il s’agit d’une correction manuelle justifiée, utilisez Confirmer l'orientation exceptionnelle sur le brouillon."
 
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
@@ -1964,6 +2032,7 @@ msgstr ""
 
 #. module: usl_accounting
 #: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_line__rebuild_partner_suggestion_confidence
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__confidence
 msgid "Confidence"
 msgstr "Niveau de confiance"
 
@@ -2102,6 +2171,7 @@ msgid "Credit note"
 msgstr "Note de crédit"
 
 #. module: usl_accounting
+#. odoo-javascript
 #: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_file__currency_id
 #: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_certification__currency_id
 #: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_confirm__currency_id
@@ -2491,6 +2561,7 @@ msgstr "Attendu avant le"
 #: model:ir.model,name:usl_accounting.model_hr_expense
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_expense_bank_match_candidate__expense_id
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_expense_bank_match_wizard__expense_id
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__expense_id
 msgid "Expense"
 msgstr "Dépense"
 
@@ -3151,6 +3222,7 @@ msgstr "Les notes de frais multi-sociétés sont prêtes"
 #: model:ir.model.fields,field_description:usl_accounting.field_account_group__name
 #: model:ir.model.fields,field_description:usl_accounting.field_account_immediate_settlement__name
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_expense_bank_match_candidate__name
+#: model:ir.model.fields,field_description:usl_accounting.field_res_config_settings__company_expense_alias_domain
 msgid "Name"
 msgstr "Nom"
 
@@ -3194,6 +3266,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:usl_accounting.selection__account_journal__bank_statement_review_status__attention
 #: model:ir.model.fields.selection,name:usl_accounting.selection__res_users__usl_expense_company_profile_status__attention
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_search_review
+#: model:ir.model.fields.selection,name:usl_accounting.selection__usl_mail_pdf_retrieval__state__needs_attention
 msgid "Needs attention"
 msgstr "À vérifier"
 
@@ -4321,6 +4394,7 @@ msgstr "L’identité du fichier source conservé est immuable."
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_form
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_move_form_linked_receipt
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Retry"
 msgstr "Réessayer"
 
@@ -4390,6 +4464,7 @@ msgstr "Vérifiez l’export bancaire reçu."
 
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_bank_matching
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_expense_bank_match_candidate_list
 msgid ""
 "Review the selected bank transaction, then post this as a company-paid "
 "expense and reconcile its native payment."
@@ -4812,6 +4887,9 @@ msgstr ""
 #: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__state
 #: model:ir.model.fields,field_description:usl_accounting.field_account_immediate_settlement__state
 #: model:ir.model.fields,field_description:usl_accounting.field_usl_expense_bank_match_candidate__state
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__state
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__state
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__state
 msgid "State"
 msgstr "Statut"
 
@@ -6252,6 +6330,7 @@ msgstr "inconnu"
 #. module: usl_accounting
 #. odoo-python
 #: code:addons/usl_accounting/models/bank_statement_ingestion.py:0
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_ingestion_file__processing_state__ignored
 msgid "Intentionally ignored"
 msgstr "Ignoré intentionnellement"
 
@@ -6441,6 +6520,7 @@ msgid "The receipt link is not an allowed public HTTPS URL."
 msgstr "Le lien du justificatif n’est pas une URL HTTPS publique autorisée."
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid ""
 "Stop automatic retrieval for this email. The expense and source email remain "
 "available."
@@ -6476,10 +6556,12 @@ msgstr ""
 "justificatif manuellement."
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_usl_mail_pdf_pattern_list
 msgid "Resume"
 msgstr "Reprendre"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_usl_mail_pdf_host_list
 msgid "Restore"
 msgstr "Restaurer"
 
@@ -6524,14 +6606,17 @@ msgid "A receipt has already been attached to this expense."
 msgstr "Un justificatif a déjà été joint à cette dépense."
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Attach downloaded receipt"
 msgstr "Joindre le justificatif téléchargé"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.linked_receipt_handoff
 msgid "Back to expense"
 msgstr "Retour à la dépense"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.linked_receipt_handoff_unavailable
 msgid "Back to Odoo"
 msgstr "Retour à Odoo"
 
@@ -6546,24 +6631,29 @@ msgstr ""
 "ne conserve vos identifiants."
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.linked_receipt_handoff
 msgid "Continue to receipt website"
 msgstr "Continuer vers le site du justificatif"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.linked_receipt_handoff
 msgid "Download the PDF receipt, then return to your expense and attach it."
 msgstr ""
 "Téléchargez le justificatif PDF, puis revenez à votre dépense pour le "
 "joindre."
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__handoff_open_count
 msgid "Handoff Open Count"
 msgstr "Nombre d’ouvertures du site"
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__last_handoff_at
 msgid "Last Handoff At"
 msgstr "Dernière ouverture du site"
 
 #. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_retrieval__last_handoff_user_id
 msgid "Last Handoff User"
 msgstr "Dernier utilisateur ayant ouvert le site"
 
@@ -6584,14 +6674,17 @@ msgstr ""
 "Seul le propriétaire de la dépense peut ouvrir le site de son justificatif."
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_hr_expense_form_linked_receipt
 msgid "Open receipt website"
 msgstr "Ouvrir le site du justificatif"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.linked_receipt_handoff
 msgid "Open the receipt website"
 msgstr "Ouvrir le site du justificatif"
 
 #. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.linked_receipt_handoff_unavailable
 msgid "Receipt website unavailable"
 msgstr "Site du justificatif indisponible"
 
@@ -6814,7 +6907,9 @@ msgstr "La facture ou le paiement a changé depuis la confirmation. Actualisez-l
 
 #. module: usl_accounting
 #. odoo-python
+#. odoo-javascript
 #: code:addons/usl_accounting/models/payment_suggestion.py:0
+#: code:addons/usl_accounting/static/src/js/immediate_settlement.js:0
 msgid "The bill was posted and its payment was matched."
 msgstr "La facture a été comptabilisée et son paiement rapproché."
 
@@ -6941,7 +7036,9 @@ msgstr "Vérifiez la facture et le paiement sélectionné avant de poursuivre le
 
 #. module: usl_accounting
 #. odoo-python
+#. odoo-javascript
 #: code:addons/usl_accounting/models/payment_suggestion.py:0
+#: code:addons/usl_accounting/static/src/js/immediate_settlement.js:0
 msgid "The bill was not posted; its payment has not been matched. Review the native posting confirmation."
 msgstr "La facture n’a pas été comptabilisée ; son paiement n’a pas été rapproché. Vérifiez la confirmation de comptabilisation d’Odoo."
 
@@ -7104,6 +7201,7 @@ msgstr "Détails techniques"
 
 #. module: usl_accounting
 #: model:ir.model.fields,help:account.field_account_move__narration
+#: model:ir.model.fields,help:usl_accounting.field_account_bank_statement_line__narration
 msgid "Contract terms printed on this invoice, bill or credit note. Put internal accounting commentary in an internal Chatter note. Use ref for the supplier document reference, invoice line name for the item description and payment_reference to identify payment."
 msgstr "Conditions contractuelles imprimées sur cette facture ou cet avoir. Placez les commentaires comptables internes dans une note interne du fil de discussion. Utilisez ref pour la référence du document fournisseur, le libellé de ligne pour la description de l’article et payment_reference pour identifier le paiement."
 
@@ -9762,3 +9860,602 @@ msgstr "Période du relevé corrigée de %(old_start)s–%(old_end)s à %(start)
 #: code:addons/usl_accounting/wizard/bank_statement_review_wizard.py:0
 msgid "The selected file exceeds the 50 MiB limit."
 msgstr "Le fichier sélectionné dépasse la limite de 50 Mio."
+
+#. module: usl_accounting
+#: model:ir.model.constraint,message:usl_accounting.constraint_account_group_check_length_prefix
+msgid "The length of the starting and the ending code prefix must be the same"
+msgstr "Le préfixe de code de début et le préfixe de code de fin doivent avoir la même longueur"
+
+#. module: usl_accounting
+#: model:ir.model.constraint,message:usl_accounting.constraint_usl_mail_pdf_retrieval_one_target
+msgid "A linked receipt belongs to one expense or vendor bill."
+msgstr "Un justificatif lié appartient à une seule dépense ou facture fournisseur."
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_analytic_line__expense_batch_id
+#: model:ir.model.fields,field_description:usl_accounting.field_account_move_line__expense_batch_id
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_account_analytic_line_filter_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_account_move_line_filter_expense_batch
+msgid "Expense Batch"
+msgstr "Lot de dépenses"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_analytic_line__expense_payment_mode
+#: model:ir.model.fields,field_description:usl_accounting.field_account_move_line__expense_payment_mode
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_account_analytic_line_filter_expense_batch
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_account_move_line_filter_expense_batch
+msgid "Expense Payer"
+msgstr "Payeur de la dépense"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion__exception_ids
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__exception_ids
+msgid "Exception"
+msgstr "Exception"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion__headers
+msgid "Headers"
+msgstr "En-têtes"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion__last_error
+msgid "Last Error"
+msgstr "Dernière erreur"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion__recipient
+msgid "Recipient"
+msgstr "Destinataire"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion__subject
+msgid "Subject"
+msgstr "Objet"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion__unresolved_exception_count
+msgid "Unresolved Exception Count"
+msgstr "Nombre d’exceptions non résolues"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__alias_domain_id
+msgid "Alias Domain"
+msgstr "Domaine de l’alias"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__alias_full_name
+msgid "Alias Email"
+msgstr "E-mail de l’alias"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__alias_name
+msgid "Alias Name"
+msgstr "Nom de l’alias"
+
+#. module: usl_accounting
+#: model:ir.model.fields,help:usl_accounting.field_account_bank_ingestion_config__alias_name
+msgid "The name of the email alias, e.g. 'jobs' if you want to catch emails for <jobs@example.odoo.com>"
+msgstr "Nom de l’alias de messagerie, par exemple « jobs » pour recevoir les e-mails envoyés à <jobs@example.odoo.com>"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__allowed_download_hosts
+msgid "Allowed Download Hosts"
+msgstr "Hôtes de téléchargement autorisés"
+
+#. module: usl_accounting
+#: model:ir.model.fields,help:usl_accounting.field_account_bank_ingestion_config__allowed_download_hosts
+msgid "Exact HTTPS hosts separated by commas or line breaks."
+msgstr "Hôtes HTTPS exacts, séparés par des virgules ou des retours à la ligne."
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__allowed_senders
+msgid "Allowed Senders"
+msgstr "Expéditeurs autorisés"
+
+#. module: usl_accounting
+#: model:ir.model.fields,help:usl_accounting.field_account_bank_ingestion_config__allowed_senders
+msgid "Exact sender addresses separated by commas or line breaks."
+msgstr "Adresses exactes des expéditeurs, séparées par des virgules ou des retours à la ligne."
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__automatic_start_date
+msgid "Automatic Start Date"
+msgstr "Date de début automatique"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__expected_delivery_date
+msgid "Expected Delivery Date"
+msgstr "Date de réception prévue"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__expected_period_end
+msgid "Expected Period End"
+msgstr "Fin de la période attendue"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__expected_period_start
+msgid "Expected Period Start"
+msgstr "Début de la période attendue"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__provider
+msgid "Provider"
+msgstr "Prestataire"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__review_next_action
+msgid "Review Next Action"
+msgstr "Prochaine action de vérification"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_config__review_status
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__review_status
+msgid "Review Status"
+msgstr "État de la vérification"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_file__mimetype
+msgid "Mimetype"
+msgstr "Type MIME"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_file__paperless_version
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_certification__paperless_version
+msgid "Paperless Version"
+msgstr "Version Paperless"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_file__sha256
+msgid "Sha256"
+msgstr "Empreinte SHA-256"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_file__size
+msgid "Size"
+msgstr "Taille"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_ingestion_upload__source_file
+msgid "Source File"
+msgstr "Fichier source"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__balance_check_status
+msgid "Balance Check Status"
+msgstr "État du contrôle des soldes"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__balance_difference
+msgid "Balance Difference"
+msgstr "Écart de solde"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__balances_confirmed
+msgid "Balances Confirmed"
+msgstr "Soldes confirmés"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__balances_confirmed_by_id
+msgid "Balances Confirmed By"
+msgstr "Soldes confirmés par"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__bank_source_file_ids
+msgid "Bank Source File"
+msgstr "Fichier source de la banque"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__certification_ids
+msgid "Certification"
+msgstr "Certification"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__certified_at
+msgid "Certified At"
+msgstr "Certifié le"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__certified_by_id
+msgid "Certified By"
+msgstr "Certifié par"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__continuity_status
+msgid "Continuity Status"
+msgstr "État de la continuité"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__evidence_check_status
+msgid "Evidence Check Status"
+msgstr "État du contrôle des justificatifs"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__movement_total
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_confirm__movement_total
+msgid "Movement Total"
+msgstr "Total des mouvements"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__previous_certified_statement_id
+msgid "Previous Certified Statement"
+msgstr "Relevé certifié précédent"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__review_summary
+msgid "Review Summary"
+msgstr "Synthèse de la vérification"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__transaction_check_status
+msgid "Transaction Check Status"
+msgstr "État du contrôle des transactions"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement__unreconciled_line_count
+msgid "Unreconciled Line Count"
+msgstr "Nombre de lignes non rapprochées"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_certification__event_at
+msgid "Event At"
+msgstr "Date de l’événement"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_certification__event_type
+msgid "Event Type"
+msgstr "Type d’événement"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_certification__evidence_sha256
+msgid "Evidence Sha256"
+msgstr "Empreinte SHA-256 du justificatif"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_certification__transaction_identity_digest
+msgid "Transaction Identity Digest"
+msgstr "Empreinte des identifiants de transaction"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_confirm__balance_end_real
+msgid "Balance End Real"
+msgstr "Solde final réel"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_confirm__balance_start
+msgid "Balance Start"
+msgstr "Solde initial"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_confirm__resulting_difference
+msgid "Resulting Difference"
+msgstr "Écart obtenu"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__detail
+msgid "Detail"
+msgstr "Détail"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__kind
+msgid "Kind"
+msgstr "Type"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__mapped_line_id
+msgid "Mapped Line"
+msgstr "Ligne associée"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__resolution
+msgid "Resolution"
+msgstr "Résolution"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__resolution_reason
+msgid "Resolution Reason"
+msgstr "Motif de la résolution"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_bank_statement_exception__resolved_by_id
+msgid "Resolved By"
+msgstr "Résolu par"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_journal__bank_ingestion_config_id
+msgid "Bank Ingestion Config"
+msgstr "Configuration de réception des exports bancaires"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_journal__bank_statement_review_next_action
+msgid "Bank Statement Review Next Action"
+msgstr "Prochaine action de vérification du relevé bancaire"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_journal__bank_statement_review_period
+msgid "Bank Statement Review Period"
+msgstr "Période de vérification du relevé bancaire"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_journal__bank_statement_review_status
+msgid "Bank Statement Review Status"
+msgstr "État de la vérification du relevé bancaire"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_account_move__vendor_bill_merge_original_count
+msgid "Vendor Bill Merge Original Count"
+msgstr "Nombre de factures fournisseurs originales fusionnées"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_hr_expense_post_wizard__usl_review_candidate_ids
+msgid "Usl Review Candidate"
+msgstr "Transaction à vérifier"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_res_users__usl_expense_company_profile_message
+msgid "Usl Expense Company Profile Message"
+msgstr "Message sur les fiches employé par société"
+
+#. module: usl_accounting
+#: model:ir.model.fields,help:usl_accounting.field_res_users__usl_expense_multi_company
+msgid "Maintain one company-specific employee profile in each allowed company. This lets the user submit expenses after switching the active company without merging HR, payroll, approval or accounting records between legal entities."
+msgstr "Conserver une fiche employé propre à chaque société autorisée. L’utilisateur peut ainsi soumettre des dépenses après un changement de société active, sans fusion des données RH, de paie, d’approbation ou de comptabilité entre entités juridiques."
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_host__validated_pattern_id
+msgid "Validated Pattern"
+msgstr "Modèle validé"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__observed_final_host
+msgid "Observed Final Host"
+msgstr "Hôte final observé"
+
+#. module: usl_accounting
+#: model:ir.model.fields,field_description:usl_accounting.field_usl_mail_pdf_pattern__observed_final_path_template
+msgid "Observed Final Path Template"
+msgstr "Modèle de chemin final observé"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_ingestion_config__provider__other
+msgid "Other scheduled export"
+msgstr "Autre export planifié"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_ingestion_config__provider__shine
+msgid "Shine"
+msgstr "Shine"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_ingestion_file__processing_state__failed
+msgid "Failed"
+msgstr "Échec"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_ingestion_file__processing_state__pending
+msgid "Pending"
+msgstr "En attente"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_statement__transaction_check_status__ready
+msgid "Complete"
+msgstr "Complet"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_statement_exception__kind__account
+msgid "Bank account mismatch"
+msgstr "Compte bancaire différent"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_statement_exception__kind__evidence
+msgid "Evidence needs review"
+msgstr "Justificatif à vérifier"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_statement_exception__state__open
+msgid "Open"
+msgstr "Ouverte"
+
+#. module: usl_accounting
+#: model:ir.model.fields.selection,name:usl_accounting.selection__account_bank_statement_exception__state__resolved
+msgid "Resolved"
+msgstr "Résolue"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.vendor_bill_merge_list
+msgid "Review"
+msgstr "Vérifier"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_form
+msgid "Shine monthly export"
+msgstr "Export mensuel Shine"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_form
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_list
+msgid "Bank account"
+msgstr "Compte bancaire"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_form
+msgid "From"
+msgstr "Du"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_form
+msgid "To"
+msgstr "Au"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_config_form
+msgid "Result"
+msgstr "Résultat"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_file_form
+msgid "Integrity"
+msgstr "Intégrité"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_file_form
+msgid "Retained Bank Export File"
+msgstr "Fichier d’export bancaire conservé"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_form
+msgid "Exceptions"
+msgstr "Exceptions"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_upload_form
+msgid "Choose the original PDF downloaded from the bank. It will replace the\n                    damaged copy for this month and be saved in Documents."
+msgstr "Choisissez le PDF d’origine téléchargé depuis la banque. Il remplacera la\n                    copie endommagée de ce mois et sera enregistré dans Documents."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_upload_form
+msgid "Add a missing attachment or a freshly downloaded export when the email\n                    link has expired. Odoo retains the file with the original email."
+msgstr "Ajoutez une pièce jointe manquante ou un nouvel export téléchargé si le lien\n                    de l’e-mail a expiré. Odoo conserve le fichier avec l’e-mail d’origine."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_upload_form
+msgid "Verify the PDF, make it the official statement for this month, and send the exact file to Documents."
+msgstr "Vérifie le PDF, en fait le relevé officiel de ce mois et envoie ce fichier exact dans Documents."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_upload_form
+msgid "Add file"
+msgstr "Ajouter le fichier"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_ingestion_upload_form
+msgid "Keep this file with the received bank email so the export can be processed again."
+msgstr "Conserve ce fichier avec l’e-mail bancaire reçu afin de pouvoir traiter l’export à nouveau."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_exception_resolution_form
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Issue"
+msgstr "Problème"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_exception_resolution_form
+msgid "Choose what you verified. The decision and reason remain in the monthly statement history."
+msgstr "Choisissez ce que vous avez vérifié. La décision et le motif restent dans l’historique du relevé mensuel."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_exception_resolution_form
+msgid "Explain what you checked and why this decision is safe."
+msgstr "Expliquez ce que vous avez vérifié et pourquoi cette décision est fiable."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_exception_resolution_form
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Decision"
+msgstr "Décision"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_exception_resolution_form
+msgid "Record this reviewed decision, clear the issue, and keep the decision in the audit history."
+msgstr "Enregistre cette décision vérifiée, règle le problème et conserve la décision dans l’historique d’audit."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Enter the opening and closing balances shown on the official PDF. Odoo keeps any difference visible instead of creating a balancing transaction."
+msgstr "Saisissez les soldes d’ouverture et de clôture indiqués sur le PDF officiel. Odoo laisse tout écart visible et ne crée pas de transaction d’équilibrage."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Correct the balances copied from the official PDF and recalculate the monthly check."
+msgstr "Corrige les soldes copiés depuis le PDF officiel et recalcule le contrôle mensuel."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Choose the original monthly statement PDF downloaded from the bank. Odoo will retain it with the received email and save it in Documents."
+msgstr "Choisissez le PDF d’origine du relevé mensuel téléchargé depuis la banque. Odoo le conservera avec l’e-mail reçu et l’enregistrera dans Documents."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Confirm that the official PDF in Documents, imported movements, bank balances, and previous-month continuity have all been checked. This does not close the accounting period or match individual transactions."
+msgstr "Confirme que vous avez vérifié le PDF officiel dans Documents, les mouvements importés, les soldes bancaires et la continuité avec le mois précédent. Cette action ne clôture pas la période comptable et ne rapproche pas les transactions."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Allow a correction to this certified month. A reason is required and the statement must be certified again."
+msgstr "Autorise une correction de ce mois certifié. Un motif est obligatoire et le relevé doit être certifié à nouveau."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Movements"
+msgstr "Mouvements"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "<span class=\"o_stat_text\">Official statement</span>"
+msgstr "<span class=\"o_stat_text\">Relevé officiel</span>"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Open the exact official statement version retained in Documents for this month."
+msgstr "Ouvre la version exacte du relevé officiel conservée dans Documents pour ce mois."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Review this specific issue, record the decision and reason, and clear it from the monthly check."
+msgstr "Vérifie ce problème précis, enregistre la décision et le motif, puis le retire du contrôle mensuel."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Status"
+msgstr "Statut"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Official statement"
+msgstr "Relevé officiel"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Matching transactions to invoices is separate work and does not block this monthly bank check."
+msgstr "Le rapprochement des transactions avec les factures est un travail distinct. Il ne bloque pas ce contrôle bancaire mensuel."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Difference"
+msgstr "Écart"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Period"
+msgstr "Période"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Transactions"
+msgstr "Transactions"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review
+msgid "Resolved by"
+msgstr "Résolu par"
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_users_form_multi_company_expenses
+msgid "Create and maintain one company-specific employee profile for each allowed company. This shares the person and login, not contracts, payroll, approvals or accounting records."
+msgstr "Crée et maintient une fiche employé propre à chaque société autorisée. La personne et son compte de connexion sont communs, mais pas les contrats, la paie, les approbations ni les données comptables."
+
+#. module: usl_accounting
+#: model_terms:ir.ui.view,arch_db:usl_accounting.view_users_form_multi_company_expenses
+msgid "Ensure this user has one active employee profile in each allowed company that is not excluded. Existing expenses and company-specific HR information are not merged or removed."
+msgstr "Vérifie que cet utilisateur a une fiche employé active dans chaque société autorisée qui n’est pas exclue. Les dépenses existantes et les informations RH propres à chaque société ne sont ni fusionnées ni supprimées."
+
+#. module: usl_accounting
+#: model:mail.activity.type,summary:usl_accounting.mail_activity_type_bank_statement_review
+msgid "Review monthly bank statement"
+msgstr "Vérifier le relevé bancaire mensuel"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/migrations/saas~19.3.2.1.8/post-migrate.py:0
+msgid "Review the retained file and retry."
+msgstr "Vérifiez le fichier conservé et réessayez."

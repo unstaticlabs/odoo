@@ -1357,3 +1357,9 @@ msgstr "Notes de frais sans justificatif"
 #: code:addons/usl_home/models/home_service.py:0
 msgid "This task metric is not available."
 msgstr "Cet indicateur de tâches n’est pas disponible."
+
+#. module: usl_home
+#. odoo-javascript
+#: code:addons/usl_home/static/src/home/home.js:0
+msgid "Open %s tasks (%s)"
+msgstr "Ouvrir les tâches « %s » (%s)"

@@ -1931,6 +1931,7 @@ msgid "Assistant off · visible to internal users."
 msgstr "Assistant désactivé · visible par les utilisateurs internes."
 
 #. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.res_config_settings_view_form_feedback
 msgid "Gemini API key (optional)"
 msgstr "Clé API Gemini (facultative)"
 
@@ -1939,18 +1940,22 @@ msgid "Local replies active"
 msgstr "Réponses locales actives"
 
 #. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.res_config_settings_view_form_feedback
 msgid "Saves each report in Inbox, then uses Gemini—or fixed local replies when no key is saved—to clarify and draft it."
 msgstr "Enregistre chaque retour dans la boîte de réception, puis utilise Gemini — ou des réponses locales prédéfinies sans clé — pour le préciser et le préparer."
 
 #. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.res_config_settings_view_form_feedback
 msgid "Required only when a Gemini key is saved. The paid tier may retain stateful interactions for seven days."
 msgstr "Requis uniquement lorsqu’une clé Gemini est enregistrée. L’offre payante peut conserver les interactions avec état pendant sept jours."
 
 #. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.res_config_settings_view_form_feedback
 msgid "Stored on the server for all companies. Without a key, Odoo uses fixed local replies and sends nothing externally."
 msgstr "Stockée sur le serveur pour toutes les sociétés. Sans clé, Odoo utilise des réponses locales prédéfinies et n’envoie rien à l’extérieur."
 
 #. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.res_config_settings_view_form_feedback
 msgid "Checks the local assistant or Gemini. When Projects MCP is configured, it also checks read-only project access. It does not create feedback."
 msgstr "Vérifie l’assistant local ou Gemini. Lorsque Projects MCP est configuré, vérifie aussi l’accès en lecture seule aux projets. Ne crée aucun retour."
 
@@ -2534,6 +2539,7 @@ msgid "The Projects MCP endpoint could not be reached. Check its URL and service
 msgstr "Le MCP Projets est inaccessible. Vérifiez son URL et l’état du service."
 
 #. module: usl_feedback
+#. odoo-javascript
 #: code:addons/usl_feedback/static/src/js/feedback_chat_window.js:0
 msgid "Send product feedback"
 msgstr "Envoyer un retour produit"
@@ -2660,3 +2666,50 @@ msgstr "L’identité de version du retour doit être un SHA exact de 40 caract�
 #: code:addons/usl_feedback/wizard/feedback_submission.py:0
 msgid "The screenshot must belong to this feedback draft's attachments."
 msgstr "La capture d’écran doit faire partie des pièces jointes de ce brouillon de retour."
+
+#. module: usl_feedback
+#: model_terms:ir.actions.act_window,help:usl_feedback.action_feedback_maintainer
+msgid "Use New to open a card directly, or Feedback in Messages to report an issue with page details."
+msgstr "Utilisez Nouveau pour ouvrir directement une carte, ou Retour dans Messages pour signaler un problème avec les détails de la page."
+
+#. module: usl_feedback
+#: model:ir.model.fields,field_description:usl_feedback.field_project_task__usl_feedback_branch
+msgid "Delivery branch"
+msgstr "Branche de livraison"
+
+#. module: usl_feedback
+#: model:ir.model.fields,field_description:usl_feedback.field_project_task__usl_feedback_score
+msgid "Score"
+msgstr "Score"
+
+#. module: usl_feedback
+#: model:ir.model.fields,field_description:usl_feedback.field_project_task__usl_feedback_tokens
+msgid "Tokens spent"
+msgstr "Jetons consommés"
+
+#. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.res_config_settings_view_form_feedback
+msgid "<span class=\"text-success\" invisible=\"not feedback_has_gemini_api_key\">Key saved</span>\n                                <span class=\"text-muted\" invisible=\"feedback_has_gemini_api_key\">Local replies active</span>"
+msgstr "<span class=\"text-success\" invisible=\"not feedback_has_gemini_api_key\">Clé enregistrée</span>\n                                <span class=\"text-muted\" invisible=\"feedback_has_gemini_api_key\">Réponses locales actives</span>"
+
+#. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.view_feedback_task_form_collaborator
+msgid "Delivery"
+msgstr "Livraison"
+
+#. module: usl_feedback
+#: model_terms:ir.ui.view,arch_db:usl_feedback.view_feedback_task_quick_create
+msgid "What should the product team look at?"
+msgstr "Que doit examiner l’équipe produit ?"
+
+#. module: usl_feedback
+#. odoo-javascript
+#: code:addons/usl_feedback/static/src/js/feedback_messaging_menu.js:0
+msgid "Please wait while the file is uploading."
+msgstr "Veuillez patienter pendant l’importation du fichier."
+
+#. module: usl_feedback
+#. odoo-javascript
+#: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
+msgid "Feedback progress"
+msgstr "Suivi des retours"
