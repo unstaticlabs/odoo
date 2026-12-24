@@ -48,7 +48,8 @@ function useVersion(live, file, version, size, wait = 0) {
         let timer;
         const load = async () => {
             clearTimeout(timer);
-            const blob = url ? null : await inTurn(() => live.image(file, version, size));
+            // Its turn may come after its card has gone, or wants another size.
+            const blob = url ? null : await inTurn(() => (gone ? null : live.image(file, version, size)));
             if (gone || url) {
                 return;
             }
@@ -97,6 +98,6 @@ export function usePicture({ live, version, picture }, file, card) {
     return {
         small: small.source,
         sharp: larger !== undefined && sharp.source,
-        busy: small.source === null || Boolean(picture && larger !== undefined && sharp.size !== larger),
+        busy: small.source === null || Boolean(picture && small.source && larger !== undefined && sharp.size !== larger),
     };
 }
