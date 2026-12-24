@@ -1,3 +1,4 @@
+import base64
 import datetime
 import json
 import os
@@ -13,12 +14,15 @@ from jose.utils import long_to_base64
 from lxml import html
 
 from odoo import Command
+from odoo.addons.auth_totp.models.totp import TIMESTEP, hotp
 from odoo.http.session import (
     SESSION_ROTATION_INTERVAL,
     STORED_SESSION_BYTES,
     logout,
+    save_session,
     session_store,
     touch,
+    update_session_token,
 )
 from odoo.tests import HOST, HttpCase, tagged
 from odoo.tools import config
@@ -619,10 +623,10 @@ class TestPocketIDHttpLogin(HttpCase):
             record.write({field: new_value})
             self.env.flush_all()
 
-    def test_security_change_holds_after_the_next_sign_in(self):
-        """Each value of the session token, changed and then changed back."""
+    def _security_changes(self):
+        """Change each value of the session token, and then change it back."""
         user = self.user.sudo()
-        changes = {
+        return {
             "token removed": self.user.remove_oauth_access_token,
             "identity disabled": lambda: self._change_and_restore(
                 self.identity, "active", False,
@@ -640,6 +644,9 @@ class TestPocketIDHttpLogin(HttpCase):
             ),
             "passkey changed": self._add_and_remove_passkey,
         }
+
+    def test_security_change_holds_after_the_next_sign_in(self):
+        changes = self._security_changes()
         covered = {
             "id", "login", "password", "active", "totp_secret",
             "auth_passkey_key_ids", "usl_oauth_session_key",
@@ -711,6 +718,156 @@ class TestPocketIDHttpLogin(HttpCase):
         self.assertTrue(session)
         session._revoke()
 
+    def _make_rotation_due(self, cookie, **values):
+        session = session_store().get(cookie)
+        session.update(values)
+        session["create_time"] -= SESSION_ROTATION_INTERVAL
+        session_store().save(session)
+
+    def _open_app_during(self, cookie, change):
+        """Open the app, and make the change in the middle of the request."""
+        def change_then_touch(session):
+            # In a thread: this is not the request that is held.
+            with ThreadPoolExecutor(1) as other_request:
+                other_request.submit(change).result()
+                self.env.flush_all()
+            touch(session)
+
+        self.opener.cookies.clear()
+        self.opener.cookies.set("session_id", cookie, domain=HOST)
+        with patch(
+            "odoo.addons.web.controllers.home.touch",
+            side_effect=change_then_touch,
+        ) as held:
+            response = self.url_open("/odoo", allow_redirects=False)
+        held.assert_called_once()
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("session_id", response.cookies)
+
+    def test_security_change_during_a_request(self):
+        for name, change in self._security_changes().items():
+            with self.subTest(change=name):
+                cookie = self._sign_in_new_device("token-one")
+                self.assertTrue(self._open_app(cookie))
+                self._make_rotation_due(cookie)
+                self._open_app_during(cookie, change)
+                self.assertFalse(self._open_app(cookie))
+
+    def test_security_change_before_a_route_without_a_check(self):
+        cookie = self._sign_in_new_device("token-one")
+        self.assertTrue(self._open_app(cookie))
+        self._make_rotation_due(cookie)
+        self.user.sudo().write({"password": "a-new-password"})
+        self.url_open("/web/login", allow_redirects=False)
+        self.assertFalse(self._open_app(self.opener.cookies["session_id"]))
+        self.assertFalse(self._open_app(cookie))
+
+    def test_security_change_during_a_sign_in(self):
+        def change_then_save(request, *args):
+            if request.session.should_rotate and request.session.uid:
+                self.user.sudo().write({"password": "a-new-password"})
+                self.env.flush_all()
+                changed.append(True)
+            return save_session(request, *args)
+
+        changed = []
+        with patch(
+            "odoo.http.dispatcher.save_session", side_effect=change_then_save,
+        ):
+            cookie = self._sign_in_new_device("token-one")
+        self.assertEqual(changed, [True])
+        self.assertFalse(self._open_app(cookie))
+
+    def test_sign_in_replaces_the_session_of_another_user(self):
+        admin = self.env.ref("base.user_admin")
+        previous = self.authenticate(admin.login, admin.login).sid
+        self.assertTrue(self._open_app(previous))
+        self._authenticate_with_pocket_id()
+        cookie = self.opener.cookies["session_id"]
+        self.assertNotEqual(cookie, previous)
+        self.assertEqual(session_store().get(cookie).uid, self.user.id)
+        self.assertTrue(self._open_app(cookie))
+        self.assertFalse(self._open_app(previous))
+
+    def test_rotation_accepts_the_old_token_form(self):
+        for path in ("/odoo", "/web/login"):
+            with self.subTest(path=path):
+                cookie = self._sign_in_new_device("token-one")
+                token = self.user.sudo()._legacy_session_token_hash_compute(cookie)
+                self._make_rotation_due(cookie, session_token=token)
+                self.opener.cookies.clear()
+                self.opener.cookies.set("session_id", cookie, domain=HOST)
+                self.url_open(path, allow_redirects=False)
+                rotated = self.opener.cookies["session_id"]
+                self.assertNotEqual(rotated, cookie)
+                self.assertTrue(self._open_app(rotated))
+
+    def test_own_security_change_keeps_this_device(self):
+        user = self.user.with_user(self.user)
+        secret = base64.b32encode(b"0123456789abcdefghij").decode()
+
+        def change_password():
+            wizard = user.env["change.password.own"].create({
+                "new_password": "a-New-passw0rd!", "confirm_password": "a-New-passw0rd!",
+            })
+            return wizard, "change_password", {}
+
+        def enable_two_factor():
+            code = hotp(base64.b32decode(secret), int(time.time() / TIMESTEP))
+            wizard = user.env["auth_totp.wizard"].create({
+                "user_id": user.id, "secret": secret,
+            })
+            return wizard, "enable", {"context": {"code": str(code)}}
+
+        def disable_two_factor():
+            self.user.sudo().totp_secret = secret
+            return user, "action_totp_disable", {}
+
+        def add_passkey():
+            wizard = user.env["auth.passkey.key.create"].create({"name": "Key"})
+            return wizard, "make_key", {"registration": {"id": "test"}}
+
+        def delete_passkey():
+            passkey = user.env["auth.passkey.key"].sudo().create(
+                {"name": "Key", "credential_identifier": "test-key"},
+            )
+            return passkey, "action_delete_passkey", {}
+
+        for rotation_due in (False, True):
+            for change in (
+                change_password, enable_two_factor, disable_two_factor,
+                add_passkey, delete_passkey,
+            ):
+                with (
+                    self.subTest(change=change.__name__, rotation_due=rotation_due),
+                    patch.object(
+                        type(self.env["auth.passkey.key"]),
+                        "_verify_registration_options",
+                        return_value={
+                            "credential_id": b"test", "credential_public_key": b"test",
+                        },
+                    ),
+                ):
+                    cookie = self._sign_in_new_device("token-one")
+                    record, method, kwargs = change()
+                    self.env.flush_all()
+                    self.env.registry.clear_cache()
+                    session = session_store().get(cookie)
+                    update_session_token(session, self.env)
+                    session["identity-check-last"] = time.time()
+                    session_store().save(session)
+                    if rotation_due:
+                        self._make_rotation_due(cookie)
+                    result = self._rpc(record._name, method, record.ids, **kwargs)
+                    self.assertNotIn("error", result)
+                    self.assertNotIn("identitycheck", str(result["result"]))
+                    current = self.opener.cookies["session_id"]
+                    self.assertEqual(current != cookie, rotation_due)
+                    self.assertTrue(self._open_app(current))
+                self.user.sudo().totp_secret = False
+                self.user.sudo().auth_passkey_key_ids.unlink()
+                self.env.flush_all()
+
     def test_session_that_ended_during_a_request_stays_ended(self):
         for end in (self._end_by_logout, self._end_by_device_revocation):
             for rotation_due in (False, True):
@@ -718,26 +875,8 @@ class TestPocketIDHttpLogin(HttpCase):
                     cookie = self._sign_in_new_device("token-one")
                     self.assertTrue(self._open_app(cookie))
                     if rotation_due:
-                        session = session_store().get(cookie)
-                        session["create_time"] -= SESSION_ROTATION_INTERVAL
-                        session_store().save(session)
-
-                    def end_then_touch(session):
-                        # In a thread: this is not the request that is held.
-                        with ThreadPoolExecutor(1) as other_request:
-                            other_request.submit(end, cookie).result()
-                        touch(session)
-
-                    self.opener.cookies.clear()
-                    self.opener.cookies.set("session_id", cookie, domain=HOST)
-                    with patch(
-                        "odoo.addons.web.controllers.home.touch",
-                        side_effect=end_then_touch,
-                    ) as held:
-                        response = self.url_open("/odoo", allow_redirects=False)
-                    held.assert_called_once()
-                    self.assertEqual(response.status_code, 200)
-                    self.assertNotIn("session_id", response.cookies)
+                        self._make_rotation_due(cookie)
+                    self._open_app_during(cookie, lambda: end(cookie))
                     identifier = cookie[:STORED_SESSION_BYTES]
                     self.assertEqual(
                         session_store().get_missing_session_identifiers([identifier]),

@@ -271,13 +271,18 @@ def finalize(session: Session, env: Environment) -> None:
     env = env(user=uid)
     user_context = dict(env['res.users'].context_get())
 
+    # Not _compute_session_token: its cache knows the sid but not the user, and
+    # this sid can belong to a session of another user.
+    session_token = env.user._session_token_hash_compute(
+        session.sid, env.user._session_token_get_values())
+
     session.should_rotate = True
     session.update({
         'db': env.registry.db_name,
         'login': login,
         'uid': uid,
         'context': user_context,
-        'session_token': env.user._compute_session_token(session.sid),
+        'session_token': session_token,
     })
 
 
@@ -402,6 +407,26 @@ def update_session_token(session: Session, env: Environment) -> None:
     session['session_token'] = user._compute_session_token(session.sid)
 
 
+def get_valid_user_values(session: Session, env: Environment) -> tuple | None:
+    """
+    Read the user values that the session token depends on.
+
+    It does not use the cache of ``_compute_session_token``: another process can
+    have changed the user since the start of the request.
+
+    :return: ``None`` when the session is not valid with these values.
+    """
+    user = env['res.users'].browse(session.uid)
+    values = user._session_token_get_values()
+    token = session.session_token or ''
+    if values and (
+        consteq(user._session_token_hash_compute(session.sid, values), token)
+        or consteq(user._legacy_session_token_hash_compute(session.sid) or '', token)
+    ):
+        return values
+    return None
+
+
 def check(session: Session, request_or_env: Request | Environment) -> None:
     """
     Verify that the session is not expired, and that the token saved
@@ -507,6 +532,9 @@ class SessionStore:
             fcntl.flock(fd, fcntl.LOCK_EX)
             yield
         finally:
+            # A child process forked in the meantime has a copy of the fd, so
+            # to close it is not enough.
+            fcntl.flock(fd, fcntl.LOCK_UN)
             os.close(fd)
 
     def _get_stored(self, session: Session) -> Session | None:
@@ -558,7 +586,7 @@ class SessionStore:
     def delete(self, session: Session) -> None:
         """ Delete a session. """
         session_path = self.get_session_path(session.sid)
-        with self._lock(os.path.dirname(session_path)), suppress(OSError):
+        with suppress(OSError), self._lock(os.path.dirname(session_path)):
             os.unlink(session_path)
 
     def get(self, sid: str, *, keep_sid: bool = False) -> Session:
@@ -606,24 +634,36 @@ class SessionStore:
         Meanwhile with a hard rotation the entire session id is changed, which
         is useful in cases such as logging the user out.
         """
+        values = None
         if session.uid:
             assert env, "saving this session requires an environment"
+            values = get_valid_user_values(session, env)
+            if values is None:
+                # The user changed during this request: the session ended.
+                session.can_save = False
+                if not soft:
+                    self.delete(session)
+                return
+
+        def set_sid(sid):
+            session.sid = sid
+            if session.uid:
+                user = env['res.users'].browse(session.uid)
+                session.session_token = user._session_token_hash_compute(sid, values)
+
         if not soft:
             if session.delete_all_sids:
                 self.delete_from_identifiers([session.sid[:STORED_SESSION_BYTES]])
                 session.delete_all_sids = False
             else:
                 self.delete(session)
-            session.sid = self.generate_key()
-            if session.uid:
-                update_session_token(session, env)
+            set_sid(self.generate_key())
             self._write_rotated(session)
             return
 
         # Parallel requests loaded the same key, so they get the same successor.
         next_key = session.pop('_next_key', None) or self.generate_key()[STORED_SESSION_BYTES:]
         next_sid = session.sid[:STORED_SESSION_BYTES] + next_key
-        next_token = session.uid and env['res.users'].browse(session.uid)._compute_session_token(next_sid)
         with self._lock(os.path.dirname(self.get_session_path(session.sid))):
             # Multiple network requests can occur at the same time, all using the old session.
             # We don't want to create a new session for each request, it's better to reference the one already made.
@@ -640,11 +680,9 @@ class SessionStore:
             self._write(session)
             # Now prepare the new session
             session['gc_previous_sessions'] = True
-            session.sid = next_sid
             del session['deletion_time']
             del session['next_sid']
-            if session.uid:
-                session.session_token = next_token
+            set_sid(next_sid)
             self._write_rotated(session)
 
     def _write_rotated(self, session: Session) -> None:
@@ -696,7 +734,7 @@ class SessionStore:
                 continue
             normalized_path = os.path.normpath(os.path.join(self.path, identifier[:2], identifier + '*'))
             if normalized_path.startswith(self.path):
-                with self._lock(os.path.dirname(normalized_path)):
+                with suppress(OSError), self._lock(os.path.dirname(normalized_path)):
                     for fn in glob.glob(normalized_path):
                         with suppress(OSError):
                             os.unlink(fn)

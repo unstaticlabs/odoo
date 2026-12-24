@@ -262,6 +262,28 @@ class TestSessionStoreConcurrency(BaseCase):
         self.store.save(first)
         self.assertEqual(self._load(sid).debug, "3")
 
+    def test_delete_without_a_directory(self):
+        session = self.store.new()
+        with patch("odoo.http.session.os.makedirs", side_effect=PermissionError):
+            self.store.delete(session)
+            self.store.delete_from_identifiers([session.sid[:STORED_SESSION_BYTES]])
+
+    def test_lock_is_free_after_a_fork(self):
+        session = self._load(self._signed_in())
+        directory = os.path.dirname(self.store.get_session_path(session.sid))
+        with self.store._lock(directory):
+            fd = next(
+                fd for fd in range(3, 1024)
+                if os.path.exists(f"/dev/fd/{fd}")
+                and os.path.realpath(f"/proc/self/fd/{fd}") == os.path.realpath(directory)
+            )
+            copy = os.dup(fd)  # what a forked process keeps
+        self.addCleanup(os.close, copy)
+        thread = Thread(target=self.store.save, args=(session,), daemon=True)
+        thread.start()
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
+
     def test_vacuum_removes_only_inactive_sessions(self):
         inactive, active = self._signed_in(), self._signed_in()
         os.utime(self.store.get_session_path(inactive), (time.time() - 11,) * 2)

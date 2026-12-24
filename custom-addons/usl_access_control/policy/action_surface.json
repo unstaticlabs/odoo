@@ -1151789,7 +1151789,7 @@
           "path": "odoo/addons/base/models/res_users.py"
         },
         {
-          "line": 1172,
+          "line": 1189,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         },
         {
@@ -1151859,7 +1151859,7 @@
       ],
       "sources": [
         {
-          "line": 1141,
+          "line": 1158,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         },
         {
@@ -1152034,7 +1152034,7 @@
       ],
       "sources": [
         {
-          "line": 214,
+          "line": 215,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         },
         {
@@ -1152130,7 +1152130,7 @@
       ],
       "sources": [
         {
-          "line": 1160,
+          "line": 1177,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         },
         {
@@ -1164454,7 +1164454,7 @@
           "path": "odoo/addons/base/models/res_users.py"
         },
         {
-          "line": 1167,
+          "line": 1184,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         },
         {
@@ -1170743,7 +1170743,7 @@
       ],
       "sources": [
         {
-          "line": 1028,
+          "line": 1029,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         },
         {
@@ -1719701,7 +1719701,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1049,
+          "line": 1066,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719716,7 +1719716,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 255,
+          "line": 256,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719731,7 +1719731,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 84,
+          "line": 85,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719746,7 +1719746,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 633,
+          "line": 634,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719761,7 +1719761,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 633,
+          "line": 634,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719776,7 +1719776,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 633,
+          "line": 634,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719791,7 +1719791,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 633,
+          "line": 634,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719806,7 +1719806,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 877,
+          "line": 878,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719821,7 +1719821,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 877,
+          "line": 878,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719836,7 +1719836,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 699,
+          "line": 700,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719851,7 +1719851,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 699,
+          "line": 700,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719866,7 +1719866,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 699,
+          "line": 700,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719881,7 +1719881,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 699,
+          "line": 700,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719896,7 +1719896,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 699,
+          "line": 700,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719911,7 +1719911,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 699,
+          "line": 700,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719926,7 +1719926,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 604,
+          "line": 605,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719941,7 +1719941,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 604,
+          "line": 605,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719956,7 +1719956,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 604,
+          "line": 605,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719971,7 +1719971,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 367,
+          "line": 368,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1719986,7 +1719986,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 992,
+          "line": 993,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720001,7 +1720001,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 992,
+          "line": 993,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720016,7 +1720016,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 942,
+          "line": 943,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720031,7 +1720031,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 942,
+          "line": 943,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720046,7 +1720046,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 315,
+          "line": 316,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720061,7 +1720061,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 354,
+          "line": 355,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720076,7 +1720076,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 907,
+          "line": 908,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720091,7 +1720091,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 907,
+          "line": 908,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720106,7 +1720106,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 832,
+          "line": 833,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720121,7 +1720121,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 832,
+          "line": 833,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720136,7 +1720136,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 832,
+          "line": 833,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720154,7 +1720154,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1141,
+          "line": 1158,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720172,7 +1720172,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 214,
+          "line": 215,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720190,7 +1720190,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1028,
+          "line": 1029,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720208,7 +1720208,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1028,
+          "line": 1029,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720226,7 +1720226,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 1028,
+          "line": 1029,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1720244,7 +1720244,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 1028,
+          "line": 1029,
           "path": "custom-addons/usl_pocketid/models/res_users.py"
         }
       ]
@@ -1791458,7 +1791458,7 @@
       "manifest_sha256": "2f965d0bccdf18693793cf93e3a99130c327383bb769c345b3515b93cb12a148",
       "name": "usl_pocketid",
       "origin": "custom",
-      "source_sha256": "a7b4d330af99efcc47107f19d36ccad0f183b570935b0169bb783418c7e59726",
+      "source_sha256": "83f1a09275c24b6ab362694a97c3dc02e9863c4ba75a9b69f5784edf1e240c5a",
       "version": "saas~19.3.1.4.6"
     },
     {

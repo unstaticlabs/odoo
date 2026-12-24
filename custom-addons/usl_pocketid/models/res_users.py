@@ -4,6 +4,7 @@ import time
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
+from odoo.http.session import get_valid_user_values
 
 from ..exceptions import PocketIDAccessDenied, PocketIDReason
 from ..policy import (
@@ -1044,6 +1045,22 @@ class ResUsers(models.Model):
                     {"usl_oauth_session_key": secrets.token_urlsafe(32)},
                 )
                 user.flush_recordset(["usl_oauth_session_key"])
+        return result
+
+    def _change_password(self, new_passwd):
+        # A person who changes their own password stays signed in on this device.
+        session = request and request.session
+        keep = (
+            session
+            and session.uid == self.id
+            and get_valid_user_values(session, self.env) is not None
+        )
+        result = super()._change_password(new_passwd)
+        if keep:
+            self.env.flush_all()
+            session.session_token = self._session_token_hash_compute(
+                session.sid, self._session_token_get_values(),
+            )
         return result
 
     def _check_credentials(self, credential, env):
