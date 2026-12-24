@@ -5198,9 +5198,11 @@ def _active_cron_policy(target, runner):
 
 
 # One code per queue, so that a refused release names the queue to look at.
+# failed_documents is reported but never refuses: it counts files that wait for a
+# person in Documents. Health refuses a broken archive service, and
+# validate_restore refuses documents that failed because of the release.
 FAILED_QUEUE_CODES = {
     "failed_mail": "odoo:failed-mail",
-    "failed_documents": "odoo:failed-documents",
     "bank_failed": "odoo:failed-bank-imports",
     "payment_failed": "odoo:failed-payments",
     "sign_archive_failed": "odoo:failed-signature-archives",

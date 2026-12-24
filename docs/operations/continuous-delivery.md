@@ -547,12 +547,22 @@ artifact lives with the GitOps pipeline, not on the host, and is not read here.
 
 When `health` or `smoke` refuses a release, `usl-stack` names the failed
 controls on standard error. Failed work has one code per queue:
-`odoo:failed-documents`, `odoo:failed-mail`, `odoo:failed-bank-imports`,
-`odoo:failed-payments` or `odoo:failed-signature-archives`. Correct the failed
-work, then start the release again.
+`odoo:failed-mail`, `odoo:failed-bank-imports`, `odoo:failed-payments` or
+`odoo:failed-signature-archives`. Correct the failed work, then start the
+release again.
 
-For documents, the failures show in the **Needs attention** view, which the
-Documents sidebar does not list. Open it with this path on the Odoo host:
+A failed document does not refuse a release. It is one file that a person added
+and that Paperless did not archive, so it says nothing about the release.
+`smoke` reports the number in `controls.odoo.failed_documents`. Two other checks
+still refuse:
+
+- `health` refuses when the archive service is down or unhealthy
+  (`paperless:http`, `paperless-webserver:unhealthy`);
+- the comparison before and after the upgrade refuses when the number of failed
+  documents grows. Nobody can add a file then, so the release caused it.
+
+The failures wait in the **Needs attention** view, which the Documents sidebar
+does not list. Open it with this path on the Odoo host:
 `/odoo/action-usl_documents.action_documents_workspace?usl_filters=%7B%22workspace%22%3A%22attention%22%7D`.
 Read the message and select **Dismiss**. Only a Document User who sent the file
 or a Document Administrator can do this, and the company of the file must be
@@ -766,7 +776,8 @@ classes:
 - release-owned access controls may change. A plan that production derives
   itself carries no staging digest to compare;
 - known pending queues may drain while writers are stopped, but may not grow,
-  and every failed queue or cron count must remain zero.
+  and every failed queue or cron count must remain zero. Failed documents are
+  the exception: their number may not grow.
 
 Unknown or missing control fields fail closed. Control manifest v2 adds
 fingerprints for company structure, user/company/group authority, Pocket ID

@@ -18,10 +18,13 @@ TARGETS = ROOT / "operations/targets"
 
 
 class HealthRunner:
-    def __init__(self, target, *, proxy_mode: bool = True, websocket_refusals: int = 0) -> None:
+    def __init__(
+        self, target, *, proxy_mode: bool = True, websocket_refusals: int = 0, paperless_status: int = 200,
+    ) -> None:
         self.target = target
         self.proxy_mode = proxy_mode
         self.websocket_refusals = websocket_refusals
+        self.paperless_status = paperless_status
         self.commands: list[list[str]] = []
 
     def run(self, command: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -53,6 +56,11 @@ class HealthRunner:
                         }
                     ),
                     "",
+                )
+            if command[-1] == self.target.value["admission_endpoints"]["paperless"].rstrip("/") + "/api/":
+                # curl writes 000 and fails when nothing answers.
+                return subprocess.CompletedProcess(
+                    command, 0 if self.paperless_status else 7, f"{self.paperless_status:03}", "",
                 )
             return subprocess.CompletedProcess(command, 0, "200", "")
         joined = " ".join(command)
@@ -122,9 +130,9 @@ class TargetWithRunner:
 
 
 class HealthContractTests(unittest.TestCase):
-    def run_health(self, *, proxy_mode: bool = True, websocket_refusals: int = 0) -> tuple[int, dict, HealthRunner]:
+    def run_health(self, *, paperless_health: str = "healthy", **runner_options) -> tuple[int, dict, HealthRunner]:
         target = load_target("production", TARGETS)
-        runner = HealthRunner(target, proxy_mode=proxy_mode, websocket_refusals=websocket_refusals)
+        runner = HealthRunner(target, **runner_options)
         wrapped = TargetWithRunner(target, runner)
         containers = []
         project = target.project
@@ -138,7 +146,7 @@ class HealthContractTests(unittest.TestCase):
                 {
                     "Service": service,
                     "State": "running",
-                    "Health": "healthy",
+                    "Health": paperless_health if service == target.value["services"]["paperless"] else "healthy",
                     "Networks": networks,
                 }
             )
@@ -235,6 +243,17 @@ class HealthContractTests(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertIn("odoo:websocket", report["failures"])
         self.assertEqual(sum("--include" in command for command in runner.commands), 6)
+
+    def test_a_broken_archive_service_refuses_the_release(self) -> None:
+        # Smoke does not refuse on failed documents, so health must see this itself.
+        for options, code in (
+            ({"paperless_status": 0}, "paperless:http"),
+            ({"paperless_status": 502}, "paperless:http"),
+            ({"paperless_health": "unhealthy"}, "paperless-webserver:unhealthy"),
+        ):
+            with self.subTest(options=options):
+                result, report, _runner = self.run_health(**options)
+                self.assertEqual((result, report["failures"]), (2, [code]))
 
     def test_health_rejects_false_proxy_mode(self) -> None:
         result, report, _runner = self.run_health(proxy_mode=False)

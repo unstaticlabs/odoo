@@ -29,6 +29,8 @@ class RecoveryWorkflowFailureTests(unittest.TestCase):
         evidence = compare(before, copy.deepcopy(before), fingerprint("invented-row-1:error"), fingerprint("invented-row-1:error"))
         self.assertEqual(before, original)
         self.assertEqual(evidence["workflow_failures"]["roles"]["failed_documents"]["count"], 1)
+        # The ordinary release rule still refuses other failed work.
+        before["odoo"]["failed_mail"] = 1
         with self.assertRaises(controls.ControlManifestError):
             controls.validate_restore(before, before, require_unchanged_release=True)
 

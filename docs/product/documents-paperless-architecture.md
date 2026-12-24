@@ -258,7 +258,8 @@ targets are excluded from the metadata hash, so the same binary with the same
 classification on another record adds a relationship; changed content on the
 same attachment becomes a Paperless version. Retry identity is the native
 attachment, content hash and metadata hash. Failed operations stay visible until
-retry or acknowledgement.
+retry or acknowledgement. They do not stop a release: see
+[Continuous delivery](../operations/continuous-delivery.md).
 
 The native attachment remains the record's immediate copy throughout this
 flow. Its card reads the latest operation in one bounded query, polls only while
