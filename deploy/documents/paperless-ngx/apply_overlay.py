@@ -7,7 +7,7 @@ from pathlib import Path
 SOURCE_ROOT = Path(
     sys.argv[1] if len(sys.argv) > 1 else "/usr/src/paperless/src",
 ).resolve()
-MISMATCH_MESSAGE = "Paperless v3.6.2 source is incompatible with the USL overlay"
+MISMATCH_MESSAGE = "Paperless v3.6.3 source is incompatible with the USL overlay"
 
 
 def patch_file(
@@ -1116,7 +1116,7 @@ _WORKFLOW_AI_DISABLED = (
 
 patch_file(
     "documents/serialisers.py",
-    "70734474c8c3728e15001aaa54428c53961e7eac76d1f437874c55c622d9b3ef",
+    "b474f11d545378e3409bb76e32b82c8059297310625f522af3038d50033b9a9f",
     (
         (
             '''        if (

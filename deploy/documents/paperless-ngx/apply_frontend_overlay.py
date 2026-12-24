@@ -1,11 +1,11 @@
-"""Apply the USL personal-AI UI to the exact Paperless v3.6.2 frontend."""
+"""Apply the USL personal-AI UI to the exact Paperless v3.6.3 frontend."""
 
 import sys
 from hashlib import sha256
 from pathlib import Path
 
 SOURCE_ROOT = Path(sys.argv[1]).resolve()
-MISMATCH_MESSAGE = "Paperless v3.6.2 frontend is incompatible with the USL overlay"
+MISMATCH_MESSAGE = "Paperless v3.6.3 frontend is incompatible with the USL overlay"
 
 
 def patch_file(
@@ -205,7 +205,7 @@ patch_file(
 
 patch_file(
     "src/app/components/app-frame/app-frame.component.ts",
-    "7861362618a2f36308ae86cb01c0af7b6ac74eea6805aff125f5e7055541a115",
+    "421895c7a125cbe3c13862111af5be5c83e4f2168517b393555d9ee874b51e9e",
     (
         (
             """import { OpenDocumentsService } from 'src/app/services/open-documents.service'
@@ -364,7 +364,7 @@ patch_file(
 
 patch_file(
     "src/locale/messages.fr_FR.xlf",
-    "937bbb9340afd140e4b18fada9c0310654abf50a52013970ea0375b1a1daebcb",
+    "d13a62169b48ee952f89354ee964ba407623f9fd15dccb267a1a7b183e740942",
     (
         (
             """    </body>
