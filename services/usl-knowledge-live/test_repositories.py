@@ -138,6 +138,92 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.store.commit("")
         self.assertEqual(self.git("ls-files", at=self.root), "Other.canvas\n")
 
+    async def test_a_page_knows_when_git_has_what_it_says(self):
+        room = self.store.room("Studio/Week.md")
+        page = Page(room)
+
+        def told():
+            room.tell_git()
+            page.read()
+            return [said["has"] for said in page.said if said["type"] == "git"][-1]
+
+        async def commit():
+            room.save()
+            await self.store.commit(room.path)
+
+        page.type("Monday. ")
+        await commit()
+        self.assertIsNone(told())
+        await self.link()
+        self.assertTrue(told())
+        page.type("Tuesday. ")
+        self.assertFalse(told())
+        await commit()
+        self.assertFalse(told())
+        remote = self.links.remote
+
+        async def written_meanwhile(folder, *arguments):
+            if arguments[0] == "push" and "Wednesday" not in room.file.read_text():
+                page.type("Wednesday. ")
+                await commit()
+            return await remote(folder, *arguments)
+
+        with patch.object(self.links, "remote", written_meanwhile):
+            await self.links.sync("Studio")
+        self.assertIn("Tuesday", self.in_git("Week.md"))
+        self.assertNotIn("Wednesday", self.in_git("Week.md"))
+        self.assertFalse(told())
+        await self.links.sync("Studio")
+        self.assertIn("Wednesday", self.in_git("Week.md"))
+        self.assertTrue(told())
+        # Somebody who comes later knows it too.
+        self.assertTrue([said["has"] for said in Page(room).said if said["type"] == "git"][-1])
+        # A server that never answered has nothing, whatever the one before it had.
+        self.assertEqual((await self.link(url=self.team.with_name("missing.git")))["problem"], "address")
+        self.assertFalse(told())
+        await self.links.follow([])
+        self.assertIsNone(told())
+        await self.link(url=self.team.with_name("missing.git"))
+        self.assertFalse(told())
+
+    async def test_a_board_changed_before_a_note_moves_waits_for_git(self):
+        (self.root / "Studio").mkdir(exist_ok=True)
+        (self.root / "Studio/Board.canvas").write_text(canvas(note("a", "A"), {**picture("card"), "file": "Studio/Idea.md"}))
+        (self.root / "Studio/Idea.md").write_text("An idea\n")
+        board, page = self.store.room("Studio/Board.canvas"), None
+        await self.link()
+        page = Page(board)
+        running = asyncio.create_task(self.store.run())
+        self.addAsyncCleanup(asyncio.wait, [running])
+        self.addCleanup(running.cancel)
+
+        async def told(has):
+            for _ in range(100):
+                page.read()
+                if [said["has"] for said in page.said if said["type"] == "git"][-1] is has:
+                    return
+                await asyncio.sleep(0.05)
+            self.fail(f"The page was not told {has}")
+
+        await told(True)
+        remote = self.links.remote
+
+        async def away(folder, *arguments):
+            raise RuntimeError("Connection refused")
+
+        with patch.object(self.links, "remote", away):
+            self.write(board, lambda nodes: nodes["a"]["text"].insert(0, "Written while Git is away. "))
+            await told(False)
+            await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+            await self.links.sync("Studio")
+            self.assertIn("while Git is away", board.file.read_text())
+            board.tell_git()
+            await told(False)
+        self.assertEqual(self.links.remote, remote)
+        await self.links.sync("Studio")
+        self.assertIn("while Git is away", self.in_git("Board.canvas"))
+        await told(True)
+
     async def test_earlier_versions_are_found_in_both_repositories(self):
         room = self.store.room("Studio/V.canvas")
         for text in ("one", "two"):

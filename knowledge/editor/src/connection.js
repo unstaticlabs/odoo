@@ -416,6 +416,8 @@ export class Live {
             this._set({ problem: payload.problem || null });
             this._confirmed(payload.got);
             this._answered();
+        } else if (payload.type === "git") {
+            this._set({ inGit: payload.has });
         } else if (payload.type === "image") {
             this.imageListeners.forEach((listener) => listener(payload.path));
         } else if (payload.type === "records") {

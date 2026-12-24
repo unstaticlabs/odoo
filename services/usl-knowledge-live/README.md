@@ -90,6 +90,7 @@ A message that starts with the byte 100 holds JSON:
 |---|---|---|
 | service | `hello` | `epoch` names the history, `canWrite`, and the folder `images` for new ones |
 | service | `status` | `got`: how many changes of this connection are on the disk. `problem`: `unreadable`, `deleted` for a note, or nothing |
+| service | `git` | `has`: whether the Git server has what the file says; nothing when the folder goes to none |
 | service | `image` | The image `path` arrived |
 | service | `records` | These records changed in Odoo (canvases) |
 | page | `replacing` | The next change replaces everything: keep a version first |

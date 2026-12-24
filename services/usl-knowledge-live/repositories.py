@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
-from rooms import IMAGE_TYPES, KINDS, SERVICE, Conflict, GitError, Store, identity, is_note, json_message, kind_of, write_atomic
+from rooms import IMAGE_TYPES, KINDS, SERVICE, Conflict, GitError, Store, git_id, identity, is_note, json_message, kind_of, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
 
@@ -155,6 +155,7 @@ class Repositories:
         for folder in changed:
             self.later.pop(folder, None)
             self.outcome.pop(folder, None)
+            self.store.sent.pop(folder, None)
             if folder not in links:
                 # Added again, it accepts a Git server that has a new identity.
                 self.hosts_file(folder).unlink(missing_ok=True)
@@ -290,6 +291,8 @@ class Repositories:
                 if ours:
                     await self.store.git("update-ref", BOTH, ours, at=folder)
                 there = await self._files(folder, ours)
+                if same_place(link, self.links.get(folder)):
+                    self.store.sent[folder] = {name: version for name, (_mode, version) in there.items()}
                 away = {name_of(folder, path) for path in self._to_delete(folder)} - there.keys()
                 # A page may still show a note that is gone.
                 self._deleted(folder, {name for name in away if not (self.store.root / folder / name).exists() and (is_note(name) or not self._is_here(folder, name))})
@@ -750,12 +753,6 @@ class Repositories:
 
 def folders(names) -> set[str]:
     return {str(folder) for name in names for folder in PurePosixPath(name).parents}
-
-
-def git_id(content: bytes, like: str) -> str:
-    """The name Git gives to a content, as long as this other one."""
-    digest = hashlib.sha1 if len(like) == 40 else hashlib.sha256
-    return digest(b"blob %d\0" % len(content) + content).hexdigest()
 
 
 def readable(file: Path) -> bool:

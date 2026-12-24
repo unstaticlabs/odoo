@@ -94,6 +94,8 @@ const FR = {
     "Put away": "Ranger la carte",
     "Unassigned": "Non assignée",
     "Saved": "Enregistré",
+    "Also in Git": "Aussi dans Git",
+    "Not in Git yet": "Pas encore dans Git",
     "Saving…": "Enregistrement…",
     "Connecting…": "Connexion…",
     "Offline. Your changes are kept on this device and will be sent.": "Hors ligne. Vos modifications sont gardées sur cet appareil et seront envoyées.",

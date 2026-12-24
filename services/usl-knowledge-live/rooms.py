@@ -12,6 +12,7 @@ import asyncio
 import contextlib
 import errno
 import glob
+import hashlib
 import itertools
 import json
 import logging
@@ -115,6 +116,12 @@ def identity(user: dict) -> str:
 
 
 SERVICE = {"name": "USL Knowledge", "login": "knowledge@localhost"}
+
+
+def git_id(content: bytes, like: str) -> str:
+    """The name Git gives to a content, as long as this other one."""
+    digest = hashlib.sha1 if len(like) == 40 else hashlib.sha256
+    return digest(b"blob %d\0" % len(content) + content).hexdigest()
 
 
 def state_name(path: str) -> str:
@@ -237,6 +244,9 @@ class Room:
         self.keeping: asyncio.Task | None = None
         # The latest notice of Odoo about each record that changed a zone's field.
         self.notices: dict[tuple, float] = {}
+        # Whether the Git server has what the file says, as the pages know it, and that version of the file.
+        self.in_git: bool | None = None
+        self._version: tuple = (None, "")
         self._load()
 
     # -- file ---------------------------------------------------------------
@@ -498,6 +508,19 @@ class Room:
         now = time.monotonic()
         return now >= self.retry_at and (now - self.changed_at >= SAVE_IDLE or now - self.dirty_since >= SAVE_MAX)
 
+    def tell_git(self) -> None:
+        """Compare the file with the one that the Git server has, whatever brought it there."""
+        folder = self.store.folder_of(self.path)
+        said = None
+        if self.store.leaves(folder):
+            there = self.store.sent.get(folder, {}).get(str(PurePosixPath(self.path).relative_to(folder)))
+            if there and self.stamp and self.stamp != self._version[0]:
+                self._version = self.stamp, git_id(self.file.read_bytes(), there)
+            said = bool(there and self.stamp) and self.dirty_since is None and self._version[1] == there
+        if said != self.in_git:
+            self.in_git = said
+            self.broadcast(json_message({"type": "git", "has": said}))
+
     def files(self) -> set[str]:
         """The files its cards show. A page asks for its images all at once."""
         if self._files[0] != self.changes:
@@ -537,6 +560,7 @@ class Room:
         self.clients.add(client)
         images = str(PurePosixPath(self.path).parent / "images")
         self.post(client, json_message({"type": "hello", "epoch": self.epoch, "canWrite": client.can_write, "images": images}))
+        self.post(client, json_message({"type": "git", "has": self.in_git}))
         self.post(client, json_message({"type": "status", "got": 0, "problem": self._said()}))
         self.post(client, create_sync_message(self.doc))
         present = [i for other in self.clients for i in other.awareness_ids]
@@ -617,6 +641,8 @@ class Store:
         # Told which folder has something new, and says whether it goes to a Git server.
         self.committed = lambda folder: None
         self.leaves = lambda folder: False
+        # The files that the Git server of each folder has, by name, with their version.
+        self.sent: dict[str, dict[str, str]] = {}
         # Told which file says something new.
         self.wrote = lambda path: None
         # Told which file Odoo gave another name.
@@ -1244,6 +1270,8 @@ class Store:
                         room.read_outside_edits()
                     if room.save_due():
                         room.save()
+                    if poll:
+                        room.tell_git()
                     if not room.clients and not room.merging and room.dirty_since is None and now - room.changed_at > 60:
                         del self.rooms[path]
                 except Exception:
