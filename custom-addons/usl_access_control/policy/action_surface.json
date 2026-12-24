@@ -882102,12 +882102,12 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 39,
-          "path": "custom-addons/usl_project/models/project_project.py"
-        },
-        {
           "line": 3980,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 43,
+          "path": "custom-addons/usl_project/models/project_project.py"
         },
         {
           "line": 47,
@@ -883840,7 +883840,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 23,
+          "line": 27,
           "path": "custom-addons/usl_project/models/project_project.py"
         },
         {
@@ -888546,7 +888546,7 @@
           "path": "addons/mail/models/mail_thread.py"
         },
         {
-          "line": 49,
+          "line": 53,
           "path": "custom-addons/usl_project/models/project_project.py"
         },
         {
@@ -898744,12 +898744,12 @@
           "path": "addons/html_editor/models/html_field_history_mixin.py"
         },
         {
-          "line": 58,
-          "path": "custom-addons/usl_project/models/project_task.py"
-        },
-        {
           "line": 603,
           "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "line": 63,
+          "path": "custom-addons/usl_project/models/project_task.py"
         },
         {
           "path": "decorators.py"
@@ -900353,7 +900353,7 @@
           "path": "addons/project/models/project_task.py"
         },
         {
-          "line": 440,
+          "line": 445,
           "path": "custom-addons/usl_project/models/project_task.py"
         },
         {
@@ -908665,7 +908665,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 396,
+          "line": 401,
           "path": "custom-addons/usl_project/models/project_task.py"
         },
         {
@@ -909206,7 +909206,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         },
         {
@@ -1721000,7 +1721000,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 68,
+          "line": 72,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1721015,7 +1721015,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 68,
+          "line": 72,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1721030,7 +1721030,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 68,
+          "line": 72,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1721048,7 +1721048,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 39,
+          "line": 43,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1721066,7 +1721066,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 23,
+          "line": 27,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1721084,7 +1721084,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 49,
+          "line": 53,
           "path": "custom-addons/usl_project/models/project_project.py"
         }
       ]
@@ -1721099,7 +1721099,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 75,
+          "line": 80,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721114,7 +1721114,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 227,
+          "line": 232,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721129,7 +1721129,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 227,
+          "line": 232,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721144,7 +1721144,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 113,
+          "line": 118,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721159,7 +1721159,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 416,
+          "line": 421,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721174,7 +1721174,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 120,
+          "line": 125,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721189,7 +1721189,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 120,
+          "line": 125,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721204,7 +1721204,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 133,
+          "line": 138,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721219,7 +1721219,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 80,
+          "line": 85,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721234,7 +1721234,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 173,
+          "line": 178,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721249,7 +1721249,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 173,
+          "line": 178,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721264,7 +1721264,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 173,
+          "line": 178,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721279,7 +1721279,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 173,
+          "line": 178,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721294,7 +1721294,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 201,
+          "line": 206,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721309,7 +1721309,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 201,
+          "line": 206,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721324,7 +1721324,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 201,
+          "line": 206,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721342,7 +1721342,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 58,
+          "line": 63,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721360,7 +1721360,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 440,
+          "line": 445,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721378,7 +1721378,7 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 396,
+          "line": 401,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721396,7 +1721396,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 396,
+          "line": 401,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721414,7 +1721414,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721432,7 +1721432,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721450,7 +1721450,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721468,7 +1721468,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721486,7 +1721486,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721504,7 +1721504,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721522,7 +1721522,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721540,7 +1721540,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721558,7 +1721558,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721576,7 +1721576,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721594,7 +1721594,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721612,7 +1721612,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721630,7 +1721630,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721648,7 +1721648,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721666,7 +1721666,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721684,7 +1721684,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721702,7 +1721702,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1721720,7 +1721720,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 271,
+          "line": 276,
           "path": "custom-addons/usl_project/models/project_task.py"
         }
       ]
@@ -1791249,11 +1791249,11 @@
       "version": "saas~19.3.1.4.5"
     },
     {
-      "manifest_sha256": "0ead08026eba891e2369f02e4c090755c3f668110169a39366c2055dfe9b9783",
+      "manifest_sha256": "1ea5daff2ff3572db1e8eb85ba367027e00b014feca44f7d01fd9da34e940352",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "288fbbfa4634dfc95e8ee55588e8adcb80087b05522ec331b22e8455adb1c62e",
-      "version": "saas~19.3.1.0.25"
+      "source_sha256": "182864466e0553b17e7656ded5bb6211db69b340c1f4eb40a279413c69a1912c",
+      "version": "saas~19.3.1.0.26"
     },
     {
       "manifest_sha256": "fdc17bc172de42c3680d2f856c88ec910045db940de6d0fd31988944400cb74a",

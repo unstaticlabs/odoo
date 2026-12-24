@@ -27,6 +27,11 @@ class ProjectTask(models.Model):
             "the deadline, it defines the task's planned range."
         ),
     )
+    usl_project_nsfw = fields.Boolean(
+        related="project_id.usl_nsfw",
+        string="NSFW Project",
+        help="The project of this task is marked NSFW, so its card preview is blurred by default.",
+    )
     usl_dependency_date_warning = fields.Char(
         string="Dependency Schedule Warning",
         compute="_compute_usl_dependency_date_warning",

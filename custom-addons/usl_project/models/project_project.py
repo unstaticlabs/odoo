@@ -15,6 +15,10 @@ class ProjectProject(models.Model):
     # the two are linked, so native code would first hand it to the caller.
     type_ids = fields.Many2many(context={"default_user_id": False})
 
+    usl_nsfw = fields.Boolean(
+        string="NSFW",
+        help="Blur the card previews of this project until you choose to show them on your device.",
+    )
     usl_show_company_on_card = fields.Boolean(
         compute="_compute_usl_show_company_on_card",
     )
