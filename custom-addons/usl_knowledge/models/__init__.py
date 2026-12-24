@@ -1,4 +1,5 @@
 from . import canvas_view
+from . import home_search
 from . import ir_http
 from . import knowledge_canvas
 from . import knowledge_comment

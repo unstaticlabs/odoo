@@ -504,7 +504,7 @@ class KnowledgeCanvas(models.Model):
         tasks = self.env["project.task"].search(asked & Domain("project_id", "=", self.project_id.id), limit=10 if query else 30, order="priority desc, write_date desc")
         cards = self._task_cards(tasks)
         if query:
-            for group in self.env["usl.home.service"].with_context(usl_title_suggestions=True).search_records(query)["groups"]:
+            for group in self.env["usl.home.service"].with_context(usl_title_suggestions=True).search_records(query, exclude_categories=["notes"])["groups"]:
                 for found in group["records"]:
                     record = self.env[found["model"]].browse(found["id"])
                     if record._name != tasks._name or record not in tasks:

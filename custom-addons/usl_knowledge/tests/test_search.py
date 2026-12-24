@@ -1,6 +1,7 @@
 import json
 from unittest.mock import patch
 
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from odoo.addons.usl_knowledge.models import knowledge_search
@@ -129,3 +130,13 @@ class TestSearch(NoteCase):
         with patch.object(knowledge_search, "_configured_model", return_value=None):
             self.assertIsNone(self.related("temperature"))
         self.assertEqual(self.names(self.find("kiln"))[0], "Kiln")
+
+    def test_home_finds_notes_too(self):
+        Home = self.env["usl.home.service"].with_user(self.outsider)
+        [group] = Home.search_records("heats", ["notes"])["groups"]
+        self.assertEqual([(one["title"], one["context_label"], one["excerpt"]) for one in group["records"]], [("Kiln", "Demo: studio", "It heats to 1240 degrees.")])
+        self.assertFalse(Home.search_records("Only for us", ["notes"])["groups"][0]["records"])
+        action = Home.get_search_result_action("usl.knowledge.canvas", self.kiln.id)
+        self.assertEqual((action["tag"], action["context"]["active_id"]), ("usl_knowledge.note", self.kiln.id))
+        with self.assertRaises(UserError):
+            Home.get_search_result_action("usl.knowledge.canvas", self.secret.id)

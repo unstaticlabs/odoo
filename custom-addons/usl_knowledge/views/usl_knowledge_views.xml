@@ -47,7 +47,7 @@
                         <footer class="mt-auto pt-2">
                             <field name="project_id" class="text-truncate" invisible="context.get('default_project_id')"/>
                             <span t-if="record.relevance.raw_value" class="ms-auto text-nowrap text-muted">
-                                <t t-if="record.by_meaning.raw_value">Near by subject, </t><field name="relevance" widget="percentage"/>
+                                <t t-if="record.by_meaning.raw_value">Near by subject, </t><field name="relevance" widget="percentage" class="d-inline"/>
                             </span>
                         </footer>
                     </t>

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~19.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 01:37+0000\n"
-"PO-Revision-Date: 2026-12-24 01:37+0000\n"
+"POT-Creation-Date: 2026-12-24 02:23+0000\n"
+"PO-Revision-Date: 2026-12-24 02:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -275,6 +275,7 @@ msgstr "Détail"
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_ui_view__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_home_service__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_map__display_name
@@ -369,6 +370,7 @@ msgstr "À quel point ce fichier répond à la recherche, de 0 à 1."
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_ui_view__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_project__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_project_task__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_home_service__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_map__id
@@ -620,8 +622,10 @@ msgstr "Notes"
 #. odoo-javascript
 #: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
 #: model:ir.actions.act_window,name:usl_knowledge.action_canvases
+#: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__search_text
 #: model:ir.ui.menu,name:usl_knowledge.menu_canvases
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
 msgid "Notes and canvases"
 msgstr "Notes et canvas"
 
@@ -671,6 +675,12 @@ msgstr "Obsidian est relié"
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "Odoo chooses the file of a note or of a canvas."
 msgstr "Odoo choisit le fichier d’une note ou d’un canvas."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/live_files.js:0
+msgid "Odoo does not answer. Try again."
+msgstr "Odoo ne répond pas. Réessayez."
 
 #. module: usl_knowledge
 #. odoo-python
@@ -809,12 +819,6 @@ msgstr ""
 #: model:ir.model,name:usl_knowledge.model_usl_knowledge_canvas
 msgid "Shared Note or Canvas"
 msgstr "Canvas partagé"
-
-#. module: usl_knowledge
-#: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
-#: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
-msgid "Shared canvases"
-msgstr "Canvas partagés"
 
 #. module: usl_knowledge
 #. odoo-javascript
@@ -1103,6 +1107,11 @@ msgstr "À régler"
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_repository__problem__large
 msgid "Too large"
 msgstr "Trop volumineux"
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_usl_home_service
+msgid "USL Home Service"
+msgstr "Service d’accueil USL"
 
 #. module: usl_knowledge
 #. odoo-python
