@@ -220,7 +220,7 @@
         <field name="domain_force">[('create_uid', '=', user.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
     </record>
     <record id="rule_contributor_person" model="ir.rule">
-        <field name="name">Project Contributor: colleagues, and who takes part in these projects</field>
+        <field name="name">Project Contributor: colleagues, customers and followers of these projects</field>
         <field name="model_id" ref="base.model_res_partner"/>
         <field name="domain_force">['|', ('partner_share', '=', False), ('usl_takes_part', '=', True)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
     </record>
@@ -228,6 +228,29 @@
         <field name="name">Project Contributor: colleagues only</field>
         <field name="model_id" ref="base.model_res_users"/>
         <field name="domain_force">[('share', '=', False)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_own_person" model="ir.rule">
+        <field name="name">Project Contributor: change their own contact only</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="perm_read" eval="False"/>
+        <field name="domain_force">[('id', '=', user.partner_id.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_own_user" model="ir.rule">
+        <field name="name">Project Contributor: change their own preferences only</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="perm_read" eval="False"/>
+        <field name="domain_force">[('id', '=', user.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_collaborator" model="ir.rule">
+        <field name="name">Project Contributor: who else these projects are shared with</field>
+        <field name="model_id" ref="project.model_project_collaborator"/>
+        <field name="domain_force">[('project_id', 'access', 'read')] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_filter" model="ir.rule">
+        <field name="name">Project Contributor: keep a filter for themselves only</field>
+        <field name="model_id" ref="base.model_ir_filters"/>
+        <field name="perm_read" eval="False"/>
+        <field name="domain_force">[('user_ids', 'in', [user.id]), ('user_ids', 'not any', [('id', '!=', user.id)])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
     </record>
     <record id="rule_contributor_chat" model="ir.rule">
         <field name="name">Project Contributor: the chats somebody opened with them, not the channels of the company</field>

@@ -33,7 +33,8 @@ class ObsidianLink(http.Controller):
     def link(self, challenge="", vault="", **_kw):
         if not re.fullmatch(r"[\w-]{43}", challenge):
             raise BadRequest(_("Start again from Obsidian."))
-        if not request.env.user._is_internal():
+        # The link is a key: only for who can take it back in their preferences.
+        if not request.env.user._is_internal() or not request.env["res.users.apikeys"].has_access("read"):
             raise Forbidden
         values = {"challenge": challenge, "vault": vault, "person": request.env.user}
         if request.httprequest.method == "POST":

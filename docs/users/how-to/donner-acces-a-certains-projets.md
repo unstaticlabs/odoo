@@ -33,20 +33,21 @@ autres groupes de l’utilisateur.
 
 ## Ouvrir les projets
 
-Ouvrez chaque projet et ajoutez la personne à ses abonnés. Retirez-la des abonnés pour
-le refermer. Faites-le avant de lui assigner une tâche : le message sur une tâche lui
-parvient même quand elle ne peut pas ouvrir le projet.
+Ouvrez chaque projet et ajoutez la personne à ses abonnés avant de lui assigner une
+tâche ou de la mentionner : Odoo ne lui dit rien d’un projet qu’elle ne peut pas ouvrir.
+Retirez-la des abonnés pour le refermer.
 
 ## Ce qu’il peut faire
 
 | Dans ses projets | Ailleurs |
 | --- | --- |
-| Créer et modifier les tâches, étapes, jalons, points d’avancement, notes et canvas | Ni commandes, produits, factures, banque, dépenses, documents ou signatures |
+| Créer et modifier les tâches, jalons, points d’avancement, notes et canvas | Ni commandes, produits, factures, banque, dépenses, documents ou signatures |
 | Envoyer des messages et des fichiers, planifier des activités, assigner un collègue | Discuter avec un collègue, mais aucun canal de la société |
-| Voir les clients abonnés au projet ou à une tâche | Aucun autre contact |
+| Voir les clients et les abonnés du projet et de ses tâches | Aucun autre contact |
 
-Il voit aussi le nom et l’adresse e-mail de tous ses collègues. Il ne peut ni créer un
-projet ni changer ses réglages, et n’a ni agent ni clé API.
+Il voit aussi le nom et l’adresse e-mail de tous ses collègues, et le nom de toutes les
+étiquettes de projet. Il ne peut ni créer un projet, ni changer ses réglages ou ses
+étapes. Il n’a ni agent ni clé API, et ne peut pas relier Obsidian.
 
 Ne lui donnez pas le dépôt Git qui contient les notes et les canvas de tous les
 projets : qui l’ouvre peut tout y lire.

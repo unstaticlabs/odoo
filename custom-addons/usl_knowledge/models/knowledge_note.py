@@ -275,7 +275,11 @@ class KnowledgeNote(models.Model):
     def _known_in(self, project):
         """Whoever opens a file of this project can open this note too, so they may read its name."""
         mine = self.sudo().project_id
-        return mine == project or (mine.privacy_visibility in ("employees", "portal") and mine.company_id in (project.company_id, self.env["res.company"]))
+        if mine == project:
+            return True
+        # Some employees only open the projects they are invited to.
+        limited = any(user.has_group("usl_access_control.group_project_contributor") for user in project.sudo().message_partner_ids.user_ids)
+        return not limited and mine.privacy_visibility in ("employees", "portal") and mine.company_id in (project.company_id, self.env["res.company"])
 
     def _edits(self, path):
         """What to replace in each file for its links to follow this note to `path`."""

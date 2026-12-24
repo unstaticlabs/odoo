@@ -29,20 +29,21 @@ their tasks, notes and canvases. The role wins over the other groups of the user
 
 ## Open the projects
 
-Open each project and add the person to its followers. Remove them from the followers
-to close it. Do this before you assign them a task: the message about a task goes to
-them even when they cannot open its project.
+Open each project and add the person to its followers before you assign them a task or
+mention them there: Odoo tells them nothing about a project they cannot open. Remove
+them from the followers to close it.
 
 ## What they can do
 
 | In their projects | Elsewhere |
 | --- | --- |
-| Create and change tasks, stages, milestones, updates, notes and canvases | No orders, products, invoices, bank, expenses, documents or signatures |
+| Create and change tasks, milestones, updates, notes and canvases | No orders, products, invoices, bank, expenses, documents or signatures |
 | Send messages and files, plan activities, assign a colleague | Chat with a colleague, but no company channel |
-| See the clients who follow the project or a task | No other contact |
+| See the customers and followers of the project and its tasks | No other contact |
 
-They also see the name and the email address of every colleague. They cannot create a
-project or change its settings, and have no Agent or API key.
+They also see the name and the email address of every colleague, and the name of every
+project tag. They cannot create a project or change its settings or its stages. They
+have no Agent or API key, and cannot link Obsidian.
 
 Do not give them the Git repository that holds the notes and canvases of all projects:
 whoever opens it reads everything in it.

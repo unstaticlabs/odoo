@@ -15,6 +15,24 @@ generated: true
 
 Every field `usl_access_control` defines or adds to Odoo, by model, with its label, type and meaning.
 
+## Document Follower
+
+`mail.followers`, defined by this module.
+
+false
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **On a project or a task this person can read** (`usl_can_read_followed`) | boolean |  |  |
+
+## Contact
+
+`res.partner`, extended by this module (defined by `rebuild_account_migration`).
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Customer or follower of a project or a task that the current person can read** (`usl_takes_part`) | boolean |  |  |
+
 ## User
 
 `res.users`, extended by this module (defined by `rebuild_account_migration`).
@@ -28,6 +46,7 @@ Every field `usl_access_control` defines or adds to Odoo, by model, with its lab
 | **Managed Agent identity** (`usl_managed_agent_id`) | many2one → `usl.agent` |  |  |
 | **Usl Owned Agent Count** (`usl_owned_agent_count`) | integer |  |  |
 | **Agents** (`usl_owned_agent_ids`) | one2many → `usl.agent` |  |  |
+| **Customer or follower of a project or a task that the current person can read** (`usl_takes_part`) | boolean |  |  |
 
 ## Autonomous Agent
 

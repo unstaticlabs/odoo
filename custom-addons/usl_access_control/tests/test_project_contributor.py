@@ -1,9 +1,13 @@
 from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.service.model import call_kw
-from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
-from odoo.addons.usl_access_control.models.project_contributor import CONTRIBUTOR, READ, WORK
+from odoo.addons.usl_access_control.models.project_contributor import (
+    CONTRIBUTOR,
+    READ,
+    WORK,
+)
 
 
 @tagged("post_install", "-at_install", "usl_access_control")
@@ -37,7 +41,13 @@ class TestProjectContributor(TransactionCase):
     def seen(self, model, domain=()):
         return self.env[model].with_user(self.contributor).search(list(domain))
 
+    def forget(self):
+        """Start as a new request does: no value and no right in memory."""
+        self.env.flush_all()
+        self.env.transaction.clear()
+
     def refused(self, record, operation="read"):
+        self.forget()
         self.assertFalse(record.with_user(self.contributor).has_access(operation), (record, operation))
 
     def test_reads_their_projects_only(self):
@@ -67,6 +77,12 @@ class TestProjectContributor(TransactionCase):
         self.refused(hidden)
         with self.assertRaises(AccessError):
             hidden.with_user(self.contributor).open_info()
+        # Other employees open this project, not everybody in the shared one.
+        self.hidden.privacy_visibility = "employees"
+        note = self.env["usl.knowledge.canvas"].create({"name": "Plan", "kind": "note", "project_id": self.hidden.id})
+        self.assertFalse(note._known_in(self.shared))
+        self.shared.message_unsubscribe(partner_ids=self.contributor.partner_id.ids)
+        self.assertTrue(note._known_in(self.shared))
 
     def test_nothing_else_of_the_company(self):
         self.assertFalse(READ - set(self.env.registry), "A model of the role does not exist")
@@ -135,6 +151,145 @@ class TestProjectContributor(TransactionCase):
         found = call_kw(self.env["res.partner"].with_user(self.contributor), "name_search", ["Client"], {})
         self.assertEqual([row[0] for row in found], self.client.ids)
 
+    def called(self, record, method, *args, **kwargs):
+        """What a call sent from outside gives them."""
+        self.forget()
+        record = record.with_user(self.contributor)
+        ids = [] if getattr(getattr(type(record), method), "_api_model", False) else [record.ids]
+        return call_kw(record.browse(), method, [*ids, *args], kwargs)
+
+    def test_a_number_does_not_give_a_name(self):
+        """Odoo shows the name behind a link without a check, so what they link to must be theirs to read."""
+        named = {"partner_id": {"fields": {"display_name": {}}}, "parent_id": {"fields": {"display_name": {}}}, "partner_phone": {}}
+        self.stranger.phone = "+33100000000"
+        photo = self.env["ir.attachment"].create({"name": "secret.png", "raw": b"x", "res_model": "project.task", "res_id": self.secret.id})
+        todo = self.env["project.task"].with_user(self.contributor).create({"name": "To-do"})
+        self.task.depend_on_ids = False
+        for vals in (
+            {"partner_id": self.stranger.id}, {"parent_id": self.secret.id}, {"displayed_image_id": photo.id},
+            {"depend_on_ids": [Command.link(self.secret.id)]}, {"depend_on_ids": [Command.set(self.secret.ids)]},
+            {"child_ids": [Command.create({"name": "Part", "partner_id": self.stranger.id})]},
+            {"child_ids": [Command.update(self.task.id, {"partner_id": self.stranger.id})]},
+        ):
+            for task in (todo, self.task):
+                with self.assertRaises(AccessError, msg=vals):
+                    self.called(task, "web_save", vals, named)
+                with self.assertRaises(AccessError, msg=vals):
+                    self.called(task, "onchange", vals, [], {**named, **{name: {} for name in vals if name not in named}})
+            with self.assertRaises(AccessError, msg=vals):
+                self.called(todo, "create", [{"name": "New", **vals}])
+        for method, args in (("web_save", [[], {"name": "New"}, named]), ("onchange", [[], {}, [], named])):
+            with self.assertRaises(AccessError):
+                call_kw(todo.browse(), method, args, {"context": {"default_partner_id": self.stranger.id}})
+        self.assertFalse(self.secret.child_ids)
+        # What somebody else linked stays in the form, and the rest is saved.
+        self.task.parent_id = self.secret
+        form = {"name": "Renamed", "parent_id": self.secret.id}
+        self.called(self.task, "onchange", form, ["name"], {"name": {}, "parent_id": {}})
+        self.called(self.task, "web_save", {"name": "Renamed"}, {"name": {}})
+        self.assertEqual(self.task.name, "Renamed")
+        self.called(todo, "web_save", {"partner_id": self.client.id, "user_ids": [Command.link(self.colleague.id)]}, named)
+        self.assertEqual(todo.partner_id, self.client)
+
+    def test_what_odoo_proposes_does_not_block_a_task(self):
+        if "sale_line_id" not in self.task._fields:
+            self.skipTest("Tasks are not sold here")
+        order = self.env["sale.order"].create({"partner_id": self.client.id, "order_line": [Command.create({
+            "product_id": self.env["product.product"].create({"name": "Secret product", "type": "service"}).id,
+        })]})
+        named = {"name": {}, "sale_line_id": {"fields": {"display_name": {}}}}
+        for method, args in (("web_save", [named]), ("onchange", [[], named])):
+            said = self.called(self.task, method, {"name": "Sold", "sale_line_id": order.order_line.id}, *args)
+            self.assertNotIn("Secret product", str(said))
+        self.assertFalse(self.task.sale_line_id)
+
+    def test_nobody_becomes_readable_by_following(self):
+        """Their own project shows them its followers, so they cannot add somebody they do not know."""
+        todo = self.env["project.task"].with_user(self.contributor).create({"name": "To-do"})
+        chat = self.env["discuss.channel"].with_user(self.contributor)._create_group(partners_to=self.colleague.partner_id.ids)
+        for record, method, kwargs in (
+            (self.task, "message_subscribe", {"partner_ids": self.stranger.ids}),
+            (todo, "message_subscribe", {"partner_ids": self.stranger.ids}),
+            (self.task, "message_post", {"body": "x", "partner_ids": self.stranger.ids}),
+            (self.task, "message_post", {"body": "x", "partner_ids": self.stranger.ids, "context": {"mail_post_autofollow": True}}),
+            (chat, "add_members", {"partner_ids": self.stranger.ids}),
+        ):
+            with self.assertRaises(AccessError, msg=method):
+                self.called(record, method, **kwargs)
+        self.refused(self.stranger)
+        found = self.task.with_user(self.contributor)._partner_find_from_emails_single([self.stranger.email, self.client.email], no_create=True)
+        self.assertEqual(found, self.client)
+        self.called(self.task, "message_subscribe", partner_ids=(self.client | self.colleague.partner_id).ids)
+        self.assertIn(self.client, self.task.message_partner_ids)
+
+    def test_no_address_opens_a_hidden_task(self):
+        """This address holds a token that opens the task to whoever has it."""
+        self.assertIn("access_token", self.called(self.task, "get_portal_url"))
+        with self.assertRaises(AccessError):
+            self.called(self.secret, "get_portal_url")
+
+    def test_an_agent_made_for_them_reaches_nothing(self):
+        agent = self.env["usl.agent"].with_user(self.colleague).create({
+            "name": "Helper", "purpose": "Reads the projects", "read_only_group_ids": [Command.set(self.env.ref("project.group_project_user").ids)],
+        })
+        projects = self.env["project.project"].with_user(agent.user_id)
+        self.assertLessEqual(self.shared | self.hidden, projects.search([]))
+        self.colleague.group_ids += self.env.ref(CONTRIBUTOR)
+        for model in ("project.project", "project.task", "res.partner", "account.account", "usl.knowledge.canvas"):
+            self.assertFalse(self.env[model].with_user(agent.user_id).has_access("read"), model)
+
+    def test_saves_their_own_preferences_only(self):
+        for vals in ({"signature": "<p>Camille</p>"}, {"tz": "Europe/Paris"}, {"notification_type": "inbox"}, {"phone": "+33200000000"}):
+            self.called(self.contributor, "web_save", vals, {name: {} for name in vals})
+        self.assertEqual((self.contributor.tz, self.contributor.phone), ("Europe/Paris", "+33200000000"))
+        self.refused(self.colleague, "write")
+        self.contributor.group_ids += self.env.ref("base.group_partner_manager")
+        for person in (self.client, self.colleague.partner_id):
+            self.refused(person, "write")
+        with self.assertRaises(AccessError):
+            self.env["res.partner"].with_user(self.contributor).create({"name": "New"})
+
+    def test_an_employee_who_gets_the_role_hears_no_more(self):
+        """They may still follow what is closed to them now."""
+        person = self.colleague
+        channel = self.env["discuss.channel"].create({
+            "name": "Whole company", "channel_type": "channel", "group_ids": self.env.ref("base.group_user").ids,
+        })
+        self.shared.message_subscribe(partner_ids=person.partner_id.ids)
+        for task in (self.secret, self.task):
+            task.message_subscribe(partner_ids=person.partner_id.ids)
+        person.group_ids += self.env.ref(CONTRIBUTOR)
+        for record, told in ((self.secret, False), (channel, False), (self.task, True)):
+            for mentioned in ([], person.partner_id.ids):
+                self.forget()
+                message = record.message_post(
+                    body="Between us", message_type="comment", subtype_xmlid="mail.mt_comment", partner_ids=mentioned,
+                )
+                self.assertEqual(person.partner_id in message.notified_partner_ids, told, (record, mentioned))
+            message.partner_ids = False
+            self.forget()
+            self.assertEqual(message.with_user(person).has_access("read"), told, record)
+        self.forget()
+        self.secret.user_ids = person
+        self.assertFalse(self.secret.message_ids.notified_partner_ids & person.partner_id)
+
+    def test_keeps_a_filter_for_themselves(self):
+        Filters = self.env["ir.filters"].with_user(self.contributor)
+        mine = {"name": "Mine", "model_id": "project.task", "domain": "[]", "user_ids": self.contributor.ids}
+        self.assertTrue(Filters.create(mine))
+        for people in ([], self.colleague.ids, (self.contributor | self.colleague).ids):
+            with self.assertRaises(AccessError):
+                Filters.create({**mine, "name": f"For {people}", "user_ids": people})
+
+    def test_is_welcomed_by_the_bot(self):
+        if hasattr(self.contributor, "_init_odoobot"):
+            self.assertTrue(self.contributor.with_user(self.contributor)._init_odoobot())
+
+    def test_leaves_a_project(self):
+        self.called(self.shared, "message_unsubscribe", partner_ids=self.contributor.partner_id.ids)
+        self.refused(self.shared)
+        self.refused(self.task)
+
     def test_menus_and_channels(self):
         menus = self.env["ir.ui.menu"].browse(self.env["ir.ui.menu"].with_user(self.contributor)._visible_menu_ids())
         roots = menus.filtered(lambda menu: not menu.parent_id)
@@ -154,3 +309,16 @@ class TestProjectContributor(TransactionCase):
         self.assertIn(self.stranger, env["res.partner"].search([]))
         self.assertLessEqual(self.shared | self.hidden, env["project.project"].search([]))
         self.assertTrue(env["product.template"].has_access("read"))
+
+
+@tagged("post_install", "-at_install")
+class TestProjectContributorPages(HttpCase):
+    def test_cannot_link_obsidian(self):
+        """This page gives a key, and this role has none."""
+        if "usl.knowledge.canvas" not in self.env:
+            self.skipTest("Knowledge is not installed")
+        for login, group, status in (("role.linked", "base.group_user", 200), ("role.unlinked", CONTRIBUTOR, 403)):
+            new_test_user(self.env, login, groups=group)
+            self.authenticate(login, login)
+            page = self.url_open(f"/usl_knowledge/obsidian/link?challenge={'c' * 43}&vault=Notes")
+            self.assertEqual(page.status_code, status, login)

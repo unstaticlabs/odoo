@@ -37,7 +37,7 @@ Every field `usl_tese_payroll` defines or adds to Odoo, by model, with its label
 
 ## Employee
 
-`hr.employee`, extended by this module (defined by `usl_documents`).
+`hr.employee`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |

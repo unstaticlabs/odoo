@@ -65,7 +65,15 @@ can read orders, contacts, products and taxes, and each new module adds more:
   person follows. They have no group, so they narrow every other rule. For another
   user they are always true.
 
-An Agent keeps the limits of its owner. A Contributor cannot create one.
+- A Contributor links a record only to what they can read, in every write, default
+  and onchange, and adds only such people to a record or a message
+  (`_usl_checked_links`). Odoo shows the name behind a link without a check, and
+  shows them whoever follows their projects.
+- They are notified of nothing on a record they cannot open, even when they still
+  follow it from before they got the role.
+
+A Contributor has no Agent: they cannot create one, and one they already own
+reaches nothing.
 
 ## Agent ownership and delegation
 

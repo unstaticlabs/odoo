@@ -47,9 +47,7 @@ Every field `usl_documents` defines or adds to Odoo, by model, with its label, t
 
 ## Employee
 
-`hr.employee`, defined by this module.
-
-false
+`hr.employee`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
