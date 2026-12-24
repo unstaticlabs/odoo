@@ -59,14 +59,14 @@ services:
 
   paperless-preflight:
     profiles: ["paperless"]
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     restart: "no"
     environment:
       USL_DEPLOYMENT_ENV: ${USL_DEPLOYMENT_ENV:-development}
       POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:16-bookworm}
       PAPERLESS_IMAGE: ${PAPERLESS_IMAGE:-usl-paperless-ngx:3.6.2-usl.1}
       PAPERLESS_BASE_IMAGE: ${PAPERLESS_BASE_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628}
-      OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+      OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
       USL_OLLAMA_RUNTIME: ${USL_OLLAMA_RUNTIME:-container}
       PAPERLESS_AI_ENABLED: ${PAPERLESS_AI_ENABLED:-true}
       PAPERLESS_USL_DEFER_SEMANTIC_INDEX: ${PAPERLESS_USL_DEFER_SEMANTIC_INDEX:-false}
@@ -235,7 +235,7 @@ services:
 
   paperless-ollama:
     profiles: ["paperless"]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
     restart: unless-stopped
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
@@ -252,7 +252,7 @@ services:
 
   paperless-model-preflight:
     profiles: ["paperless"]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
     restart: "no"
     depends_on:
       paperless-model-init:
@@ -267,7 +267,7 @@ services:
 
   paperless-model-init:
     profiles: ["paperless"]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d}
     restart: "no"
     depends_on:
       paperless-ollama:
@@ -301,7 +301,7 @@ services:
 
   paperless-trash-init:
     profiles: ["paperless"]
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     restart: "no"
     command: ["chown", "1000:1000", "/trash"]
     volumes:
@@ -506,7 +506,7 @@ services:
 
   usl-sign-step-ca:
     profiles: ["sign"]
-    image: ${USL_SIGN_STEP_CA_IMAGE:-smallstep/step-ca:0.30.2@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270}
+    image: ${USL_SIGN_STEP_CA_IMAGE:-smallstep/step-ca:0.31.0@sha256:6ff9152b060fda4002b866be24f483d2ec306e73ddcf5be7a6b0dea0c4da296a}
     restart: unless-stopped
     # step-ca includes the authorization token in some error logs. Disable the
     # container log driver; Odoo records the non-sensitive issuance receipt.
