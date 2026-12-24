@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import requests
 
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.tests import HttpCase, tagged
 
 from odoo.addons.usl_knowledge.models import live_service
@@ -32,13 +32,18 @@ class NoteCase(CanvasCase):
 
     def setUp(self):
         super().setUp()
-        self.moved = []
-        mover = patch.object(live_service, "move", lambda env, old, new, edits: self.moved.append((old, new, edits)))
+        self.moved, self.said = [], []
+
+        def move(env, old, path, edits, **said):
+            self.moved.append((old, path, edits))
+            self.said.append(said)
+
+        mover = patch.object(live_service, "move", move)
         mover.start()
         self.addCleanup(mover.stop)
 
-    def report(self, **files):
-        return self.Files._take_report([{"path": path, "text": text, "at": 1798000000} for path, text in files.items()])
+    def report(self, at=1798000000, **files):
+        return self.Files._take_report([{"path": path, "text": text, "at": at} for path, text in files.items()])
 
 
 @tagged("post_install", "-at_install")
@@ -72,6 +77,7 @@ class TestNote(NoteCase):
         text = "\n".join([
             "[[One]] ![[Two#Part|two]] [[Three\\|in a table]] [[#Here]]",
             "[four](Four.md) [five](<With space/Five.md#x>) [six](six%20(b).md \"Title\") [web](https://example.com/a.md) [odoo](/odoo/1)",
+            "[Console](http://[server]:9000/) [Intranet](https://[votre-domaine]/page)",
             "`[[Not this]]` ``[[nor`this]]``",
             "```", "[[Nor this]]", "```",
             "[[Seven|`code`]]",
@@ -109,6 +115,14 @@ class TestNote(NoteCase):
 
     def test_links_follow_a_new_name(self):
         secret = self.secret.with_user(self.member)
+        # The one of a closed project keeps its former name in the links of the others.
+        self.private.message_subscribe(self.member.partner_id.ids)
+        shown = self.note("Shown", "[[Secret]]")
+        secret.name = "The end of the shop"
+        self.assertEqual((shown.text, self.moved.pop()[2], self.said.pop()["apart"]), ("[[Secret]]", [], ["Demo studio"]))
+        secret.name = "Secret"
+        self.moved.clear()
+        self.private.message_unsubscribe(self.member.partner_id.ids)
         self.kiln.with_user(self.member).name = "Big kiln (blue)"
         self.assertEqual((self.kiln.path, self.kiln.name), ("Demo studio/Big kiln (blue).md", "Big kiln (blue)"))
         [(old, new, edits)] = self.moved
@@ -123,6 +137,12 @@ class TestNote(NoteCase):
             secret.read(["name"])
         self.assertEqual(self.week.text, "See [[Big kiln (blue)]] first.\n\nThen [the kiln](Big%20kiln%20%28blue%29.md#Heat) again.")
         self.assertEqual(self.week.resolve(["Big kiln (blue)"])[0]["id"], self.kiln.id)
+        # Accents as people and Obsidian write them.
+        self.week.text = "[one](Plan%20général.md) [two](Plan%20g%C3%A9n%C3%A9ral.md)"
+        plan = self.note("Plan général")
+        self.assertEqual([one["name"] for one in plan.read_mentions()], ["Week"])
+        plan.name = "Été (2)"
+        self.assertEqual(self.week.text, "[one](Été%20%282%29.md) [two](Été%20%282%29.md)")
 
     def test_links_follow_to_another_folder(self):
         shelf = self.note("Shelf", "[up](../Kiln.md) [[Kiln]] [[Demo studio/Kiln]] [near](Lamp.md)", place="Rooms")
@@ -147,6 +167,9 @@ class TestNote(NoteCase):
         self.assertFalse(self.moved)
         self.kiln.name = "Kiln"
         self.assertFalse(self.moved, "the same name")
+        with self.assertRaisesRegex(UserError, "one note at a time"):
+            (self.kiln | self.week).write({"place": "Archive"})
+        self.assertFalse(self.moved)
         self.kiln.name = "KILN"
         self.assertEqual(self.moved[0][:2], ("Demo studio/Kiln.md", "Demo studio/KILN.md"))
 
@@ -184,10 +207,33 @@ class TestNote(NoteCase):
         self.report(**{new.path: "Back"})
         self.assertEqual((new.active, new.project_id, new.text), (True, self.project, "Back"))
 
+    def test_what_was_deleted_stays_deleted_when_the_service_starts_again(self):
+        self.report(**{self.kiln.path: "Heat", self.week.path: "Days", self.canvas.path: "Two words"})
+        old = self.Files.create({"name": "Old", "project_id": self.project.id})
+        gone = self.kiln | self.week | self.canvas | old
+        paths = gone.mapped("path")
+        gone.unlink()
+        self.report(**dict(zip(paths, ["Heat", "Days", "Two words", "Deleted before Odoo kept what a canvas says"], strict=True)))
+        self.assertEqual((gone.mapped("active"), gone.project_id), ([False] * 4, self.env["project.project"]))
+        # What was written just before the deletion, and comes late.
+        self.report(**{self.kiln.path: "Heat."})
+        self.assertFalse(self.kiln.active)
+        # Somebody went on writing in the page they had open.
+        self.report(at=time.time() + 5, **{self.kiln.path: "Heat, and more", self.canvas.path: "Three more words"})
+        self.assertEqual((self.kiln | self.canvas).mapped("project_id"), self.project)
+        self.assertEqual((self.kiln.text, self.week.active), ("Heat, and more", False))
+        # Its file is gone, and somebody makes it again.
+        self.report(**{self.week.path: None})
+        self.report(**{self.week.path: "Days"})
+        self.assertTrue(self.week.active)
+
     def test_a_note_renamed_in_obsidian_stays_the_same(self):
         self.report(**{"Demo studio/Kiln.md": None, "Demo studio/Rooms/Oven.md": self.kiln.text, "Demo studio/Empty.md": ""})
         self.assertEqual((self.kiln.path, self.kiln.name, self.kiln.place), ("Demo studio/Rooms/Oven.md", "Oven", "Rooms"))
         self.assertTrue(self.kiln.active)
+        # Changed at once: the service says the names it had.
+        self.Files._take_report([{"path": "Demo studio/Stove.md", "text": "Shorter", "at": 0, "was": ["Demo studio/Hob.md", self.kiln.path]}])
+        self.assertEqual((self.kiln.path, self.kiln.name, self.kiln.text, self.kiln.active), ("Demo studio/Stove.md", "Stove", "Shorter", True))
         # Never into the project of somebody else.
         self.report(**{"Private/Oven.md": self.kiln.text, self.kiln.path: None})
         self.assertFalse(self.kiln.active)
@@ -209,6 +255,18 @@ class TestNote(NoteCase):
         self.assertEqual(self.Files.browse(kiln.new_note("Shelf")["id"]).path, "Demo studio/Rooms/Back/Shelf.md")
         self.assertEqual(self.Files.browse(kiln.new_note("Demo studio/Ideas/Lamp.md")["id"]).path, "Demo studio/Ideas/Lamp.md")
 
+    def test_a_page_on_a_note_that_somebody_deletes(self):
+        kiln, secret, canvas = [file.with_user(self.outsider) for file in (self.kiln, self.secret, self.canvas)]
+        (self.kiln | self.secret | self.canvas).unlink()
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live"}):
+            session = kiln.open_session()
+            self.assertEqual((session["name"], bool(session["token"])), ("Kiln", True))
+            for file in (secret, canvas, self.Files.browse(self.canvas.id + 1000).with_user(self.outsider)):
+                with self.assertRaises((AccessError, MissingError)):
+                    file.open_session()
+        with self.assertRaises(AccessError):
+            kiln.open_info()
+
     def test_names_to_link_to(self):
         self.note("Kiln", place="Rooms")
         said = {one["link"]: one["name"] for one in self.week.with_user(self.outsider).suggest("kil")}
@@ -225,12 +283,26 @@ class TestNote(NoteCase):
         self.assertEqual((task["name"], task["stage"]["name"], maker["name"], maker["label"]), ("Plan the week", "Ideas", "Glass maker", f"Contact #{contact.id}"))
         self.assertEqual(hidden, {"model": "project.task", "id": self.hidden.id, "hidden": True})
         self.assertEqual(others, [None, None])
+        # What the file says is for everyone who opens the note, and for Git.
+        own = self.env["project.task"].with_user(self.member).create({"name": "Buy a present", "project_id": False})
+        said = self.week.with_user(self.member).read_links([f"{site}/odoo/project.task/{own.id}", links[0]])
+        self.assertEqual([one["label"] for one in said], [f"Task #{own.id}", "Plan the week"])
+        # Addresses that are none stop nothing.
+        odd = f"https://exemple.com：a http://[server]:9000/ {site}/odoo/project.task/99999999999"
+        self.report(**{self.kiln.path: odd})
+        self.assertEqual((self.kiln.text, self.kiln.record_ids), (odd, self.env["usl.knowledge.record"]))
+        self.assertEqual(self.week.read_links(odd.split()), [None, None, None])
         # A page that shows a task hears of its changes, and of nothing else.
         self.report(**{self.week.path: f"[Task]({links[0]}) [Maker]({links[2]}) https://example.com/odoo/project.task/{self.hidden.id}"})
         self.assertEqual({(one.res_model, one.res_id) for one in self.week.record_ids}, {("project.task", self.task.id), ("res.partner", contact.id)})
         [event] = self.announced(lambda: self.task.write({"stage_id": self.stages[1].id}))
         self.assertEqual((event["id"], event["paths"], event["still"]), (self.task.id, [self.week.path], [self.week.path]))
-        self.report(**{self.week.path: "Nothing any more"})
+        # The button of the task counts what this person can open.
+        self.report(**{self.secret.path: links[0]})
+        for person, count in ((self.outsider, 1), (self.env.ref("base.user_admin"), 2)):
+            self.env.invalidate_all()
+            self.assertEqual(self.task.with_user(person).usl_canvas_count, count)
+        self.report(**{self.week.path: "Nothing any more", self.secret.path: ""})
         self.assertFalse(self.week.record_ids)
         self.assertFalse(self.announced(lambda: self.task.write({"stage_id": self.stages[0].id})))
 

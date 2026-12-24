@@ -97,7 +97,7 @@ that a canvas shows, or that a note names, in the folder of its project.
 ## A file that moves
 
 Odoo sends `POST /move`, with a signed `{"aud": "move", "from", "to", "edits": [{"path",
-"old", "new"}]}` as its body, to give a canvas or a note another path. The answer is
+"old", "new"}], "apart": [folders], "new"}` as its body, to give a canvas or a note another path. The answer is
 `{"moved": true, "skipped": [paths]}`: the files where one of the `edits` had nothing to
 replace.
 
@@ -107,6 +107,8 @@ replace.
 - `edits` replace exact words, wherever they are, in notes and in the text cards of
   canvases. A card that shows the file shows it at its new place; Odoo sends no edit
   for it. All this is live too, and one commit.
+- The canvases of the folders `apart` keep its former name: their readers may not know the
+  new one. `new` says that nobody opened this note yet, so that it may have no file.
 - 409 refuses a target that exists, also in other capitals (`exists`), a source that is not
   there (`unknown`), and a name that cannot be shared (`name`). 503 says that nothing
   moved: the disk is full, or a synchronisation takes more than 10 seconds.
@@ -127,7 +129,8 @@ after 15. It finds what another program changed within a minute.
 
 - `text` is what the note says. For a canvas, it is its text cards, the names of its
   zones, and a link for each card that shows a canvas or a note. `null` tells that a note is
-  gone. `at` is when the file changed, in seconds.
+  gone. `at` is when the file changed, in seconds. `was` holds the names that a note had
+  before Git gave it another one.
 - Odoo answers `{"known": true, "later": [paths]}`. The files of a folder that has no
   project yet go again with the next list of repositories. After `{"known": false}`, this
   service waits for the next key.
@@ -147,11 +150,13 @@ up to date with the Git server every minute, and right after a commit:
 - A canvas changed on both sides merges card by card, live for those who have it
   open. A canvas deleted in Git stays, and so does an image that a canvas shows. A
   canvas or a note deleted in Odoo leaves the repository; its state and its past
-  versions stay.
+  versions stay. A note in which somebody wrote after its deletion, whose time is in
+  `since`, stays, and Odoo shows it again.
 - A note changed on both sides merges word by word, live too. A note that nobody
   changed here is what Git says, byte for byte: changed, or deleted. One that somebody
-  changed here since the last synchronisation stays when Git deletes it. Git sees a new
-  name as a deletion and a new file: the changes made here then stay under the old name.
+  changed here since the last synchronisation stays when Git deletes it. A note that
+  has another name in Git, with most of its text, takes that name here: the page that shows
+  it follows.
 - What was deleted before the Git server had it never goes there, not even in the
   history, and an image goes only when a canvas or a note shows it. For that, one version of what
   is here now goes there at the first contact, after somebody rewrote the history

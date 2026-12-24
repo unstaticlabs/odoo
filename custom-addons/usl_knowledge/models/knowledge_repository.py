@@ -192,9 +192,11 @@ class KnowledgeRepository(models.Model):
         wanted = [
             {
                 "folder": each.folder or "", "url": each.url, "branch": each.branch, "again": again,
-                "deleted": Canvas._deleted_in(each.folder).mapped("path"),
+                "deleted": deleted.mapped("path"),
+                # What somebody still wrote after that is not lost: the note comes back.
+                "since": {note.path: note.write_date.replace(tzinfo=UTC).timestamp() for note in deleted if note.kind == "note"},
             }
-            for each in repositories
+            for each in repositories for deleted in [Canvas._deleted_in(each.folder)]
         ]
         try:
             found = live_service.repositories(self.env, wanted)

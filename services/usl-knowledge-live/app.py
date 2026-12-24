@@ -235,7 +235,7 @@ async def move(request) -> Response:
     try:
         claims = await read_pass((await request.body()).decode(), "move")
         source, target = claims["from"], claims["to"]
-        skipped = await store.move(source, target, claims.get("edits", []))
+        skipped = await store.move(source, target, claims.get("edits", []), claims.get("apart", []), claims.get("new", False))
         if await request.is_disconnected():
             store.not_told(source, target)
         return JSONResponse({"moved": True, "skipped": skipped})

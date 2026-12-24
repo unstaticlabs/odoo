@@ -15,9 +15,12 @@ class ProjectTask(models.Model):
     usl_canvas_count = fields.Integer(compute="_compute_usl_canvas_count")
 
     def _compute_usl_canvas_count(self):
-        canvases = self.env["usl.knowledge.record"]._canvases("project.task", self.ids)
+        # Those this person can open: the others would tell that they exist.
+        Record = self.env["usl.knowledge.record"]
+        shown = Record.has_access("read") and Record._read_group([("res_model", "=", "project.task"), ("res_id", "in", self.ids)], ["res_id"], ["__count"])
+        counts = dict(shown or ())
         for task in self:
-            task.usl_canvas_count = len(canvases.get(task._origin.id, ()))
+            task.usl_canvas_count = counts.get(task._origin.id, 0)
 
     def action_usl_open_canvases(self):
         self.ensure_one()

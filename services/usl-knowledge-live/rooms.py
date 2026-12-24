@@ -607,7 +607,6 @@ class Store:
         self.git_lock = asyncio.Lock()
         # The files that moved, oldest first.
         self.moves: list[dict] = []
-        self.untold: set[str] = set()
         # Told which folder has something new, and says whether it goes to a Git server.
         self.committed = lambda folder: None
         self.leaves = lambda folder: False
@@ -659,20 +658,42 @@ class Store:
         return None if place and (path in self.rooms or self._named(path)) else place
 
     def not_told(self, source: str, target: str) -> None:
-        """Odoo did not wait for the end of a move, so for it nothing moved: the reports tell it."""
-        self.untold.add(source)
+        """Odoo does not know of a move: it did not wait for its end, or Git asked for it. The reports tell it."""
+        for move in self.moves:
+            if (move["from"], move["to"]) == (source, target):
+                move["untold"] = True
+        self._keep_moves()
         self.wrote(source)
         self.wrote(target)
+
+    def is_untold(self, path: str) -> bool:
+        return any(move["from"] == path and move.get("untold") for move in self.moves)
+
+    def names_before(self, path: str) -> list[str]:
+        """The names that Odoo may still have for a file, the latest first."""
+        names = [path]
+        for move in reversed(self.moves):
+            if move["to"] == names[-1] and move.get("untold"):
+                names.append(move["from"])
+        return names[1:]
+
+    async def take_name(self, source: str, target: str) -> None:
+        """Give a note the name it has in Git; the caller holds the lock."""
+        await self._new_move(source, target, [], untold=True)
+        self.wrote(source)
+        await self._commit_moves(self.folder_of(target))
 
     def left(self, path: str, signed: float) -> bool:
         """Whether a pass is for the file that this place had before a move."""
         last = next((move for move in reversed(self.moves) if path in (move["from"], move["to"])), None)
         return bool(last) and signed < (last["at"] + MOVING if last["from"] == path else last["at"] - 1)
 
-    async def move(self, source: str, target: str, edits: list[dict]) -> list[str]:
+    async def move(self, source: str, target: str, edits: list[dict], apart: list[str] = (), new: bool = False) -> list[str]:
         """Give a canvas or a note another path, with its history, and change what other files say of it.
 
-        Return the files where one of the `edits` had nothing to replace. Safe to ask twice.
+        The canvases of the folders `apart` keep its former name: their readers may not know
+        the new one. A `new` note may have no file yet. Return the files where one of the
+        `edits` had nothing to replace. Safe to ask twice.
         """
         self.resolve(source), self.resolve(target)
         if source == target:
@@ -680,18 +701,19 @@ class Store:
         async with asyncio.timeout(LOCKED):
             await self.git_lock.acquire()
         try:
-            self.untold.discard(source)
             if any(self.placing(self.folder_of(path)).exists() for path in (source, target)):
                 raise RuntimeError("The last synchronisation is not complete yet")
             move = next((move for move in reversed(self.moves) if target in (move["from"], move["to"])), None)
             if move and (move["from"], move["to"]) == (source, target) and self._named(target) and not self._named(source):
                 # Odoo asks again, as its transaction starts again: it still gives passes for the old place.
-                move["at"] = time.time()
+                move |= {"at": time.time(), "untold": False}
                 self._keep_moves()
                 if move["edits"] is not None:
                     await self._finish_move(move)
             else:
-                move = await self._new_move(source, target, edits)
+                if new and not self._named(source):
+                    self.room(source)
+                move = await self._new_move(source, target, edits, apart=[*apart])
             for folder in list(move["uncommitted"]):
                 try:
                     await self._commit_moves(folder)
@@ -703,7 +725,7 @@ class Store:
         finally:
             self.git_lock.release()
 
-    async def _new_move(self, source: str, target: str, edits: list[dict]) -> dict:
+    async def _new_move(self, source: str, target: str, edits: list[dict], **said) -> dict:
         if room := self.rooms.get(source):
             room.save()
         try:
@@ -716,7 +738,7 @@ class Store:
             room.save()
         self._check_move(source, target)
         self._set_aside(source, target)
-        move = {"from": source, "to": target, "at": time.time(), "edits": edits, "skipped": [], "uncommitted": {}}
+        move = {"from": source, "to": target, "at": time.time(), "edits": edits, "skipped": [], "uncommitted": {}, **said}
         self.moves = [*self.moves[1 - MOVES:], move]
         try:
             self._keep_moves()
@@ -777,11 +799,9 @@ class Store:
         self.wrote(target)
 
         changed, skipped = {target}, []
-        for path in await asyncio.to_thread(self._showing, source):
-            if canvas_doc.move_file(self.room(path).doc, source, target):
-                changed.add(path)
-        for path, room in self.rooms.items():
-            if room.kind is canvas_doc and canvas_doc.move_file(room.doc, source, target):
+        showing = {*await asyncio.to_thread(self._showing, source), *(path for path, room in self.rooms.items() if room.kind is canvas_doc)}
+        for path in showing:
+            if path.split("/")[0] not in move.get("apart", []) and canvas_doc.move_file(self.room(path).doc, source, target):
                 changed.add(path)
         for edit in move["edits"]:
             if self._replace(edit["path"], edit["old"], edit["new"]):
@@ -1037,7 +1057,7 @@ class Store:
     async def _commit(self, path: str, entry: dict) -> None:
         authors = list(entry["authors"].values()) or [SERVICE]
         body = "\n".join(f"Co-authored-by: {identity(user)}" for user in authors[1:])
-        message = f"docs: update {path or 'canvases'}" + (f"\n\n{body}" if body else "")
+        message = f"docs: update {path or 'notes and canvases'}" + (f"\n\n{body}" if body else "")
         folder = self.folder_of(path)
         # A card added and removed at once on a new canvas leaves no file. A folder that
         # got its own repository meanwhile has its files committed there.

@@ -10,14 +10,14 @@ from collections import namedtuple
 from datetime import UTC, datetime
 from posixpath import dirname, normpath, relpath
 from unicodedata import normalize
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 
 from . import live_service
-from .knowledge_canvas import ENDS
+from .knowledge_canvas import ENDS, split_address
 
 CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
 # [[Target#Heading|Text]] and [Text](Target.md#Heading "Title").
@@ -51,14 +51,19 @@ def links(text):
         yield link(found, found["target"].strip(), str)
     for found in MARKDOWN.finditer(readable):
         address, hash_, heading = found["target"].strip("<>").partition("#")
-        parts = urlsplit(address)
-        if not address or parts.scheme or parts.netloc or address.startswith("/"):
+        parts = split_address(address)
+        if not address or not parts or parts.scheme or parts.netloc or address.startswith("/"):
             continue
         rest = hash_ + heading
         if found["target"].startswith("<"):
             yield link(found, unquote(address), lambda new, rest=rest: f"<{new}{rest}>")
         else:
-            yield link(found, unquote(address), lambda new, rest=rest: quote(new) + rest)
+            yield link(found, unquote(address), lambda new, rest=rest: in_address(new) + rest)
+
+
+def in_address(target):
+    """A path as Obsidian writes it in a Markdown link: letters with accents stay as they are."""
+    return re.sub(r"[ %()<>#?]", lambda found: quote(found[0]), target)
 
 
 def line_of(text, at):
@@ -154,7 +159,7 @@ class KnowledgeNote(models.Model):
         """The files with a link to this one, and these links."""
         self.ensure_one()
         stem = self.path.split("/")[-1].removesuffix(ENDS["note"])
-        texts = Domain.OR([Domain("text", "ilike", text) for text in {stem, quote(stem)}])
+        texts = Domain.OR([Domain("text", "ilike", text) for text in {stem, quote(stem), in_address(stem)}])
         twins = self.search([("link_key", "=", self.link_key)])
         for file in self.search(texts & Domain("id", "!=", self.id), order="changed_at desc, id desc"):
             leading = [link for link in links(file.text) if link_key(link.target) == self.link_key and self._nearest(twins, link.target, file.path) == self]
@@ -236,8 +241,10 @@ class KnowledgeNote(models.Model):
         others = {used for used in self._used_paths(folder) if used != old.lower()}
         if path.lower() in others:
             raise UserError(_("“%s” is the name of another note in this folder, or of one that was deleted. Choose another name.", self._stem(path)))
-        # Also in a note this person cannot open: its link would lead nowhere.
+        # Also in a file this person cannot open: its link would lead nowhere.
         everywhere = self.sudo()
+        canvases = everywhere.search([("kind", "=", "canvas"), ("project_id", "!=", False)])
+        apart = {file.path.split("/")[0] for project, files in canvases.grouped("project_id").items() if not self._known_in(project) for file in files[0]}
         edits = everywhere._edits(path)
         everywhere.write({"path": path, "name": self._stem(path)})
         for file, changes in edits.items():
@@ -246,7 +253,12 @@ class KnowledgeNote(models.Model):
         self.env.flush_all()
         live_service.move(self.env, old, path, [
             {"path": path if file == self else file.path, **change} for file, changes in edits.items() for change in changes
-        ])
+        ], apart=sorted(apart), new=not self.changed_at)
+
+    def _known_in(self, project):
+        """Whoever opens a file of this project can open this note too, so they may read its name."""
+        mine = self.sudo().project_id
+        return mine == project or (mine.privacy_visibility in ("employees", "portal") and mine.company_id in (project.company_id, self.env["res.company"]))
 
     def _edits(self, path):
         """What to replace in each file for its links to follow this note to `path`."""
@@ -258,7 +270,8 @@ class KnowledgeNote(models.Model):
 
         namesakes = self.search([("link_key", "=", link_key(path)), ("id", "!=", self.id)])
         for file, found in self._linking():
-            for link in found:
+            # Where its new name would tell something, the link keeps the former one.
+            for link in found if self._known_in(file.project_id) else ():
                 rename(file, link, self._target(link.target, file.path, path, namesakes))
         # The links of the note itself that start from its folder.
         if dirname(path) != dirname(self.path):
@@ -302,15 +315,17 @@ class KnowledgeNote(models.Model):
     def _take_report(self, files):
         """Keep what files say. Return the paths nobody can open yet: their folder has no project.
 
-        A note renamed in Obsidian or in Git is a file that is gone and a new one with the
-        same text: it stays the same note here.
+        A note renamed in Obsidian or in Git stays the same note here: the service says the
+        names it had, or it is a file that is gone and a new one with the same text.
         """
         Files = self.sudo().with_context(active_test=False)
         said = {file["path"]: file for file in files if file["path"].endswith(tuple(ENDS.values())) and "/" in file["path"]}
-        known = {file.path: file for file in Files.search([("path", "in", list(said))])}
+        known = {file.path: file for file in Files.search([("path", "in", [*said, *(was for file in files for was in file.get("was", ()))])])}
         # A canvas that is no longer in Git stays: see the live service.
         gone = [known[path] for path, file in said.items() if file["text"] is None and path in known and known[path].kind == "note" and known[path].project_id]
-        later, new = [], []
+        # Made again later, even with the same text, it is a new one.
+        Files.union(*(known[path] for path, file in said.items() if file["text"] is None and path in known and not known[path].project_id)).write({"changed_at": False})
+        later, new, projects = [], [], {}
         for path, file in said.items():
             if file["text"] is None:
                 continue
@@ -318,17 +333,22 @@ class KnowledgeNote(models.Model):
             values = {"text": file["text"], "changed_at": at}
             here = known.get(path)
             if not here:
-                same = (note for note in gone if file["text"].strip() and note.text == file["text"] and note.path.split("/")[0] == path.split("/")[0])
-                if path.endswith(ENDS["note"]) and (here := next(same, None)):
-                    gone.remove(here)
+                before = [known[was] for was in file.get("was", ()) if was in known]
+                same = [*before, *(note for note in gone if file["text"].strip() and note.text == file["text"])]
+                if path.endswith(ENDS["note"]) and (here := next((note for note in same if note.path.split("/")[0] == path.split("/")[0]), None)):
+                    gone = [note for note in gone if note != here]
                     here.write({"path": path, "name": self._stem(path)})
             if here and here.project_id:
                 if here.text != file["text"]:
                     here.write(values)
                     here._list_records()
                 continue
-            project = Files._folder_project(path.split("/")[0])
-            if not project:
+            if here and not here._is_made_again(file["text"], at):
+                continue
+            folder = path.split("/")[0]
+            if folder not in projects:
+                projects[folder] = Files._folder_project(folder)
+            if not (project := projects[folder]):
                 later.append(path)
             elif here:
                 here.write({**values, "active": True, "project_id": project.id})
@@ -336,6 +356,16 @@ class KnowledgeNote(models.Model):
             else:
                 new.append({"name": path.split("/")[-1].removesuffix(ENDS["canvas"]), "project_id": project.id, "path": path, **values})
         for note in gone:
-            note.write({"active": False, "project_id": False})
+            note.write({"active": False, "project_id": False, "changed_at": False})
         Files.create(new)._list_records()
         return later
+
+    def _is_made_again(self, text, at):
+        """Whether a file deleted here is a new one, or one that somebody went on writing in.
+
+        The file of a canvas may stay on the disk. What it said was not kept before notes came.
+        """
+        if self.kind == "note" and not self.changed_at:
+            return True
+        after = at >= self.write_date.replace(microsecond=0)
+        return after and (self.kind == "note" or bool(self.text)) and (self.text or "") != text

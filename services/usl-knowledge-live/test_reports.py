@@ -170,6 +170,7 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.told(after=4), {"Studio/Idea.md": None, "Studio/Thought.md": "one"})
         # Both in one call: that is how Odoo knows that it is the same note.
         self.assertEqual(len(self.calls), 1)
+        self.assertEqual({note["path"]: note.get("was") for note in self.calls[0][1]}, {"Studio/Idea.md": None, "Studio/Thought.md": ["Studio/Idea.md"]})
         # Stopped in the middle.
         with patch.object(self.store, "_showing", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             await self.store.move("Studio/Thought.md", "Studio/Last.md", [])

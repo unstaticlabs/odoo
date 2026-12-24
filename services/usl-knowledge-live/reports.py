@@ -129,7 +129,7 @@ class Reports:
         """What some files say: as many as one call takes, their stamps, and those that say nothing to Odoo."""
         said, stamps, silent, size = [], {}, [], 0
         for path in paths:
-            if path not in self.store.untold and self.store.moved_to(path):
+            if self.store.moved_to(path) and not self.store.is_untold(path):
                 # Odoo moved it: it knows.
                 silent.append(path)
                 continue
@@ -150,7 +150,7 @@ class Reports:
             if said and size > BYTES:
                 break
             stamps[path] = stamp
-            said.append({"path": path, "text": text})
+            said.append({"path": path, "text": text, **({"was": was} if stamp and (was := self.store.names_before(path)) else {})})
         return said, stamps, silent
 
     async def _send(self, due: dict[str, tuple[float, float]]) -> None:

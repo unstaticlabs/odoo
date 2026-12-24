@@ -36,6 +36,16 @@ ZONE_FIELDS = {"stage_id": "type_ids", "milestone_id": "milestone_ids"}
 ENDS = {"note": ".md", "canvas": ".canvas"}
 # How late the list of the records on a canvas may reach Odoo.
 LATE_LIST = timedelta(minutes=2)
+# The largest number a record can have.
+MOST_ID = 2**31 - 1
+
+
+def split_address(url):
+    """The parts of an address that somebody wrote, or nothing when it is none."""
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return None
 
 
 class KnowledgeCanvas(models.Model):
@@ -174,7 +184,11 @@ class KnowledgeCanvas(models.Model):
                 super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
         if "path" not in vals:
             name, place = vals.get("name"), vals.pop("place", None)
-            for note in self.filtered(lambda file: file.kind == "note" and file.project_id) if name or place is not None else ():
+            moving = self.filtered(lambda file: file.kind == "note" and file.project_id) if name or place is not None else self.browse()
+            if len(moving) > 1:
+                # Their files move at once: when the second one is refused, the first one has moved.
+                raise UserError(_("Rename or move one note at a time."))
+            for note in moving:
                 note._move(name or note.name, note.place if place is None else place)
             if name and (notes := self.filtered(lambda file: file.kind == "note")):
                 vals.pop("name")
@@ -237,10 +251,23 @@ class KnowledgeCanvas(models.Model):
 
     def open_session(self):
         """Check access and return what the editor needs to join the canvas."""
-        self._enter()
-        self.project_id.check_access("read")
+        if left := self._deleted_from():
+            # Somebody deleted this note while this person was writing in it, maybe offline: the note
+            # comes back with their text.
+            self._check_person()
+            left.check_access("read")
+            self = self.sudo()
+        else:
+            self._enter()
+            self.project_id.check_access("read")
         # Its name too: somebody may have changed it since the page was opened.
         return {**live_service.session(self, write=self._can_write()), "name": self.name, "place": self.place}
+
+    def _deleted_from(self):
+        """The project that a deleted note was in, with the rights of this person."""
+        self.ensure_one()
+        note = self.sudo()
+        return note.exists() and note.kind == "note" and not note.project_id and note.deleted_from_id.with_env(self.env)
 
     def _can_write(self):
         return self.env.user.has_group("project.group_project_user")
@@ -276,7 +303,7 @@ class KnowledgeCanvas(models.Model):
     @api.model
     def _known_to_readers(self, task, project):
         """Whoever opens a canvas of this project can open this task in Odoo too."""
-        return task.project_id == project and task.company_id in (project.company_id, self.env["res.company"])
+        return bool(project) and task.project_id == project and task.company_id in (project.company_id, self.env["res.company"])
 
     @api.model
     def _label(self, record, project):
@@ -406,10 +433,10 @@ class KnowledgeCanvas(models.Model):
             self._remember(tasks, {ref["id"] for ref in refs if ref["model"] == "project.task"})
         return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
 
-    @api.model
     def read_links(self, urls):
         """What the record behind each address says, or nothing when it leads to no record."""
-        self._check_person()
+        if self:
+            self._enter()
         refs = [self._is_ours(url) and self._linked_record(url) or None for url in urls]
         found = self._read_cards(filter(None, refs))
         return [ref and (found.get((ref["model"], ref["id"])) or {**ref, "hidden": True}) for ref in refs]
@@ -443,7 +470,8 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _is_ours(self, url):
-        return urlsplit(url).netloc in {urlsplit(site).netloc for site in self._sites()}
+        parts = split_address(url)
+        return bool(parts) and parts.netloc in {urlsplit(site).netloc for site in self._sites()}
 
     @api.model
     def _linked_record(self, url):
@@ -457,7 +485,8 @@ class KnowledgeCanvas(models.Model):
             except ValueError:
                 return None
             model = action._name == "ir.actions.act_window" and action.sudo().res_model
-        return {"model": model, "id": int(res_id)} if model and str(res_id or "").isdigit() else None
+        known = model and str(res_id or "").isdecimal() and int(res_id) <= MOST_ID
+        return {"model": model, "id": int(res_id)} if known else None
 
     @api.model
     def _site_preview(self, url):

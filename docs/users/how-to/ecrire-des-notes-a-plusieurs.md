@@ -69,8 +69,8 @@ les notes qui la montrent : cliquez sur **Notes et canvas** dans sa fiche.
 
 ## Renommer, déplacer, supprimer
 
-- **Renommer :** changez le titre. Les liens vers cette note suivent, dans toutes les notes
-  et tous les canvas.
+- **Renommer :** changez le titre. Les liens vers cette note suivent, dans les notes et les
+  canvas dont les lecteurs peuvent l'ouvrir. Ailleurs, ils gardent son ancien nom.
 - **Déplacer :** ouvrez **⋯**, puis **Déplacer**, et choisissez un dossier ou tapez-en un
   nouveau.
 - **Supprimer :** ouvrez **⋯**, puis **Supprimer**. Seul un responsable de projet le peut.

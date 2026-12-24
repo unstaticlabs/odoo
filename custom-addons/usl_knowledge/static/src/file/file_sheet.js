@@ -161,7 +161,7 @@ export class FileSheet extends Component {
             openFile: (file, how) => props.openFile(file, how),
             resolve: (names) => this.call("resolve", names),
             sites: info.sites,
-            readLinks: (urls) => callOdoo(this.env, "read_links", [urls]),
+            readLinks: (urls) => this.call("read_links", urls),
             links: {
                 openLink: (target, how) => this.openLink(target, how),
                 suggest: (query) => this.call("suggest", query),

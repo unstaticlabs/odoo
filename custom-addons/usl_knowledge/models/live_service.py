@@ -70,12 +70,12 @@ def repositories(env, wanted):
     return answer.json()
 
 
-def move(env, old, new, edits):
+def move(env, old, path, edits, **said):
     """Give a note another file, together with the links that lead to it, or refuse and change nothing."""
     url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
     if not url:
         raise UserError(_("Live canvases are not set up on this server."))
-    token = _sign(env, {"aud": "move", "from": old, "to": new, "edits": edits}, NOTICE_SECONDS)
+    token = _sign(env, {"aud": "move", "from": old, "to": path, "edits": edits, **said}, NOTICE_SECONDS)
     try:
         answer = requests.post(f"{url.rstrip('/')}/move", data=token, timeout=(3, 30))
     except requests.RequestException as error:

@@ -66,7 +66,8 @@ that show it: click **Notes and canvases** on its form.
 
 ## Rename, move, delete
 
-- **Rename:** change the title. The links to this note follow, in every note and canvas.
+- **Rename:** change the title. The links to this note follow, in every note and canvas
+  whose readers can open it. Elsewhere, they keep its former name.
 - **Move:** open **⋯**, then **Move**, and choose a folder or type a new one.
 - **Delete:** open **⋯**, then **Delete**. Only a project manager can. If somebody
   was still writing in the note, it comes back with their text.

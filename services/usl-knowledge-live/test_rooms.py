@@ -998,6 +998,25 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.nodes("Shop/Plan.canvas")["a"]["text"], "A")
         self.assertEqual(self.nodes("Studio/Index.canvas")["card"]["file"], "Shop/Plan.canvas")
 
+    async def test_a_move_that_the_readers_of_another_folder_may_not_know(self):
+        self.note("one\n", "Closed/Plan.md")
+        for path in ("Closed/Board.canvas", "Open/Board.canvas", "Open/Shown.canvas"):
+            self.canvas(self.card("card", "Closed/Plan.md"), path=path)
+        await self.store.prepare()
+        self.store.room("Open/Shown.canvas")
+        await self.store.move("Closed/Plan.md", "Closed/The end of the shop.md", [], apart=["Open"])
+        said = {path: self.nodes(path)["card"]["file"] for path in ("Closed/Board.canvas", "Open/Board.canvas", "Open/Shown.canvas")}
+        self.assertEqual([*said.values()], ["Closed/The end of the shop.md", "Closed/Plan.md", "Closed/Plan.md"])
+
+    async def test_a_note_that_nobody_opened_yet_moves(self):
+        await self.store.prepare()
+        await self.store.move("Studio/New.md", "Studio/Later/Newer.md", [], new=True)
+        page = Page(self.store.room("Studio/Later/Newer.md"))
+        page.type("hello")
+        page.room.save()
+        self.assertEqual(self.raw("Studio/Later/Newer.md"), "hello")
+        self.assertEqual(self.store.moved_to("Studio/New.md"), "Studio/Later/Newer.md")
+
     async def test_a_move_that_cannot_be(self):
         self.note("one\n")
         self.note("other\n", "Studio/Other.md")

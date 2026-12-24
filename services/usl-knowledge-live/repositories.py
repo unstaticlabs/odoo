@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
-from rooms import IMAGE_TYPES, KINDS, SERVICE, GitError, Store, identity, is_note, json_message, kind_of, write_atomic
+from rooms import IMAGE_TYPES, KINDS, SERVICE, Conflict, GitError, Store, identity, is_note, json_message, kind_of, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
 
@@ -32,6 +32,8 @@ TRANSFER = 1800.0
 # How long Odoo waits for the outcome before it shows what is known so far.
 ANSWER = 12.0
 THEIRS = "refs/usl/theirs"
+# How much of its text a note keeps when it only has another name.
+RENAMED = "--find-renames=80%"
 # The last version that the Git server and this folder both had.
 BOTH = "refs/usl/both"
 # The address that the history of a folder comes from.
@@ -136,8 +138,9 @@ class Repositories:
             if link["folder"] and self.store.resolve(f"{link['folder']}/a.canvas").parent.parent != self.store.root:
                 raise ValueError("Unexpected folder")
             deleted = link.get("deleted", [])
-            done = [path for path in self.links.get(link["folder"], {}).get("done", []) if path in deleted]
-            links[link["folder"]] = {"url": link["url"], "branch": link["branch"], "deleted": deleted, "done": done}
+            before = self.links.get(link["folder"], {})
+            done, taken = [[path for path in before.get(state, []) if path in deleted] for state in ("done", "taken")]
+            links[link["folder"]] = {"url": link["url"], "branch": link["branch"], "deleted": deleted, "since": link.get("since", {}), "done": done, "taken": taken}
         changed = [folder for folder, link in self.links.items() if not same_place(link, links.get(folder))]
         self.links = links
         self._keep_links()
@@ -268,7 +271,7 @@ class Repositories:
                 if not same_place(link, self.links.get(folder)):
                     return
                 await self.store.commit_folder(folder)
-                ours = await self._merge(folder, link, theirs)
+                ours = await self._merge(folder, link, theirs, await self._follow_names(folder, theirs))
             if not same_place(link, self.links.get(folder)):
                 return
             try:
@@ -279,7 +282,8 @@ class Repositories:
                     await self.store.git("update-ref", BOTH, ours, at=folder)
                 there = await self._files(folder, ours)
                 away = {name_of(folder, path) for path in self._to_delete(folder)} - there.keys()
-                self._deleted(folder, {name for name in away if not self._is_here(folder, name)})
+                # A page may still show a note that is gone.
+                self._deleted(folder, {name for name in away if not (self.store.root / folder / name).exists() and (is_note(name) or not self._is_here(folder, name))})
                 return
             except GitError as error:
                 # Somebody else pushed in between.
@@ -370,7 +374,37 @@ class Repositories:
         """A canvas or a note as it was in some version, or nothing."""
         return await self.store.git("cat-file", "blob", file[1], at=folder) if file else ""
 
-    async def _merge(self, folder: str, link: dict, theirs: str | None) -> str | None:
+    async def _follow_names(self, folder: str, theirs: str | None) -> dict[str, str]:
+        """Give notes the name that they have in Git now: {former name: new name}.
+
+        One that somebody has open or changed here moves with its history, so that they go on
+        in it. The merge gives all the others their new place.
+        """
+        names: dict[str, str] = {}
+        both = await self._ask(folder, "rev-parse", "--verify", "--quiet", BOTH)
+        if not theirs or not both or both == theirs:
+            return names
+        said = await self.store.git("diff-tree", "-r", "-z", RENAMED, "--diff-filter=R", "--name-status", both, theirs, at=folder)
+        _states, olds, news = (said.split("\0")[start::3] for start in range(3))
+        here, there = await self._files(folder, "HEAD"), await self._files(folder, theirs)
+        for old, new in zip(olds, news, strict=False):
+            source, target = path_of(folder, old), path_of(folder, new)
+            # Never from a project to another one: other people read it.
+            if not (is_note(old) and is_note(new) and source.split("/")[0] == target.split("/")[0]):
+                continue
+            if old in here and new not in here and (source in self.store.rooms or here[old] != there[new]):
+                try:
+                    await self.store.take_name(source, target)
+                except (Conflict, ValueError, OSError):
+                    _logger.warning("%s does not follow its new name in Git, %s", source, target, exc_info=True)
+                    continue
+                names[old] = new
+            elif new in here and self.store.moved_to(source) == target:
+                # Before a stop.
+                names[old] = new
+        return names
+
+    async def _merge(self, folder: str, link: dict, theirs: str | None, names: dict[str, str]) -> str | None:
         """Put together what the Git server has and what people did here, and return that version.
 
         Canvases merge card by card, never line by line, notes word by word, and an image
@@ -386,6 +420,10 @@ class Repositories:
         """
         store = self.store
 
+        def named(files):
+            """With the names that notes just took from Git."""
+            return {names.get(name, name): file for name, file in files.items()}
+
         def shared(name):
             return store.shared(PurePosixPath(folder, name))
 
@@ -398,7 +436,7 @@ class Repositories:
 
         ours, both = [await self._ask(folder, "rev-parse", "--verify", "--quiet", version) for version in ("HEAD", BOTH)]
         base = await self._ask(folder, "merge-base", ours, theirs) if ours and theirs else None
-        here, there, then = [await self._files(folder, version) for version in (ours, theirs, base)]
+        here, there, then = [named(await self._files(folder, version)) for version in (ours, theirs, base)]
         same_address = ours and await self._ask(folder, "config", "--get", ORIGIN) == link["url"]
         goes_on = not both or bool(theirs and await after(both, theirs))
         # The first time, or for another repository, or one whose history was changed.
@@ -406,7 +444,7 @@ class Repositories:
         # The notes as Git gave them: one that still says the same was not changed here,
         # and follows Git, also when Git no longer has it.
         if not anew:
-            known = await self._files(folder, both) if both else then
+            known = named(await self._files(folder, both)) if both else then
         elif same_address and not theirs:
             # Somebody emptied the Git server: that deletes no note.
             known = {}
@@ -423,7 +461,9 @@ class Repositories:
         deleted -= {name_of(folder, path) for path in link["done"]} & there.keys()
         # Changed in Git since then, it stays, as a card that somebody else changes does.
         stay = {name for name in deleted if there.get(name) not in (None, then.get(name), here.get(name))}
-        gone = {name for name in deleted - stay if name not in there or not self._is_open(folder, name)}
+        # So does a note in which somebody wrote after that, in the page they had open on it.
+        stay |= {name for name in deleted & mine.keys() if self._written_since(path_of(folder, name), link)}
+        gone = {name for name in deleted - stay if is_note(name) or name not in there or not self._is_open(folder, name)}
         # An image leaves with a file that shows it.
         new_images = {name for name in mine.keys() - there.keys() if PurePosixPath(name).suffix not in KINDS}
         unused = new_images - await asyncio.to_thread(store.shown, folder, new_images, gone) if new_images else set()
@@ -506,7 +546,7 @@ class Repositories:
             name, _, login = writer.removesuffix(">").partition(" <")
             author = {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": login}
             named = [part for parent in parents for part in ("-p", parent)]
-            said = ["docs: update canvases" if writers else "docs: put the canvases of Odoo here" if anew else "docs: merge what came from Git"]
+            said = ["docs: update notes and canvases" if writers else "docs: put the notes and canvases of Odoo here" if anew else "docs: merge what came from Git"]
             said += [f"{name} could not be read. The version of Odoo replaces it." for name in refused]
             said += ["\n".join(f"Co-authored-by: {other}" for other in others)] if others else []
             named += [part for paragraph in said for part in ("-m", paragraph)]
@@ -530,9 +570,12 @@ class Repositories:
         await git("update-ref", *([BOTH, theirs] if theirs else ["-d", BOTH]))
         await self._finish(folder)
         # Somebody may have opened one that Git has meanwhile: it goes next time.
-        for name in gone - {name for name in there if self._is_open(folder, name)}:
+        for name in gone - {name for name in there if self._is_open(folder, name) and not is_note(name)}:
             if is_note(name):
-                self._remove(folder, name)
+                # Unless somebody wrote in it since this merge began: it comes back with the next one.
+                if not self._changed_since(folder, name, here.get(name)):
+                    self._remove(folder, name)
+                    self._keep_state(folder, "taken", {name})
                 continue
             if room := store.rooms.pop(path_of(folder, name), None):
                 for client in list(room.clients):
@@ -579,6 +622,19 @@ class Repositories:
             return False
         return not file or git_id(content, file[1]) != file[1]
 
+    def _written_since(self, path: str, link: dict) -> bool:
+        """Whether somebody wrote in a note after its deletion in Odoo."""
+        if not is_note(path):
+            return False
+        if path in link.get("taken", []):
+            return True
+        room, deleted_at = self.store.rooms.get(path), link.get("since", {}).get(path)
+        if room and room.changed_at:
+            written_at = time.time() - (time.monotonic() - room.changed_at)
+        else:
+            written_at = (self.store.root / path).stat().st_mtime if (self.store.root / path).exists() else 0
+        return bool(deleted_at) and written_at > deleted_at
+
     async def _readable(self, folder: str, file: tuple[str, str]) -> bool:
         try:
             (await self._text(folder, file)).encode()
@@ -591,10 +647,17 @@ class Repositories:
         return bool(room and room.clients)
 
     def _deleted(self, folder: str, names: set[str]) -> None:
-        """Remember that these need no deletion any more."""
+        """Remember that these need no deletion any more, and tell Odoo of those that stay."""
+        self._keep_state(folder, "done", names)
+        for name in names:
+            if (self.store.root / folder / name).exists():
+                self.store.wrote(path_of(folder, name))
+
+    def _keep_state(self, folder: str, state: str, names: set[str]) -> None:
+        """What became of files deleted in Odoo: `taken` off the disk, then `done` when Git has none either."""
         link = self.links.get(folder)
         if link and names:
-            link["done"] = sorted({*link["done"], *(path_of(folder, name) for name in names)} & {*link["deleted"]})
+            link[state] = sorted({*link.get(state, []), *(path_of(folder, name) for name in names)} & {*link["deleted"]})
             self._keep_links()
 
     async def _place(self, folder: str, names: list[str], version: str, before: dict[str, tuple[str, str]]) -> None:
