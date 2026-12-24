@@ -136,12 +136,14 @@ class KnowledgeNote(models.Model):
     # -- links ----------------------------------------------------------------
 
     @api.model
-    def _nearest(self, files, target, source):
+    def _nearest(self, files, target, source, moved=None):
         """The file a link leads to, as Obsidian chooses between several of the same name.
 
         `source` is the path of the note that has the link. A vault may keep the shared
-        folder deeper: a link then also names the folders above it.
+        folder deeper: a link then also names the folders above it. `moved` gives the
+        paths that some files will have.
         """
+        paths = {file: normalize("NFC", (moved or {}).get(file, file.path)).lower() for file in files}
         wanted = normalize("NFC", target).strip().lower()
         wanted = wanted if wanted.endswith(tuple(ENDS.values())) else f"{wanted}.md"
         here = dirname(normalize("NFC", source).lower())
@@ -149,13 +151,13 @@ class KnowledgeNote(models.Model):
         parts = [part for part in wanted.split("/") if part not in ("", ".", "..")]
 
         def leads(file):
-            path = normalize("NFC", file.path).lower()
+            path = paths[file]
             own = path.split("/")
             shared = min(len(own), len(parts))
             return path == beside or (not wanted.startswith(".") and own[-shared:] == parts[-shared:])
 
         def distance(file):
-            path = normalize("NFC", file.path).lower()
+            path = paths[file]
             return path != beside, dirname(path) != here, path.split("/")[0] != here.split("/")[0], path.count("/"), path
 
         return min(filter(leads, files), key=distance, default=files.browse())
@@ -285,6 +287,12 @@ class KnowledgeNote(models.Model):
             # Where its new name would tell something, the link keeps the former one.
             for link in found if self._known_in(file.project_id) else ():
                 rename(file, link, self._target(link.target, file.path, path, namesakes.filtered(lambda note, project=file.project_id: note._known_in(project))))
+        # What led to one of those still does, where this note would be nearer now.
+        for note in namesakes:
+            for file, found in note._linking():
+                for link in found if file != self and self._known_in(file.project_id) and note._known_in(file.project_id) else ():
+                    if self._nearest(note | self, link.target, file.path, {self: path}) == self:
+                        rename(file, link, note.path if link.target.lower().endswith(ENDS["note"]) else note.path.removesuffix(ENDS["note"]))
         # The links of the note itself lead where they did, also from its new folder.
         own = [*links(self.text)]
         files = self.search([("link_key", "in", [link_key(link.target) for link in own])]).filtered(lambda file: file._known_in(self.project_id)).grouped("link_key")
@@ -294,11 +302,11 @@ class KnowledgeNote(models.Model):
             end = "" if link.target.lower().endswith(tuple(ENDS.values())) else ENDS["note"]
             if there == self:
                 rename(self, link, self._target(link.target, path, path, namesakes.filtered(lambda note: note._known_in(self.project_id))))
-            elif not there or dirname(path) == dirname(self.path):
+            elif not there:
                 continue
-            elif "/" in link.target and normpath(f"{dirname(self.path)}/{link.target}{end}").lower() == there.path.lower():
+            elif "/" in link.target and dirname(path) != dirname(self.path) and normpath(f"{dirname(self.path)}/{link.target}{end}").lower() == there.path.lower():
                 rename(self, link, relpath(there.path, dirname(path)).removesuffix(end))
-            elif self._nearest(twins, link.target, path) != there:
+            elif self._nearest(twins | self, link.target, path, {self: path}) != there:
                 rename(self, link, there.path.removesuffix(end))
         return edits
 

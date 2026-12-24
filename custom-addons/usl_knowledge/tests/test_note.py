@@ -170,6 +170,24 @@ class TestNote(NoteCase):
         self.kiln.name = "Oven"
         self.assertIn("[[Demo studio/Heat/Big/Oven]]", self.week.text)
 
+    def test_links_to_another_note_stay_when_one_takes_its_name(self):
+        light = self.note("Light", place="Rooms")
+        lamp = self.note("Lamp", "[[Light]]", place="Heat")
+        shelf = self.note("Shelf", "[[Light]] [it](Light.md#Top) [[Rooms/Light]] [[Lamp]]", place="Heat")
+        beside = self.note("Beside", "[[Light]] ![[Light]]", place="Rooms")
+        hidden = self.note("Hidden", "[[Light]]", project=self.private)
+        lamp.name = "Light"
+        self.assertEqual(shelf.text, "[[Demo studio/Rooms/Light]] [it](Demo%20studio/Rooms/Light.md#Top) [[Rooms/Light]] [[Light]]")
+        self.assertEqual((lamp.text, beside.text), ("[[Demo studio/Rooms/Light]]", "[[Light]] ![[Light]]"))
+        self.assertEqual([one["id"] for one in shelf.resolve(["Demo studio/Rooms/Light", "Rooms/Light", "Light"])], [light.id, light.id, lamp.id])
+        self.assertEqual(hidden.text, "[[Demo studio/Rooms/Light]]")
+        # Nothing says that a note its readers cannot open has the same name.
+        notice = self.note("Notice", "[[Secret]] [[Beside]]", place="Heat")
+        beside.write({"name": "Secret", "place": "Heat"})
+        self.assertEqual(notice.text, "[[Secret]] [[Secret]]")
+        self.note("Loud", project=self.private).name = "Lamp"
+        self.assertEqual(shelf.text.split(" ")[-1], "[[Light]]")
+
     def test_links_in_code_stay(self):
         self.week.text = "[[Kiln]] `[[Kiln]]`\n```\n[[Kiln]]\n```"
         self.kiln.name = "Oven"
