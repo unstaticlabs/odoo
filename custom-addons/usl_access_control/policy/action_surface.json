@@ -1791325,7 +1791325,7 @@
       "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "ee7362c068f5dc1bdf93e69de13469201becffd5718cbc4e70f0c809a8dada0e",
+      "source_sha256": "4f0c2670d8cc6b76d438ad38a802f815926fd1ed8e4280b735a1674ff9f00209",
       "version": "saas~19.3.1.0.1"
     },
     {
