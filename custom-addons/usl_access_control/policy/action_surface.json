@@ -1791294,11 +1791294,11 @@
       "version": "saas~19.3.1.4.5"
     },
     {
-      "manifest_sha256": "1ea5daff2ff3572db1e8eb85ba367027e00b014feca44f7d01fd9da34e940352",
+      "manifest_sha256": "3acb0158a66bda18293ac2a1b3d394ead1fa8a902515df29c9b84a1f9ae5389d",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "c3237a7fa4fecac3c02b79c4e2d85fc360cd092e7e1780b1b870ac252e744349",
-      "version": "saas~19.3.1.0.26"
+      "source_sha256": "c87ee9a80cc67b303653b3b191377511b328aa9e12a64d0d844b01ec0a8205be",
+      "version": "saas~19.3.1.0.27"
     },
     {
       "manifest_sha256": "fdc17bc172de42c3680d2f856c88ec910045db940de6d0fd31988944400cb74a",
