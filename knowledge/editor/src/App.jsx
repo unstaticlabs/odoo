@@ -1,4 +1,4 @@
-import { Background, ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
+import { ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { FACING, arrange, beside, bounds, sameZones, tidied } from "./arrange.js";
@@ -8,7 +8,7 @@ import { useDrag } from "./drag.js";
 import { History, PastBar } from "./history.jsx";
 import { SlideBar, useSlides } from "./slides.jsx";
 import { starts } from "./starts.js";
-import { Distance } from "./distance.jsx";
+import { Distance, Grid } from "./distance.jsx";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
@@ -21,6 +21,7 @@ import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { copyPicture, picture, pictureScale } from "./picture.js";
 import { usePeople, useStatus } from "./people.js";
+import { usePinch } from "./pinch.js";
 import { refsOf, useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
@@ -55,6 +56,7 @@ function useSame(value) {
 }
 
 function Canvas({ live, host, element, t }) {
+    usePinch(element, TOUCH);
     const flow = useReactFlow();
     const now = useSyncExternalStore(live.subscribe, live.getState);
     // An earlier version on the screen: { id, when, nodes, edges }. It only shows.
@@ -185,8 +187,34 @@ function Canvas({ live, host, element, t }) {
         choose(cards.map(({ id }) => id));
         live.add({ nodes: cards, edges: arrows });
     };
-    const write = (id) => setTimeout(() => setEditing(id));
+    // The new card that somebody writes in before its field is there: among hundreds of cards, that takes a moment.
+    const opening = useRef(null);
+    const write = (id) => {
+        opening.current = id;
+        // Unless the next new card already waits for its own field.
+        setTimeout(() => (opening.current ?? id) === id && setEditing(id));
+    };
+    const writeEarly = (event) => {
+        const id = opening.current;
+        const text = live.text(id)?.toString();
+        const letter = event.key.length === 1 ? event.key : { Enter: "\n", Backspace: "" }[event.key];
+        if (event.key === "Escape" || text === undefined || !picked.current.has(id)) {
+            opening.current = null;
+            return false;
+        }
+        if (letter === undefined || event.metaKey || event.ctrlKey) {
+            return false;
+        }
+        event.preventDefault();
+        live.writeText(id, letter ? text + letter : [...text].slice(0, -1).join(""));
+        return true;
+    };
+    const undo = () => {
+        opening.current = null;
+        choosing(() => live.undo.undo());
+    };
     const remove = (cards, arrows) => {
+        opening.current = null;
         const gone = new Set([...cards.filter((node) => !node[LOCK]).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
         const cutOff = edges.filter(({ id, fromNode, toNode }) => gone.has(id) || gone.has(fromNode) || gone.has(toNode)).map(({ id }) => id);
         live.undo.stopCapturing();
@@ -484,7 +512,7 @@ function Canvas({ live, host, element, t }) {
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
-        z: (event) => choosing(() => (event.shiftKey ? live.undo.redo() : live.undo.undo())),
+        z: (event) => (event.shiftKey ? choosing(() => live.undo.redo()) : undo()),
         y: () => choosing(() => live.undo.redo()),
         d: duplicate,
         a: () => choose(nodes.map(({ id }) => id)),
@@ -500,8 +528,11 @@ function Canvas({ live, host, element, t }) {
             !target.closest("input, textarea, select, [contenteditable=true]") &&
             (host.isActive?.() ?? true);
         const onKey = (event) => {
+            if (event.defaultPrevented || !ours(event) || (opening.current && writeEarly(event))) {
+                return;
+            }
             // On many keyboards, [ and ] need the Option key.
-            if (event.defaultPrevented || (event.altKey && !/^[[\]]$/.test(event.key)) || !ours(event)) {
+            if (event.altKey && !/^[[\]]$/.test(event.key)) {
                 return;
             }
             if (presenting) {
@@ -622,7 +653,7 @@ function Canvas({ live, host, element, t }) {
     };
     const context = useMemo(
         // The stages of now say nothing about a card in an earlier version.
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, opening, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
         [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, taken, quick, past, presenting]
     );
     const list = (which) => {
@@ -664,6 +695,7 @@ function Canvas({ live, host, element, t }) {
                 className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""} ${presenting ? "is-presenting" : ""}`}
                 {...drawing}
                 onPointerDownCapture={(event) => {
+                    opening.current = null;
                     event.target.closest(".react-flow__panel") || asked.current++;
                     drawing?.onPointerDownCapture(event);
                 }}
@@ -765,8 +797,8 @@ function Canvas({ live, host, element, t }) {
                 proOptions={{ hideAttribution: false }}
             >
                 <FirstView ready={shown} empty={!nodes.length} />
-                {!copying && <Distance element={element} items={items} />}
-                <Background gap={24} size={1.5} />
+                {!copying && <Distance element={element} items={items} pointer={pointer} />}
+                <Grid />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
                     <Draft draft={draft} ink={inks[tool]} />
@@ -791,7 +823,7 @@ function Canvas({ live, host, element, t }) {
                 )}
                 <Panel position="top-left" className="uk-status" role="status">
                     <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${saved ? "" : "is-busy"}`} />
-                    {status}
+                    <span title={status === t("Saved") && typeof state.inGit === "boolean" ? t(state.inGit ? "Also in Git" : "Not in Git yet") : undefined}>{status}</span>
                     {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
                     {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
                     {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
@@ -828,7 +860,7 @@ function Canvas({ live, host, element, t }) {
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
                         {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
-                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => choosing(() => live.undo.undo())} redo={() => choosing(() => live.undo.redo())} />
+                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={undo} redo={() => choosing(() => live.undo.redo())} />
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                     </Panel>
                 )}

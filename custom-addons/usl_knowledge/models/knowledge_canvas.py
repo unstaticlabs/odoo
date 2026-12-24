@@ -10,7 +10,7 @@ from lxml import etree
 from psycopg2 import DataError, IntegrityError
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, MissingError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.http import request
 from odoo.http.session import SessionExpiredException
@@ -262,18 +262,33 @@ class KnowledgeCanvas(models.Model):
 
     def open_session(self):
         """Check access and return what the editor needs to join the canvas."""
+        self._check_person()
+        file = self._to_join()
+        # Its name too: somebody may have changed it since the page was opened.
+        return {**live_service.session(file, write=self._may_change()), "name": file.name, "place": file.place}
+
+    def _to_join(self):
+        """This file, if this person may join it."""
         if left := self._deleted_from():
             # Somebody deleted this note while this person was writing in it, maybe offline: the note
             # comes back with their text.
-            self._check_person()
             self.browse().check_access("read")
             left.check_access("read")
-            self = self.sudo()
-        else:
-            self._enter()
-            self.project_id.check_access("read")
-        # Its name too: somebody may have changed it since the page was opened.
-        return {**live_service.session(self, write=self._may_change()), "name": self.name, "place": self.place}
+            return self.sudo()
+        self.check_access("read")
+        self.project_id.check_access("read")
+        return self
+
+    @api.model
+    def _still_allows(self, claims):
+        """Whether a person may still do what their pass says. The live service asks again while a page is open."""
+        user = self.env["res.users"].sudo().browse(claims.get("uid")).exists()
+        file = self.with_user(user).browse(claims.get("id"))
+        try:
+            # The superuser of the debug mode is archived.
+            return (user.active or user.id == api.SUPERUSER_ID) and bool(file._to_join()) and file._may_change() == claims["write"]
+        except (AccessError, MissingError):
+            return False
 
     def _deleted_from(self):
         """The project that a deleted note was in, with the rights of this person."""

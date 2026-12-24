@@ -90,7 +90,7 @@ function grow(live, id, box) {
 
 /** A plain text field over the shared text; the caret follows remote edits. */
 function TextEditor({ id, node, onDone }) {
-    const { live, addBeside } = useContext(CanvasContext);
+    const { live, addBeside, opening } = useContext(CanvasContext);
     const size = node[LOOK]?.size;
     const field = useRef();
     const [value, setValue] = useState(() => live.text(id)?.toString() ?? "");
@@ -128,6 +128,14 @@ function TextEditor({ id, node, onDone }) {
         live.share({ editing: id });
         field.current.focus();
         field.current.setSelectionRange(value.length, value.length);
+        if (opening.current === id) {
+            opening.current = null;
+        }
+        if (text.toString() !== value) {
+            // Typed since the field was made.
+            caret.current = [text.length, text.length];
+            setValue(text.toString());
+        }
         return () => {
             text.unobserve(follow);
             live.share({ editing: null });
