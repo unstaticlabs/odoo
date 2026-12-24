@@ -658,7 +658,7 @@
         "route:jsonrpc:ANY:/sign_oca/sign/<int:signer_id>/<string:access_token>": "05c9ba6fb29d0197841503b166cf2fd2c9821c22de9c8b4c6d2a2d0e7c8cef85",
         "route:jsonrpc:POST:/mail/attachment/update_thumbnail": "9564d6bb67f58d948f40103ab22a63de9800c558ada599e6157f4c9a40d7a5e7",
         "rpc:mail.message.action_retract_from_chatter": "712a7d933d7c0ef1f81ffba25102052cb14f962d4ddfb897b64868e3fa3ff889",
-        "rpc:res.users.sign_oca_request_user_count": "6b1fadf6623829181e9c3a2158ef7710e6fb4225243f74baa03036b09a72b7e5",
+        "rpc:res.users.sign_oca_request_user_count": "5da94d95ab6a52b8f93fcbe43340c14e98183e6a1bf06b96df84c3549d182b4f",
         "rpc:sign.oca.request.action_create_replacement": "564517053eb15de58b1b3c8253eefd13d3bdc09f9ea99cacf593dd70fb9978e1",
         "rpc:sign.oca.request.action_resume_after_enrollment": "51f93f3e66c8f525bc153fdc0ce06c55cc0b4ad0486c3bdb657d562a0ed4eca7",
         "rpc:sign.oca.request.action_retry_validation": "6ef058667d4dce4561f9e5ba4ecb1e377350db091352446d95db6fa77878ac4f",
@@ -16888,7 +16888,7 @@
         "rpc:journal.ledger.report.wizard.default_get": "c25821dea8985740b4dd20db2f7c48bcaee0a6d39ea4b16713f4128a4675cfc6",
         "rpc:journal.ledger.report.wizard.onchange_company_id": "167119e08ba6c2b15ccecc4dd93f650cafafa11ab7c6827bf29238d7a706e748",
         "rpc:journal.ledger.report.wizard.onchange_date_range_id": "1b36d9683ad7fffd9ccebca889f6497fb2e817f04f5ba55fba6b67b42444d3a2",
-        "rpc:kpi.provider.get_account_kpi_summary": "ee843988854075f83bf0093d97488bdf5fc097503140aec0bf2900ed394f768d",
+        "rpc:kpi.provider.get_account_kpi_summary": "7cece5db86bb4c222fcb7cdf0bef8c6e2f1839353cff7d37f4aaacb45c423c87",
         "rpc:kpi.provider.get_kpi_summary": "1a50d40ff37e03f7a62e05fdc84cab3f2661a0ccce911c8856e40950f0eef9df",
         "rpc:l10n.fr.pdp.reports.flow.action_open_send_wizard": "bdd456446b128a8a55f42551fd44981408b26eb0d50a8307667bdaab535116b2",
         "rpc:l10n.fr.pdp.reports.flow.action_send_from_ui": "8746a1883b693eb783c57163758ab097a1230105ebba44b9c8b9f2eb1a1de764",
@@ -41154,7 +41154,7 @@
         "rpc:hr.employee.get_base_url": "30feae162db0fdc1a09b87dbadabc453433fe2946c9bc2f452cab842286eacf8",
         "rpc:hr.employee.get_external_id": "9ef72cf1ed9c2017f3027d8de27801a8ee01f2ee90d4034f6604a6d1aba98212",
         "rpc:hr.employee.get_field_translations": "f1a46242576d48609f2fddb92bb627bb9e05f306f0763b4c35591114da9f2e69",
-        "rpc:hr.employee.get_formview_action": "2327af8df4dde7494d8ef3daef9853ee50aabefeba61eda36802b83674c8431d",
+        "rpc:hr.employee.get_formview_action": "ad81d9a29e535d63bbf585c1fe099598e33fd236748e4d50b34bcc31808cbc19",
         "rpc:hr.employee.get_formview_id": "ccb0812d4478652932492f41ed10c40c37c9a819369c46a9eda6d93306eccb2b",
         "rpc:hr.employee.get_import_templates": "4e24f6108f70cd30931a91db4878f2a5f48e6d6dfe17602999b065d44a08afb1",
         "rpc:hr.employee.get_internal_resume_lines": "24c79742b7a4140511c78046ae411753855d85c91ad651b6130e052ba8bc75e8",
@@ -86205,7 +86205,7 @@
         "rpc:account.journal.copy_data": "759ef58e1a54415bf156f4e53ad28df14227577b1d2558f11f7e9dc3aeec269d",
         "rpc:account.journal.create": "4769394991427103edcd079ec84acc8f90533f8c48fcdc322f5b745161582859",
         "rpc:account.journal.create_document_from_attachment": "4fe600615528458a11c055f9fdff2d76c52700cf1f0c2e0f81de249bb4646ce7",
-        "rpc:account.journal.get_portal_url": "cf615202047785444a096d896d386448012f5516ba93b1a72ef702adfcdb8506",
+        "rpc:account.journal.get_portal_url": "8c8d5d198c2b9f243b39d7954b34b6e403251a6c33d4cba686bbafa3ef57f5d2",
         "rpc:account.journal.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:account.journal.get_views": "b9c336cd83d7ad7897897eb2051f041dee2c0b88c6700048eb29dac3681cddb3",
         "rpc:account.journal.group.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
@@ -86332,7 +86332,7 @@
         "rpc:account.move.create": "9a35aa2449bbba48099cc7897a3ddbd6960e4d873b7600b503119bb823798bec",
         "rpc:account.move.default_get": "3eec617604ba4ae0f9e179d565b840c4f293e7e6372ddf37cf1f360f3cd1a347",
         "rpc:account.move.find_or_create_record": "5ee269501fba1472aad53bc7e6fd26dec8588ea5bbadc8fac14e1c9b5a7efe60",
-        "rpc:account.move.get_portal_url": "cf615202047785444a096d896d386448012f5516ba93b1a72ef702adfcdb8506",
+        "rpc:account.move.get_portal_url": "8c8d5d198c2b9f243b39d7954b34b6e403251a6c33d4cba686bbafa3ef57f5d2",
         "rpc:account.move.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:account.move.get_views": "b9c336cd83d7ad7897897eb2051f041dee2c0b88c6700048eb29dac3681cddb3",
         "rpc:account.move.js_assign_outstanding_line": "da62728f1f59493ae7dc077cdd0ba715bdcb70dd29faf56fd076dadaf577a516",
@@ -98283,7 +98283,7 @@
         "rpc:purchase.order.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
         "rpc:purchase.order.get_acknowledge_url": "0243e154fbc38b5c94e5fff1beff7bef03483c8dda442ee8bd4bec9f6e45d574",
         "rpc:purchase.order.get_confirm_url": "7b4f0da047a7942162dfc337e7bf138a11f3b40c5ef5576c42eabcd89491b726",
-        "rpc:purchase.order.get_portal_url": "cf615202047785444a096d896d386448012f5516ba93b1a72ef702adfcdb8506",
+        "rpc:purchase.order.get_portal_url": "8c8d5d198c2b9f243b39d7954b34b6e403251a6c33d4cba686bbafa3ef57f5d2",
         "rpc:purchase.order.get_update_url": "fd0d22207258dd44ea71957a356e7cff2275c37547873b8f6fb06151d56bb883",
         "rpc:purchase.order.line.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:purchase.order.line.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
@@ -98554,7 +98554,7 @@
         "rpc:sale.order.discount.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:sale.order.discount.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
         "rpc:sale.order.find_or_create_record": "5ee269501fba1472aad53bc7e6fd26dec8588ea5bbadc8fac14e1c9b5a7efe60",
-        "rpc:sale.order.get_portal_url": "cf615202047785444a096d896d386448012f5516ba93b1a72ef702adfcdb8506",
+        "rpc:sale.order.get_portal_url": "8c8d5d198c2b9f243b39d7954b34b6e403251a6c33d4cba686bbafa3ef57f5d2",
         "rpc:sale.order.line.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:sale.order.line.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:sale.order.line.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
@@ -114540,7 +114540,7 @@
         "rpc:project.project.action_open_project_vendor_bills": "c9ce58e80f9b996a65a4cddcaf969bda82064f0da2a79078e59959aaf99427bb",
         "rpc:project.project.action_undo_convert_to_template": "03212836e13deb48e9bd6b59e9e6511320a66b9cc52396c8c2958fc566c1dd29",
         "rpc:project.project.copy": "7e4e7f3e926ca12cbca828dc646482461642ae17d35bb4a0cb11aafcbfba97c5",
-        "rpc:project.project.get_portal_url": "0f69a94ad7ac5ff3e2c2153484e172e7a2e233327d85196c7117096ecd6ede4c",
+        "rpc:project.project.get_portal_url": "c05170b30b0f2767d9bc90b59422cfffd822150a2c6957e405e22caf28839c3f",
         "rpc:project.project.map_tasks": "2e85bb480ea957707a154c25dfbcc9e6a2e88e98da2ad87e6ef7365d1582f3e6",
         "rpc:project.project.name_create": "719827c9e04dcfd14853947cf3f861c59521e799643327dd187e47b81651e8ff",
         "rpc:project.project.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
@@ -114654,7 +114654,7 @@
         "rpc:project.task.burndown.chart.report.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
         "rpc:project.task.copy": "b3753cb48650ade6703e78e2de7cb7a9cc22eebd7946fae5901210e6178f2dd5",
         "rpc:project.task.copy_data": "fb48bc449be1909e96e4dc7f3d30711d5381e61693319969888ad2fad1b1e447",
-        "rpc:project.task.get_portal_url": "486580383fa795a7b0edb595374ea2293b24724ac03a8be2c433d4f0acc2b869",
+        "rpc:project.task.get_portal_url": "4208c3f9746ca3647a2252a73b886da3540bacbb4d80ae5717a82b667ae4720e",
         "rpc:project.task.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
         "rpc:project.task.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
         "rpc:project.task.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
@@ -114932,7 +114932,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
-        "rpc:project.task.write": "dcb15f4fbdd33663f72cca979282fbb82c7b03fef2e3e306c3bdd2d88a021411",
+        "rpc:project.task.write": "90235f59ff45facc505cc829e3292e3de913b585d697993f600704434d21251d",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -145918,7 +145918,7 @@
         "rpc:portal.entry.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
         "rpc:portal.mixin.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:portal.mixin.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:portal.mixin.get_portal_url": "cf615202047785444a096d896d386448012f5516ba93b1a72ef702adfcdb8506",
+        "rpc:portal.mixin.get_portal_url": "8c8d5d198c2b9f243b39d7954b34b6e403251a6c33d4cba686bbafa3ef57f5d2",
         "rpc:portal.mixin.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:portal.mixin.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
         "rpc:portal.mixin.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
@@ -146771,7 +146771,7 @@
         "rpc:sign.oca.request.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
         "rpc:sign.oca.request.signer.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:sign.oca.request.signer.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:sign.oca.request.signer.get_portal_url": "cf615202047785444a096d896d386448012f5516ba93b1a72ef702adfcdb8506",
+        "rpc:sign.oca.request.signer.get_portal_url": "8c8d5d198c2b9f243b39d7954b34b6e403251a6c33d4cba686bbafa3ef57f5d2",
         "rpc:sign.oca.request.signer.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:sign.oca.request.signer.get_views": "b9c336cd83d7ad7897897eb2051f041dee2c0b88c6700048eb29dac3681cddb3",
         "rpc:sign.oca.request.signer.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
@@ -204133,7 +204133,7 @@
       "id": "upstream-sync-20261015.17",
       "rationale": "The installed backend session-info workflow can find or create the current user settings before formatting the response. Translation-hash caching adds no business authority. There is no meaningful ir.http.write reversal of user-settings initialization.",
       "reviewed_digests": {
-        "rpc:ir.http.session_info": "42f30fbf2960e9833d53a03e388a9e8c519d2b587591b63506ed555618aab574"
+        "rpc:ir.http.session_info": "d7c9156cefa3868c00094aa9894183dda4bfd00c111addcc63a2f826ef19ef7b"
       }
     },
     {
@@ -208276,7 +208276,7 @@
       "rationale": "Native Odoo compiles security domains under sudo with active_test=False and the actual caller search_domain. Deferred native full optimization binds computed rule searches to the current owner while operation-specific owner predicates preserve record access and writes. Existing delegation, owner/company, field, readonly and protected controls remain authoritative. Reviewed 2026-11-26: the owner domain is now OR-ed with the Agent's own native access domain (Valentin: \"il faut que la permission s'étende, que ce soit l'union de ce à quoi l'agent a accès et de ce que moi j'ai accès\"). The added branch is native core _access_domain for the Agent UID without sudo, in the same owner-permitted companies, after the unchanged delegation, hidden-model and read-only gates.",
       "reachability_proof": "Private Base._access_domain is called by native ORM access checks, not an ordinary public RPC/controller/UI/scheduled action. Its sudo recordset is confined to native domain optimization and never used for returned Agent records.",
       "reviewed_digests": {
-        "sink:usl_access_control:custom-addons/usl_access_control/models/base.py:base._access_domain:sudo:1": "9246535c7846e7f567127cd6cc153af3f82d1b9fb4be6db343b13dd2f79b5d5f"
+        "sink:usl_access_control:custom-addons/usl_access_control/models/base.py:base._access_domain:sudo:1": "71c26b7f22d2172ed8cc1f85cfe425f1877d682133359016b82c3366641a7e16"
       }
     },
     {
@@ -224350,7 +224350,7 @@
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "route:http:GET,POST:/usl_knowledge/obsidian/link": "53bf098851a0d2c7a60f4357f757ee9f3ea2ae1048808b3c952807be4a44663c",
+        "route:http:GET,POST:/usl_knowledge/obsidian/link": "576ed15142ec3942b326e5bc602d7f4a455465c02fe54cc69bda9d211a9ce99a",
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/canvases": "7132153c56226bc7d0c710a9904471e99e589b05be896c7ef4cd4cb716940c62",
         "route:jsonrpc:POST:/usl_knowledge/pass": "01dde39a59833c29549fcbc84a8d2d84f91fa1c20c585dabc7324a7b13bb1394",
         "rpc:project.project.action_usl_open_canvases": "9b0d5e1e4739d0ded78722bc2151b0a77b0be5e419d1e9690cf56d6799a03f7c",
@@ -225483,6 +225483,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._to_join:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.write:orm_write:3",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._leave_name:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._list_records:orm_create:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._list_records:sudo:1",
@@ -225529,6 +225530,9 @@
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:2": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._leave_name:orm_write:1": {
@@ -225608,7 +225612,8 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._to_join:orm_write:1": "2f42f49e0b6df43a317ebfe7b482a9f375260caaf8f3ba3de596323cbc39ee12",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._to_join:sudo:1": "8d7ab8f32226a63905ac61f9fdb284a7ffdf0b0fa8913d50d30c273053b8ebe2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.write:orm_write:3": "0918c13984ff0ce20aeedb0a63464232a808c7998a58437eb5bc9e1a7fd37bb8",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:1": "a32bbcaf5c3b1d3e3571d6139f9dda36b1b4773bd492420b6273fa36030e6046",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:1": "3e6f6a434d9000d5735191243a302f83d07052f5181f8e66eea09e582c426af9",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._known_in:sudo:2": "eb4124f4ead011c6d8084ea8f27283af0919344147cfa30b4e828aff618abbc4",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._leave_name:orm_write:1": "ac9947e9de269a0e669bd4ebb065992ce08b23b4401b47d6f039ed0bcbee79fa",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._list_records:orm_create:1": "273dce8902780ee24e2ab3cc19a28b640e06d9a128dfff3acb5a9d48d503905f",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._list_records:sudo:1": "26b4d508f92932921eb99daa9600106d85afd4b8595d2c8ec10d82b0d4295325",
@@ -225669,6 +225674,60 @@
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/links": "81053d4c22799e184ff623454c49b30abecf67773b6782af47866c8194f488d7",
         "rpc:usl.knowledge.passage.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
         "ui:usl_knowledge.cron_meaning_ir_actions_server": "cf1764164ba2880c8e6486b1817d67ada294168c660fd6c52356b6b1e5d96f21"
+      }
+    },
+    {
+      "action_keys": [
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._prepare_create_values:orm_write:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._update_cache:orm_write:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._usl_without_closed_links:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:hr.employee.get_formview_action:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:ir.ui.menu._visible_menu_ids:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_who_can_read:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.write:orm_write:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:res.partner._search_usl_takes_part:sudo:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Runs only as an internal helper, detected sink, or scheduler-owned job rather than an ordinary actor entry point.",
+      "domain": "security_and_administration",
+      "evidence_id": "project-contributor-20261224",
+      "id": "system_internal.security_and_administration.project_contributor_20261224",
+      "overrides": {
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._prepare_create_values:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._update_cache:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._usl_without_closed_links:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:hr.employee.get_formview_action:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:ir.ui.menu._visible_menu_ids:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_who_can_read:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.write:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:res.partner._search_usl_takes_part:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        }
+      },
+      "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
+      "reviewed_digests": {
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._prepare_create_values:orm_write:1": "faa9f56f347e95c043ac48a28ae99662d58a536546d26ed6082fc03104f2ce84",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._update_cache:orm_write:1": "4cadbb7fe6007b3fb3c1c21499028bbea040cf002af3556d7a5d24a0debe4617",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._usl_without_closed_links:sudo:1": "18215e8f1d1b170f7f754bcb5f1da65715fb8a9d15cfe488b5b9817205f1d24d",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:hr.employee.get_formview_action:sudo:1": "81dad25fbc58bc659e14359c76d5d8c8c8a0fa137da724ea22c6a6cc3ef67ebd",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:ir.ui.menu._visible_menu_ids:sudo:1": "7cbbf8e58b89d2a142c251fa868d73500a4ec89d5e9c6ca52f73be92f0dea6ba",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_who_can_read:sudo:1": "1ff58e5f435989614e3c375d8d7ae6a2f9405a42feece921b1975d0db46a3a41",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.write:orm_write:1": "201105051303918e835f8a6650712ec7828906db7b81df1d40fbc3a90928c35a",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:res.partner._search_usl_takes_part:sudo:1": "def91474ecc443524ea17e0bba6a5349e5053b25d73df4b4e3cea40206c16e77"
       }
     }
   ],
@@ -226264,6 +226323,29 @@
         "custom-addons/usl_home/tests/test_project_contact_index.py",
         "custom-addons/usl_project/tests/test_task_lexical_index.py",
         "scripts/odoo/task_search_concurrency_qa.py"
+      ]
+    },
+    "project-contributor-20261224": {
+      "contract": "An employee with the Project Contributor role reads and changes a closed list of models, and in them only the projects they follow. They link a record only to what they can read, open no address that holds a token to a hidden record, hear nothing about it, and have no Agent. For everybody else each method does what it did.",
+      "tests": [
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_a_number_does_not_give_a_name",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_an_agent_made_for_them_reaches_nothing",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_an_employee_who_gets_the_role_hears_no_more",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_cannot_go_further",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_canvases_and_notes_follow_the_project",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_is_welcomed_by_the_bot",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_keeps_a_filter_for_themselves",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_leaves_a_project",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_menus_and_channels",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_no_address_opens_a_hidden_task",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_nobody_becomes_readable_by_following",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_nothing_else_of_the_company",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_other_employees_keep_their_access",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_reads_their_projects_only",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_saves_their_own_preferences_only",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_sees_the_people_of_their_projects",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_what_odoo_proposes_does_not_block_a_task",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_works_in_their_project"
       ]
     },
     "project-dependency-settings-task-edits-v1": {
