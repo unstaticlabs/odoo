@@ -12,6 +12,7 @@ SUPPORTED_LOGIN_POLICIES = {LOGIN_POLICY_STANDARD, LOGIN_POLICY_SSO_ONLY}
 
 REAUTH_SESSION_KEY = "usl_pocketid_reauth"
 EMERGENCY_SESSION_KEY = "usl_pocketid_emergency"
+PENDING_SIGN_IN_SESSION_KEY = "usl_pocketid_pending_sign_in"
 ID_TOKEN_SESSION_KEY = "usl_pocketid_id_token"
 END_SESSION_URL_SESSION_KEY = "usl_pocketid_end_session_url"
 
@@ -39,6 +40,10 @@ def is_sso_only(env) -> bool:
     return stored_login_policy(env) == LOGIN_POLICY_SSO_ONLY
 
 
+def emergency_window_expiry() -> str:
+    return os.getenv("USL_POCKET_ID_BREAK_GLASS_EXPIRES_AT", "").strip()
+
+
 def emergency_window_active() -> bool:
     if (
         os.getenv("USL_POCKET_ID_BREAK_GLASS_ENABLED", "")
@@ -47,7 +52,7 @@ def emergency_window_active() -> bool:
         not in _TRUTHY_VALUES
     ):
         return False
-    raw_expiry = os.getenv("USL_POCKET_ID_BREAK_GLASS_EXPIRES_AT", "").strip()
+    raw_expiry = emergency_window_expiry()
     if not raw_expiry:
         return False
     try:
