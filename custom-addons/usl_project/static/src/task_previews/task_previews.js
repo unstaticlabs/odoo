@@ -43,7 +43,8 @@ export class TaskPreviewField extends AttachmentImageField {
     }
 }
 
-registry.category("fields").add("usl_task_preview", {
+// The view keeps "attachment_image": Odoo opens "Set Cover Image" for that widget only.
+registry.category("fields").add("usl_task_swimlanes.attachment_image", {
     ...attachmentImageField,
     component: TaskPreviewField,
     fieldDependencies: [{ name: "usl_project_nsfw", type: "boolean" }],

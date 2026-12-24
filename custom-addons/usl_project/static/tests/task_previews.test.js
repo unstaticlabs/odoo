@@ -2,7 +2,15 @@ import { beforeEach, expect, test } from "@odoo/hoot";
 import { mailModels } from "@mail/../tests/mail_test_helpers";
 import { defineProjectModels, projectModels } from "@project/../tests/project_models";
 import { browser } from "@web/core/browser/browser";
-import { contains, fields, mountView } from "@web/../tests/web_test_helpers";
+import {
+    contains,
+    fields,
+    getDropdownMenu,
+    getKanbanRecord,
+    mockOffline,
+    mountView,
+    toggleKanbanRecordDropdown,
+} from "@web/../tests/web_test_helpers";
 
 defineProjectModels();
 
@@ -12,7 +20,10 @@ beforeEach(() => {
     const { ProjectTask } = projectModels;
     ProjectTask._fields.usl_project_nsfw = fields.Boolean();
     ProjectTask._fields.displayed_image_id = fields.Many2one({ relation: "ir.attachment" });
-    mailModels.IrAttachment._records = [{ id: 1, name: "cover.png", mimetype: "image/png" }];
+    mailModels.IrAttachment._records = [
+        { id: 1, name: "cover.png", mimetype: "image/png" },
+        { id: 2, name: "new.png", mimetype: "image/png", res_model: "project.task", res_id: 3 },
+    ];
     ProjectTask._records = [
         { id: 1, name: "Private card", stage_id: 1, priority: "0", usl_project_nsfw: true, displayed_image_id: 1 },
         { id: 2, name: "Ordinary card", stage_id: 2, priority: "1", displayed_image_id: 1 },
@@ -26,9 +37,14 @@ function mountBoard({ groupBy = ["stage_id"], domain = [] } = {}) {
         type: "kanban",
         groupBy,
         domain,
-        arch: `<kanban js_class="usl_task_swimlanes"><templates><t t-name="card">
-            <field name="name"/><field name="displayed_image_id" widget="usl_task_preview"/>
-        </t></templates></kanban>`,
+        arch: `<kanban js_class="usl_task_swimlanes"><templates>
+            <t t-name="menu">
+                <a type="set_cover" data-field="displayed_image_id" class="dropdown-item">Set Cover Image</a>
+            </t>
+            <t t-name="card">
+                <field name="name"/><field name="displayed_image_id" widget="attachment_image"/>
+            </t>
+        </templates></kanban>`,
     });
 }
 
@@ -66,4 +82,26 @@ test("a board without NSFW previews has no toggle", async () => {
     await mountBoard({ groupBy: [], domain: [["id", "!=", 1]] });
     expect(".o_attachment_image img").toHaveCount(1);
     expect(TOGGLE).toHaveCount(0);
+});
+
+test("a cover chosen from the card menu is blurred too", async () => {
+    await mountBoard({ groupBy: [], domain: [["id", "=", 3]] });
+    expect(TOGGLE).toHaveCount(0);
+
+    await toggleKanbanRecordDropdown(0);
+    await contains("a:contains(Set Cover Image)", {
+        root: getDropdownMenu(getKanbanRecord({ index: 0 })),
+    }).click();
+    await contains(".modal .o_kanban_cover_image img").click();
+    expect('.o_usl_preview_blurred img[data-src*="/web/image/2"]').toHaveCount(1);
+    expect(TOGGLE).toHaveCount(1);
+});
+
+test("previews can be blurred again without a connection", async () => {
+    browser.localStorage.setItem("usl_project.show_nsfw_previews", "true");
+    const setOffline = mockOffline();
+    await mountBoard();
+    await setOffline(true);
+    await contains(TOGGLE).click();
+    expect(".o_usl_preview_blurred").toHaveCount(2);
 });

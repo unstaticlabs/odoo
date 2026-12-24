@@ -21,16 +21,6 @@
             <xpath expr="//kanban" position="attributes"><attribute name="js_class">usl_task_swimlanes</attribute></xpath>
         </field>
     </record>
-    <record id="project_task_kanban_nsfw_previews" model="ir.ui.view">
-        <field name="name">project.task.kanban.nsfw.previews</field>
-        <field name="model">project.task</field>
-        <field name="inherit_id" ref="project.view_task_kanban"/>
-        <field name="arch" type="xml">
-            <xpath expr="//t[@t-name='card']//field[@name='displayed_image_id']" position="attributes">
-                <attribute name="widget">usl_task_preview</attribute>
-            </xpath>
-        </field>
-    </record>
     <record id="project_task_search_content" model="ir.ui.view">
         <field name="name">project.task.search.content</field>
         <field name="model">project.task</field>

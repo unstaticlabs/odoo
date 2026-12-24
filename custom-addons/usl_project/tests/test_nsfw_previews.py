@@ -13,7 +13,9 @@ class TestNsfwPreviews(TransactionCase):
         project.usl_nsfw = False
         self.assertFalse(task.with_user(user).usl_project_nsfw)
 
-    def test_the_task_board_draws_previews_that_can_be_blurred(self):
+    def test_the_task_board_blurs_previews_and_keeps_the_cover_dialog(self):
         arch = self.env["project.task"].get_view(self.env.ref("project.view_task_kanban").id, "kanban")["arch"]
-        previews = etree.fromstring(arch).xpath("//field[@name='displayed_image_id']")
-        self.assertEqual([preview.get("widget") for preview in previews], ["usl_task_preview"])
+        board = etree.fromstring(arch)
+        self.assertEqual(board.get("js_class"), "usl_task_swimlanes")
+        previews = board.xpath("//field[@name='displayed_image_id']")
+        self.assertEqual([preview.get("widget") for preview in previews], ["attachment_image"])
