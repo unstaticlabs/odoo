@@ -946,7 +946,17 @@ class UslDocumentOperation(models.Model):
                 "acknowledged_at": fields.Datetime.now(),
             },
         )
-        self.source_attachment_id._usl_documents_capture_policy(
+        attachment = self.source_attachment_id
+        if attachment.checksum != self.source_attachment_checksum:
+            # The file was replaced meanwhile: its own operation decides.
+            self.sudo().search(
+                [
+                    ("source_attachment_id", "=", attachment.id),
+                    ("source_attachment_checksum", "=", attachment.checksum),
+                ],
+            )._sync_source_attachment_ledger()
+            return
+        attachment._usl_documents_capture_policy(
             exclusion_reason="unsupported_archive_format",
         )
 
