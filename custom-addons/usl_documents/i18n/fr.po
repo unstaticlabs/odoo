@@ -2919,10 +2919,12 @@ msgid "Not linked"
 msgstr "Non lié"
 
 #. module: usl_documents
+#. odoo-javascript
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
+#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Not reported"
-msgstr "Non signalé"
+msgstr "Non renseigné"
 
 #. module: usl_documents
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_paperless_correspondent_form
@@ -7634,3 +7636,15 @@ msgstr "Un administrateur de Documents peut restaurer le document plus tard, ou 
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Only a Documents administrator can restore this document."
 msgstr "Seul un administrateur de Documents peut restaurer ce document."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Unclassified"
+msgstr "Non classé"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Choose a date…"
+msgstr "Choisir une date…"

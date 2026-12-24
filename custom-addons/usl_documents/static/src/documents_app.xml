@@ -895,7 +895,8 @@
                                 class="o_usl_detail_title text-break mb-1"
                                 t-esc="state.selected.name"/>
                             <small class="text-muted">
-                                <t t-esc="state.selected.document_type || 'Unclassified'"/>
+                                <t t-if="state.selected.document_type" t-esc="state.selected.document_type"/>
+                                <t t-else="">Unclassified</t>
                                 <t t-if="state.selected.date">
                                     · <t t-esc="selectedDocumentDateDisplay"/>
                                 </t>
@@ -1083,7 +1084,7 @@
                                     format="'dd/MM/yyyy'"
                                     value="documentDateValue"
                                     disabled="!state.selected.can_edit || state.savingFields.document_date"
-                                    placeholder="'Choose a date…'"
+                                    placeholder.translate="Choose a date…"
                                     onApply.bind="saveDocumentDate"/>
                                 <span t-else=""
                                       class="o_usl_readonly_value"
@@ -1185,9 +1186,15 @@
                             </label>
                             <dl class="row small mb-0">
                                 <dt class="col-5">Created</dt>
-                                <dd class="col-7" t-esc="state.selected.original_created_at || 'Not reported'"/>
+                                <dd class="col-7">
+                                    <t t-if="state.selected.original_created_at" t-esc="state.selected.original_created_at"/>
+                                    <t t-else="">Not reported</t>
+                                </dd>
                                 <dt class="col-5">Last modified</dt>
-                                <dd class="col-7" t-esc="state.selected.original_modified_at || 'Not reported'"/>
+                                <dd class="col-7">
+                                    <t t-if="state.selected.original_modified_at" t-esc="state.selected.original_modified_at"/>
+                                    <t t-else="">Not reported</t>
+                                </dd>
                             </dl>
                         </div>
                         <div t-if="state.selected.custom_fields?.length"
@@ -1242,8 +1249,10 @@
                             <dt class="col-4">Moved by</dt>
                             <dd class="col-8" t-esc="state.selected.trashed_by"/>
                             <dt class="col-4">Moved on</dt>
-                            <dd class="col-8"
-                                t-esc="state.selected.trashed_at || 'Not reported'"/>
+                            <dd class="col-8">
+                                <t t-if="state.selected.trashed_at" t-esc="state.selected.trashed_at"/>
+                                <t t-else="">Not reported</t>
+                            </dd>
                         </dl>
                         <p t-if="state.selected.retention_hold"
                            class="small text-warning mb-1">

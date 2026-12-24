@@ -28,6 +28,9 @@ class TestFrenchMessages(TransactionCase):
     def test_messages_of_the_browser_load_in_french(self):
         for module, source, expected in (
             ("usl_documents", "Created", "Créé"),
+            ("usl_documents", "Unclassified", "Non classé"),
+            ("usl_documents", "Not reported", "Non renseigné"),
+            ("usl_documents", "Choose a date…", "Choisir une date…"),
             ("usl_docs", "Help", "Aide"),
         ):
             with self.subTest(module=module, source=source):
