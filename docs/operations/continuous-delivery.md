@@ -551,15 +551,18 @@ controls on standard error. Failed work has one code per queue:
 `odoo:failed-signature-archives`. Correct the failed work, then start the
 release again.
 
-A failed document does not refuse a release. It is one file that a person added
-and that Paperless did not archive, so it says nothing about the release.
-`smoke` reports the number in `controls.odoo.failed_documents`. Two other checks
-still refuse:
+`smoke` never refuses a release for a failed document. It reports the number in
+`controls.odoo.failed_documents`. Most often it is one file that Paperless did
+not archive. The number alone cannot tell that from an archive service that
+answers but does not work: it returns errors on uploads, refuses the account of
+Odoo, or never finishes a file. Look at the messages when the number grows. Two
+other checks still refuse:
 
 - `health` refuses when the archive service is down or unhealthy
   (`paperless:http`, `paperless-webserver:unhealthy`);
-- the comparison before and after the upgrade refuses when the number of failed
-  documents grows. Nobody can add a file then, so the release caused it.
+- the comparison before and after the upgrade, before activation, refuses when
+  the number of failed documents grows. Nobody can add a file then, so the
+  release caused it. After activation, a document that fails does not refuse.
 
 The failures wait in the **Needs attention** view, which the Documents sidebar
 does not list. Open it with this path on the Odoo host:
