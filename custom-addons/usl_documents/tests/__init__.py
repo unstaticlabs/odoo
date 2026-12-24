@@ -15,3 +15,4 @@ from . import test_unsupported_file
 from . import test_french_messages
 from . import test_upload_follow_up
 from . import test_document_title
+from . import test_attachment_keyboard

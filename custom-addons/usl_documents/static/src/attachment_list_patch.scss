@@ -1,0 +1,12 @@
+// The file actions show on hover only. Show them as well when the keyboard
+// reaches one of them. `opacity-0` is an important utility class.
+.o-mail-Attachment-hover:focus-within {
+    opacity: 1 !important;
+}
+
+// `shadow-sm` replaces the focus ring of these buttons: draw one that shows
+// which action the keyboard will use.
+.o-mail-AttachmentButtons .btn:focus-visible {
+    outline: 2px auto Highlight;
+    outline-offset: 2px;
+}

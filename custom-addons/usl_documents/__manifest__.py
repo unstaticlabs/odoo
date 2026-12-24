@@ -34,6 +34,7 @@
             "usl_documents/static/src/open_documents_field.xml",
             "usl_documents/static/src/attachment_list_patch.js",
             "usl_documents/static/src/attachment_list_patch.xml",
+            "usl_documents/static/src/attachment_list_patch.scss",
         ],
         "usl_documents.assets_workspace": [
             "usl_documents/static/src/document_batch.js",
