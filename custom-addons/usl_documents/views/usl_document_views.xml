@@ -342,6 +342,7 @@
                         <field name="attachment_origin"/>
                         <field name="policy_reason"/>
                         <field name="version_id"/>
+                        <field name="other_version_ids" widget="many2many_tags" invisible="not other_version_ids"/>
                         <field name="linked_by_id"/>
                         <field name="linked_at"/>
                     </group>

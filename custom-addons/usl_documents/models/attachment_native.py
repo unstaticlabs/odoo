@@ -691,19 +691,35 @@ class IrAttachment(models.Model):
         self.ensure_one()
         attachment = self.sudo()
         document = self._usl_documents_confirm_removal(operation)
-        message = self.env["mail.message"].sudo().search(
-            [("attachment_ids", "in", self.ids)], limit=1,
-        )
         name = attachment.name
+        self._usl_documents_delete_copy(operation)
+        if not document:
+            return self._usl_documents_last_copy_result(name)
+        return self._usl_documents_copy_result(name)
+
+    def _usl_documents_delete_copy(self, operation):
+        """Delete a file that has no link of its own in Documents."""
         if operation.state == "duplicate":
             # The removal was authorized above. An Agent has no elevated write
             # of its own, so the service identity closes the message.
             operation.with_user(SUPERUSER_ID).write(
                 {"acknowledged": True, "acknowledged_at": fields.Datetime.now()},
             )
+        self._usl_documents_delete_file()
+
+    def _usl_documents_delete_file(self):
+        """Delete the file from Odoo; the caller checked the right to.
+
+        Scoped elevation only removes the redundant Odoo copy and notifies open
+        clients; it never edits the system message that originally carried it.
+        """
+        message = self.env["mail.message"].sudo().search(
+            [("attachment_ids", "in", self.ids)], limit=1,
+        )
         self.with_user(SUPERUSER_ID)._delete_and_notify(message)
-        if not document:
-            return self._usl_documents_last_copy_result(name)
+
+    @api.model
+    def _usl_documents_copy_result(self, name):
         return {
             "removed": True,
             "message": _(
@@ -727,6 +743,42 @@ class IrAttachment(models.Model):
         if copy and removal == "unlink":
             return self._usl_documents_remove_copy(copy)
         operation = self._usl_documents_archived_operation()
+        document, record = self._usl_documents_check_unlink(operation)
+        active_links = document.sudo().link_ids.filtered("active")
+        current_links = active_links.filtered(
+            lambda link: link.res_model == record._name and link.res_id == record.id,
+        )
+        if removal == "trash" and active_links - current_links:
+            raise UserError(
+                _(
+                    "This document still supports another Odoo record. Unlink it "
+                    "from this record without moving the shared archive to Trash. "
+                    "%(blocker)s",
+                    blocker=document._links_blocker() or "",
+                ).strip(),
+            )
+        kept = self._usl_documents_confirm_removal(operation)
+        if current_links:
+            document.unlink_from_record(record._name, record.id)
+        if removal == "trash":
+            document.move_to_trash()
+        attachment_name = self.name
+        self._usl_documents_delete_file()
+        if not kept:
+            return self._usl_documents_last_copy_result(attachment_name)
+        if removal == "trash":
+            return {
+                "removed": True,
+                "message": _(
+                    "“%(attachment)s” was unlinked and moved to Documents Trash.",
+                    attachment=attachment_name,
+                ),
+            }
+        return self._usl_documents_unlink_result(attachment_name)
+
+    def _usl_documents_check_unlink(self, operation):
+        """Return the archived document and the record that this person can unlink."""
+        self.ensure_one()
         document = operation.state == "archived" and (
             operation.document_id or operation.target_document_id
         )
@@ -752,50 +804,61 @@ class IrAttachment(models.Model):
         if not record:
             raise ValidationError(_("The linked Odoo record no longer exists."))
         record.check_access("write")
+        return document, record
 
-        active_links = document.sudo().link_ids.filtered("active")
-        current_links = active_links.filtered(
-            lambda link: link.res_model == res_model and link.res_id == int(res_id),
-        )
-        if removal == "trash" and active_links - current_links:
-            raise UserError(
-                _(
-                    "This document still supports another Odoo record. Unlink it "
-                    "from this record without moving the shared archive to Trash. "
-                    "%(blocker)s",
-                    blocker=document._links_blocker() or "",
-                ).strip(),
-            )
-        kept = self._usl_documents_confirm_removal(operation)
-        if current_links:
-            document.unlink_from_record(res_model, res_id)
-        if removal == "trash":
-            document.move_to_trash()
+    def action_remove_from_record_keep_in_documents(self):
+        """Remove a file from its record only if Documents keeps the same file.
 
-        message = self.env["mail.message"].sudo().search(
-            [("attachment_ids", "in", self.ids)],
-            limit=1,
+        Paperless must confirm a copy in a document that the caller can link to
+        the record again. Without it nothing changes, whatever the rights of the
+        caller are: this action never deletes a last copy.
+        """
+        self.ensure_one()
+        self.check_access("write")
+        copy = self._usl_documents_unarchived_copy()
+        operation = copy or self._usl_documents_archived_operation()
+        linked = self.env["usl.document"]
+        record = None
+        if not copy:
+            linked, record = self._usl_documents_check_unlink(operation)
+        copies = self._usl_documents_archived_content(operation).with_user(
+            self.env.user,
         )
-        attachment_name = self.name
-        # Authorization was verified above. Scoped elevation only removes the
-        # redundant Odoo copy and notifies open clients; it never edits the
-        # system message that originally carried the attachment.
-        self.with_user(SUPERUSER_ID)._delete_and_notify(message)
+        usable = copies._filtered_access("write")
+        kept = ((usable & linked) | usable)._confirm_archived_content(
+            self._usl_documents_current_checksum(operation),
+        )
         if not kept:
-            return self._usl_documents_last_copy_result(attachment_name)
-        if removal == "trash":
-            return {
-                "removed": True,
-                "message": _(
-                    "“%(attachment)s” was unlinked and moved to Documents Trash.",
-                    attachment=attachment_name,
+            # A copy that this person cannot change is not named.
+            advice = (
+                self._usl_documents_removal_advice(operation)
+                if usable or not copies
+                else False
+            )
+            raise UserError(
+                advice
+                or _(
+                    "This file stays on its record: Documents has no copy of it "
+                    "that you can attach again. Ask a Documents administrator.",
                 ),
-            }
+            )
+        name = self.name
+        if copy:
+            self._usl_documents_delete_copy(operation)
+            result = self._usl_documents_copy_result(name)
+        else:
+            linked.unlink_from_record(record._name, record.id)
+            self._usl_documents_delete_file()
+            result = self._usl_documents_unlink_result(name)
+        return {**result, "document_id": kept.id}
+
+    @api.model
+    def _usl_documents_unlink_result(self, name):
         return {
             "removed": True,
             "message": _(
                 "“%(attachment)s” was unlinked. The archived document remains in Documents.",
-                attachment=attachment_name,
+                attachment=name,
             ),
         }
 

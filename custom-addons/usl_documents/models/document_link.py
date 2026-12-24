@@ -1,6 +1,7 @@
 """Authorized links between documents and business records."""
 
 from odoo import (
+    Command,
     _,
     api,
     fields,
@@ -37,6 +38,13 @@ class UslDocumentLink(models.Model):
     version_id = fields.Char(
         help="Paperless version that supports this business record, when legally relevant.",
         readonly=True,
+    )
+    other_version_ids = fields.Many2many(
+        "usl.document.version",
+        string="Other files",
+        readonly=True,
+        copy=False,
+        help="Other versions of the document that support this business record.",
     )
     archive_mode = fields.Selection(
         ARCHIVE_MODES,
@@ -103,7 +111,24 @@ class UslDocumentLink(models.Model):
             raise AccessError(
                 _("Document relationship policy can only change through Documents."),
             )
+        self._reserve_documents(
+            values.get("document_id")
+            for values in vals_list
+            if values.get("active", True)
+        )
         return super().create(vals_list)
+
+    @api.model
+    def _reserve_documents(self, document_ids):
+        """Keep the documents of new links out of Trash until this transaction ends."""
+        if self.env.su and self.env.context.get("usl_documents_allow_trashed_link"):
+            return
+        documents = self.env["usl.document"].sudo().browse(
+            sorted({document_id for document_id in document_ids if document_id}),
+        )
+        documents.exists().filtered(
+            lambda document: document.availability_state != "trashed",
+        )._reserve_for_link()
 
     @api.model
     def _allowed_models(self):
@@ -179,7 +204,9 @@ class UslDocumentLink(models.Model):
             ("res_model", "=", res_model),
             ("res_id", "=", res_id),
         ], limit=1)
-        if not existing.active and not allow_trashed_link:
+        if existing.active and not allow_trashed_link:
+            # A new link reserves the document when it is written. This one
+            # stays the same, but another person can remove it and use Trash.
             document._reserve_for_link()
         if existing:
             diagnostics = {}
@@ -207,6 +234,13 @@ class UslDocumentLink(models.Model):
                 attachment_origin=attachment_origin,
                 policy_reason=policy_reason,
             )
+            if version_id:
+                existing._keep_versions(
+                    document.sudo().version_ids.filtered(
+                        lambda version: version.paperless_version_id
+                        == str(version_id),
+                    ),
+                )
             if not self.env.context.get("usl_documents_defer_access_sync"):
                 document._recompute_linked_record_access(sync_permissions=True)
                 document.reconcile_linked_classification(limit=1000)
@@ -283,6 +317,27 @@ class UslDocumentLink(models.Model):
                         "policy_reason": policy_reason,
                     },
                 )
+
+    def _keep_versions(self, versions):
+        """Name these versions too: the record needs each of them."""
+        for link in self.sudo():
+            missing = versions.sudo().filtered(
+                lambda version: version.document_id == link.document_id
+                and version.paperless_version_id != link.version_id,
+            ) - link.other_version_ids
+            if missing:
+                link.write(
+                    {"other_version_ids": [Command.link(item.id) for item in missing]},
+                )
+
+    def _named_versions(self):
+        """Return the versions that support this record, the main one first."""
+        self.ensure_one()
+        versions = self.document_id.version_ids
+        main = versions.filtered(
+            lambda version: version.paperless_version_id == self.version_id,
+        )[:1]
+        return main | (self.sudo().other_version_ids & versions.sudo()).sudo(False)
 
     def action_open_record(self):
         self.ensure_one()
@@ -372,6 +427,10 @@ class UslDocumentLink(models.Model):
         ):
             raise AccessError(
                 _("Document relationship policy can only change through Documents."),
+            )
+        if vals.get("active"):
+            self._reserve_documents(
+                self.filtered(lambda link: not link.active).document_id.ids,
             )
         documents = self.mapped("document_id") if "active" in vals else self.env[
             "usl.document"

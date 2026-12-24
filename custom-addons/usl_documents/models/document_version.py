@@ -7,6 +7,7 @@ class UslDocumentVersion(models.Model):
     _name = "usl.document.version"
     _description = "Paperless Document File Version"
     _order = "is_current desc, created_at desc, id desc"
+    _rec_name = "label"
 
     document_id = fields.Many2one(
         "usl.document", required=True, index=True, ondelete="cascade", readonly=True,

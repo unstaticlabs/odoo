@@ -1221,7 +1221,8 @@
                                     <strong t-esc="link.record_name"/>
                                     <small class="d-block text-muted" t-esc="link.model_label"/>
                                     <small t-if="link.version_id" class="d-block text-muted">
-                                        Evidence file: <t t-esc="link.version_label"/>
+                                        <t t-if="link.version_count > 1">Evidence files: <t t-esc="link.version_label"/></t>
+                                        <t t-else="">Evidence file: <t t-esc="link.version_label"/></t>
                                     </small>
                                 </button>
                                 <button type="button" title="Open record" aria-label="Open record"

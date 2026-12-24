@@ -1,6 +1,7 @@
 """Remove a file from its record only when Documents keeps the same file."""
 
 import hashlib
+import json
 from unittest.mock import patch
 
 from odoo import Command
@@ -201,6 +202,222 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
                 self.assertIn("remains in Documents", result["message"])
                 self.assertEqual(document.availability_state, "available")
                 asked.assert_called_once()
+
+    def _keep(self, attachment, person):
+        return attachment.with_user(person).action_remove_from_record_keep_in_documents()
+
+    def _assert_nothing_changes(self, attachment, person, message):
+        with self.assertRaisesRegex(UserError, message), self.cr.savepoint():
+            self._keep(attachment, person)
+        self.assertTrue(attachment.exists())
+
+    def test_people_and_agents_remove_a_file_that_documents_keeps(self):
+        for person in (self.user, self.agent, self.authorized):
+            with self.subTest(person=person.login), self._paperless() as asked:
+                attachment, _operation, document = self._archived()
+                before = self.env["usl.audit.event"].sudo().search_count(
+                    [("event_type", "=", "protected_action")],
+                )
+                result = self._keep(attachment, person)
+                self.assertFalse(attachment.exists())
+                self.assertEqual(result["document_id"], document.id)
+                self.assertIn("remains in Documents", result["message"])
+                self.assertEqual(document.availability_state, "available")
+                self.assertFalse(self._links(document))
+                asked.assert_called_once()
+                self.assertEqual(
+                    self.env["usl.audit.event"].sudo().search_count(
+                        [("event_type", "=", "protected_action")],
+                    ),
+                    before,
+                )
+                if person == self.agent:
+                    # Its changes need the connector: see the test below.
+                    continue
+                # The way back: the same person links the document again.
+                document.with_user(person).link_to_record(
+                    self.task._name, self.task.id,
+                )
+                self.assertEqual(
+                    self._links(document), {(self.task._name, self.task.id)},
+                )
+
+    def _connector(self, key, model, method, ids, **values):
+        """Call a method as the connector of an Agent does."""
+        return self.url_open(
+            f"/json/2/{model}/{method}",
+            data=json.dumps(
+                {
+                    "ids": ids,
+                    "context": {
+                        "allowed_company_ids": self.company.ids, "lang": "en_US",
+                    },
+                    **values,
+                },
+            ),
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "X-Odoo-Database": self.cr.dbname,
+            },
+        )
+
+    def test_an_agent_removes_a_file_through_the_connector(self):
+        self.user.usl_identity_classification = "active"
+        agent = self.env["usl.agent"].sudo().search([("user_id", "=", self.agent.id)])
+        wizard = self.env["usl.agent.key.wizard"].with_user(self.user).create(
+            {"agent_id": agent.id, "name": "Synthetic connector"},
+        )
+        key = type(wizard).action_generate.__wrapped__(wizard)["context"]["default_key"]
+        attachment, _operation, document = self._archived()
+        self.env.flush_all()
+        with (
+            self._paperless(),
+            mute_logger("odoo.http", "odoo.addons.usl_access_control.controllers.json2"),
+        ):
+            # The action that can delete a last copy stays closed to Agents.
+            refused = self._connector(
+                key, "ir.attachment", "action_remove_archived_from_record",
+                attachment.ids,
+            )
+            self.assertEqual(refused.status_code, 403, refused.text)
+            self.assertTrue(attachment.exists())
+            with patch.object(
+                PaperlessClient, "get_document", side_effect=PaperlessUnavailable("down"),
+            ):
+                refused = self._connector(
+                    key, "ir.attachment", "action_remove_from_record_keep_in_documents",
+                    attachment.ids,
+                )
+            self.assertEqual(refused.status_code, 422, refused.text)
+            self.assertIn("Try again", refused.text)
+            self.assertTrue(attachment.exists())
+            done = self._connector(
+                key, "ir.attachment", "action_remove_from_record_keep_in_documents",
+                attachment.ids,
+            )
+            self.assertEqual(done.status_code, 200, done.text)
+            self.assertEqual(done.json()["document_id"], document.id)
+            self.env.invalidate_all()
+            self.assertFalse(attachment.exists())
+            self.assertFalse(self._links(document))
+            # The way back is open to the same Agent.
+            again = self._connector(
+                key, "usl.document", "link_to_record", document.ids,
+                res_model=self.task._name, res_id=self.task.id,
+            )
+            self.assertEqual(again.status_code, 200, again.text)
+        self.env.invalidate_all()
+        self.assertEqual(self._links(document), {(self.task._name, self.task.id)})
+
+    def test_the_action_that_keeps_the_file_never_deletes_a_last_copy(self):
+        """Not even for a person who may delete permanently."""
+        for person in (self.user, self.agent, self.authorized):
+            for error, checksum in (
+                (PaperlessUnavailable("down"), CHECKSUM),
+                (PaperlessNotFound("gone"), CHECKSUM),
+                (None, "f" * 64),
+            ):
+                with (
+                    self.subTest(person=person.login, error=error),
+                    self._paperless(checksum, error),
+                ):
+                    attachment, _operation, document = self._archived()
+                    self._assert_nothing_changes(attachment, person, "Try again")
+                    self.assertTrue(self._links(document))
+            with self.subTest(person=person.login, state="trashed"), self._paperless():
+                attachment, _operation, document = self._archived()
+                self._set_state(
+                    self.env["usl.document"]._find_same_content(CHECKSUM, self.company),
+                    "trashed",
+                )
+                self._assert_nothing_changes(attachment, person, "must restore")
+            with self.subTest(person=person.login, state="replaced"), self._paperless():
+                attachment, _operation, document = self._archived()
+                attachment.sudo().write({"raw": REPLACED})
+                self._assert_nothing_changes(
+                    attachment, person, "not safely archived yet",
+                )
+
+    def test_the_action_that_keeps_the_file_needs_the_rights_on_the_record(self):
+        attachment, _operation, _document = self._archived()
+        reader = self._person("copy-reader")
+        with self._paperless(), self.assertRaises(AccessError):
+            self._keep(attachment, reader)
+        self.assertTrue(attachment.exists())
+
+    def test_a_held_file_is_kept_only_in_a_document_that_the_person_can_attach(self):
+        document = self._document()
+        for person in (self.user, self.agent):
+            with self.subTest(person=person.login):
+                attachment, operation = self._queued_attachment(self.task)
+                with self._archive():
+                    operation._process_native_attachment()
+                self.assertEqual(operation.state, "duplicate")
+                document.sudo().with_context(usl_documents_policy_write=True).write(
+                    {"confidentiality": "hr"},
+                )
+                with self._paperless():
+                    self._assert_nothing_changes(
+                        attachment, person, "Ask a Documents administrator",
+                    )
+                document.sudo().with_context(usl_documents_policy_write=True).write(
+                    {"confidentiality": "internal"},
+                )
+                with self._paperless():
+                    result = self._keep(attachment, person)
+                self.assertEqual(result["document_id"], document.id)
+                self.assertFalse(attachment.exists())
+                self.assertTrue(operation.acknowledged)
+
+    def test_a_file_that_documents_does_not_archive_is_the_last_copy_everywhere(self):
+        """Each way to remove a .zip or an .html file asks for the same right."""
+        for name in ("notes.zip", "page.html"):
+            for message_type in (None, "comment"):
+                attachment = self._refused_by_paperless(message_type, name)
+                message = self.env["mail.message"].search(
+                    [("attachment_ids", "in", attachment.ids)],
+                )
+                message.author_id = self.user.partner_id
+                self.assertEqual(
+                    attachment.sudo().usl_documents_policy_reason,
+                    "unsupported_archive_format",
+                )
+                ways = {
+                    "unlink": lambda item: item.unlink(),
+                    "remove": lambda item: item.action_remove_archived_from_record(),
+                    "trash": lambda item: item.action_remove_archived_from_record("trash"),
+                    "keep": lambda item: item.action_remove_from_record_keep_in_documents(),
+                }
+                for person in (self.user, self.agent):
+                    for way, call in ways.items():
+                        with (
+                            self.subTest(name, message_type=message_type, way=way),
+                            mute_logger("odoo.addons.usl_access_control.models.base"),
+                            self.assertRaises((AccessError, UserError)),
+                            self.cr.savepoint(),
+                        ):
+                            call(attachment.with_user(person))
+                self.authenticate(self.user.login, self.user.login)
+                routes = {"/mail/attachment/delete": {"attachment_id": attachment.id}}
+                if message:
+                    routes["/mail/message/update_content"] = {
+                        "message_id": message.id,
+                        "update_data": {"body": "", "attachment_ids": []},
+                    }
+                for route, params in routes.items():
+                    with (
+                        self.subTest(name, message_type=message_type, way=route),
+                        mute_logger(
+                            "odoo.http", "odoo.addons.usl_access_control.models.base",
+                        ),
+                    ):
+                        try:
+                            self.make_jsonrpc_request(route, params)
+                        except JsonRpcException as error:
+                            self.assertIn("AccessError", str(error))
+                        self.assertTrue(attachment.exists())
+                self.assertTrue(attachment.exists())
 
     def test_the_native_route_removes_an_archived_file(self):
         attachment, _operation, _document = self._archived()

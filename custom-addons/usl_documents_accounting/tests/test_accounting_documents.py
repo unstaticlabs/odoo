@@ -11,7 +11,10 @@ from odoo.addons.usl_documents.models.document import UslDocument
 from odoo.addons.usl_documents.models.document_lifecycle import (
     UslDocument as UslDocumentLifecycle,
 )
-from odoo.addons.usl_documents.models.paperless_client import PaperlessError
+from odoo.addons.usl_documents.models.paperless_client import (
+    PaperlessClient,
+    PaperlessError,
+)
 
 
 @tagged("post_install", "-at_install", "usl_documents_accounting")
@@ -529,6 +532,102 @@ class TestAccountingDocumentContexts(TransactionCase):
         )
         statement.invalidate_recordset()
         self.assertFalse(statement.can_certify)
+
+    def _refused_as_duplicate(self, statement, source_file):
+        """Send the statement; Paperless refuses it while it processes it.
+
+        Another document with this file arrived in the meantime, and the
+        accountant cannot read it.
+        """
+        accountant = new_test_user(
+            self.env,
+            login="bank-duplicate-accountant",
+            groups="account.group_account_user",
+        )
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(
+                PaperlessClient, "upload_multipart", return_value="task-bank",
+            ),
+        ):
+            statement.with_user(accountant).action_archive_bank_evidence()
+        self.assertEqual(source_file.paperless_archive_state, "processing")
+        operation = source_file.paperless_operation_id
+        self.assertEqual(operation.user_id, accountant)
+        document = self._archived_document(source_file)
+        document.with_context(
+            usl_documents_cache_write=True, usl_documents_policy_write=True,
+        ).write(
+            {
+                "metadata_hash": operation.metadata_hash,
+                "confidentiality": "private",
+                "access_scope": "company",
+                "name": "Secret name",
+            },
+        )
+        with patch.object(
+            PaperlessClient,
+            "task",
+            return_value={
+                "status": "failure",
+                "result_data": {"error_message": "It is a duplicate of Secret (#1)"},
+            },
+        ):
+            self.env["account.bank.ingestion.file"]._cron_archive_accepted_bank_evidence()
+        self.assertEqual(operation.state, "duplicate")
+        return accountant, operation, document
+
+    def test_a_statement_refused_as_a_duplicate_does_not_wait_for_ever(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        locks = {
+            name: statement.company_id[name]
+            for name in statement.company_id._fields
+            if name.endswith("lock_date")
+        }
+        lines = statement.line_ids
+        before = lines.move_id.mapped(lambda move: (move.state, move.write_date))
+        accountant, operation, document = self._refused_as_duplicate(
+            statement, source_file,
+        )
+
+        self.assertEqual(source_file.paperless_archive_state, "failed")
+        message = source_file.paperless_archive_error
+        self.assertIn("A Documents administrator must link that document", message)
+        self.assertIn("Retry Documents", message)
+        self.assertNotIn("Secret", message)
+        # The statement follows it now: nothing else waits for a decision.
+        self.assertTrue(operation.acknowledged)
+        statement.invalidate_recordset()
+        as_accountant = statement.with_user(accountant)
+        self.assertEqual(as_accountant.bank_evidence_archive_state, "failed")
+        self.assertFalse(as_accountant.can_certify)
+
+        # The way on: an administrator links the document, then a retry ends it.
+        with patch.object(
+            PaperlessClient, "set_document_permissions", return_value={},
+        ):
+            document.link_to_record(
+                statement._name, statement.id, version_id="bank-version-1",
+            )
+            as_accountant.action_archive_bank_evidence()
+        self.assertEqual(source_file.paperless_archive_state, "archived")
+        self.assertEqual(source_file.paperless_document_id, document)
+        self.assertEqual(statement.line_ids, lines)
+        self.assertEqual(
+            lines.move_id.mapped(lambda move: (move.state, move.write_date)), before,
+        )
+        self.assertEqual(
+            {name: statement.company_id[name] for name in locks}, locks,
+        )
+
+    def test_a_statement_whose_upload_is_gone_does_not_wait_for_ever(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        source_file.write(
+            {"paperless_archive_state": "processing", "paperless_operation_id": False},
+        )
+        statement.action_archive_bank_evidence()
+        self.assertEqual(source_file.paperless_archive_state, "failed")
+        self.assertIn("Retry Documents", source_file.paperless_archive_error)
 
     def test_replacement_is_a_new_pinned_version_after_reopening(self):
         statement, source_file, content = self._bank_evidence_fixture()

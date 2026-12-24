@@ -1070,12 +1070,9 @@ class UslDocument(models.Model):
                         "linked_by": link.linked_by_id.display_name,
                         "linked_at": link.linked_at,
                         "version_id": link.version_id,
+                        "version_count": len(link._named_versions()),
                         "version_label": (
-                            document.version_ids.filtered(
-                                lambda version: (
-                                    version.paperless_version_id == link.version_id
-                                ),
-                            )[:1].label
+                            ", ".join(link._named_versions().mapped("label"))
                             or _("Current file")
                         ),
                     }

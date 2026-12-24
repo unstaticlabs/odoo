@@ -22,6 +22,7 @@ from odoo.addons.usl_documents.models.paperless_client import (
 
 CONTENT = b"%PDF-1.4 synthetic file that is archived once"
 CHECKSUM = hashlib.sha256(CONTENT).hexdigest()
+SECOND = CONTENT + b", then replaced"
 
 
 class SingleCopyCommon(TransactionCase):
@@ -104,7 +105,7 @@ class SingleCopyCommon(TransactionCase):
         ):
             yield upload
 
-    def _upload(self, user=None, record=None, *, env=None, **values):
+    def _upload(self, user=None, record=None, *, env=None, content=CONTENT, **values):
         documents = (
             self.env["usl.document"].with_user(user or self.user)
             if env is None
@@ -114,7 +115,7 @@ class SingleCopyCommon(TransactionCase):
             values.update(res_model=record._name, res_id=record.id)
         return documents.upload_from_odoo(
             "statement.pdf",
-            base64.b64encode(CONTENT).decode(),
+            base64.b64encode(content).decode(),
             "application/pdf",
             **values,
         )
@@ -341,6 +342,83 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertEqual(versions["project.task"], "7301")
         # Nothing waited for this record: it gets the current version.
         self.assertEqual(versions["res.partner"], "7302")
+
+    def _document_with_two_versions(self):
+        document = self._document(checksum="b" * 64)
+        for number, checksum, current in (
+            ("7301", CHECKSUM, False),
+            ("7302", hashlib.sha256(SECOND).hexdigest(), False),
+            ("7303", "b" * 64, True),
+        ):
+            self.env["usl.document.version"].sudo().create(
+                {
+                    "document_id": document.id,
+                    "paperless_version_id": number,
+                    "label": f"Version {number}",
+                    "mime_type": "application/pdf",
+                    "checksum": checksum,
+                    "is_current": current,
+                    "source": "odoo_upload",
+                },
+            )
+        return document
+
+    def _shown_versions(self, document, person=None):
+        """Return the text that names the files of the task in the workspace."""
+        detail = self.env["usl.document"].with_user(person or self.user)
+        links = detail.document_detail(document.id)["links"]
+        return [
+            link["version_label"] for link in links if link["model"] == "project.task"
+        ]
+
+    def test_two_versions_that_wait_for_one_record_are_both_shown(self):
+        for name in ("link", "attach the first", "attach the second"):
+            with self.subTest(name), self.cr.savepoint() as savepoint:
+                document = self._document_with_two_versions()
+                with self._archive():
+                    held = [
+                        self._upload(record=self.task, content=content)
+                        for content in (CONTENT, SECOND)
+                    ]
+                    self.assertEqual(
+                        [item["state"] for item in held], ["duplicate"] * 2,
+                    )
+                    if name == "link":
+                        document.with_user(self.user).link_to_record(
+                            "project.task", self.task.id,
+                        )
+                    else:
+                        self._operation(
+                            held[name == "attach the second"],
+                        ).action_attach_existing()
+                self.assertEqual(
+                    [self._operation(item).state for item in held], ["archived"] * 2,
+                )
+                [shown] = self._shown_versions(document)
+                self.assertIn("Version 7301", shown)
+                self.assertIn("Version 7302", shown)
+                self.assertNotIn("Version 7303", shown)
+                savepoint.rollback()
+
+    def test_a_second_version_that_waits_later_is_shown_too(self):
+        document = self._document_with_two_versions()
+        with self._archive():
+            self._operation(self._upload(record=self.task)).action_attach_existing()
+            # The record has the document already, so nobody has to decide.
+            second = self._upload(record=self.task, content=SECOND)
+            self.assertEqual(second["document_id"], document.id)
+        [shown] = self._shown_versions(document)
+        self.assertIn("Version 7301", shown)
+        self.assertIn("Version 7302", shown)
+        [link] = [
+            item
+            for item in self.env["usl.document"].with_user(self.user).mcp_get_links(
+                document.id,
+            )["links"]
+            if item["model"] == "project.task"
+        ]
+        self.assertEqual(link["version_id"], "7301")
+        self.assertEqual(link["other_version_ids"], ["7302"])
 
     def test_only_the_uploader_or_an_administrator_attaches(self):
         self._document()
@@ -640,6 +718,15 @@ class TestSingleCopy(SingleCopyCommon):
                 with self.subTest(name):
                     result = call()
                     self.assertEqual(bool(result["ids"]), name == "test")
+                    if name == "test":
+                        # A test of the import sends nothing to Paperless.
+                        self.assertEqual(readers[document.paperless_id], expected)
+                        self._end_with_commit()
+                        self.assertEqual(self.task.project_id, self.project)
+                        self.assertEqual(
+                            document.permission_sync_state, "synchronized",
+                        )
+                        continue
                     self.assertEqual(readers[document.paperless_id], set())
                     self._end_with_commit()
                     self.assertEqual(self.task.project_id, self.project)
@@ -1602,6 +1689,97 @@ class TestSingleCopyAtTheSameTime(TransactionCase):
             with self.assertRaisesRegex(UserError, "Only an available"):
                 self._link_in(link_cr, document_id)
             link_cr.rollback()
+
+    def _committed_link(self, document_id):
+        with self.registry.cursor() as cr:
+            return self._link_in(cr, document_id).id
+
+    def _remove_and_trash_in(self, cr, document_id):
+        """Do what "Remove from record and move to Trash" does."""
+        env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+        env["usl.document"].browse(document_id).unlink_from_record(
+            "res.company", env.company.id,
+        )
+        return self._trash_in(cr, document_id)
+
+    def test_a_link_that_exists_already_does_not_race_with_trash(self):
+        """The record has the document: one person links it again, one trashes it."""
+        for first in ("link", "trash"):
+            with self.subTest(first=first):
+                document_id = self._committed_document(
+                    access_scope="company", review_state="reviewed",
+                )
+                self._committed_link(document_id)
+                with (
+                    self.registry.cursor() as link_cr,
+                    self.registry.cursor() as trash_cr,
+                ):
+                    for cr in (link_cr, trash_cr):
+                        cr.execute("SELECT count(*) FROM usl_document_link")
+                    if first == "link":
+                        self._link_in(link_cr, document_id)
+                        with self.assertRaisesRegex(UserError, "Try again"):
+                            self._remove_and_trash_in(trash_cr, document_id)
+                        trash_cr.rollback()
+                    else:
+                        self._remove_and_trash_in(trash_cr, document_id)
+                        with self.assertRaisesRegex(UserError, "Try again"):
+                            self._link_in(link_cr, document_id)
+                        trash_cr.commit()
+                        with self.assertRaisesRegex(UserError, "Try again"):
+                            self._link_in(link_cr, document_id)
+                    link_cr.rollback()
+                self._remove_operations()
+
+    def test_a_link_written_by_the_product_does_not_race_with_trash(self):
+        """Payroll, Accounting and administrators write a link directly."""
+
+        def create(cr, document_id):
+            env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+            return env["usl.document.link"].sudo().create(
+                {
+                    "document_id": document_id,
+                    "res_model": "res.company",
+                    "res_id": env.company.id,
+                    "record_name": env.company.name,
+                    "company_id": env.company.id,
+                    "linked_by_id": env.uid,
+                },
+            )
+
+        def activate(cr, document_id):
+            env = api.Environment(cr, self.env.ref("base.user_admin").id, {})
+            env["usl.document.link"].sudo().with_context(active_test=False).search(
+                [("document_id", "=", document_id)],
+            ).write({"active": True})
+
+        for name, call in (("create", create), ("activate", activate)):
+            for first in ("link", "trash"):
+                with self.subTest(name, first=first):
+                    document_id = self._committed_document(
+                        access_scope="company", review_state="reviewed",
+                    )
+                    if name == "activate":
+                        with self.registry.cursor() as cr:
+                            create(cr, document_id).write({"active": False})
+                    with (
+                        self.registry.cursor() as link_cr,
+                        self.registry.cursor() as trash_cr,
+                    ):
+                        for cr in (link_cr, trash_cr):
+                            cr.execute("SELECT count(*) FROM usl_document")
+                        if first == "link":
+                            call(link_cr, document_id)
+                            with self.assertRaisesRegex(UserError, "Try again"):
+                                self._trash_in(trash_cr, document_id)
+                            trash_cr.rollback()
+                        else:
+                            self._trash_in(trash_cr, document_id)
+                            trash_cr.commit()
+                            with self.assertRaisesRegex(UserError, "Try again"):
+                                call(link_cr, document_id)
+                        link_cr.rollback()
+                    self._remove_operations()
 
     def test_an_upload_is_not_held_by_a_document_that_goes_to_trash(self):
         document_id = self._committed_document()

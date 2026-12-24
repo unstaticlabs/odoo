@@ -1280,15 +1280,18 @@ class UslDocument(models.Model):
             raise UserError(self._content_is_busy_message())
 
     def _reserve_for_link(self):
-        """Keep this document out of Trash while a record gets a link to it."""
-        self._reserve_links(shared=True)
+        """Keep these documents out of Trash while a record gets a link to them."""
+        if not self:
+            return
+        for document in self:
+            document._reserve_links(shared=True)
         with self.env.registry.cursor() as new_cr:
             new_cr.execute(
                 """
                 SELECT 1 FROM usl_document
-                 WHERE id = %s AND availability_state = 'trashed'
+                 WHERE id = ANY(%s) AND availability_state = 'trashed'
                 """,
-                [self.id],
+                [self.ids],
             )
             if new_cr.fetchone():
                 raise UserError(self._content_is_busy_message())
@@ -1470,6 +1473,7 @@ class UslDocument(models.Model):
         )
         for operation in held:
             link._keep_strictest_policy(**operation._link_policy())
+            link._keep_versions(document._version_with_checksum(operation.checksum))
         held.write({"state": "archived", "document_id": False, "error_message": False})
         self._link_related_records(held)
         # Last: the links and the level above decide who reads the document.

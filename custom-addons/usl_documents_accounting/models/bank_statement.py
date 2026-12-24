@@ -433,13 +433,8 @@ class AccountBankIngestionFile(models.Model):
         operation = self.paperless_operation_id.sudo()
         if operation and operation.state == "processing":
             operation.poll()
-        if operation and operation.state == "failed":
-            self.sudo().write(
-                {
-                    "paperless_archive_state": "failed",
-                    "paperless_archive_error": operation.error_message,
-                },
-            )
+        if operation.state in ("failed", "duplicate"):
+            self._fail_bank_evidence_operation(operation)
             return
         document = (
             operation.document_id
@@ -447,8 +442,38 @@ class AccountBankIngestionFile(models.Model):
             or self.paperless_document_id
         )
         if not document:
+            if operation.state not in ("pending", "uploading", "processing"):
+                raise UserError(
+                    _(
+                        "Documents does not follow this upload any more. Choose "
+                        "Retry Documents to send the official statement again.",
+                    ),
+                )
             return
         self._pin_paperless_version(document)
+
+    def _fail_bank_evidence_operation(self, operation):
+        """End the wait for an upload that Documents did not archive."""
+        self.ensure_one()
+        message = operation.error_message
+        if self.env["usl.document"]._find_same_content(self.sha256, self.company_id):
+            message = _(
+                "Another document in Documents already contains this official "
+                "statement. A Documents administrator must link that document "
+                "to this bank statement. Then choose Retry Documents.",
+            )
+        self.sudo().write(
+            {
+                "paperless_archive_state": "failed",
+                "paperless_archive_error": message,
+            },
+        )
+        if operation.state == "duplicate" and not operation.acknowledged:
+            # The statement shows the problem and the way on. Without a record
+            # of its own, the held upload would wait for ever in Documents.
+            operation.write(
+                {"acknowledged": True, "acknowledged_at": fields.Datetime.now()},
+            )
 
     def _paperless_version_record(self):
         self.ensure_one()
