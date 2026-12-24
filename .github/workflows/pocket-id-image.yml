@@ -27,7 +27,9 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/unstaticlabs/usl-pocket-id
-  TAG: 3.4.0-usl1
+  # Each run has its own number, so a rebuild never moves a tag that gitops
+  # pins. Renovate changes only the version part (renovate.json).
+  TAG: 3.4.0-usl${{ github.run_number }}
 
 jobs:
   test:
