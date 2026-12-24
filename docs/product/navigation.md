@@ -33,6 +33,8 @@ other settings (measures, columns, type and order of the chart) are in
 `viewContext`. Only what differs from the defaults of the action is written, so
 a view that shows its defaults keeps a plain URL. When the person has a default
 favorite, all the settings are written, because a plain URL opens that favorite.
+They are written also when the default filters of the action are removed and the
+URL would be plain, because a plain URL applies those filters again.
 
 The settings of a URL apply to the first load only. What the person chooses
 afterwards wins, also after a new search. A setting is ignored when the view
