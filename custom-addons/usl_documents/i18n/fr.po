@@ -7071,3 +7071,183 @@ msgstr "Exiger un score du modèle"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__minimum_score
 msgid "Minimum score out of 100"
 msgstr "Score minimum sur 100"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document.py:0
+msgid "Unsupported semantic search operator."
+msgstr "Opérateur de recherche sémantique non pris en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "Choose an active Paperless document type."
+msgstr "Choisissez un type de document Paperless actif."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "The document date must be a date written as YYYY-MM-DD."
+msgstr "La date du document doit être au format AAAA-MM-JJ."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "business record"
+msgstr "enregistrement métier"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_search.py:0
+msgid "Unsupported bounded archive search filter."
+msgstr "Filtre de recherche limitée dans l’archive non pris en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_workspace.py:0
+msgid "Invalid workspace metadata option."
+msgstr "Option de métadonnées de l’espace de travail non valide."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document download audit events are immutable."
+msgstr "Les événements d’audit des téléchargements de documents sont immuables."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The bound document binary is unavailable."
+msgstr "Le fichier lié à ce document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The bound document binary has changed."
+msgstr "Le fichier lié à ce document a changé."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document download grants are audit records."
+msgstr "Les autorisations de téléchargement de documents sont des enregistrements d’audit."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document binary is unavailable."
+msgstr "Le fichier du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Unsupported document binary variant."
+msgstr "Variante de fichier du document non prise en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "This document version has no archive binary."
+msgstr "Cette version du document n’a pas de fichier d’archive."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document materialization requires a frozen canonical HTTPS Odoo URL."
+msgstr "La mise à disposition des documents nécessite une URL Odoo canonique figée en HTTPS."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Invalid document download lifetime."
+msgstr "Durée de téléchargement du document non valide."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document download lifetime must be between 30 and 900 seconds."
+msgstr "La durée de téléchargement du document doit être comprise entre 30 et 900 secondes."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "An active authenticated user is required."
+msgstr "Une connexion avec un utilisateur actif est nécessaire."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The requested Paperless binary is unavailable."
+msgstr "Le fichier Paperless demandé est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The Paperless binary does not match the selected document version."
+msgstr "Le fichier Paperless ne correspond pas à la version sélectionnée du document."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document company is unavailable."
+msgstr "La société du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document download grant is unavailable."
+msgstr "L’autorisation de téléchargement du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "You may not revoke this document download grant."
+msgstr "Vous ne pouvez pas révoquer cette autorisation de téléchargement de document."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The revocation reason is too long."
+msgstr "Le motif de révocation est trop long."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The requested document version is unavailable."
+msgstr "La version demandée du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document has no current binary version."
+msgstr "Le document n’a pas de fichier pour sa version actuelle."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Invalid document download grant identifier."
+msgstr "Identifiant d’autorisation de téléchargement de document non valide."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Unsupported scoped search field set."
+msgstr "Ensemble de champs de recherche ciblée non pris en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Paperless attempted an unsafe binary redirect."
+msgstr "Paperless a tenté une redirection de fichier non sûre."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Paperless binary request failed (%s)."
+msgstr "La demande de fichier à Paperless a échoué (%s)."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Paperless rejected the upload (%(status)s): %(detail)s"
+msgstr "Paperless a refusé l’import (%(status)s) : %(detail)s"
