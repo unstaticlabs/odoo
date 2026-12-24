@@ -742,6 +742,7 @@ function Canvas({ live, host, element, t }) {
                 className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""} ${presenting ? "is-presenting" : ""}`}
                 {...drawing}
                 onPointerDownCapture={(event) => {
+                    opening.current = null;
                     event.target.closest(".react-flow__panel") || asked.current++;
                     drawing?.onPointerDownCapture(event);
                 }}
