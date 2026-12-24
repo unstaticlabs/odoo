@@ -110,3 +110,1156 @@ msgstr "Coordonnées du destinataire"
 #: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_row__recipient
 msgid "The recipient's name, address and email, as normalised from the source."
 msgstr "Le nom, l’adresse et l’e-mail du destinataire, tels que normalisés à partir de la source."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/commerce.py:0
+msgid "An order cannot supersede itself."
+msgstr "Une commande ne peut pas se remplacer elle-même."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/commerce.py:0
+msgid "A superseded order is cancelled: it is the same sale as the one that supersedes it."
+msgstr "Une commande remplacée est annulée : c’est la même vente que celle qui la remplace."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Left for you: %(count)s line(s) to match in %(bank)s — %(detail)s."
+msgstr "À faire : %(count)s ligne(s) à rapprocher dans %(bank)s — %(detail)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s statement entry(ies) read: %(detail)s."
+msgstr "%(count)s ligne(s) de relevé lue(s) : %(detail)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "  %(provider)s: %(new)s new, %(known)s known."
+msgstr "  %(provider)s : %(new)s nouvelle(s), %(known)s connue(s)."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Add at least one export file to read."
+msgstr "Ajoutez au moins un fichier d’export à lire."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(name)s was not recognised"
+msgstr "%(name)s n’a pas été reconnu"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Order %(order)s belongs to %(held)s, not to %(read)s"
+msgstr "La commande %(order)s appartient à %(held)s, et non à %(read)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s new %(provider)s order(s) have no shipping, discount or tax"
+msgstr "%(count)s nouvelle(s) commande(s) %(provider)s sans frais de port, remise ni taxe"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Nothing is waiting for the bank."
+msgstr "Rien n’est en attente de la banque."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s order(s) do not come to what their lines say"
+msgstr "%(count)s commande(s) dont le total ne correspond pas aux lignes"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s order(s) are stated cancelled or refunded."
+msgstr "%(count)s commande(s) indiquée(s) comme annulée(s) ou remboursée(s)."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s order(s) are history, booked by summary entries, so none is invoiced or held as an advance."
+msgstr "%(count)s commande(s) historique(s), comptabilisée(s) par des écritures de synthèse : aucune n’est facturée ni conservée comme acompte."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s order(s) are paid but not shipped, so %(amount)s is held as an advance rather than invoiced."
+msgstr "%(count)s commande(s) payée(s) mais non expédiée(s) : %(amount)s sont conservés comme acompte et ne sont pas facturés."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s credit note(s): %(names)s."
+msgstr "%(count)s avoir(s) : %(names)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s sale(s) cancelled: %(names)s."
+msgstr "%(count)s vente(s) annulée(s) : %(names)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s document(s) settle what the supplier drew: %(names)s."
+msgstr "%(count)s document(s) soldent les prélèvements du fournisseur : %(names)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "The supplier's wallet holds %(balance)s %(currency)s."
+msgstr "Le portefeuille du fournisseur contient %(balance)s %(currency)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(files)s file(s) read, covering %(start)s to %(end)s."
+msgstr "%(files)s fichier(s) lu(s), du %(start)s au %(end)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(files)s file(s) read, naming no orders of their own."
+msgstr "%(files)s fichier(s) lu(s), sans commande propre."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(orders)s order(s) and %(items)s line(s): %(new)s new, %(known)s already in Odoo."
+msgstr "%(orders)s commande(s) et %(items)s ligne(s) : %(new)s nouvelle(s), %(known)s déjà dans Odoo."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid " %(count)s to resolve."
+msgstr " %(count)s à résoudre."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(mapped)s line(s) map to a product, %(unmapped)s still need one."
+msgstr "%(mapped)s ligne(s) associée(s) à un produit, %(unmapped)s encore sans produit."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s supplier fulfilment(s) read, %(linked)s tied to a sale."
+msgstr "%(count)s expédition(s) du fournisseur lue(s), %(linked)s rattachée(s) à une vente."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "  %(period)s: the supplier charged %(sales)s against sales this drop names, and %(internal)s against none of them."
+msgstr "  %(period)s : le fournisseur a facturé %(sales)s pour des ventes de ce lot, et %(internal)s sans vente correspondante."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(blocking)s finding(s) to resolve and %(advisory)s to note."
+msgstr "%(blocking)s point(s) à résoudre et %(advisory)s à noter."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Nothing needs your attention."
+msgstr "Rien ne demande votre attention."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Apply the drop before settling it."
+msgstr "Appliquez le lot avant de le solder."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(held)s and %(other)s disagree about order %(order)s"
+msgstr "%(held)s et %(other)s ne concordent pas sur la commande %(order)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Odoo holds order %(order)s more than once"
+msgstr "Odoo contient plusieurs fois la commande %(order)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Order %(order)s no longer adds up to the net the channel paid"
+msgstr "Le total de la commande %(order)s ne correspond plus au net versé par le canal"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "The order total has to come from the payment processor for: %(orders)s"
+msgstr "Le total de la commande doit provenir du prestataire de paiement pour : %(orders)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "Difference: %(residual)s"
+msgstr "Différence : %(residual)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "the bank"
+msgstr "la banque"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(count)s %(direction)s totalling %(amount)s %(currency)s"
+msgstr "%(count)s %(direction)s pour un total de %(amount)s %(currency)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(name)s — %(provider)s, %(lines)s line(s), %(total)s"
+msgstr "%(name)s — %(provider)s, %(lines)s ligne(s), %(total)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "%(order)s: its lines come to %(sold)s where the order says %(stated)s — %(residual)s out."
+msgstr "%(order)s : le total des lignes est %(sold)s, mais la commande indique %(stated)s — écart de %(residual)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_batch.py:0
+msgid "… and %(count)s more, all of them the same shape as these."
+msgstr "… et %(count)s autre(s), toutes du même type."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_issue.py:0
+msgid "One sale, two records"
+msgstr "Une vente, deux enregistrements"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_issue.py:0
+msgid "This finding does not name two records of one sale."
+msgstr "Ce point ne désigne pas deux enregistrements d’une même vente."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_issue.py:0
+msgid "Odoo no longer holds this sale twice."
+msgstr "Odoo ne contient plus cette vente en double."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/import_issue.py:0
+msgid "This finding does not name a value that can be added."
+msgstr "Ce point ne désigne pas une valeur qui peut être ajoutée."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "Invoices from this import"
+msgstr "Factures de cet import"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "Advances held by this import"
+msgstr "Acomptes conservés par cet import"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "invoicing this drop"
+msgstr "de facturer ce lot"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "%(date)s falls in a period closed on %(locked)s."
+msgstr "%(date)s se trouve dans une période clôturée au %(locked)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "%(channel)s names no clearing journal for %(currency)s, so what it collected has nowhere to be held until it pays out."
+msgstr "%(channel)s n’a pas de journal de passage en %(currency)s : les sommes encaissées ne peuvent pas être conservées jusqu’à leur versement."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "%(channel)s can settle in %(company)s's own currency or in none: what a conversion gained or lost is only known in the currency the books are kept in."
+msgstr "%(channel)s ne peut avoir comme devise de règlement que celle de %(company)s, ou aucune : le gain ou la perte d’une conversion n’est connu que dans la devise de tenue des comptes."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/invoicing.py:0
+msgid "Apply the drop before invoicing it."
+msgstr "Appliquez le lot avant de le facturer."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "Credit notes from this import"
+msgstr "Avoirs de cet import"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "%(order)s was refunded in part; %(credit)s is drafted for it"
+msgstr "%(order)s a été remboursée en partie ; l’avoir %(credit)s est en brouillon"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "%(order)s is booked by summary entries and was given back"
+msgstr "%(order)s est comptabilisée par des écritures de synthèse et a été remboursée"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "The channel gave back %(amount)s of %(total)s. Trim %(credit)s to the lines it was given back for, then post it."
+msgstr "Le canal a remboursé %(amount)s sur %(total)s. Ne gardez dans %(credit)s que les lignes remboursées, puis comptabilisez l’avoir."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "%(channel)s names no clearing journal for %(currency)s, so what it gave back has nowhere to come from."
+msgstr "%(channel)s n’a pas de journal de passage en %(currency)s : aucun compte ne permet d’enregistrer les sommes remboursées."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "%(order)s was taken back but its goods went out"
+msgstr "%(order)s a été annulée, mais ses articles ont été expédiés"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "Return of %(advance)s"
+msgstr "Restitution de %(advance)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "Apply the drop before reconciling it."
+msgstr "Appliquez le lot avant de le rapprocher."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "The channel states this order as %(outcome)s. Its revenue is already booked by summary entries, so nothing was credited, returned or cancelled here. Record the refund or cancellation by hand."
+msgstr "Le canal indique l’état suivant pour cette commande : %(outcome)s. Son chiffre d’affaires est déjà comptabilisé par des écritures de synthèse ; aucun avoir, retour ni annulation n’a donc été créé ici. Enregistrez le remboursement ou l’annulation à la main."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "Reversal of %(invoice)s — %(reason)s"
+msgstr "Extourne de %(invoice)s — %(reason)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "Part refund of %(invoice)s"
+msgstr "Remboursement partiel de %(invoice)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/lifecycle.py:0
+msgid "%(picking)s is done. Whether the goods came back is a stock fact no export states, so the sale is left standing and the return is yours to record."
+msgstr "%(picking)s est terminé. Aucun export n’indique si les articles sont revenus en stock : la vente reste donc en place et vous devez enregistrer le retour."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "%(name)s matches a product Odoo holds"
+msgstr "%(name)s correspond à un produit existant dans Odoo"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Create the product, then resolve again."
+msgstr "Créez le produit, puis relancez la résolution."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Odoo does not know what %(name)s is"
+msgstr "Odoo ne reconnaît pas %(name)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "%(name)s points at more than one product"
+msgstr "%(name)s correspond à plusieurs produits"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "%(name)s is not held in this variant"
+msgstr "%(name)s n’existe pas dans cette variante"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Proposed: %(product)s. Confirm it to map every future sale of it."
+msgstr "Proposition : %(product)s. Confirmez pour y associer toutes les ventes futures."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "%(attribute)s has no value for %(token)s. It offers %(values)s. Add the value to create the variant."
+msgstr "%(attribute)s n’a pas de valeur pour %(token)s. Valeurs proposées : %(values)s. Ajoutez la valeur pour créer la variante."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "The catalogue holds no variant with these values."
+msgstr "Le catalogue ne contient aucune variante avec ces valeurs."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Mappings written"
+msgstr "Associations enregistrées"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "%(count)s new %(provider)s order(s) do not say where the goods went"
+msgstr "%(count)s nouvelle(s) commande(s) %(provider)s sans destination de livraison"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Read the files before resolving them."
+msgstr "Lisez les fichiers avant de les résoudre."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Without the destination there is no rate to charge. Add the channel's orders export, which carries the shipping country alongside the carriage and discount its item export omits.\nOrders: %(orders)s"
+msgstr "Sans la destination, aucun taux ne peut être appliqué. Ajoutez l’export des commandes du canal : il contient le pays de livraison, ainsi que les frais de port et la remise absents de l’export des articles.\nCommandes : %(orders)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Channel: %(provider)s\nSKU: %(sku)s\nVariation: %(variation)s\nOrders: %(orders)s\n%(hint)s"
+msgstr "Canal : %(provider)s\nSKU : %(sku)s\nDéclinaison : %(variation)s\nCommandes : %(orders)s\n%(hint)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "Derived by import %(batch)s from %(orders)s: every attribute the channel stated matched this variant exactly."
+msgstr "Déduit par l’import %(batch)s à partir de %(orders)s : chaque attribut indiqué par le canal correspond exactement à cette variante."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+msgid "what the channel stated"
+msgstr "la valeur indiquée par le canal"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/mapping.py:0
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "none"
+msgstr "aucun"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Sales from this import"
+msgstr "Ventes de cet import"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Resolve the products before applying the drop."
+msgstr "Résolvez les produits avant d’appliquer le lot."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Settle what is blocking first:\n%(findings)s"
+msgstr "Réglez d’abord les points bloquants :\n%(findings)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "%(count)s line(s) still have no product."
+msgstr "%(count)s ligne(s) encore sans produit."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "These channels charge carriage but name no product for it: %(channels)s"
+msgstr "Ces canaux facturent des frais de port, mais aucun produit n’est indiqué pour ces frais : %(channels)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "The channel exports it."
+msgstr "Le canal l’exporte."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "The supplier shipped the whole order."
+msgstr "Le fournisseur a expédié toute la commande."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "No evidence of carriage; none is recorded."
+msgstr "Aucune preuve de frais de port ; aucun n’est enregistré."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Order %(order)s names no country, so its tax cannot be settled."
+msgstr "La commande %(order)s n’indique pas de pays : sa taxe ne peut pas être déterminée."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "%(order)s ships to %(country)s but is taxed as %(taxes)s under %(position)s. Correct the fiscal positions before applying."
+msgstr "%(order)s est livrée dans le pays %(country)s, mais elle est taxée avec %(taxes)s selon %(position)s. Corrigez les positions fiscales avant d’appliquer."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "%(taxes)s would be added to the price the customer already paid. Set them to be included in the price."
+msgstr "%(taxes)s s’ajouterait au prix déjà payé par le client. Configurez ces taxes comme incluses dans le prix."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Order %(order)s totals %(built)s, not the %(paid)s the channel says was paid."
+msgstr "Le total de la commande %(order)s est %(built)s, et non %(paid)s comme payé selon le canal."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "B2C %(currency)s"
+msgstr "B2C %(currency)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Customer of %(order)s"
+msgstr "Client de %(order)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Printful orders"
+msgstr "Commandes Printful"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Channel import %(batch)s"
+msgstr "Import de canal %(batch)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "Carriage charged by %(channel)s"
+msgstr "Frais de port facturés par %(channel)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "%(order)s could not be delivered from stock"
+msgstr "%(order)s n’a pas pu être livrée depuis le stock"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "no tax"
+msgstr "aucune taxe"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/materialise.py:0
+msgid "no fiscal position"
+msgstr "aucune position fiscale"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss.py:0
+msgid "%(count)s destination rate(s) do not accrue to %(account)s"
+msgstr "%(count)s taux de destination non imputé(s) sur %(account)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss.py:0
+msgid "Destination rates"
+msgstr "Taux de destination"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss.py:0
+msgid "The company does not say where VAT owed to another Member State goes. Name the account it accrues to."
+msgstr "La société n’indique pas où imputer la TVA due à un autre État membre. Indiquez le compte à utiliser."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss.py:0
+msgid "%(taxes)s post elsewhere. While the shop is %(state)s, that is where the VAT other Member States are owed belongs."
+msgstr "%(taxes)s : imputation sur un autre compte. La boutique est %(state)s : la TVA due aux autres États membres doit être imputée sur le compte indiqué."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss.py:0
+msgid "registered for the One Stop Shop"
+msgstr "inscrite au guichet unique (OSS)"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss.py:0
+msgid "not registered for the One Stop Shop"
+msgstr "non inscrite au guichet unique (OSS)"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss_return.py:0
+msgid "Choose the quarter this return covers."
+msgstr "Choisissez le trimestre couvert par cette déclaration."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/oss_return.py:0
+msgid "Compute the return before saying it is ready."
+msgstr "Calculez la déclaration avant de la marquer comme prête."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "%(provider)s converted %(facing)s %(facing_currency)s into %(stated)s %(currency)s"
+msgstr "%(provider)s a converti %(facing)s %(facing_currency)s en %(stated)s %(currency)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "%(count)s converted payment(s) match no receipt"
+msgstr "%(count)s paiement(s) converti(s) sans encaissement correspondant"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "%(date)s, %(key)s: a refund of %(facing)s %(facing_currency)s cost %(stated)s %(currency)s. No payment in %(currency)s's clearing journal gives back %(facing)s %(facing_currency)s on or after %(earliest)s. Drop the order export that states the refund, or post the credit note and register its refund in that journal in %(facing_currency)s, dated the day it was refunded; until then the difference stays in the clearing account."
+msgstr "%(date)s, %(key)s : un remboursement de %(facing)s %(facing_currency)s a coûté %(stated)s %(currency)s. Aucun paiement du journal de passage en %(currency)s ne rembourse %(facing)s %(facing_currency)s à partir du %(earliest)s. Déposez l’export des commandes qui indique le remboursement, ou comptabilisez l’avoir et enregistrez son remboursement dans ce journal en %(facing_currency)s, à la date du remboursement ; d’ici là, la différence reste sur le compte de passage."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "%(date)s, %(key)s: %(facing)s %(facing_currency)s became %(stated)s %(currency)s. No payment in %(currency)s's clearing journal states %(facing)s %(facing_currency)s within %(days)s days of it; drop the order export that states the sale, or the difference stays in the clearing account."
+msgstr "%(date)s, %(key)s : %(facing)s %(facing_currency)s ont été convertis en %(stated)s %(currency)s. Aucun paiement du journal de passage en %(currency)s n’indique %(facing)s %(facing_currency)s à %(days)s jours près ; déposez l’export des commandes qui indique la vente, sinon la différence reste sur le compte de passage."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "%(company)s names no exchange difference journal and no B2C transfers journal, so what a conversion gained or lost has nowhere to be written."
+msgstr "%(company)s n’a ni journal d’écarts de change ni journal de transferts B2C : le gain ou la perte d’une conversion ne peut pas être enregistré."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "%(company)s's chart holds no account %(code)s, so what a conversion gained or lost has nowhere to go."
+msgstr "Le plan comptable de %(company)s ne contient pas le compte %(code)s : le gain ou la perte d’une conversion ne peut pas être enregistré."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "Apply the drop before converting what it received."
+msgstr "Appliquez le lot avant de convertir ses encaissements."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "a conversion"
+msgstr "une conversion"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/processor_conversion.py:0
+msgid "conversion(s)"
+msgstr "conversion(s)"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Its tax number is on file and checked, so the position that should answer is missing or outranked."
+msgstr "Son numéro de TVA est enregistré et vérifié : la position fiscale attendue est donc absente ou moins prioritaire qu’une autre."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Either check the number against VIES, or set the intra-Community position on the supplier itself, which always answers first."
+msgstr "Vérifiez le numéro dans VIES, ou définissez la position intracommunautaire sur le fournisseur lui-même : elle est toujours prioritaire."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "It has no tax number on file."
+msgstr "Aucun numéro de TVA n’est enregistré."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Its tax number %(vat)s has not been checked against VIES, and until it is Odoo treats it as absent."
+msgstr "Son numéro de TVA %(vat)s n’a pas été vérifié dans VIES. Jusqu’à cette vérification, Odoo le considère comme absent."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Settle this before %(doing)s:\n%(findings)s"
+msgstr "Réglez ces points avant %(doing)s :\n%(findings)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(country)s is answered by %(answering)s, not by %(own)s"
+msgstr "%(country)s : la position appliquée est %(answering)s, et non %(own)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(position)s states %(count)s retired rate(s)"
+msgstr "%(position)s indique %(count)s taux retiré(s)"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(product)s carries %(count)s sales taxes"
+msgstr "%(product)s a %(count)s taxes de vente"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(product)s has %(state)s income account"
+msgstr "%(product)s : compte de produits %(state)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(partner)s is answered by %(position)s, so its commission would not be reverse-charged"
+msgstr "%(partner)s : la position appliquée est %(position)s, donc sa commission ne serait pas autoliquidée"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Every position answering for another country's sales names a country of its own, so none can be retired without a decision."
+msgstr "Chaque position appliquée aux ventes d’un autre pays désigne son propre pays : aucune ne peut être retirée sans décision."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "The chart does not state one sales rate for %(kind)s, so which one a product is charged at is a decision to be made."
+msgstr "Le plan comptable n’indique pas un taux de vente unique pour les %(kind)s : vous devez décider du taux à appliquer à un produit."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "A sale to %(country)s would be taxed as %(answering)s says. Give %(own)s priority, or retire the position that answers for every country it was not built for."
+msgstr "Une vente vers %(country)s serait taxée selon %(answering)s. Donnez la priorité à %(own)s, ou retirez la position qui s’applique aussi à des pays pour lesquels elle n’a pas été créée."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(taxes)s no longer exist to post to, so a sale this position answers for would refuse to post. Removing one needs the archived records to be visible: write the mapping with active_test disabled, or the ORM keeps it."
+msgstr "%(taxes)s n’existe plus pour la comptabilisation : une vente soumise à cette position serait refusée. Pour retirer une taxe, les enregistrements archivés doivent être visibles : écrivez la correspondance avec active_test désactivé, sinon l’ORM la conserve."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "A product states one rate. This one states %(taxes)s, so an invoice for it would charge %(total)s per cent."
+msgstr "Un produit indique un seul taux. Celui-ci indique %(taxes)s : une facture appliquerait donc %(total)s pour cent."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(channel)s names no product for the carriage it charges"
+msgstr "%(channel)s n’indique aucun produit pour les frais de port facturés"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(product)s has no usable income account"
+msgstr "%(product)s n’a pas de compte de produits utilisable"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Neither the product nor its category names where its revenue goes, so it would fall to whatever the company defaults to. Goods made in-house and goods bought to resell do not share an account."
+msgstr "Ni le produit ni sa catégorie n’indiquent de compte de produits : le compte par défaut de la société serait utilisé. Les biens fabriqués en interne et les biens achetés pour la revente n’utilisent pas le même compte."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "%(channel)s is billed from %(country)s, so the VAT on its commission is the company's to account for. %(cause)s"
+msgstr "%(channel)s est facturé depuis le pays %(country)s : la société doit donc déclarer la TVA sur sa commission. %(cause)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "The chart holds no single standard sales tax to use."
+msgstr "Le plan comptable ne contient pas une taxe de vente standard unique à utiliser."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Without one, what customers pay to ship would be sold as goods. Name a product whose income account is the carriage account."
+msgstr "Sans ce produit, les frais de port payés par les clients seraient vendus comme des biens. Indiquez un produit dont le compte de produits est celui des frais de port."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "Carriage charged to customers belongs in its own account, not in the revenue of the goods."
+msgstr "Les frais de port facturés aux clients doivent être imputés sur leur propre compte, et non dans le chiffre d’affaires des biens."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "no position"
+msgstr "aucune position"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "an archived"
+msgstr "archivé"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "no"
+msgstr "absent"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "services"
+msgstr "services"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/readiness.py:0
+msgid "goods"
+msgstr "biens"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(period)s: %(amount)s %(currency)s, against books closed on %(closed)s."
+msgstr "%(period)s : %(amount)s %(currency)s, alors que les comptes sont clôturés au %(closed)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "billing what it kept"
+msgstr "de facturer les sommes retenues"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "Only %(channel)s's own orders say what it kept"
+msgstr "Seules les commandes de %(channel)s indiquent les sommes retenues par ce canal"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "what %(channel)s kept"
+msgstr "les sommes retenues par %(channel)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(channel)s does not say who bills what %(provider)s kept or what it is bought as, so it cannot leave the clearing account."
+msgstr "%(channel)s n’indique pas qui facture les sommes retenues par %(provider)s, ni le produit d’achat à utiliser : elles ne peuvent pas quitter le compte de passage."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(channel)s names no clearing journal for %(currency)s."
+msgstr "%(channel)s n’a pas de journal de passage en %(currency)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "Apply the drop before billing its fees."
+msgstr "Appliquez le lot avant de facturer ses frais."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(channel)s, %(period)s: %(accounts)s. Only %(provider)s's account is billed, being the fuller one. A channel states its own commission or names a processor that states it, never both."
+msgstr "%(channel)s, %(period)s : %(accounts)s. Seul le décompte de %(provider)s est facturé, car il est le plus complet. Un canal indique sa propre commission ou désigne un prestataire de paiement qui l’indique, jamais les deux."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "An order export states the charge the channel printed on the order and not the rest of what it kept. Drop its statement to bill the whole of it; until then %(account)s keeps the difference."
+msgstr "Un export de commandes indique les frais affichés par le canal sur la commande, mais pas les autres sommes retenues. Déposez son relevé pour tout facturer ; d’ici là, la différence reste sur %(account)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(count)s %(noun)s fall in months the books are closed to"
+msgstr "%(count)s %(noun)s sur des mois clôturés"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(count)s month(s) are closed, so %(what)s was not posted"
+msgstr "%(count)s mois clôturé(s), élément non comptabilisé : %(what)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(count)s month(s) two parties each state what one channel kept"
+msgstr "%(count)s mois où deux parties déclarent chacune les sommes retenues par un même canal"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "%(channel)s — %(period)s"
+msgstr "%(channel)s — %(period)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/settlement.py:0
+msgid "the clearing account"
+msgstr "le compte de passage"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "The supplier states the order reference."
+msgstr "Le fournisseur indique la référence de la commande."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "Same recipient and within %(days)s days of the sale."
+msgstr "Même destinataire, à moins de %(days)s jours de la vente."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "Printful %(reference)s"
+msgstr "Printful %(reference)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "No Printful token is configured. Set the system parameter %(parameter)s to read fulfilment."
+msgstr "Aucun jeton Printful n’est configuré. Renseignez le paramètre système %(parameter)s pour lire les expéditions."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "A fulfilment of %(date)s belongs to no sale in this drop"
+msgstr "Une expédition du %(date)s ne correspond à aucune vente de ce lot"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "Read the files before reading the supplier."
+msgstr "Lisez les fichiers avant de lire les données du fournisseur."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/supplier.py:0
+msgid "The supplier states %(reference)s, which no export in this drop names, and its recipient matches no sale within %(days)s days."
+msgstr "Le fournisseur indique %(reference)s, qui ne figure dans aucun export de ce lot. Son destinataire ne correspond à aucune vente à moins de %(days)s jours."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "What this import moved to the bank"
+msgstr "Mouvements vers la banque créés par cet import"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "%(provider)s paid out %(amount)s, and nothing says which account held it"
+msgstr "%(provider)s a versé %(amount)s, mais rien n’indique quel compte détenait cette somme"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "%(date)s, %(amount)s out of %(account)s — posted as %(ref)s. Nothing was posted for %(key)s."
+msgstr "%(date)s, %(amount)s sortis de %(account)s — comptabilisé sous %(ref)s. Rien n’a été comptabilisé pour %(key)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "Transfer"
+msgstr "Transfert"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "%(company)s names no %(missing)s, so what the channels paid out has nowhere to wait for the bank."
+msgstr "Configuration manquante pour %(company)s : %(missing)s. Les versements des canaux ne peuvent pas être mis en attente de la banque."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "%(journal)s holds no suspense account, so a payout has nowhere to wait for its statement line."
+msgstr "%(journal)s n’a pas de compte d’attente : un versement ne peut pas attendre sa ligne de relevé."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "Apply the drop before posting what it moved."
+msgstr "Appliquez le lot avant de comptabiliser ses mouvements."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "%(provider)s states a movement without an amount"
+msgstr "%(provider)s indique un mouvement sans montant"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "movement(s)"
+msgstr "mouvement(s)"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "Name the clearing journal for %(currency)s on the channel, or the wallet journal on the company."
+msgstr "Indiquez le journal de passage en %(currency)s sur le canal, ou le journal du portefeuille sur la société."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "%(count)s movement(s) the ledger already shows"
+msgstr "%(count)s mouvement(s) déjà présent(s) en comptabilité"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "a bank"
+msgstr "une banque"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/transfers.py:0
+msgid "a journal to write transfers in"
+msgstr "un journal pour les transferts"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "Supply answering to no sale — %(period)s"
+msgstr "Approvisionnement sans vente correspondante — %(period)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "Supply settled by this import"
+msgstr "Approvisionnements soldés par cet import"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "Supply of goods sold — %(period)s"
+msgstr "Approvisionnement des biens vendus — %(period)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "%(count)s month(s) the supplier and Odoo count differently, %(net)s apart in total"
+msgstr "%(count)s mois où le fournisseur et Odoo ne concordent pas, écart total de %(net)s"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "The supplier has drawn %(amount)s more than the wallet holds"
+msgstr "Le fournisseur a prélevé %(amount)s de plus que le contenu du portefeuille"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "%(company)s names no %(missing)s, so what the supplier drew cannot leave the wallet."
+msgstr "Configuration manquante pour %(company)s : %(missing)s. Les prélèvements du fournisseur ne peuvent pas quitter le portefeuille."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "%(journal)s holds no account, so the wallet has no balance to empty."
+msgstr "%(journal)s n’a pas de compte : le portefeuille n’a donc aucun solde à utiliser."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "what the supplier drew"
+msgstr "les prélèvements du fournisseur"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "Settled by %(move)s."
+msgstr "Soldé par %(move)s."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "%(account)s is in credit, which a prepaid balance cannot be. A top-up paid from the bank is most likely still unreconciled."
+msgstr "%(account)s est créditeur, ce qui est impossible pour un solde prépayé. Un rechargement payé depuis la banque n’est probablement pas encore lettré."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "Apply the drop before settling its supply."
+msgstr "Appliquez le lot avant de solder ses approvisionnements."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "a supplier"
+msgstr "un fournisseur"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "a wallet journal"
+msgstr "un journal de portefeuille"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "a supply product"
+msgstr "un produit d’approvisionnement"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "a product for supply answering to no sale"
+msgstr "un produit pour les approvisionnements sans vente correspondante"
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "Two months differing by the same amount either way is one cost dated either side of a month end. What is left over is a fulfilment that never reached Odoo, or one that cost something other than it was read as."
+msgstr "Deux mois avec le même écart en sens opposés correspondent à un seul coût daté de part et d’autre d’une fin de mois. Le reste est une expédition jamais parvenue à Odoo, ou dont le coût réel diffère du coût lu."
+
+#. module: usl_b2c_ingest
+#. odoo-python
+#: code:addons/usl_b2c_ingest/models/wallet.py:0
+msgid "%(period)s: the supplier drew %(drawn)s, Odoo holds %(held)s of fulfilment — %(difference)s."
+msgstr "%(period)s : le fournisseur a prélevé %(drawn)s, Odoo contient %(held)s d’expéditions — %(difference)s."
