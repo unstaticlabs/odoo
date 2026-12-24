@@ -2,13 +2,15 @@
 .un-note.cm-editor { font-size: 16px; color: var(--un-ink, #22262b); outline: none; }
 .un-note.cm-editor .cm-scroller { overflow: visible; font-family: inherit; line-height: 1.6; }
 .un-note.cm-editor .cm-content { padding: 0; min-width: 0; caret-color: var(--un-ink, #22262b); outline: none; }
-.un-note.cm-editor .cm-line { padding: 0; }
-/* CodeMirror puts an empty image on each side of a hidden mark, and a line may break beside an image: out of the
-   line, it leaves a full stop with the word before it. No cursor stands there, its line shows its marks. */
-.un-note .cm-line [contenteditable="false"]:empty + .cm-widgetBuffer, .un-note .cm-line .cm-widgetBuffer:has(+ [contenteditable="false"]:empty) { position: absolute; }
+/* A line that hides all it says keeps its height. */
+.un-note.cm-editor .cm-line { min-height: 1.6em; padding: 0; }
+/* CodeMirror puts an empty image on each side of a hidden mark. A line may break beside it, and it makes an empty line
+   above and below an image or a record: out of the line, it does neither. No cursor stands there. */
+.un-note .cm-line span[contenteditable="false"]:empty + .cm-widgetBuffer, .un-note .cm-line .cm-widgetBuffer:has(+ span[contenteditable="false"]:empty),
+.un-note .cm-line :is(.un-image, div.un-record) + .cm-widgetBuffer, .un-note .cm-line .cm-widgetBuffer:has(+ :is(.un-image, div.un-record)) { position: absolute; }
 .un-note.cm-editor .cm-placeholder { color: var(--un-muted, #5f6b7a); }
 
-.un-note .un-h { font-weight: 700; line-height: 1.35; }
+.un-note.cm-editor .un-h { min-height: 1.35em; font-weight: 700; line-height: 1.35; }
 .un-note.cm-editor .un-h1 { padding-top: .35em; font-size: 24px; }
 .un-note.cm-editor .un-h2 { padding-top: .35em; font-size: 20px; }
 .un-note.cm-editor .un-h3 { padding-top: .25em; font-size: 17px; }
@@ -34,7 +36,7 @@
 .un-note.cm-editor .un-last { padding-bottom: 10px; border-radius: 0 0 4px 4px; }
 .un-note.cm-editor .un-first.un-last { border-radius: 4px; }
 /* The lines of the fences are the room above and below the code, whether they show or not. */
-.un-note.cm-editor .un-fence { padding-top: 0; padding-bottom: 0; font-size: 12px; line-height: 16px; }
+.un-note.cm-editor .un-fence { min-height: 16px; padding-top: 0; padding-bottom: 0; font-size: 12px; line-height: 16px; }
 .un-note .un-title { font-weight: 700; }
 .un-note .un-fold { width: 24px; height: 24px; margin: 0 0 0 4px; padding: 0; border: 0; border-radius: 4px; background: none; vertical-align: -6px; cursor: pointer; }
 .un-note .un-fold::before { content: ""; display: block; width: 7px; height: 7px; margin: auto; border: solid var(--un-muted, #5f6b7a); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
@@ -49,6 +51,11 @@
 .un-note span.un-link { color: var(--un-link, #71639e); }
 .un-note a.un-missing, .un-note span.un-missing { color: var(--un-muted, #5f6b7a); text-decoration-style: dashed; }
 .un-note .un-image { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+
+.un-note .un-record { white-space: normal; text-indent: 0; }
+.un-note div.un-record { padding: 4px 0; }
+.un-note .un-chip { display: inline-block; max-width: 100%; vertical-align: bottom; }
+.un-note .un-together { white-space: nowrap; }
 
 .un-note .un-table { overflow-x: auto; padding: 4px 0; white-space: normal; word-break: normal; overflow-wrap: normal; }
 .un-note.cm-editor .un-table.un-quote { padding: 4px 14px; }
