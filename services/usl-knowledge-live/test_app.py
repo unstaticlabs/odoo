@@ -169,6 +169,21 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                 asked = f"/image?path=../images/sea.png&version={version['id']}"
                 self.assertEqual(await self.request("GET", asked, token="x"), (200, b"Notes/images/sea.png"))
 
+    async def test_a_version_of_a_note_that_moved_shows_its_images(self):
+        for name in ("Moved/Deep/images/sea.png", "Moved/images/sea.png"):
+            rooms.write_atomic(app.store.root / name, name.encode())
+        rooms.write_atomic(app.store.root / "Moved/Deep/Idea.md", b"![[images/sea.png]]\n")
+        # A pass that is signed after the move.
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Moved/Idea.md", "exp": time.time() + app.PASS + 60}):
+            async with app.lifespan(app.app):
+                await app.store.commit("")
+                rooms.write_atomic(app.store.root / "Moved/Deep/images/sea.png", b"another one")
+                await app.store.move("Moved/Deep/Idea.md", "Moved/Idea.md", [])
+                *_later, version = json.loads((await self.request("GET", "/history", token="x"))[1])["versions"]
+                then = await self.request("GET", f"/image?path=images/sea.png&version={version['id']}", token="x")
+                now = await self.request("GET", "/image?path=Deep/images/sea.png", token="x")
+        self.assertEqual((then, now), ((200, b"Moved/Deep/images/sea.png"), (200, b"another one")))
+
     async def test_a_page_asks_for_a_smaller_image(self):
         drawn = io.BytesIO()
         Image.new("RGB", (900, 300)).save(drawn, "PNG")

@@ -217,6 +217,8 @@ class KnowledgeNote(models.Model):
     def new_note(self, target=""):
         """Make the note that a link leads to, next to this one, or an empty one."""
         self._enter()
+        if {".", ".."} & {*target.split("/")}:
+            target = normpath(f"{dirname(self.path)}/{target}")
         *place, name = self._places(target.removesuffix(ENDS["note"])) or [""]
         folder = self.path.split("/")[0].lower()
         if place and place[0].lower() == folder:

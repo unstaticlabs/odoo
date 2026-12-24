@@ -130,7 +130,10 @@ async def shown_then(path: str, version: str) -> set[str]:
 async def image_name(path: str, wanted: str, version: str | None) -> str | None:
     """The file of an image, as a canvas or a note names it."""
     if is_note(path):
-        return await asyncio.to_thread(store.find_image, path, wanted)
+        if version:
+            # From the folder that the note was in then.
+            path = await store.name_then(path, version)
+        return await asyncio.to_thread(store.find_file, path, wanted)
     # The first folder is the project's: a card cannot open another project's image.
     # A vault may keep it deeper, and Obsidian then names the folders above it.
     project, parts = PurePosixPath(path).parts[0], PurePosixPath(wanted).parts

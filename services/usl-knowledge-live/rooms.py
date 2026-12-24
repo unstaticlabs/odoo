@@ -730,6 +730,9 @@ class Store:
             else:
                 if new and not self._named(source):
                     self.room(source)
+                if room := self.rooms.get(source):
+                    room.save()
+                edits = [*edits, *await asyncio.to_thread(self._keep_files, source, target)]
                 move = await self._new_move(source, target, edits, apart=[*apart])
             for folder in list(move["uncommitted"]):
                 try:
@@ -766,6 +769,21 @@ class Store:
             raise
         await self._finish_move(move)
         return move
+
+    def _keep_files(self, source: str, target: str) -> list[dict]:
+        """What to change in a note for its images to stay the same ones from another folder."""
+        here, there = PurePosixPath(source).parent, PurePosixPath(target).parent
+        if here == there or not is_note(source) or not self._named(source):
+            return []
+        edits = []
+        for link, name, write in note_doc.links(note_doc.plain((self.root / source).read_text("utf-8", "replace"))):
+            shown = PurePosixPath(name).suffix not in KINDS and self.find_file(source, name)
+            if not shown or not (self.root / shown).is_file():
+                continue
+            beside = "/" in name and os.path.normpath(here / name) == shown
+            if beside or self.find_file(target, name) != shown:
+                edits.append({"path": target, "old": link, "new": write(os.path.relpath(shown, there))})
+        return edits
 
     def _named(self, path: str) -> bool:
         """Whether a file has this very name, also on a disk that takes capitals for small letters."""
@@ -982,15 +1000,15 @@ class Store:
         # A link of a note may write a space as %20.
         return {name for name in images if (short := PurePosixPath(name).name) in texts or quote(short) in texts}
 
-    def find_image(self, path: str, wanted: str) -> str | None:
-        """The image that a note names, in the folder of its project.
+    def find_file(self, path: str, wanted: str) -> str | None:
+        """The image, or another file, that a note names in the folder of its project.
 
         As Obsidian does: from the folder of the note, from the top, or by the end of
         its path wherever it is. A note that moved still shows its images. One that is not
         there may be in an earlier version: its name is then the first of these.
         """
         project, end = PurePosixPath(path).parts[0], PurePosixPath(wanted)
-        if end.suffix.lower() not in IMAGE_TYPES:
+        if not end.suffix:
             return None
         names = [os.path.normpath(place / end) for place in (PurePosixPath(path).parent, PurePosixPath())]
         names = [name for name in names if name.startswith(f"{project}/") and "/." not in name]
@@ -1128,6 +1146,13 @@ class Store:
 
     async def then(self, path: str, version: str) -> bytes | None:
         """What an earlier version had in a file, or None when it did not have that file."""
+        return (await self._then(path, version))[1]
+
+    async def name_then(self, path: str, version: str) -> str:
+        """The path that a file had in an earlier version."""
+        return (await self._then(path, version))[0]
+
+    async def _then(self, path: str, version: str) -> tuple[str, bytes | None]:
         if not re.fullmatch(r"[0-9a-f]{40,64}", version):
             raise ValueError("Unexpected version")
         for folder, name, *_when in self._homes(path):
@@ -1135,8 +1160,8 @@ class Store:
             asked = f"{version}:{name}\0".encode(errors="surrogateescape")
             said = await self.git("cat-file", "--batch", "-z", at=folder, stdin=asked, raw=True)
             if found := re.match(rb"[0-9a-f]+ blob (\d+)\n", said):
-                return said[found.end():found.end() + int(found[1])]
-        return None
+                return str(PurePosixPath(folder, name)), said[found.end():found.end() + int(found[1])]
+        return path, None
 
     def _homes(self, path: str) -> list[tuple[str, str, int, int | None]]:
         """Where Git may know a file, as (repository, name in it, since when, until when), the latest first.

@@ -255,6 +255,14 @@ test("an image that comes late shows in a note that is open", { skip }, async ()
     [anna, bob].forEach((tab) => tab.live.end());
 });
 
+test("two notes may give one name to two images", () => {
+    const [here, there, then] = ["1", "2", "1/a0"].map((shows) => lookups({ shows }, () => {}));
+    here.measured("images/kiln.png", 300, 200);
+    assert.deepEqual(here.size("images/kiln.png"), { width: 300, height: 200 });
+    assert.deepEqual([there, then].map((known) => known.size("images/kiln.png")), [undefined, undefined]);
+    [here, there, then].forEach((known) => known.close());
+});
+
 test("an earlier version comes back, one undo leaves it, and nobody loses a word", { skip }, async () => {
     const [anna, bob] = await open(["anna", "versions.md"], ["bob", "versions.md"]);
     anna.type("First words.");

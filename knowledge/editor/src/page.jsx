@@ -183,6 +183,7 @@ export function NotePage({ live, before, host, page, t }) {
             const found = await host.resolve(names);
             return Object.fromEntries(names.map((name, at) => [name, found[at] || null]));
         },
+        shows: host.key,
         image: (path) => live.image(path),
         onImages: (arrived) => {
             live.imageListeners.add(arrived);
@@ -235,7 +236,7 @@ export function NotePage({ live, before, host, page, t }) {
                     </div>
                     {host.close && <Button className="uk-close" aria-label={t("Close")} title={t("Close")} onClick={host.close}><Icon name="close" /></Button>}
                 </header>
-                {past ? <Still key={past.id} value={past.text} {...{ hooks, t }} />
+                {past ? <Still key={past.id} value={past.text} hooks={{ ...hooks, shows: `${host.key}/${past.id}`, image: (path) => live.image(path, past.id) }} t={t} />
                     : state.ready ? <Text key="live" text={live.text} {...{ live, hooks, canWrite, t }} onEditor={onEditor} />
                     : <Still key="before" value={before} {...{ hooks, t }} />}
                 {inOdoo.drawn}

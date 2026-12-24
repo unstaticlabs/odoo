@@ -925,6 +925,35 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(history.at(self.state, target, time.time())["raw"], str(page))
         self.assertFalse([file for file in self.state.rglob("*") if "Idea.md" in file.name])
 
+    async def test_a_note_that_moves_shows_the_same_images(self):
+        for name in ("Studio/Rooms/images/a b.png", "Studio/images/a b.png", "Studio/Rooms/kiln.png", "Studio/kiln.png", "Studio/deep/images/alone.png", "Studio/Rooms/plan.pdf"):
+            rooms.write_atomic(self.root / name, name.encode())
+        said = (
+            "![[images/a b.png|300]] ![[kiln.png]] ![[alone.png]] ![[missing.png]] [[Lamp]] [[../Lamp.md]]\n"
+            "![Kiln](images/a%20b.png \"Big\") ![](<images/a b.png>) [plan](plan.pdf#page=2) ![](https://example.com/kiln.png)\n"
+            "`![[kiln.png]]`\n"
+        )
+        room = self.note(said, "Studio/Rooms/Shelf.md")
+        page = Page(room)
+        await self.store.prepare()
+        names = ("images/a b.png", "kiln.png", "alone.png")
+        shown = [self.store.find_file("Studio/Rooms/Shelf.md", name) for name in names]
+        await self.store.move("Studio/Rooms/Shelf.md", "Studio/Shelf.md", [])
+        self.assertEqual(self.raw("Studio/Shelf.md"), (
+            "![[Rooms/images/a b.png|300]] ![[Rooms/kiln.png]] ![[alone.png]] ![[missing.png]] [[Lamp]] [[../Lamp.md]]\n"
+            "![Kiln](Rooms/images/a%20b.png \"Big\") ![](<Rooms/images/a b.png>) [plan](plan.pdf#page=2) ![](https://example.com/kiln.png)\n"
+            "`![[kiln.png]]`\n"
+        ))
+        self.assertEqual([self.store.find_file("Studio/Shelf.md", name) for name in ("Rooms/images/a b.png", "Rooms/kiln.png", "alone.png")], shown)
+        page.read()
+        await self.store.move("Studio/Shelf.md", "Studio/deep/Shelf.md", [])
+        self.assertEqual([self.store.find_file("Studio/deep/Shelf.md", name) for name in ("../Rooms/images/a b.png", "../Rooms/kiln.png", "alone.png")], shown)
+        self.assertTrue(self.raw("Studio/deep/Shelf.md").startswith("![[../Rooms/images/a b.png|300]] ![[../Rooms/kiln.png]] ![[alone.png]]"))
+        # Another name in the same folder changes nothing in it.
+        before = self.raw("Studio/deep/Shelf.md")
+        await self.store.move("Studio/deep/Shelf.md", "Studio/deep/Bench.md", [])
+        self.assertEqual(self.raw("Studio/deep/Bench.md"), before)
+
     async def test_what_a_page_did_not_send_before_a_move_arrives(self):
         room = self.note("one\n")
         page = Page(room)

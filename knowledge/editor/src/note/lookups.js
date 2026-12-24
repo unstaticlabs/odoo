@@ -1,8 +1,10 @@
 // What the host knows about the links and images of a note, asked once for all
 // that shows, and kept while the editor lives.
+// By note and version: two of them may give one name to two images.
 const sizes = new Map();
 
 export function lookups(host, answered) {
+    const sized = (path) => `${host.shows}\n${path}`;
     const notes = new Map();
     const images = new Map();
     const wanted = new Set();
@@ -58,8 +60,8 @@ export function lookups(host, answered) {
                 answered();
             });
         },
-        size: (path) => sizes.get(path),
-        measured: (path, width, height) => sizes.set(path, { width, height }),
+        size: (path) => sizes.get(sized(path)),
+        measured: (path, width, height) => sizes.set(sized(path), { width, height }),
         close() {
             closed = true;
             stop?.();

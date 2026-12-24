@@ -324,6 +324,11 @@ class TestNote(NoteCase):
         # Next to the note that leads to it, or where the link says.
         self.assertEqual(self.Files.browse(kiln.new_note("Shelf")["id"]).path, "Demo studio/Rooms/Back/Shelf.md")
         self.assertEqual(self.Files.browse(kiln.new_note("Demo studio/Ideas/Lamp.md")["id"]).path, "Demo studio/Ideas/Lamp.md")
+        for target, path in {"../Bench.md": "Rooms/Bench.md", "./Bench": "Rooms/Back/Bench.md", "../../Tools/Bench": "Tools/Bench.md", "../../../Bench": "Rooms/Back/Bench 2.md"}.items():
+            made = kiln.new_note(target)
+            self.assertEqual(self.Files.browse(made["id"]).path, f"Demo studio/{path}")
+            if not target.startswith("../../../"):
+                self.assertEqual(kiln.resolve([target])[0], made)
 
     def test_a_page_on_a_note_that_somebody_deletes(self):
         kiln, secret, canvas = [file.with_user(self.outsider) for file in (self.kiln, self.secret, self.canvas)]

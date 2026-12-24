@@ -11,6 +11,7 @@ import hashlib
 import re
 from collections import Counter
 from difflib import SequenceMatcher
+from urllib.parse import quote, unquote
 
 from pycrdt import Doc, Map, Text
 
@@ -18,6 +19,11 @@ from texts import edit_text, merge_texts, replace_all
 
 _BREAK = re.compile(r"\r\n|\r|\n")
 _MARK = "\ufeff"
+# ![[File.png|300]] and [Text](File.png "Title").
+_LINK = re.compile(
+    r"(?P<wiki>\[\[)(?P<name>[^\[\]|#^\\\n]++)(?P<rest>[^\[\]\n]*\]\])"
+    r"|(?P<open>\]\()(?P<address><[^<>\n]+>|(?:[^()\s<>]|\([^()\s<>]*\))+)(?P<close>(?:[ \t]+\"[^\"\n]*\")?\))",
+)
 
 
 def parse(raw: str) -> dict:
@@ -50,6 +56,24 @@ def version(data: dict) -> dict:
 def words(raw: str) -> str:
     """What a search reads."""
     return plain(raw)
+
+
+def links(text: str):
+    """The links of a note to files here: each as written, the path in it, and how it writes another one."""
+    for found in _LINK.finditer(text):
+        if found["wiki"]:
+            yield found[0], found["name"].strip(), lambda new, found=found: f"[[{new}{found['rest']}"
+            continue
+        path, mark, part = found["address"].strip("<>").partition("#")
+        if ":" in path:
+            continue
+
+        def write(new, found=found, end=mark + part):
+            # As Obsidian does: letters with accents stay as they are.
+            said = f"<{new}{end}>" if found["address"][0] == "<" else re.sub(r"[ %()<>#?]", lambda sign: quote(sign[0]), new) + end
+            return f"]({said}{found['close']}"
+
+        yield found[0], unquote(path), write
 
 
 def replace(doc: Doc, old: str, new: str) -> bool:
