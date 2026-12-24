@@ -64,6 +64,11 @@ export function imageName({ name = "", type }) {
     const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/\p{Cs}$/u, "");
     return suffix && `${stem || "image"}-${newId()}.${suffix}`;
 }
+/** Why an image is refused, for the person who gave it. */
+export function whyRefused(error, { name }, t) {
+    const words = { size: t("“%s” is larger than 20 MB.", name), type: t("“%s” is not a PNG, JPEG, GIF or WebP image.", name) }[error.message];
+    return words ? new Error(words) : error;
+}
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
 export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
 /** The link of a record card in its text, for apps without Odoo: [link, name, address]. */

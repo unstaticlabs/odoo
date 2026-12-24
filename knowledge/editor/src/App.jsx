@@ -14,7 +14,7 @@ import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
 import {
     LINKS, LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isRecord, linkedTo, loosePoints, named, newId, onlyLink, pack, pictured,
-    recordKey, resized, textSize, touch, valueOf, zonesUnder,
+    recordKey, resized, textSize, touch, valueOf, whyRefused, zonesUnder,
 } from "./model.js";
 import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
@@ -404,8 +404,7 @@ function Canvas({ live, host, element, t }) {
                 await live.addImage(file, point.x, point.y);
                 point = { x: point.x + 30, y: point.y + 30 };
             } catch (error) {
-                const known = { size: t("“%s” is larger than 20 MB.", file.name), type: t("“%s” is not a PNG, JPEG, GIF or WebP image.", file.name) };
-                fail(known[error.message] ? new Error(known[error.message]) : error);
+                fail(whyRefused(error, file, t));
             }
         }
     };

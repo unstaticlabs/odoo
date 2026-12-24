@@ -4,7 +4,7 @@ import test from "node:test";
 import { arrange, beside, readingOrder, sameZones, smooth, snap, tidied } from "../src/arrange.js";
 import { starts } from "../src/starts.js";
 import {
-    besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, imageName, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
+    besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, imageName, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, whyRefused, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -272,6 +272,8 @@ test("an image keeps its name, in letters that an address takes", () => {
     // The cut of a long name never leaves half of a letter.
     assert.match(encodeURIComponent(imageName({ name: `a${"𠮷".repeat(40)}`, type: "image/webp" })), /^a(%F0%A0%AE%B7){29}-[0-9a-f]{16}\.webp$/);
     assert.equal(imageName({ name: "a.svg", type: "image/svg+xml" }), undefined);
+    const why = (reason) => whyRefused(new Error(reason), { name: "a.svg" }, (text, name) => text.replace("%s", name)).message;
+    assert.deepEqual(["type", "size", "away"].map(why), ["“a.svg” is not a PNG, JPEG, GIF or WebP image.", "“a.svg” is larger than 20 MB.", "away"]);
 });
 
 test("each person gives an emoji once, and takes it back", () => {

@@ -6,6 +6,7 @@ import { Menu } from "./bars.jsx";
 import { History, PastBar } from "./history.jsx";
 import { Icon } from "./icons.jsx";
 import { draft } from "./keep.js";
+import { whyRefused } from "./model.js";
 import { Button } from "./nodes.jsx";
 import { goTo, noteEditor } from "./note/editor.js";
 import { useNoteRecords } from "./noteRecords.jsx";
@@ -189,7 +190,14 @@ export function NotePage({ live, before, host, page, t }) {
             live.imageListeners.add(arrived);
             return () => live.imageListeners.delete(arrived);
         },
-        addImage: async (file) => live.addImage(file).split("/").at(-1),
+        addImage: async (file) => {
+            try {
+                return live.addImage(file).split("/").at(-1);
+            } catch (error) {
+                fail(whyRefused(error, file, t));
+                throw error;
+            }
+        },
     }), [live]);
     const asked = useRef(0);
     const showVersion = async (version, when) => {
