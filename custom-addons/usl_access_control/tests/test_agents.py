@@ -1818,7 +1818,7 @@ class TestAutonomousAgents(TransactionCase):
 
     def test_active_agent_submits_atomic_low_trust_feedback(self):
         agent = self._create_agent()
-        project = self.env["project.project"].create({"name": "[DEV] Odoo MCP"})
+        project = self.env["project.project"].create({"name": "[QA] Feedback board"})
         stage = self.env["project.task.type"].create(
             {"name": "Inbox", "sequence": 0, "project_ids": [Command.set(project.ids)]},
         )
@@ -1894,9 +1894,86 @@ class TestAutonomousAgents(TransactionCase):
                 },
             )
 
+    def _submit_feedback(self, agent, project, stage, **values):
+        context = UslAgentJson2Controller._agent_call_context(
+            context={},
+            agent=agent,
+            model_name="usl.agent",
+            method_name="submit_mcp_feedback",
+            access="collaboration",
+        )
+        environment = {
+            "USL_MCP_FEEDBACK_PROJECT_ID": str(project),
+            "USL_MCP_FEEDBACK_STAGE_ID": str(stage),
+        }
+        with patch.object(agent_feedback_module.os, "getenv", side_effect=lambda name, default=None: environment.get(name, default)):
+            return self.env["usl.agent"].with_user(agent.user_id).with_context(context).submit_mcp_feedback({
+                "category": "usability",
+                "impact": "minor",
+                "title": "Synthetic feedback",
+                "summary": "A made-up observation.",
+                **values,
+            })
+
+    def test_feedback_destination_follows_ids_when_names_and_company_change(self):
+        agent = self._create_agent()
+        company = self.env["res.company"].create({"name": "Feedback Board Company"})
+        # The Agent has no access to this company or to this private board.
+        project = self.env["project.project"].create({
+            "name": "[QA] Feedback board",
+            "company_id": company.id,
+            "privacy_visibility": "followers",
+        })
+        stage = self.env["project.task.type"].create(
+            {"name": "Inbox", "project_ids": [Command.set(project.ids)]},
+        )
+        self.assertNotIn(company, agent.user_id.company_ids)
+        self._submit_feedback(agent, project.id, stage.id)
+        project.name = "[QA] Renamed board"
+        stage.name = "New"
+        result = self._submit_feedback(agent, project.id, stage.id)
+        task = self.env["project.task"].browse(result["task_id"])
+        self.assertEqual((task.project_id, task.stage_id), (project, stage))
+        # The submission opens nothing else: the board stays closed to the Agent.
+        with self.assertRaises(AccessError):
+            project.with_user(agent.user_id).check_access("read")
+        with self.assertRaises(AccessError):
+            task.with_user(agent.user_id).check_access("read")
+
+    def test_feedback_refuses_a_destination_the_operator_did_not_configure(self):
+        agent = self._create_agent()
+        projects = self.env["project.project"].create([
+            {"name": "[QA] Feedback board"},
+            {"name": "[QA] Other board"},
+        ])
+        stage, other_stage, loose_stage = self.env["project.task.type"].create([
+            {"name": "Inbox", "project_ids": [Command.set(projects[0].ids)]},
+            {"name": "Inbox", "project_ids": [Command.set(projects[1].ids)]},
+            {"name": "Inbox", "project_ids": False, "user_id": False},
+        ])
+        before = self.env["project.task"].with_context(active_test=False).search_count([])
+        for project_id, stage_id in (
+            ("", ""),
+            (projects[0].id, ""),
+            (projects[0].id, other_stage.id),
+            (projects[0].id, loose_stage.id),
+        ):
+            with self.subTest(project=project_id, stage=stage_id), self.assertRaises(UserError):
+                self._submit_feedback(agent, project_id, stage_id)
+        # The caller has no field to name a destination.
+        for field in ("project_id", "stage_id"):
+            with self.subTest(field=field), self.assertRaises(ValidationError):
+                self._submit_feedback(agent, projects[0].id, stage.id, **{field: projects[1].id})
+        projects[0].active = False
+        with self.assertRaises(UserError):
+            self._submit_feedback(agent, projects[0].id, stage.id)
+        self.assertEqual(
+            self.env["project.task"].with_context(active_test=False).search_count([]), before,
+        )
+
     def test_feedback_requires_authenticated_root_scope_and_strict_fields(self):
         agent = self._create_agent()
-        project = self.env["project.project"].create({"name": "[DEV] Odoo MCP"})
+        project = self.env["project.project"].create({"name": "[QA] Feedback board"})
         stage = self.env["project.task.type"].create(
             {"name": "Inbox", "sequence": 0, "project_ids": [Command.set(project.ids)]},
         )

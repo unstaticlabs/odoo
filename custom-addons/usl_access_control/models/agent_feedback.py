@@ -99,13 +99,16 @@ class UslAgentFeedback(models.Model):
 
         project_id = self._feedback_destination_id("USL_MCP_FEEDBACK_PROJECT_ID")
         stage_id = self._feedback_destination_id("USL_MCP_FEEDBACK_STAGE_ID")
+        # The operator configures the destination by ID, and the caller cannot
+        # choose it. Names stay free to change. The stage must list the project,
+        # so a wrong pair of IDs is refused instead of filing in another board.
         project = self.env["project.project"].sudo().browse(project_id).exists()
         stage = self.env["project.task.type"].sudo().browse(stage_id).exists()
-        if not project or not project.active or project.name != "[DEV] Odoo MCP":
+        if not project or not project.active:
             raise UserError(_("The configured MCP feedback project is unavailable."))
-        if not stage or stage.name.strip().casefold() != "inbox":
-            raise UserError(_("The configured MCP feedback Inbox stage is unavailable."))
-        if stage.project_ids and project not in stage.project_ids:
+        if not stage or not stage.active:
+            raise UserError(_("The configured MCP feedback stage is unavailable."))
+        if project not in stage.project_ids:
             raise UserError(_("The configured MCP feedback stage does not belong to the project."))
 
         correlation_id = _bounded_text(feedback, "correlation_id", maximum=128) or "unknown"
