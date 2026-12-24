@@ -13,7 +13,7 @@ import secrets
 
 from pycrdt import Doc, Map, Text
 
-from texts import edit_text, merge_texts
+from texts import edit_text, merge_texts, replace_all
 
 RECORD_KEY = "x-odoo"
 ZONE_KEY = "x-odoo-zone"
@@ -96,6 +96,45 @@ def says(data: dict) -> bool:
 def version(data: dict) -> dict:
     """What an earlier version said, for the page that shows it."""
     return data
+
+
+def words(raw: str) -> str:
+    """What a search reads: the text cards, the names of the zones, and links to the files that the cards show."""
+    said = []
+    for node in parse(raw)["nodes"]:
+        if node.get("type") == "file":
+            file = str(node.get("file", ""))
+            said.append(f"[[{file}]]" if file.endswith((".md", ".canvas")) else "")
+        else:
+            said.append(str(node.get("text" if node.get("type") == "text" else "label") or ""))
+    return "\n\n".join(part for part in said if part.strip())
+
+
+def replace(doc: Doc, old: str, new: str) -> bool:
+    """Replace some words in the text cards, and say whether they were there."""
+    with doc.transaction(origin="move"):
+        texts = [node["text"] for node in roots(doc)[0].values() if isinstance(node.get("text"), Text)]
+        return any([replace_all(text, old, new) for text in texts])
+
+
+def _moved(file, source: str, target: str) -> str | None:
+    """What a card says after its file moved. A vault may keep the folders deeper: those above stay."""
+    if isinstance(file, str) and (file == source or file.endswith(f"/{source}")):
+        return file.removesuffix(source) + target
+    return None
+
+
+def shows(data: dict, source: str) -> bool:
+    return any(_moved(node.get("file"), source, "") is not None for node in data["nodes"])
+
+
+def move_file(doc: Doc, source: str, target: str) -> bool:
+    """Have the cards that show a file show it at its new place, and say whether there are any."""
+    with doc.transaction(origin="move"):
+        nodes = [(node, file) for node in roots(doc)[0].values() if (file := _moved(node.get("file"), source, target)) is not None]
+        for node, file in nodes:
+            node["file"] = file
+    return bool(nodes)
 
 
 def serialize(data: dict) -> str:

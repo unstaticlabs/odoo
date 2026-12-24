@@ -21,6 +21,7 @@ import secrets
 import signal
 import struct
 import time
+import unicodedata
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
@@ -42,6 +43,13 @@ import note_doc
 _logger = logging.getLogger("usl.knowledge.live")
 
 MESSAGE_JSON = 100
+CLOSE_EXPIRED, CLOSE_AGAIN = 4401, 4409
+# How long a pass of Odoo lasts, and how long Odoo may go on giving passes for the old
+# place of a file that moved: until its own transaction ends.
+PASS, MOVING = 15 * 60, 15
+MOVES = 5000
+# How long a move waits for a synchronisation, in seconds: Odoo does not wait for ever.
+LOCKED = 10
 SAVE_IDLE, SAVE_MAX = 0.8, 5.0
 COMMIT_IDLE, COMMIT_MAX = 30.0, 300.0
 FILE_POLL = 1.0
@@ -83,12 +91,21 @@ def write_atomic(path: Path, content: bytes, *, unless=lambda: False) -> bool:
     except OSError:
         temporary.unlink(missing_ok=True)
         raise
-    folder = os.open(path.parent, os.O_RDONLY)
+    sync_folder(path.parent)
+    return True
+
+
+def plain_name(name: str) -> str:
+    """The same for two names that some disks take for one."""
+    return unicodedata.normalize("NFC", name).casefold()
+
+
+def sync_folder(path: Path) -> None:
+    folder = os.open(path, os.O_RDONLY)
     try:
         os.fsync(folder)
     finally:
         os.close(folder)
-    return True
 
 
 def identity(user: dict) -> str:
@@ -103,6 +120,10 @@ SERVICE = {"name": "USL Knowledge", "login": "knowledge@localhost"}
 def state_name(path: str) -> str:
     """Name the state files of a canvas or a note; two of them never share one."""
     return path.replace("%", "%25").replace("/", "%2F")
+
+
+class Conflict(ValueError):
+    """A file cannot move: `exists`, `unknown` or `name`."""
 
 
 class GitError(RuntimeError):
@@ -175,6 +196,8 @@ class Client:
         # Changes received on this connection: the editor forgets its own copy
         # of a change once this service says that many are on the disk.
         self.received = 0
+        # Its file moved, or another one has its name.
+        self.away = False
         self.deleting: dict[str, list] = {}
         self.awareness_ids: set[int] = set()
         self.queue: asyncio.Queue[bytes] = asyncio.Queue(maxsize=2000)
@@ -182,11 +205,8 @@ class Client:
 
 class Room:
     def __init__(self, store: Store, path: str) -> None:
-        self.store, self.path = store, path
-        self.file, self.kind = store.resolve(path), kind_of(path)
-        name = state_name(path)
-        self.state_file = store.state_root / f"{name}.state"
-        self.journal = Journal(store.state_root / "journal" / f"{name}.{time.strftime('%Y-%m')}")
+        self.store, self.kind = store, kind_of(path)
+        self._go(path)
         self.doc = Doc()
         self.awareness = Awareness(self.doc)
         self.clients: set[Client] = set()
@@ -219,6 +239,28 @@ class Room:
         self._load()
 
     # -- file ---------------------------------------------------------------
+
+    def _go(self, path: str) -> None:
+        self.path, self.file, name = path, self.store.resolve(path), state_name(path)
+        self.state_file = self.store.state_root / f"{name}.state"
+        self.journal = Journal(self.store.state_root / "journal" / f"{name}.{time.strftime('%Y-%m')}")
+
+    def move(self, path: str) -> None:
+        """Go on at another place. The pages ask Odoo for a pass there, and send what is not confirmed."""
+        self._go(path)
+        self.gap = self.gap or not self.journal.size()
+        try:
+            self._keep_state()
+        except OSError:
+            _logger.exception("%s moved, but its state cannot be written yet", path)
+            self.dirty_since = self.dirty_since or time.monotonic()
+        self.send_away()
+
+    def send_away(self) -> None:
+        for client in list(self.clients):
+            self.clients.discard(client)
+            client.away = True
+            self.post(client, CLOSE_EXPIRED)
 
     def _file_stamp(self) -> tuple | None:
         try:
@@ -281,9 +323,11 @@ class Room:
         self.doc.apply_update(state)
         self.epoch, self.base, self.base_state = saved["epoch"], saved["base"], base_state
         self.brought = saved.get("brought")
+        # By month: a file that moved had another name.
+        written = written[-7:]
         for journal in journals(self.store.state_root, self.path):
-            if journal.path.name >= written:
-                journal.replay(self.doc, offset if journal.path.name == written else 0)
+            if (month := journal.path.name[-7:]) >= written:
+                journal.replay(self.doc, offset if month == written else 0)
         self.gap = not self.journal.size()
         return True
 
@@ -384,6 +428,7 @@ class Room:
                 # Another program saved it meanwhile: its work comes in first.
                 return self.save()
             self.stamp, self.rewrite = self._file_stamp(), False
+            self.store.wrote(self.path)
         self.form = None
         self.base, self.base_state = data, self.doc.get_update()
         self._keep_state()
@@ -472,7 +517,7 @@ class Room:
         for client in list(self.clients):
             self.post(client, message)
 
-    def post(self, client: Client, message: bytes) -> None:
+    def post(self, client: Client, message: bytes | int) -> None:
         try:
             client.queue.put_nowait(message)
         except asyncio.QueueFull:
@@ -499,6 +544,9 @@ class Room:
             self.broadcast(create_awareness_message(self.awareness.encode_awareness_update(gone)))
 
     def receive(self, client: Client, message: bytes) -> None:
+        if client.away:
+            # What it says now is not confirmed: it says it again when it is back.
+            return
         kind = message[0]
         if kind == YMessageType.SYNC:
             writes = message[1] in (YSyncMessageType.SYNC_STEP2, YSyncMessageType.SYNC_UPDATE)
@@ -557,9 +605,14 @@ class Store:
         self.rooms: dict[str, Room] = {}
         self.pending: dict[str, dict] = {}
         self.git_lock = asyncio.Lock()
+        # The files that moved, oldest first.
+        self.moves: list[dict] = []
+        self.untold: set[str] = set()
         # Told which folder has something new, and says whether it goes to a Git server.
         self.committed = lambda folder: None
         self.leaves = lambda folder: False
+        # Told which file says something new.
+        self.wrote = lambda path: None
 
     def resolve(self, path: str, suffixes=tuple(KINDS)) -> Path:
         pure = PurePosixPath(path)
@@ -584,8 +637,214 @@ class Store:
         if (self.state_root / f"{state_name(path)}.state").exists():
             self.gone_file(path).touch()
         (self.root / path).unlink(missing_ok=True)
+        self.wrote(path)
         if room := self.rooms.get(path):
             room.remove()
+
+    # -- moves --------------------------------------------------------------
+
+    @property
+    def _moves_file(self) -> Path:
+        return self.state_root / "moves.json"
+
+    def _keep_moves(self) -> None:
+        write_atomic(self._moves_file, json.dumps(self.moves, ensure_ascii=False).encode())
+
+    def moved_to(self, path: str) -> str | None:
+        """Where the file that had this name went, unless there is another one now."""
+        place = None
+        for move in self.moves:
+            if move["from"] in (path, place):
+                place = move["to"]
+        return None if place and (path in self.rooms or self._named(path)) else place
+
+    def not_told(self, source: str, target: str) -> None:
+        """Odoo did not wait for the end of a move, so for it nothing moved: the reports tell it."""
+        self.untold.add(source)
+        self.wrote(source)
+        self.wrote(target)
+
+    def left(self, path: str, signed: float) -> bool:
+        """Whether a pass is for the file that this place had before a move."""
+        last = next((move for move in reversed(self.moves) if path in (move["from"], move["to"])), None)
+        return bool(last) and signed < (last["at"] + MOVING if last["from"] == path else last["at"] - 1)
+
+    async def move(self, source: str, target: str, edits: list[dict]) -> list[str]:
+        """Give a canvas or a note another path, with its history, and change what other files say of it.
+
+        Return the files where one of the `edits` had nothing to replace. Safe to ask twice.
+        """
+        self.resolve(source), self.resolve(target)
+        if source == target:
+            return []
+        async with asyncio.timeout(LOCKED):
+            await self.git_lock.acquire()
+        try:
+            self.untold.discard(source)
+            if any(self.placing(self.folder_of(path)).exists() for path in (source, target)):
+                raise RuntimeError("The last synchronisation is not complete yet")
+            move = next((move for move in reversed(self.moves) if target in (move["from"], move["to"])), None)
+            if move and (move["from"], move["to"]) == (source, target) and self._named(target) and not self._named(source):
+                # Odoo asks again, as its transaction starts again: it still gives passes for the old place.
+                move["at"] = time.time()
+                self._keep_moves()
+                if move["edits"] is not None:
+                    await self._finish_move(move)
+            else:
+                move = await self._new_move(source, target, edits)
+            for folder in list(move["uncommitted"]):
+                try:
+                    await self._commit_moves(folder)
+                except (RuntimeError, OSError):
+                    _logger.exception("The move of %s to %s is not committed yet", source, target)
+                    now = time.monotonic()
+                    self.pending.setdefault(target, {"since": now, "last": now, "authors": {}, "paths": {target}})
+            return move["skipped"]
+        finally:
+            self.git_lock.release()
+
+    async def _new_move(self, source: str, target: str, edits: list[dict]) -> dict:
+        if room := self.rooms.get(source):
+            room.save()
+        try:
+            # What was written before the move is a version of its own.
+            await self._commit_pending(source)
+        except (RuntimeError, OSError):
+            _logger.exception("Commit of %s failed, it goes with the move", source)
+        # Nothing waits from here until the file has moved: nobody writes in between.
+        if room := self.rooms.get(source):
+            room.save()
+        self._check_move(source, target)
+        self._set_aside(source, target)
+        move = {"from": source, "to": target, "at": time.time(), "edits": edits, "skipped": [], "uncommitted": {}}
+        self.moves = [*self.moves[1 - MOVES:], move]
+        try:
+            self._keep_moves()
+            (self.root / target).parent.mkdir(parents=True, exist_ok=True)
+            os.rename(self.root / source, self.root / target)
+        except OSError:
+            # A full disk: nothing moved.
+            self.moves.remove(move)
+            raise
+        await self._finish_move(move)
+        return move
+
+    def _named(self, path: str) -> bool:
+        """Whether a file has this very name, also on a disk that takes capitals for small letters."""
+        file = self.root / path
+        return file.parent.is_dir() and file.name in os.listdir(file.parent)
+
+    def _check_move(self, source: str, target: str) -> None:
+        if not self._named(source):
+            raise Conflict("unknown")
+        if PurePosixPath(source).suffix != PurePosixPath(target).suffix or not self.shared(PurePosixPath(target)):
+            raise Conflict("name")
+        file = self.root / target
+        room = self.rooms.get(target)
+        # One of the folders may be the name of a file.
+        if (room and not room.gone) or any(folder.is_file() for folder in file.parents):
+            raise Conflict("exists")
+        same = {name for name in os.listdir(file.parent) if plain_name(name) == plain_name(file.name)} if file.parent.is_dir() else set()
+        if any(file.with_name(name) != self.root / source for name in same):
+            raise Conflict("exists")
+
+    def _set_aside(self, source: str, target: str) -> None:
+        """Free the name of a file that was deleted. What is known of it stays on this server."""
+        if room := self.rooms.pop(target, None):
+            room.send_away()
+        self.gone_file(target).unlink(missing_ok=True)
+        mine = {journal.path.name.casefold() for journal in journals(self.state_root, source)} | {f"{state_name(source)}.state".casefold()}
+        for file in [self.state_root / f"{state_name(target)}.state", *(journal.path for journal in journals(self.state_root, target))]:
+            if file.exists() and file.name.casefold() not in mine:
+                os.replace(file, file.with_name(f"{file.name}.before-{time.time_ns()}"))
+
+    async def _finish_move(self, move: dict) -> None:
+        """Do the rest once the file has its new name; after a stop, it does it again."""
+        source, target = move["from"], move["to"]
+        room, old, new = self.rooms.pop(source, None), self.root / source, self.root / target
+        states = [self.state_root / f"{state_name(source)}.state", *(journal.path for journal in journals(self.state_root, source))]
+        for file in states:
+            if file.exists():
+                os.replace(file, file.with_name(state_name(target) + file.name[len(state_name(source)):]))
+        for folder in {old.parent, new.parent, *(file.parent for file in states)}:
+            if folder.exists():
+                sync_folder(folder)
+        with contextlib.suppress(OSError):
+            os.removedirs(old.parent)
+        if room:
+            self.rooms[target] = room
+            room.move(target)
+        self.wrote(target)
+
+        changed, skipped = {target}, []
+        for path in await asyncio.to_thread(self._showing, source):
+            if canvas_doc.move_file(self.room(path).doc, source, target):
+                changed.add(path)
+        for path, room in self.rooms.items():
+            if room.kind is canvas_doc and canvas_doc.move_file(room.doc, source, target):
+                changed.add(path)
+        for edit in move["edits"]:
+            if self._replace(edit["path"], edit["old"], edit["new"]):
+                changed.add(edit["path"])
+            elif edit["path"] not in skipped:
+                skipped.append(edit["path"])
+        for path in changed:
+            if room := self.rooms.get(path):
+                try:
+                    room.save()
+                except OSError:
+                    _logger.exception("%s cannot be saved yet", path)
+        for path in {source, *changed}:
+            move["uncommitted"].setdefault(self.folder_of(path), []).append(path)
+        move["edits"], move["skipped"] = None, skipped
+        try:
+            self._keep_moves()
+        except OSError:
+            _logger.exception("The end of the move of %s to %s is not written yet", source, target)
+
+    def _showing(self, source: str) -> list[str]:
+        """The canvases with a card that shows this file."""
+        found = []
+        for file in self.root.rglob("*.canvas"):
+            path = PurePosixPath(file.relative_to(self.root))
+            if self.shared(path):
+                with contextlib.suppress(ValueError, OSError):
+                    if canvas_doc.shows(canvas_doc.parse(file.read_bytes().decode()), source):
+                        found.append(str(path))
+        return found
+
+    def _replace(self, path: str, old: str, new: str) -> bool:
+        with contextlib.suppress(ValueError):
+            if self.resolve(path).is_file() and self.shared(PurePosixPath(path)):
+                room = self.room(path)
+                return not room.problem and room.kind.replace(room.doc, old, new)
+        return False
+
+    async def _commit_moves(self, folder: str) -> None:
+        """Commit the moves of a repository, each with all that it changed; the caller holds the lock."""
+        for move in self.moves:
+            if not (paths := move["uncommitted"].get(folder)):
+                continue
+            self._clear_stale_locks(folder)
+            await self.git("reset", "--quiet", at=folder)
+            # With the images that were just put on them.
+            waiting = [entry for path in paths if (entry := self.pending.get(path))]
+            files = {*paths, *(name for entry in waiting for name in entry["paths"] if self.folder_of(name) == folder)} - {move["from"]}
+            names = [str(PurePosixPath(path).relative_to(folder)) for path in sorted(files) if self._named(path)]
+            if move["from"] in paths:
+                await self.git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", str(PurePosixPath(move["from"]).relative_to(folder)), at=folder)
+            if names:
+                await self.git("add", "--force", "--", *names, at=folder)
+            if await self.git("diff", "--cached", "--name-only", at=folder):
+                people = {login: user for entry in waiting for login, user in entry["authors"].items()}
+                body = "".join(f"\nCo-authored-by: {identity(user)}" for user in people.values())
+                message = f"docs: move {move['from']} to {move['to']}" + (f"\n{body}" if body else "")
+                await self.git("commit", "--quiet", "--author", identity(SERVICE), "-m", message, at=folder)
+                self.committed(folder)
+            for path in paths:
+                self.pending.pop(path, None)
+            del move["uncommitted"][folder]
+            self._keep_moves()
 
     def to_commit(self, room: Room, extra: str | None = None) -> None:
         now = time.monotonic()
@@ -607,6 +866,15 @@ class Store:
     async def prepare(self) -> None:
         """Start the Git folder of a new server, and commit what a stop left behind."""
         self.root.mkdir(parents=True, exist_ok=True)
+        with contextlib.suppress(FileNotFoundError):
+            self.moves = json.loads(self._moves_file.read_text("utf-8"))
+        # A stop in the middle of a move, which Odoo then takes for one that failed.
+        for move in [move for move in self.moves if move["edits"] is not None]:
+            if self._named(move["from"]):
+                self.moves.remove(move)
+            else:
+                await self._finish_move(move)
+                self.not_told(move["from"], move["to"])
         try:
             await self.start_git()
         except (RuntimeError, OSError):
@@ -665,6 +933,7 @@ class Store:
         if self.placing(folder).exists():
             return
         self._clear_stale_locks(folder)
+        await self._commit_moves(folder)
         await self.git("reset", "--quiet", at=folder)
         for path in [path for path in self.pending if self.folder_of(path) == folder]:
             await self._commit_pending(path)
@@ -756,6 +1025,7 @@ class Store:
         if self.placing(self.folder_of(path)).exists() or not (entry := self.pending.pop(path, None)):
             return
         try:
+            await self._commit_moves(self.folder_of(path))
             await self._commit(path, entry)
         except BaseException:
             retry = self.pending.setdefault(path, entry)
@@ -796,12 +1066,13 @@ class Store:
                 room.save()
         await self.commit(path)
         found, end = [], skip + VERSIONS
-        for folder, name in self._homes(path):
+        for folder, name, since, until in self._homes(path):
             # The first parent of a merge is what this file said before it. A history that
             # was replaced for a Git server is still here, under refs/usl/before.
             said = await self.git(
                 "log", "--ignore-missing", "HEAD", "--glob=refs/usl/before/*", "--first-parent", "-m",
                 "--raw", "--no-abbrev", "--diff-filter=AM", f"--max-count={2 * end + 2}",
+                *([f"--since={since}"] if since else []), *([f"--until={until}"] if until else []),
                 "--format=%x1e%H%x1f%at%x1f%an%x1f%(trailers:key=Co-authored-by,valueonly,separator=%x1f)%x1f", "--", name, at=folder,
             )
             for version, moment, *people, change in (entry.split("\x1f") for entry in said.split("\x1e")[1:]):
@@ -810,7 +1081,7 @@ class Store:
                 found.append((change.split()[3], said_then))
         # A new history begins with what the one before ends with: that is one version, the older one.
         found = [(content, [*same][-1][1]) for content, same in itertools.groupby(found, lambda version: version[0])]
-        folder, name = self._homes(path)[0]
+        folder, name, *_when = self._homes(path)[0]
         now = (self.root / path).exists() and (await self.git("hash-object", "--", name, at=folder)).strip()
         found = [version for index, (content, version) in enumerate(found) if index or content != now]
         return {"versions": found[skip:end], "more": len(found) > end}
@@ -825,7 +1096,7 @@ class Store:
         """What an earlier version had in a file, or None when it did not have that file."""
         if not re.fullmatch(r"[0-9a-f]{40,64}", version):
             raise ValueError("Unexpected version")
-        for folder, name in self._homes(path):
+        for folder, name, *_when in self._homes(path):
             # Unlike a plain read, this tells a file that is not there from a failure.
             asked = f"{version}:{name}\0".encode(errors="surrogateescape")
             said = await self.git("cat-file", "--batch", "-z", at=folder, stdin=asked, raw=True)
@@ -833,12 +1104,25 @@ class Store:
                 return said[found.end():found.end() + int(found[1])]
         return None
 
-    def _homes(self, path: str) -> list[tuple[str, str]]:
-        """The repositories that may know a file, as (folder, name in it).
+    def _homes(self, path: str) -> list[tuple[str, str, int, int | None]]:
+        """Where Git may know a file, as (repository, name in it, since when, until when), the latest first.
 
-        A project that got its own has its first versions in the shared one.
+        A project that got its own repository has its first versions in the shared one, and
+        a file that moved has them under its former names, which others may have had since.
         """
-        return [(folder, str(PurePosixPath(path).relative_to(folder))) for folder in dict.fromkeys((self.folder_of(path), ""))]
+        homes, until = [], None
+        for move in [*reversed(self.moves), None]:
+            if move and (path not in (move["from"], move["to"]) or (until and move["at"] > until)):
+                continue
+            since = int(move["at"]) + (move["from"] == path) if move else 0
+            for folder in dict.fromkeys((self.folder_of(path), "")):
+                homes.append((folder, str(PurePosixPath(path).relative_to(folder)), since, until))
+            if move and move["from"] == path:
+                # What had this name before is another file.
+                break
+            if move:
+                path, until = move["from"], int(move["at"])
+        return homes
 
     def _clear_stale_locks(self, folder: str) -> None:
         """Remove what a Git command leaves behind when it is killed."""

@@ -410,6 +410,9 @@ class Repositories:
             written = await self._written(folder)
             known = then | {name: file for name, file in here.items() if name not in written}
         mine = {name: file for name, file in here.items() if shared(name) and file[0] != SUBMODULE}
+        # Files that Git had, and that have another name here: they are not put back.
+        had = then | (await self._files(folder, both) if both and same_address else {})
+        moved = {name: to for name in had.keys() & there.keys() - here.keys() if shared(name) and (to := store.moved_to(path_of(folder, name)))}
         rest, their_rest = [{name: file for name, file in side.items() if not shared(name)} for side in (here, there)]
         deleted = {name_of(folder, path) for path in link["deleted"]}
         # Once it is gone, only somebody who made it again in Git brings it back, never a page left open.
@@ -433,9 +436,19 @@ class Repositories:
             return ours
 
         brought, refused = [], []
+        for name, to in moved.items():
+            if there[name] not in (had[name], then.get(name)) and (store.root / to).exists():
+                # Somebody changed it in Git, under its former name.
+                try:
+                    await store.room(to).bring(await self._text(folder, had[name]), await self._text(folder, there[name]), theirs)
+                except ValueError as error:
+                    _logger.warning("A version of %s from Git cannot be read: %s", path_of(folder, name), error)
+                    continue
+                if store.folder_of(to) == folder:
+                    brought.append(name_of(folder, to))
         for name, file in there.items():
             old = (known if is_note(name) else then).get(name)
-            changed = file not in (old, here.get(name)) and file[0] != SUBMODULE
+            changed = name not in moved and file not in (old, here.get(name)) and file[0] != SUBMODULE
             if changed and name not in gone and PurePosixPath(name).suffix in KINDS and shared(name) and self._is_here(folder, name):
                 if is_note(name) and here.get(name) == old and (path_of(folder, name) not in store.rooms or not await self._readable(folder, file)):
                     # Nobody changed it here: `_place` puts the one of Git.
@@ -473,7 +486,7 @@ class Repositories:
         if clash := (kept & folders(there)) | (folders(kept) & there.keys()):
             raise RuntimeError(f"{min(clash)} is a file on one side and a folder on the other. Rename it in Git.")
         rows = [f"{mode} {content}\t{name}" for name, (mode, content) in ours_only.items()]
-        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone | unused])
+        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone | unused | moved.keys()])
         there_now = [name for name in brought if (store.root / folder / name).exists()]
         await git("add", "--force", "--pathspec-from-file=-", "--pathspec-file-nul", lines=there_now)
         content = await git("write-tree")
@@ -611,6 +624,8 @@ class Repositories:
                     continue
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             os.replace(ready / name, root / name)
+            if name in live:
+                self.store.wrote(path_of(folder, name))
             if PurePosixPath(name).suffix.lower() in IMAGE_TYPES:
                 self._show_image(folder, name)
         shutil.rmtree(ready, ignore_errors=True)

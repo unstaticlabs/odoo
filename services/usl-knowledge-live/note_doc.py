@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 
 from pycrdt import Doc, Map, Text
 
-from texts import edit_text, merge_texts
+from texts import edit_text, merge_texts, replace_all
 
 _BREAK = re.compile(r"\r\n|\r|\n")
 _MARK = "\ufeff"
@@ -45,6 +45,16 @@ def plain(raw: str) -> str:
 def version(data: dict) -> dict:
     """What an earlier version said, for the page that shows it."""
     return {"text": plain(data["raw"])}
+
+
+def words(raw: str) -> str:
+    """What a search reads."""
+    return plain(raw)
+
+
+def replace(doc: Doc, old: str, new: str) -> bool:
+    with doc.transaction(origin="move"):
+        return replace_all(root(doc), old, new)
 
 
 def root(doc: Doc) -> Text:

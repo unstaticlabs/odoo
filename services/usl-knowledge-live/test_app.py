@@ -174,6 +174,51 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await self.request("POST", f"/image?path={path}", b"png", "x"))[0], 403, path)
         self.assertEqual(app.store.resolve("Ours/images/b-1a2b3c.png", (".png",)).read_bytes(), b"png")
 
+    async def live(self, token):
+        """Open a page and return the close code, or None when it opened."""
+        sent, told = [], asyncio.Queue()
+        told.put_nowait({"type": "websocket.connect"})
+
+        async def send(message):
+            sent.append(message)
+            if message["type"] == "websocket.accept":
+                told.put_nowait({"type": "websocket.disconnect", "code": 1000})
+
+        scope = {"type": "websocket", "path": "/live", "raw_path": b"/live", "query_string": b"", "headers": [], "subprotocols": [app.PROTOCOL, token]}
+        await app.app(scope, told.get, send)
+        return next((message["code"] for message in sent if message["type"] == "websocket.close"), None)
+
+    async def test_a_move(self):
+        await app.store.prepare()
+        rooms.write_atomic(app.store.root / "Moves/Idea.md", b"one\n")
+        rooms.write_atomic(app.store.root / "Moves/Other.md", b"[[Idea]]\n")
+        now = time.time()
+        edits = [{"path": "Moves/Other.md", "old": "[[Idea]]", "new": "[[Thought]]"}, {"path": "Moves/Other.md", "old": "none", "new": ""}]
+        said = {
+            "move": {"aud": "move", "exp": now + 60, "from": "Moves/Idea.md", "to": "Moves/Thought.md", "edits": edits},
+            "unknown": {"aud": "move", "exp": now + 60, "from": "Moves/None.md", "to": "Moves/New.md", "edits": []},
+            "exists": {"aud": "move", "exp": now + 60, "from": "Moves/Other.md", "to": "Moves/thought.md", "edits": []},
+            "outside": {"aud": "move", "exp": now + 60, "from": "Moves/Other.md", "to": "../Other.md", "edits": []},
+            "old": {**self.said, "path": "Moves/Idea.md", "exp": now + app.PASS},
+            "new": {**self.said, "path": "Moves/Thought.md", "exp": now + 2 + app.PASS},
+        }
+        with patch.object(app, "_ask_odoo", side_effect=said.get):
+            self.assertIsNone(await self.live("old"))
+            self.assertEqual((await self.request("POST", "/move", b"old"))[0], 403)
+            for _ in range(2):
+                status, body = await self.request("POST", "/move", b"move")
+                self.assertEqual((status, json.loads(body)), (200, {"moved": True, "skipped": ["Moves/Other.md"]}))
+            for token, status, error in (("unknown", 409, b"unknown"), ("exists", 409, b"exists"), ("outside", 403, b"")):
+                said_status, body = await self.request("POST", "/move", token.encode())
+                self.assertEqual(said_status, status)
+                self.assertIn(error, body)
+            # The old pass opens nothing, and makes no file.
+            self.assertEqual(await self.live("old"), 4403)
+            self.assertEqual((await self.request("GET", "/history", token="old"))[0], 403)
+            self.assertIsNone(await self.live("new"))
+        self.assertEqual(sorted(file.name for file in (app.store.root / "Moves").iterdir()), ["Other.md", "Thought.md"])
+        self.assertEqual((app.store.root / "Moves/Other.md").read_text(), "[[Thought]]\n")
+
     async def test_when_odoo_does_not_answer(self):
         with patch.object(app, "_ask_odoo", side_effect=urllib.error.URLError("down")):
             self.assertEqual((await self.request("GET", "/image?path=a.png", token="x"))[0], 503)

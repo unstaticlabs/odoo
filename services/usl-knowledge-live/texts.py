@@ -118,3 +118,14 @@ def edit_text(text: Text, new: str) -> None:
             del text[first:last]
         if wanted:
             text.insert(first, wanted)
+
+
+def replace_all(text: Text, old: str, new: str) -> bool:
+    """Replace some words wherever they are, and say whether they were there."""
+    said = str(text)
+    places = [found.start() for found in re.finditer(re.escape(old), said)] if old else []
+    for place in reversed(places):
+        first = len(said[:place].encode())
+        del text[first : first + len(old.encode())]
+        text.insert(first, new)
+    return bool(places)

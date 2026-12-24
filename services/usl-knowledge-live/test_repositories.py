@@ -1442,6 +1442,64 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.link()
         self.assertEqual(self.in_git(), ["Idea.md", "Kept.md"])
 
+    async def test_a_note_moved_here_has_its_new_name_in_git(self):
+        self.push({"Idea.md": "one\n\ntwo\n", "Other.md": "[[Idea]]\n"})
+        await self.link()
+        edits = [{"path": "Studio/Other.md", "old": "[[Idea]]", "new": "[[Thought]]"}]
+        self.assertEqual(await self.store.move("Studio/Idea.md", "Studio/Deep/Thought.md", edits), [])
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Deep/Thought.md", "Other.md"])
+        self.assertEqual(self.git("log", "-1", "--format=%s", "main", at=self.team).strip(), "docs: move Studio/Idea.md to Studio/Deep/Thought.md")
+        self.assertEqual(self.sent_as("Other.md"), "[[Thought]]\n")
+        # Made again in Git later, the first name is another note.
+        self.pull()
+        self.push({"Idea.md": "another\n"})
+        await self.link()
+        self.assertEqual(self.in_git(), ["Deep/Thought.md", "Idea.md", "Other.md"])
+
+    async def test_a_note_moved_here_and_changed_in_git_at_once_has_the_change(self):
+        self.push({"Idea.md": "one\n\ntwo\n", "Quiet.md": "quiet\n", "V.canvas": canvas(note("a", "A"))})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        page.type(" from Odoo", "one")
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        await self.store.move("Studio/Thought.md", "Studio/Last.md", [])
+        await self.store.move("Studio/Quiet.md", "Studio/Silent.md", [])
+        await self.store.move("Studio/V.canvas", "Studio/W.canvas", [])
+        self.push({"Idea.md": "one\n\ntwo in Git\n", "V.canvas": canvas(note("a", "A in Git"))})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Last.md", "Silent.md", "W.canvas"])
+        self.assertEqual(self.sent_as("Last.md"), "one from Odoo\n\ntwo in Git\n")
+        self.assertEqual(self.texts(self.root / "Studio/W.canvas"), {"a": "A in Git"})
+        self.assertEqual(sorted(file.name for file in (self.root / "Studio").glob("*.*") if not file.name.startswith(".")), ["Last.md", "Silent.md", "W.canvas"])
+
+    async def test_a_note_moves_to_a_project_with_its_own_repository(self):
+        self.push({"README.md": "hello\n"})
+        await self.link()
+        page = Page(self.store.room("Shop/Idea.md"))
+        page.type("one\n")
+        await self.store.move("Shop/Idea.md", "Studio/Idea.md", [])
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Idea.md", "README.md"])
+        self.assertNotIn("Idea.md", await self.store.git("ls-files"))
+        self.assertEqual([(await self.store.version("Studio/Idea.md", version["id"]))["text"] for version in (await self.store.versions("Studio/Idea.md"))["versions"]], [])
+        page.cut()
+        page.open(self.store.room("Studio/Idea.md"))
+        self.assertEqual(str(page), "one\n")
+
+    async def test_a_move_waits_for_a_synchronisation_that_was_cut(self):
+        self.push({"Idea.md": "one\n"})
+        await self.link()
+        self.push({"New.md": "new\n"})
+        with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):
+            await self.link()
+        with self.assertRaises(RuntimeError):
+            await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        await self.link()
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        await self.link()
+        self.assertEqual(self.in_git(), ["New.md", "Thought.md"])
+
 
 if __name__ == "__main__":
     unittest.main()

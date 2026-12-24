@@ -94,6 +94,29 @@ the page connect again. `/history` lists the versions of a file, and `?version=`
 one: the JSON of a canvas, or `{"text": …}` for a note. `/image?path=` returns an image
 that a canvas shows, or that a note names, in the folder of its project.
 
+## A file that moves
+
+Odoo sends `POST /move`, with a signed `{"aud": "move", "from", "to", "edits": [{"path",
+"old", "new"}]}` as its body, to give a canvas or a note another path. The answer is
+`{"moved": true, "skipped": [paths]}`: the files where one of the `edits` had nothing to
+replace.
+
+- The document goes on, with its history, journal and versions. The pages that show it
+  are closed with 4401. They ask Odoo for a pass, find the same document at the new
+  place, and send what was not confirmed.
+- `edits` replace exact words, wherever they are, in notes and in the text cards of
+  canvases. A card that shows the file shows it at its new place; Odoo sends no edit
+  for it. All this is live too, and one commit.
+- 409 refuses a target that exists, also in other capitals (`exists`), a source that is not
+  there (`unknown`), and a name that cannot be shared (`name`). 503 says that nothing
+  moved: the disk is full, or a synchronisation takes more than 10 seconds.
+- Asked twice, it is done once. After a stop in the middle, the next start finishes it.
+- A pass that Odoo gave for the old path before the move, or in the 15 seconds after it, is
+  refused: it would make an empty file there. After that, the old path is free for another
+  file, which has its own versions.
+- What Git still changes under the old name goes to the new one. `moves.json`, in
+  `USL_KNOWLEDGE_STATE`, holds the last 5,000 moves.
+
 ## Git repositories
 
 The folder of the files is one repository, committed here. In Odoo, **Knowledge >
