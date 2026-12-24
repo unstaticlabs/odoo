@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import time
+from collections import Counter
 from pathlib import Path, PurePosixPath
 
 from rooms import KINDS, Store, is_note, kind_of, write_atomic
@@ -78,16 +79,33 @@ class Reports:
 
     def moved(self, source: str, target: str) -> None:
         """Odoo gave a file another name. It has this one now, also if the file leaves before it is sent."""
+        # It gave it to the file that it knew by that name: the former ones are over.
+        self.names.pop(source, None)
         self.known = self.known - {source} | ({target} if is_note(target) else set())
         self._keep_names()
 
     def renamed(self, names: dict[str, str]) -> None:
         """Git gave notes other names: {former name: new name}. They may reach Odoo in several calls."""
+        owners = self._owners()
         for source, target in names.items():
-            had = [source, *self.names.pop(source, ())]
-            self.names[target] = [name for name in had if name != target]
+            first, had = self._was(source, owners)
+            if not self.store.is_untold(source) and owners.get(source, first) == first:
+                had = [source, *had]
+            self.names.pop(first, None)
+            if had := [name for name in had if name != target]:
+                self.names[target] = had
         if names:
             self._keep_names()
+
+    def _owners(self) -> dict[str, str]:
+        """Which note had each former name. By that name Odoo means the first one that left it."""
+        return {name: new for new, had in [*self.names.items()] for name in had}
+
+    def _was(self, path: str, owners: dict[str, str]) -> tuple[str, list[str]]:
+        """The name of a note before the moves that Odoo does not know of, and all those that Odoo may still have for it."""
+        before = self.store.names_before(path)
+        first = before[-1] if before else path
+        return first, [name for name in before if owners.get(name, first) == first] + self.names.get(first, [])
 
     def _keep_names(self) -> None:
         try:
@@ -152,7 +170,7 @@ class Reports:
 
     def _read(self, paths: list[str], together: set[str]) -> tuple[list[dict], dict[str, tuple | None], list[str]]:
         """What some files say: as many as one call takes, their stamps, and those that say nothing to Odoo."""
-        said, stamps, silent, size = [], {}, [], 0
+        said, stamps, silent, size, owners = [], {}, [], 0, self._owners()
         for path in paths:
             if self.store.moved_to(path) and not self.store.is_untold(path):
                 # Odoo moved it: it knows.
@@ -175,15 +193,16 @@ class Reports:
             if said and size > BYTES and path not in together:
                 break
             stamps[path] = stamp
-            was = self.store.names_before(path)
-            was += self.names.get(was[-1] if was else path, ())
-            more = {"was": was, "new": bool(stamp) and path in self.new, "stays": self.stays(path) if stamp else None}
+            more = {"was": self._was(path, owners)[1], "new": bool(stamp) and path in self.new, "stays": self.stays(path) if stamp else None}
             said.append({"path": path, "text": text, **{key: value for key, value in more.items() if value}})
         return said, stamps, silent
 
     async def _send(self, due: dict[str, tuple[float, float]]) -> None:
         # Notes may take the names of each other in Git: Odoo learns all their moves at once.
         together = self.store.untold()
+        notes = [{new, *had} for new, had in self.names.items()]
+        often = Counter(name for names in notes for name in names)
+        together |= {name for names in notes if any(name in together or often[name] > 1 for name in names) for name in names}
         if together & due.keys():
             due |= dict.fromkeys(together - due.keys(), (float("-inf"),) * 2)
         # A note takes its new name before anything else is said of the former one.
@@ -231,10 +250,12 @@ class Reports:
                 self.waiting[path] = (float("-inf"),) * 2
                 continue
             if path not in later:
-                if self.store.names_before(path):
-                    self.store.told(path, note["was"])
-                for name in (path, *note.get("was", ())):
-                    self.names.pop(name, None)
+                if was := note.get("was", ()):
+                    self.store.told(path, was)
+                for name in (path, *was):
+                    # Another note may have one of these names now, and names of its own that Odoo does not know yet.
+                    if {*self.names.get(name, ())} <= {*was}:
+                        self.names.pop(name, None)
             if self.waiting.get(path) == due[path]:
                 del self.waiting[path]
             if stamps[path]:

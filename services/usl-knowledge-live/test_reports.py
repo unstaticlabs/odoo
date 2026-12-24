@@ -336,6 +336,39 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         await self.start()
         self.assertFalse(self.reports.names)
 
+    async def test_a_former_name_is_of_the_first_note_that_left_it(self):
+        def rename(source, target):
+            (self.root / f"Studio/{source}.md").rename(self.root / f"Studio/{target}.md")
+            self.reports.renamed({f"Studio/{source}.md": f"Studio/{target}.md"})
+
+        for name in ("Plan", "Draft", "Inbox", "Ash", "Elm"):
+            self.write(f"Studio/{name}.md", name)
+        self.reports.renew("key")
+        await self.told()
+        # One takes the name that another one leaves.
+        rename("Plan", "Older")
+        rename("Draft", "Plan")
+        # Odoo never hears of the second Inbox by that name.
+        rename("Inbox", "March")
+        self.write("Studio/Inbox.md", "second")
+        rename("Inbox", "April")
+        # The first move of this one was with its page open.
+        await self.store.take_name("Studio/Ash.md", "Studio/Bay.md")
+        rename("Bay", "Cob")
+        # Odoo took this one, its answer was lost, and it gave another name since.
+        rename("Elm", "Fir")
+        self.reports.moved("Studio/Fir.md", "Studio/Oak.md")
+        (self.root / "Studio/Fir.md").rename(self.root / "Studio/Oak.md")
+        self.reports.size = 1
+        with patch.object(reports, "FILES", 1):
+            await self.told()
+        calls = [{Path(note["path"]).stem: [Path(name).stem for name in note.get("was", ())] for note in notes if note["text"]} for _key, notes in self.calls]
+        said = {name: was for call in calls for name, was in call.items()}
+        self.assertEqual(said, {"Older": ["Plan"], "Plan": ["Draft"], "March": ["Inbox"], "April": [], "Cob": ["Bay", "Ash"], "Oak": []})
+        # Those that are linked go in one call.
+        self.assertTrue(any({"Older", "Plan"} <= call.keys() for call in calls))
+        self.assertFalse(self.reports.names or self.store.untold())
+
     async def test_a_large_folder_renamed_in_git(self):
         for number in range(300):
             self.write(f"Studio/Old/{number}.md", f"note {number}")
