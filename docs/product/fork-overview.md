@@ -166,13 +166,14 @@ and timing needed to diagnose a slow or failed request.
     the search as a favourite would, so graph and pivot favourites keep their
     own grouping (`search_model.js`).
 
-  A graph or a pivot opened from a favorite writes the grouping on screen in
-  the URL, with its measure, type and columns in `viewContext`
-  (`search_model.js`, `action_service.js`, `views/pivot/pivot_controller.js`,
-  `views/pivot/pivot_model.js`; `dfb84b0a`). Upgrade cost: about 80 lines in four files,
-  all next to the URL state that this fork already adds, except the pivot
-  controller. Remove the patch when upstream keeps the grouping of graph and
-  pivot views in the URL.
+  `viewContext` is one more key of `URL_STATE_KEYS` (`action_service.js`),
+  for the settings of a graph or a pivot. This one word is the only core
+  change; `usl_home` reads and writes the value
+  (`static/src/report_link/report_link.js`, tests in
+  `static/tests/report_link.test.js`). It patches `SearchModel.load`,
+  `_createUrlFilter`, `_activateDefaultSearchItems` and `getURLState`, and the
+  setup of the graph and pivot controllers: check these names at an upgrade.
+  Remove both when upstream keeps these settings in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
   `addons/web/static/tests/webclient/actions/` (including `86f1d13b`).

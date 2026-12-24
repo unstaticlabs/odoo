@@ -80,29 +80,6 @@ defineActions([
         limit: 2,
     },
     {
-        id: 11,
-        name: "Partners graph",
-        res_model: "partner",
-        views: [[false, "graph"]],
-        search_view_id: [5, "search"],
-    },
-    {
-        id: 12,
-        name: "Partners pivot",
-        res_model: "partner",
-        views: [[false, "pivot"]],
-        search_view_id: [5, "search"],
-        context: { pivot_row_groupby: ["name"] },
-    },
-    {
-        id: 13,
-        name: "Partners pivot with a default filter",
-        res_model: "partner",
-        views: [[false, "pivot"]],
-        search_view_id: [5, "search"],
-        context: { search_default_only_yop: 1 },
-    },
-    {
         id: 1001,
         tag: "__test__client__action__",
         target: "main",
@@ -127,7 +104,6 @@ defineMenus([
 class Partner extends models.Model {
     name = fields.Char();
     foo = fields.Char();
-    score = fields.Integer();
     parent_id = fields.Many2one({ relation: "partner" });
     child_ids = fields.One2many({ relation: "partner", relation_field: "parent_id" });
 
@@ -172,15 +148,6 @@ class Partner extends models.Model {
                 <filter name="groupby_foo" string="Foo" context="{'group_by': 'foo'}"/>
             </search>
         `,
-        "search,5": /* xml */ `
-            <search>
-                <filter name="groupby_foo" string="Foo" context="{'group_by': 'foo'}"/>
-                <filter name="only_yop" string="Only yop" domain="[('foo', '=', 'yop')]"/>
-                <filter name="groupby_parent" string="Parent" context="{'group_by': 'parent_id'}"/>
-            </search>
-        `,
-        graph: `<graph/>`,
-        pivot: `<pivot/>`,
     };
 }
 
@@ -918,188 +885,4 @@ test(`a hostile route cannot override the action page size or request an unbound
     expect(queryAllTexts(".o_data_cell[name=foo]")).toEqual(["yop", "blip"]);
     expect(new URL(browser.location.href).searchParams.has("limit")).toBe(false);
     expect(new URL(browser.location.href).searchParams.has("offset")).toBe(false);
-});
-
-/**
- * A favorite saved from a graph or a pivot: the search had no group-by of its own, the
- * grouping on screen is the one the view wrote in the context.
- */
-function defineReportFavorite(context, isDefault = true) {
-    Partner._filters = [
-        {
-            id: 7,
-            name: "My report",
-            user_ids: [2],
-            is_default: isDefault,
-            domain: "[]",
-            sort: "[]",
-            context: JSON.stringify({ group_by: [], ...context }),
-        },
-    ];
-}
-
-function getURLGroupBy() {
-    const groupBy = new URL(browser.location.href).searchParams.get("groupBy");
-    return groupBy && JSON.parse(groupBy);
-}
-
-/** Load the page again from its URL alone, as a reload or another tab does. */
-async function reopenURL() {
-    browser.sessionStorage.clear();
-    await getService("action").loadState(router.urlToState(new URL(browser.location.href)));
-    await animationFrame();
-    expect(".o_searchview_facet .fa-star").toHaveCount(0);
-}
-
-test(`the URL of a graph favorite carries the grouping on screen`, async () => {
-    defineReportFavorite({ graph_groupbys: ["foo"], graph_mode: "line", graph_measure: "score" });
-    const groupings = [];
-    const measures = [];
-    onRpc("partner", "formatted_read_group", ({ kwargs }) => {
-        groupings.push(kwargs.groupby);
-        measures.push(kwargs.aggregates);
-    });
-    await mountWithCleanup(WebClient);
-    await getService("action").doAction(11);
-    await animationFrame();
-    expect(groupings.at(-1)).toEqual(["foo"]);
-    expect(getURLGroupBy()).toEqual(["foo"]);
-
-    // The chart itself is the same too, not only its grouping.
-    await reopenURL();
-    expect(groupings.at(-1)).toEqual(["foo"]);
-    expect(`.o_graph_button[data-mode="line"]`).toHaveClass("active");
-    expect(measures.at(-1)).toInclude("score:sum");
-
-    await toggleSearchBarMenu();
-    await toggleMenuItem("Parent");
-    await animationFrame();
-    expect(groupings.at(-1)).toEqual(["foo", "parent_id"]);
-    expect(getURLGroupBy()).toEqual(["foo", "parent_id"]);
-
-    await reopenURL();
-    expect(groupings.at(-1)).toEqual(["foo", "parent_id"]);
-});
-
-test(`the URL of a pivot favorite carries the rows on screen`, async () => {
-    defineReportFavorite({ pivot_row_groupby: ["foo"] });
-    await mountWithCleanup(WebClient);
-    await getService("action").doAction(12);
-    await animationFrame();
-    const rows = () => queryAllTexts(".o_pivot tbody th");
-    expect(rows()).toEqual(["Total", "blip", "gnap", "plop", "yop", "zoup"]);
-    expect(getURLGroupBy()).toEqual(["foo"]);
-
-    // The action has its own default rows: the grouping of the URL wins over them.
-    await reopenURL();
-    expect(rows()).toEqual(["Total", "blip", "gnap", "plop", "yop", "zoup"]);
-    expect(getURLGroupBy()).toEqual(["foo"]);
-});
-
-test(`rows regrouped from the headers of a pivot are in the URL`, async () => {
-    defineReportFavorite({ pivot_row_groupby: ["foo"] });
-    await mountWithCleanup(WebClient);
-    await getService("action").doAction(12);
-    await animationFrame();
-
-    await contains(".o_pivot tbody th:contains(Total)").click(); // fold the rows
-    await animationFrame();
-    await contains(".o_pivot tbody th:contains(Total)").click(); // choose others
-    await contains(".o-dropdown--menu .o_menu_item:contains(Parent)").click();
-    await animationFrame();
-    expect(queryAllTexts(".o_pivot tbody th")).toEqual(["Total", "None"]);
-    expect(getURLGroupBy()).toEqual(["parent_id"]);
-
-    await contains(".o_pivot thead th:contains(Total)").click(); // and the columns
-    await contains(".o-dropdown--menu .o_menu_item:contains(Foo)").click();
-    await animationFrame();
-    const columns = ["blip", "gnap", "plop", "yop", "zoup"];
-    expect(queryAllTexts(".o_pivot thead th")).toInclude(columns[0]);
-    await reopenURL();
-    for (const column of columns) {
-        expect(queryAllTexts(".o_pivot thead th")).toInclude(column);
-    }
-    expect(queryAllTexts(".o_pivot tbody th")).toEqual(["Total", "None"]);
-    expect(getURLGroupBy()).toEqual(["parent_id"]);
-});
-
-test(`a favorite chosen in a pivot adds one history entry`, async () => {
-    defineReportFavorite(
-        { pivot_row_groupby: ["foo"], pivot_column_groupby: ["parent_id"] },
-        false
-    );
-    await mountWithCleanup(WebClient);
-    await getService("action").doAction(12);
-    await animationFrame();
-    await contains(".o_pivot thead th:contains(Total)").click(); // other columns, by hand
-    await contains(".o-dropdown--menu .o_menu_item:contains(Foo)").click();
-    await animationFrame();
-    const before = browser.location.href;
-    expect(before).toInclude("pivot_column_groupby");
-
-    patchWithCleanup(browser.history, {
-        pushState() {
-            expect.step("pushState");
-            return super.pushState(...arguments);
-        },
-    });
-    await toggleSearchBarMenu();
-    await toggleMenuItem("My report");
-    await animationFrame();
-    expect.verifySteps(["pushState"]);
-    expect(getURLGroupBy()).toEqual(["foo"]);
-    const viewContext = new URL(browser.location.href).searchParams.get("viewContext");
-    expect(JSON.parse(viewContext).pivot_column_groupby).toEqual(["parent_id"]);
-
-    browser.history.back();
-    await animationFrame();
-    await animationFrame();
-    expect(browser.location.href).toBe(before);
-    expect(queryAllTexts(".o_pivot thead th")).toInclude("blip");
-});
-
-test(`the default filters of an action do not come back on a favorite without filter`, async () => {
-    defineReportFavorite({ pivot_column_groupby: ["foo"] });
-    const domains = [];
-    onRpc("partner", "formatted_read_grouping_sets", ({ kwargs }) => {
-        domains.push(kwargs.domain);
-    });
-    await mountWithCleanup(WebClient);
-    await getService("action").doAction(13);
-    await animationFrame();
-    expect(domains.at(-1)).toEqual([]);
-
-    await reopenURL();
-    expect(domains.at(-1)).toEqual([]);
-    expect(".o_searchview_facet").toHaveCount(0);
-    expect(queryAllTexts(".o_pivot thead th")).toInclude("blip");
-});
-
-test(`a pivot with its default grouping has a plain URL`, async () => {
-    await mountWithCleanup(WebClient);
-    await getService("action").doAction(12);
-    await animationFrame();
-    expect(queryAllTexts(".o_pivot tbody th")).toHaveLength(6);
-    expect(new URL(browser.location.href).search).toBe("");
-});
-
-test(`a URL gives a graph its own settings only`, async () => {
-    const viewContext = { graph_mode: "pie", pivot_measures: ["score"], default_name: "Forged" };
-    redirect(`/odoo/action-11?viewContext=${encodeURIComponent(JSON.stringify(viewContext))}`);
-    onRpc("partner", "formatted_read_group", ({ kwargs }) => {
-        expect.step("read");
-        expect(kwargs.context.default_name).toBe(undefined);
-        expect(kwargs.context.pivot_measures).toBe(undefined);
-    });
-    await mountWebClient();
-    await animationFrame();
-    expect.verifySteps(["read"]);
-    expect(`.o_graph_button[data-mode="pie"]`).toHaveClass("active");
-
-    await getService("action").loadState(
-        router.urlToState(new URL("http://example.com/odoo/action-11?viewContext=not-json"))
-    );
-    await animationFrame();
-    expect.verifySteps(["read"]);
-    expect(`.o_graph_button[data-mode="bar"]`).toHaveClass("active");
 });

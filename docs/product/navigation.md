@@ -11,7 +11,7 @@ Stored window actions expose the following user-selected state in the URL:
 - active search filters as a domain;
 - grouping and list ordering;
 - list page within a bounded interactive window;
-- for a graph or a pivot, the settings that a favorite gave to the view;
+- for a graph or a pivot, the measures, columns and type of chart on screen;
 - the native action, menu, record and view identifiers.
 
 Changing any of those values adds a browser-history entry. Back and Forward
@@ -26,15 +26,21 @@ session-only UI state stay out of the URL. A domain reconstructed from a URL
 uses Odoo's native **Shared** search facet; it preserves the result set without
 claiming to recreate the exact original search-control labels.
 
-A graph or a pivot opened from a favorite carries in its URL the grouping that
-is on screen, not the grouping that the search bar had when the favorite was
-saved. For a pivot this includes the rows and columns chosen from the headers
-of the table. A refresh and a link opened in another tab show the same table or
-chart: the URL also carries the measure and the type of chart that the favorite
-set (`viewContext`). Only settings of the current view, named `graph_*` or
-`pivot_*`, are read from this value. A view that shows its default settings
-keeps a plain URL. A measure or a type of chart changed with the buttons of the
-view, after the favorite was opened, is session state and stays out of the URL.
+The URL of a graph or a pivot gives what is on screen, whether it comes from a
+favorite, from the buttons of the view or from the headers of the table. The
+groups of the chart, or the rows of the table, are the grouping of the URL. The
+other settings (measures, columns, type and order of the chart) are in
+`viewContext`. Only what differs from the defaults of the action is written, so
+a view that shows its defaults keeps a plain URL. When the person has a default
+favorite, all the settings are written, because a plain URL opens that favorite.
+
+The settings of a URL apply to the first load only. What the person chooses
+afterwards wins, also after a new search. A setting is ignored when the view
+does not know it, or when its field does not exist or is not readable for this
+person: the view opens with its default and shows the same message as for a
+shared filter that cannot be applied. An action that sets its own measures or
+columns, such as **Analytic Reporting**, still applies them again at each new
+search; the URL then shows them.
 
 Route offsets are accepted only from 0 through 10,000. A larger or malformed
 offset is discarded before the first list query and the URL is canonicalized

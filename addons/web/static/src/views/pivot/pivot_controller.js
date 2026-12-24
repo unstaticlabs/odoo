@@ -8,9 +8,8 @@ import { useSearchBarToggler } from "@web/search/search_bar/search_bar_toggler";
 import { CogMenu } from "@web/search/cog_menu/cog_menu";
 import { Widget } from "@web/views/widgets/widget";
 import { ActionHelper } from "@web/views/action_helper";
-import { useBus } from "@web/core/utils/hooks";
 
-import { Component, onMounted, onPatched } from "@odoo/owl";
+import { Component } from "@odoo/owl";
 
 export class PivotController extends Component {
     static template = "web.PivotView";
@@ -29,11 +28,6 @@ export class PivotController extends Component {
             this.props.modelParams,
             this.modelOptions
         );
-        // The grouping of a URL is what was on screen: it wins over the default rows of the action.
-        this.model.reload = Boolean(this.props.urlState?.groupBy);
-        onMounted(() => this.updateURLState());
-        onPatched(() => this.updateURLState());
-        useBus(this.env.searchModel, "update", () => this.updateURLState({ searchChanged: true }));
 
         const { setScrollFromState } = useSetupAction({
             rootRef: useRef("root"),
@@ -52,33 +46,6 @@ export class PivotController extends Component {
             () => [this.model.isReady]
         );
         this.searchBarToggler = useSearchBarToggler();
-    }
-
-    /**
-     * The headers of the table regroup it without the search: give what they show to the URL.
-     * A search that changed has its own grouping, or keeps the one of the table.
-     */
-    updateURLState({ searchChanged = false } = {}) {
-        const { searchModel } = this.env;
-        const { metaData, searchParams, shownSearchParams } = this.model;
-        if (!this.model.isReady || (!searchChanged && searchParams !== shownSearchParams)) {
-            return; // the table still shows the previous search
-        }
-        const { context, groupBy } = searchModel;
-        const rows = groupBy.length ? groupBy : context.pivot_row_groupby;
-        const columns = context.pivot_column_groupby;
-        const isNew = (groupBys, loaded) =>
-            searchChanged && groupBys && JSON.stringify(groupBys) !== JSON.stringify(loaded);
-        const shown = [
-            isNew(rows, metaData.rowGroupBys) ? rows : metaData.fullRowGroupBys,
-            isNew(columns, metaData.colGroupBys) ? columns : metaData.fullColGroupBys,
-        ];
-        const fromSearch = [rows || metaData.archRowGroupBys, columns || metaData.archColGroupBys];
-        searchModel.shownViewContext =
-            JSON.stringify(shown) === JSON.stringify(fromSearch)
-                ? undefined
-                : { pivot_row_groupby: shown[0], pivot_column_groupby: shown[1] };
-        this.props.updateActionState?.(searchModel.getURLState());
     }
 
     get displayNoContent() {
