@@ -298,6 +298,7 @@ msgstr "Accusé de réception à"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_needaction
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_needaction
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_needaction
 msgid "Action Needed"
 msgstr "Nécessite une action"
 
@@ -550,7 +551,10 @@ msgid "Archive unavailable"
 msgstr "Archive indisponible"
 
 #. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__state__archived
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_intake_list
 msgid "Archived"
 msgstr "Archivé"
 
@@ -582,6 +586,7 @@ msgstr "Mixin de lien de document archivé"
 #: model:ir.model.fields,field_description:usl_documents.field_res_partner__archived_document_count
 #: model:ir.model.fields,field_description:usl_documents.field_res_users__archived_document_count
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link_mixin__archived_document_count
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__archived_document_count
 msgid "Archived Documents"
 msgstr "Documents archivés"
 
@@ -630,6 +635,7 @@ msgstr "Pièce jointe"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_attachment_count
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_attachment_count
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_attachment_count
 msgid "Attachment Count"
 msgstr "Nombre de pièces jointes"
 
@@ -818,6 +824,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__checksum
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_operation__checksum
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_version__checksum
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__checksum
 msgid "Checksum"
 msgstr "Somme de contrôle"
 
@@ -926,6 +933,8 @@ msgstr "Liste compacte"
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__sort_by_2__company_id
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__sort_by_3__company_id
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_search
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__company_id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__company_id
 msgid "Company"
 msgstr "Société"
 
@@ -1022,6 +1031,10 @@ msgstr "Créé à"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_document_type__create_uid
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_tag__create_uid
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_user_mapping__create_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__create_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__create_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__create_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__create_uid
 msgid "Created by"
 msgstr "Créé par"
 
@@ -1038,6 +1051,10 @@ msgstr "Créé par"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_document_type__create_date
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_tag__create_date
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_user_mapping__create_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__create_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__create_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__create_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__create_date
 msgid "Created on"
 msgstr "Créé le"
 
@@ -1192,6 +1209,10 @@ msgstr "Ignorer"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_metadata_mixin__display_name
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_tag__display_name
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_user_mapping__display_name
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__display_name
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__display_name
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__display_name
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__display_name
 msgid "Display Name"
 msgstr "Nom d'affichage"
 
@@ -1206,6 +1227,7 @@ msgstr "Nom d'affichage"
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__sort_by_2__name
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__sort_by_3__name
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__document_id
 msgid "Document"
 msgstr "Document"
 
@@ -1286,6 +1308,7 @@ msgstr "L’accès aux documents nécessite une attention particulière."
 #: model:ir.model.fields,field_description:usl_documents.field_res_partner__document_archive_failure_count
 #: model:ir.model.fields,field_description:usl_documents.field_res_users__document_archive_failure_count
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link_mixin__document_archive_failure_count
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__document_archive_failure_count
 msgid "Document archive issues"
 msgstr "Documents à vérifier"
 
@@ -1476,6 +1499,7 @@ msgstr "Motif de la politique Documents"
 #: model:ir.model.fields,field_description:usl_documents.field_res_partner__document_archive_pending_count
 #: model:ir.model.fields,field_description:usl_documents.field_res_users__document_archive_pending_count
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link_mixin__document_archive_pending_count
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__document_archive_pending_count
 msgid "Documents processing"
 msgstr "Documents en cours de traitement"
 
@@ -1517,6 +1541,7 @@ msgstr "Documents : suivre l'ingestion de Paperless"
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
+#: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_download_grant__operation__download
 msgid "Download"
 msgstr "Télécharger"
 
@@ -1732,6 +1757,8 @@ msgid "Fail-closed ingestion policy"
 msgstr "Politique d’import bloquante en cas d’échec"
 
 #. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document__permission_sync_state__failed
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__state__failed
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_paperless_user_mapping__sync_state__failed
@@ -1754,6 +1781,7 @@ msgstr "Versions de fichiers"
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__filename
 msgid "Filename"
 msgstr "Nom de fichier"
 
@@ -1794,12 +1822,14 @@ msgstr "Premier regroupement"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_follower_ids
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_follower_ids
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_follower_ids
 msgid "Followers"
 msgstr "Abonnés"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_partner_ids
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_partner_ids
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_partner_ids
 msgid "Followers (Partners)"
 msgstr "Abonnés (Partenaires)"
 
@@ -1941,6 +1971,7 @@ msgstr "RH restreint"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__has_message
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__has_message
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__has_message
 msgid "Has Message"
 msgstr "A un message"
 
@@ -2013,6 +2044,10 @@ msgstr "Méthode de correspondance"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_metadata_mixin__id
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_tag__id
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_user_mapping__id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__id
 msgid "ID"
 msgstr "ID"
 
@@ -2085,6 +2120,7 @@ msgstr "La vérification de l'identité nécessite une attention particulière"
 #. module: usl_documents
 #: model:ir.model.fields,help:usl_documents.field_usl_document__message_needaction
 #: model:ir.model.fields,help:usl_documents.field_usl_document_link__message_needaction
+#: model:ir.model.fields,help:usl_documents.field_usl_document_intake__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr "Si coché, de nouveaux messages demandent votre attention."
 
@@ -2093,6 +2129,8 @@ msgstr "Si coché, de nouveaux messages demandent votre attention."
 #: model:ir.model.fields,help:usl_documents.field_usl_document__message_has_sms_error
 #: model:ir.model.fields,help:usl_documents.field_usl_document_link__message_has_error
 #: model:ir.model.fields,help:usl_documents.field_usl_document_link__message_has_sms_error
+#: model:ir.model.fields,help:usl_documents.field_usl_document_intake__message_has_error
+#: model:ir.model.fields,help:usl_documents.field_usl_document_intake__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
 msgstr "Si coché, certains messages ont une erreur de livraison."
 
@@ -2289,6 +2327,7 @@ msgstr "Est actuel"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_is_follower
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_is_follower
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_is_follower
 msgid "Is Follower"
 msgstr "Est un abonné"
 
@@ -2308,7 +2347,9 @@ msgid "Journal Entry"
 msgstr "Pièce comptable"
 
 #. module: usl_documents
+#. odoo-python
 #. odoo-javascript
+#: code:addons/usl_documents/models/attachment_native.py:0
 #: code:addons/usl_documents/static/src/attachment_list_patch.js:0
 #: code:addons/usl_documents/static/src/attachment_list_patch.xml:0
 msgid "Keep in Documents"
@@ -2373,6 +2414,10 @@ msgstr "Dernière synchronisation à"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_document_type__write_uid
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_tag__write_uid
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_user_mapping__write_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__write_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__write_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__write_uid
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__write_uid
 msgid "Last Updated by"
 msgstr "Mis à jour par"
 
@@ -2389,6 +2434,10 @@ msgstr "Mis à jour par"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_document_type__write_date
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_tag__write_date
 #: model:ir.model.fields,field_description:usl_documents.field_usl_paperless_user_mapping__write_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__write_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__write_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__write_date
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__write_date
 msgid "Last Updated on"
 msgstr "Mis à jour le"
 
@@ -2631,12 +2680,14 @@ msgstr "La recherche par similarité sémantique est temporairement indisponible
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_has_error
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_has_error
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_has_error
 msgid "Message Delivery error"
 msgstr "Erreur d'envoi du message"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_ids
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_ids
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_ids
 msgid "Messages"
 msgstr "Messages"
 
@@ -2665,6 +2716,7 @@ msgstr "Migration"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__mime_type
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_operation__mime_type
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_version__mime_type
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__mime_type
 msgid "Mime Type"
 msgstr "Type de mime"
 
@@ -2782,6 +2834,7 @@ msgstr "Odoo uniquement — conserver sur demande"
 #: model:usl.document.smart.view,name:usl_documents.smart_view_needs_review
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_search
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_kanban
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_intake_list
 msgid "Needs attention"
 msgstr "Attention requise"
 
@@ -2879,24 +2932,28 @@ msgstr "Pas ce contact"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_needaction_counter
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_needaction_counter
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_needaction_counter
 msgid "Number of Actions"
 msgstr "Nombre d'actions"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_has_error_counter
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_has_error_counter
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_has_error_counter
 msgid "Number of errors"
 msgstr "Nombre d'erreurs"
 
 #. module: usl_documents
 #: model:ir.model.fields,help:usl_documents.field_usl_document__message_needaction_counter
 #: model:ir.model.fields,help:usl_documents.field_usl_document_link__message_needaction_counter
+#: model:ir.model.fields,help:usl_documents.field_usl_document_intake__message_needaction_counter
 msgid "Number of messages requiring action"
 msgstr "Nombre de messages nécessitant une action"
 
 #. module: usl_documents
 #: model:ir.model.fields,help:usl_documents.field_usl_document__message_has_error_counter
 #: model:ir.model.fields,help:usl_documents.field_usl_document_link__message_has_error_counter
+#: model:ir.model.fields,help:usl_documents.field_usl_document_intake__message_has_error_counter
 msgid "Number of messages with delivery error"
 msgstr "Nombre de messages avec des erreurs d'envoi"
 
@@ -3118,6 +3175,7 @@ msgstr "Ouvrir l'aperçu"
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Open advanced document tools in Paperless."
 msgstr "Ouvrez les outils de documents avancés dans Paperless."
 
@@ -3371,6 +3429,8 @@ msgstr "Identifiant Paperless"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_version__paperless_version_id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant__paperless_version_id
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_download_grant_audit__paperless_version_id
 msgid "Paperless Version"
 msgstr "Version Paperless"
 
@@ -3892,6 +3952,7 @@ msgstr "Connexion locale au contrôle qualité"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__rating_ids
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__rating_ids
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__rating_ids
 msgid "Ratings"
 msgstr "Évaluations"
 
@@ -4141,13 +4202,16 @@ msgid "Review this document"
 msgstr "Vérifier ce document"
 
 #. module: usl_documents
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document__review_state__reviewed
+#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Reviewed"
 msgstr "Vérifié"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__message_has_sms_error
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__message_has_sms_error
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__message_has_sms_error
 msgid "SMS Delivery error"
 msgstr "Erreur d'envoi SMS"
 
@@ -4765,8 +4829,8 @@ msgid ""
 "The archived file is hidden from normal results. Its Odoo\n"
 "                            links are preserved."
 msgstr ""
-"Le fichier archivé est masqué des résultats normaux. Son Odoo\n"
-"                            les liens sont préservés."
+"Le fichier archivé n’apparaît plus dans les résultats habituels. Ses liens\n"
+"                            Odoo sont conservés."
 
 #. module: usl_documents
 #. odoo-python
@@ -5117,7 +5181,7 @@ msgid ""
 "companies. Ask a Documents administrator to review the mapping."
 msgstr ""
 "Ce correspondant est déjà associé à un Contact extérieur à vos sociétés "
-"accessibles. Demandez à un administrateur Documents de vérifier le mappage."
+"accessibles. Demandez à un administrateur de Documents de vérifier le mappage."
 
 #. module: usl_documents
 #. odoo-python
@@ -5205,7 +5269,7 @@ msgstr "Titre"
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_smart_view__system_rule__trash
 #: model:usl.document.smart.view,name:usl_documents.smart_view_trash
 msgid "Trash"
-msgstr "Poubelle"
+msgstr "Corbeille"
 
 #. module: usl_documents
 #. odoo-javascript
@@ -5617,12 +5681,14 @@ msgstr "Visible pour les groupes"
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document__website_message_ids
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_link__website_message_ids
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_intake__website_message_ids
 msgid "Website Messages"
 msgstr "Messages du site web"
 
 #. module: usl_documents
 #: model:ir.model.fields,help:usl_documents.field_usl_document__website_message_ids
 #: model:ir.model.fields,help:usl_documents.field_usl_document_link__website_message_ids
+#: model:ir.model.fields,help:usl_documents.field_usl_document_intake__website_message_ids
 msgid "Website communication history"
 msgstr "Historique de communication du site web"
 
@@ -5875,7 +5941,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_documents/models/attachment_bridge.py:0
 msgid "Documents archiving is paused. The original file is still attached to this record; ask a Documents administrator to resume archive processing."
-msgstr "L’archivage Documents est en pause. Le fichier d’origine reste joint à cet enregistrement ; demandez à un administrateur Documents de reprendre le traitement."
+msgstr "L’archivage Documents est en pause. Le fichier d’origine reste joint à cet enregistrement ; demandez à un administrateur de Documents de reprendre le traitement."
 
 #. module: usl_documents
 #. odoo-python
@@ -5955,6 +6021,7 @@ msgid "Indexing in Documents"
 msgstr "Indexation dans Documents"
 
 #. module: usl_documents
+#. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "The original remains attached to its Odoo record. Documents will reuse identical archived content when safe or create one linked archive document."
 msgstr "L’original reste joint à son enregistrement Odoo. Documents réutilisera un contenu archivé identique lorsque cela est sûr ou créera un document d’archive lié."
@@ -5968,11 +6035,13 @@ msgstr "L’original reste joint à son enregistrement Odoo. Documents réutilis
 #: model_terms:ir.ui.view,arch_db:usl_documents.hr_employee_form_documents
 #: model_terms:ir.ui.view,arch_db:usl_documents.res_company_form_documents
 #: model_terms:ir.ui.view,arch_db:usl_documents.account_payment_form_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_intake_list
 msgid "Archiving"
 msgstr "Archivage"
 
 #. module: usl_documents
 #: model:ir.cron,name:usl_documents.ir_cron_usl_documents_classification
+#: model:ir.actions.server,name:usl_documents.ir_cron_usl_documents_classification_ir_actions_server
 msgid "Documents: classify trusted linked records"
 msgstr "Documents : classer les enregistrements liés fiables"
 
@@ -5995,57 +6064,71 @@ msgid "The Documents workspace could not be loaded."
 msgstr "L’espace Documents n’a pas pu être chargé."
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Open document"
 msgstr "Ouvrir le document"
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Download file"
 msgstr "Télécharger le fichier"
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Download Paperless copy"
 msgstr "Télécharger la copie Paperless"
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "File history"
 msgstr "Historique des fichiers"
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Earlier files are kept only when this archived document was deliberately replaced or restored. The row marked Current is the file opened from the Document tab."
 msgstr "Les fichiers antérieurs ne sont conservés que lorsque ce document archivé a été remplacé ou restauré volontairement. La ligne marquée Actuel correspond au fichier ouvert depuis l’onglet Document."
 
 #. module: usl_documents
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document__original_created_at
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Original creation"
 msgstr "Création d’origine"
 
 #. module: usl_documents
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document__original_modified_at
 msgid "Original modification"
 msgstr "Dernière modification d’origine"
 
 #. module: usl_documents
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_form
 msgid "Archive synchronization"
 msgstr "Synchronisation de l’archive"
 
 #. module: usl_documents
 #. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Original metadata"
 msgstr "Métadonnées d’origine"
 
 #. module: usl_documents
 #. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Created"
 msgstr "Créé"
 
 #. module: usl_documents
 #. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Last modified"
 msgstr "Dernière modification"
 
 #. module: usl_documents
+#: model:ir.model.fields,help:usl_documents.field_usl_document__original_created_at
 msgid "Creation timestamp recorded by the system that supplied the document."
 msgstr "Date de création enregistrée par le système d’origine du document."
 
 #. module: usl_documents
+#: model:ir.model.fields,help:usl_documents.field_usl_document__original_modified_at
 msgid "Last modification timestamp recorded by the system that supplied the document."
 msgstr "Date de dernière modification enregistrée par le système d’origine du document."
 
@@ -6065,7 +6148,7 @@ msgstr "Documents sécurise l’accès à ce fichier. L’aperçu et le téléch
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
 msgid "Archive access could not be verified. A Documents administrator can retry synchronization."
-msgstr "L’accès à l’archive n’a pas pu être vérifié. Un administrateur Documents peut relancer la synchronisation."
+msgstr "L’accès à l’archive n’a pas pu être vérifié. Un administrateur de Documents peut relancer la synchronisation."
 
 #. module: usl_documents
 #. odoo-python
@@ -6089,7 +6172,7 @@ msgstr "L’enregistrement source %(model)s nº %(record_id)s a été supprimé 
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
 msgid "Documents could not finish this file safely. Retry the operation or ask a Documents administrator to review it."
-msgstr "Documents n’a pas pu terminer le traitement de ce fichier en toute sécurité. Relancez l’opération ou demandez à un administrateur Documents de la vérifier."
+msgstr "Documents n’a pas pu terminer le traitement de ce fichier en toute sécurité. Relancez l’opération ou demandez à un administrateur de Documents de la vérifier."
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_res_config_settings__document_intake_email
@@ -6099,6 +6182,7 @@ msgstr "Adresse de réception des documents"
 #. module: usl_documents
 #. odoo-python
 #: code:addons/usl_documents/models/attachment_bridge.py:0
+#: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__review_reason__missing_source
 msgid "Source business record was deleted"
 msgstr "L’enregistrement métier source a été supprimé"
 
@@ -6594,51 +6678,61 @@ msgid "%s selected documents. Only the chosen metadata changes."
 msgstr "%s documents sélectionnés. Seules les métadonnées choisies sont modifiées."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Select the evidence target's company before uploading the file."
-msgstr "Sélectionnez la société du document cible avant de téléverser le fichier."
+msgstr "Sélectionnez la société de l’enregistrement cible avant d’importer le fichier."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Provide the original source filename, without a folder path."
 msgstr "Indiquez le nom du fichier source original, sans chemin de dossier."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Provide the source file's MIME type."
 msgstr "Indiquez le type MIME du fichier source."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Source evidence must contain between one byte and 20 MiB."
 msgstr "Le justificatif source doit contenir entre un octet et 20 Mio."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Main attachment selection must be true or false."
 msgstr "Le choix de la pièce jointe principale doit être vrai ou faux."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Provide the SHA-256 checksum of the exact source bytes."
 msgstr "Indiquez la somme de contrôle SHA-256 des octets source exacts."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "The source evidence payload is invalid or too large."
 msgstr "Le contenu du justificatif source est invalide ou trop volumineux."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "The source evidence size or checksum changed. Upload the original file again."
-msgstr "La taille ou la somme de contrôle du justificatif source a changé. Téléversez à nouveau le fichier original."
+msgstr "La taille ou la somme de contrôle du justificatif source a changé. Importez à nouveau le fichier original."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "The source evidence payload is not valid binary data."
 msgstr "Le contenu du justificatif source n’est pas une donnée binaire valide."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Odoo could not retain this file's exact content and MIME type. No evidence was attached."
 msgstr "Odoo n’a pas pu conserver le contenu exact et le type MIME de ce fichier. Aucun justificatif n’a été joint."
@@ -6646,57 +6740,70 @@ msgstr "Odoo n’a pas pu conserver le contenu exact et le type MIME de ce fichi
 #. module: usl_documents
 #: code:addons/usl_documents/models/source_evidence.py:0
 
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/source_evidence.py:0
 #, python-format
 msgid "Source evidence uploaded: %(filename)s (%(size)s bytes, SHA-256 %(checksum)s)."
-msgstr "Justificatif source téléversé : %(filename)s (%(size)s octets, SHA-256 %(checksum)s)."
+msgstr "Justificatif source importé : %(filename)s (%(size)s octets, SHA-256 %(checksum)s)."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 #, python-format
 msgid "Source evidence selected as main attachment: %(filename)s (SHA-256 %(checksum)s)."
 msgstr "Justificatif source sélectionné comme pièce jointe principale : %(filename)s (SHA-256 %(checksum)s)."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Provide one original source: a file, attachment, or archived document."
 msgstr "Indiquez une seule source originale : un fichier, une pièce jointe ou un document archivé."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Provide the original attachment or document ID."
 msgstr "Indiquez l’identifiant de la pièce jointe ou du document original."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "The original binary attachment is unavailable or exceeds 20 MiB."
 msgstr "La pièce jointe originale est indisponible ou dépasse 20 Mio."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "The archived original is unavailable. Refresh the document and try again."
 msgstr "L’original archivé est indisponible. Actualisez le document et réessayez."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "The archived original checksum changed. Refresh the document before copying it."
-msgstr "L’empreinte de l’original archivé a changé. Actualisez le document avant de le copier."
+msgstr "La somme de contrôle de l’original archivé a changé. Actualisez le document avant de le copier."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid " Copied from attachment #%(source)s; the original is unchanged."
 msgstr " Copie de la pièce jointe n° %(source)s ; l’original est conservé."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid " Copied from archived document #%(source)s; the original is unchanged."
 msgstr " Copie du document archivé n° %(source)s ; l’original est conservé."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "Odoo no longer allows attachments on this approved expense. Keep its original receipt; attach supplementary evidence to its accounting entry instead."
 msgstr "Odoo n’autorise plus l’ajout de pièces jointes sur cette note de frais approuvée. Conservez son justificatif original et joignez les preuves complémentaires à son écriture comptable."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/source_evidence.py:0
 msgid "This approved expense has no accounting entry yet. Select a receipt already attached to it. To add a new receipt, a user with permission can return it to draft, attach the receipt and submit the expense again."
 msgstr "Cette note de frais approuvée n’a pas encore d’écriture comptable. Sélectionnez un justificatif déjà joint à la note. Pour en ajouter un nouveau, une personne autorisée peut remettre la note en brouillon, joindre le justificatif et soumettre à nouveau la note."
@@ -6773,36 +6880,43 @@ msgid "The preview could not be loaded."
 msgstr "Impossible de charger l’aperçu."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "The complete document file is unavailable. Try its download URL."
 msgstr "Le fichier complet est indisponible. Essayez son lien de téléchargement."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "The document transfer has an invalid size."
 msgstr "La taille du fichier transféré est invalide."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "This file is too large for direct reading. Use its download URL."
 msgstr "Ce fichier est trop volumineux pour la lecture directe. Utilisez son lien de téléchargement."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "The document transfer is incomplete. No file was returned."
 msgstr "Le transfert du document est incomplet. Aucun fichier n’a été renvoyé."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "The document bytes do not match the selected version. No file was returned."
 msgstr "Le contenu reçu ne correspond pas à la version choisie. Aucun fichier n’a été renvoyé."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "The document transfer has no proof of completion. No file was returned. Retry when the archive provides a checksum or a complete framed response."
 msgstr "La réception complète du document ne peut pas être confirmée. Aucun fichier n’a été renvoyé. Réessayez lorsque l’archive fournit une empreinte ou une réponse dont le transfert complet est vérifiable."
 
 #. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/document_mcp.py:0
 msgid "The archive returned a transformed file encoding. No file was returned. Retry when the archive serves the original bytes."
 msgstr "L’archive a renvoyé un fichier avec un encodage transformé. Aucun fichier n’a été renvoyé. Réessayez lorsque l’archive fournit les octets d’origine."
@@ -6937,6 +7051,7 @@ msgstr "Confirmation impossible. Réessayez pour vérifier dans l’archive."
 #. module: usl_documents
 #. odoo-python
 #: code:addons/usl_documents/models/classifier_review.py:0
+#: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_tag_rule_wizard
 msgid "Classifier rule"
 msgstr "Règle de classement"
 
@@ -7016,12 +7131,6 @@ msgstr "Score minimum sur 100"
 #: code:addons/usl_documents/models/document_lifecycle.py:0
 msgid "%(user)s moved this document to Paperless Trash."
 msgstr "%(user)s a mis ce document à la corbeille de Paperless."
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document_lifecycle.py:0
-msgid "“%(document)s” was moved to Trash. You can still restore it."
-msgstr "« %(document)s » est dans la corbeille. Vous pouvez encore le restaurer."
 
 #. module: usl_documents
 #. odoo-python
@@ -7241,12 +7350,6 @@ msgstr "Mettre ce document à la corbeille ?"
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.js:0
-msgid "The document can be restored later. Permanent deletion is a separate administrator action."
-msgstr "Ce document pourra être restauré plus tard. La suppression définitive est une autre action, réservée à un administrateur."
-
-#. module: usl_documents
-#. odoo-javascript
-#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "“%s” could not be moved to Trash."
 msgstr "« %s » n’a pas pu être mis à la corbeille."
 
@@ -7309,3 +7412,213 @@ msgstr "Afficher moins"
 #: code:addons/usl_documents/models/attachment_native.py:0
 msgid "“%(document)s” contains the archived copy of this file, and is in Trash. A Documents administrator must restore that document first. Then you can remove this file from the record."
 msgstr "« %(document)s » contient la copie archivée de ce fichier et se trouve dans la corbeille. Un administrateur de Documents doit d’abord restaurer ce document. Vous pourrez ensuite retirer ce fichier de l’enregistrement."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document.py:0
+msgid "Unsupported semantic search operator."
+msgstr "Opérateur de recherche sémantique non pris en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "Choose an active Paperless document type."
+msgstr "Choisissez un type de document Paperless actif."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "The document date must be a date written as YYYY-MM-DD."
+msgstr "La date du document doit être au format AAAA-MM-JJ."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "business record"
+msgstr "enregistrement métier"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_search.py:0
+msgid "Unsupported bounded archive search filter."
+msgstr "Filtre de recherche limitée dans l’archive non pris en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_workspace.py:0
+msgid "Invalid workspace metadata option."
+msgstr "Option de métadonnées de l’espace de travail non valide."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document download audit events are immutable."
+msgstr "Les événements d’audit des téléchargements de documents sont immuables."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The bound document binary is unavailable."
+msgstr "Le fichier lié à ce document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The bound document binary has changed."
+msgstr "Le fichier lié à ce document a changé."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document download grants are audit records."
+msgstr "Les autorisations de téléchargement de documents sont des enregistrements d’audit."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document binary is unavailable."
+msgstr "Le fichier du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Unsupported document binary variant."
+msgstr "Variante de fichier du document non prise en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "This document version has no archive binary."
+msgstr "Cette version du document n’a pas de fichier d’archive."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document materialization requires a frozen canonical HTTPS Odoo URL."
+msgstr "La mise à disposition des documents nécessite une URL Odoo canonique figée en HTTPS."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Invalid document download lifetime."
+msgstr "Durée de téléchargement du document non valide."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Document download lifetime must be between 30 and 900 seconds."
+msgstr "La durée de téléchargement du document doit être comprise entre 30 et 900 secondes."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "An active authenticated user is required."
+msgstr "Une connexion avec un utilisateur actif est nécessaire."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The requested Paperless binary is unavailable."
+msgstr "Le fichier Paperless demandé est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The Paperless binary does not match the selected document version."
+msgstr "Le fichier Paperless ne correspond pas à la version sélectionnée du document."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document company is unavailable."
+msgstr "La société du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document download grant is unavailable."
+msgstr "L’autorisation de téléchargement du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "You may not revoke this document download grant."
+msgstr "Vous ne pouvez pas révoquer cette autorisation de téléchargement de document."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The revocation reason is too long."
+msgstr "Le motif de révocation est trop long."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The requested document version is unavailable."
+msgstr "La version demandée du document est indisponible."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "The document has no current binary version."
+msgstr "Le document n’a pas de fichier pour sa version actuelle."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/download_grant.py:0
+msgid "Invalid document download grant identifier."
+msgstr "Identifiant d’autorisation de téléchargement de document non valide."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Unsupported scoped search field set."
+msgstr "Ensemble de champs de recherche ciblée non pris en charge."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Paperless attempted an unsafe binary redirect."
+msgstr "Paperless a tenté une redirection de fichier non sûre."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Paperless binary request failed (%s)."
+msgstr "La demande de fichier à Paperless a échoué (%s)."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Paperless rejected the upload (%(status)s): %(detail)s"
+msgstr "Paperless a refusé l’import (%(status)s) : %(detail)s"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "“%(document)s” was moved to Trash. A Documents administrator can restore it."
+msgstr "« %(document)s » a été déplacé vers la corbeille. Un administrateur de Documents peut le restaurer."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "Earlier version of a document"
+msgstr "Version antérieure d’un document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The tags could not be restored."
+msgstr "Les étiquettes n’ont pas pu être restaurées."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "A Documents administrator can restore the document later, or delete it permanently."
+msgstr "Un administrateur de Documents peut restaurer le document plus tard, ou le supprimer définitivement."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Only a Documents administrator can restore this document."
+msgstr "Seul un administrateur de Documents peut restaurer ce document."
