@@ -10072,7 +10072,7 @@
       ]
     },
     {
-      "digest": "c6ae80d8ddea33570ab42a1bc60048f7d16f9c643cecadefea5eaa4df2f1392d",
+      "digest": "500c72883caed76967c9838818b1e2fec96db7bbd15960841330c9f686dd5a1b",
       "guards": [],
       "key": "route:http:GET:/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>",
       "kind": "route",
@@ -10082,7 +10082,7 @@
       "parents": [],
       "risk_flags": [],
       "route": "/usl/accounting/fec/<model(\"l10n_fr.fec.export.wizard\"):wizard>",
-      "runtime_digest": "b53c29b1643e2447a1103ad5adbe98061a19daa8a69311241a65565a2a768614",
+      "runtime_digest": "22a0a0028754e1ce1a25062df53f6e279f6ea1bb9575b94482f3e4a648f5d07a",
       "sinks": [],
       "sources": [
         {
@@ -620883,7 +620883,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 87,
+          "line": 91,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -620900,9 +620900,10 @@
       "archiveable": false,
       "delegates": [
         "rpc:l10n_fr.fec.export.wizard.ensure_one",
-        "rpc:l10n_fr.fec.export.wizard.with_context"
+        "rpc:l10n_fr.fec.export.wizard.with_context",
+        "rpc:l10n_fr.fec.export.wizard.write"
       ],
-      "digest": "71c52691bb1e4b2b1e66b8735c67305166d6401f130ed6a791cdc95c8e4bfee6",
+      "digest": "afec43c26f1a3b49d73776486cd0607f714951fb1ef6b403619413ce3919fda1",
       "guards": [],
       "key": "rpc:l10n_fr.fec.export.wizard.create_fec_report_action",
       "kind": "rpc",
@@ -620914,11 +620915,13 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "5715efbf062280f0b806a0f88048864e8c6c06f00869212725e69a0f93fe1e17",
-      "sinks": [],
+      "runtime_digest": "2c48341c7dcbba5d2b0a60b2d8d8853fb40ccafaf8a2a9705bbc4e0974c1bf8b",
+      "sinks": [
+        "orm_write"
+      ],
       "sources": [
         {
-          "line": 231,
+          "line": 263,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -620961,7 +620964,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 70,
+          "line": 74,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -621147,7 +621150,7 @@
       ],
       "sources": [
         {
-          "line": 119,
+          "line": 123,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -622462,7 +622465,7 @@
       ],
       "sources": [
         {
-          "line": 100,
+          "line": 104,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         },
         {
@@ -1668967,7 +1668970,25 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 87,
+          "line": 91,
+          "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
+        }
+      ]
+    },
+    {
+      "digest": "4051cffb575805e97f76e81e744f4badc55de05bfa4db62b9e7dbfb0d87a4c1b",
+      "key": "sink:rebuild_account_migration:custom-addons/rebuild_account_migration/models/fec_export_wizard.py:l10n_fr.fec.export.wizard.create_fec_report_action:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "rebuild_account_migration"
+      ],
+      "parents": [
+        "rpc:l10n_fr.fec.export.wizard.create_fec_report_action"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 263,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         }
       ]
@@ -1668985,7 +1669006,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 100,
+          "line": 104,
           "path": "custom-addons/rebuild_account_migration/models/fec_export_wizard.py"
         }
       ]
@@ -1790928,7 +1790949,7 @@
       "manifest_sha256": "8aee5de85013f8d608ded5a3a825048d068ce7109e57e379bd6d15c1d4a0dd05",
       "name": "rebuild_account_migration",
       "origin": "custom",
-      "source_sha256": "87e5c341caf7759faba6c3bda3b82f6b254a2cc32149adee0c3bdf95df44e28c",
+      "source_sha256": "1cb77475d4f25322d85efee83ed33cc372c3c580514e4895fefb49b9420277b6",
       "version": "saas~19.3.1.13.59"
     },
     {

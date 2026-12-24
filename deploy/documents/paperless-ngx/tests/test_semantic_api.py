@@ -1,9 +1,11 @@
 import os
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission, User
 from django.db.models import Q
 from django.test import TestCase
+from django.utils import timezone
 from documents.bulk_edit import set_permissions
 from documents.bulk_operations import execute_bulk_operation
 from documents.models import Document, PaperlessTask, Tag
@@ -25,6 +27,12 @@ class TestPermissionVectorInvariance(TestCase):
             mime_type="application/pdf",
             owner=self.user,
         )
+
+    def mark_indexed(self):
+        """Give the document a past modified time, as when it was embedded."""
+        indexed_at = timezone.now() - timedelta(days=1)
+        Document.objects.filter(pk=self.document.pk).update(modified=indexed_at)
+        return indexed_at
 
     @patch("documents.bulk_edit.bulk_update_documents.apply_async")
     @patch("documents.bulk_edit.set_permissions_for_objects")
@@ -61,6 +69,7 @@ class TestPermissionVectorInvariance(TestCase):
     ):
         ai_config.return_value.llm_index_enabled = True
         batch = get_backend.return_value.batch_update.return_value.__enter__.return_value
+        indexed_at = self.mark_indexed()
 
         bulk_update_documents(
             [self.document.id],
@@ -72,6 +81,10 @@ class TestPermissionVectorInvariance(TestCase):
         post_save.assert_called_once()
         batch.add_or_update_ids.assert_called_once_with([self.document.id])
         update_llm_index.assert_not_called()
+        # The vector index re-embeds a document whose modified time moved, so
+        # a permission-only edit keeps it: no re-embedding later either.
+        self.document.refresh_from_db()
+        self.assertEqual(self.document.modified, indexed_at)
 
     @patch("paperless_ai.indexing.update_llm_index")
     @patch("documents.tasks.AIConfig")
@@ -89,6 +102,7 @@ class TestPermissionVectorInvariance(TestCase):
         update_llm_index,
     ):
         ai_config.return_value.llm_index_enabled = True
+        indexed_at = self.mark_indexed()
 
         bulk_update_documents([self.document.id])
 
@@ -100,6 +114,9 @@ class TestPermissionVectorInvariance(TestCase):
             rebuild=False,
             document_ids=[self.document.id],
         )
+        # Paperless 3.6 records any other bulk edit in modified.
+        self.document.refresh_from_db()
+        self.assertGreater(self.document.modified, indexed_at)
 
     @patch("documents.bulk_operations.bulk_update_documents")
     @patch("documents.bulk_edit.set_permissions_for_objects")

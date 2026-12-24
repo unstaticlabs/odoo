@@ -30,6 +30,33 @@ export class PersonalAISettingsComponent implements OnInit {
     api_key: new FormControl('', { nonNullable: true }),
   })
 
+  // The server answers with English `detail` messages. Known ones are shown
+  // through $localize; an unknown message falls back to the caller's own text,
+  // so no English server text reaches the French interface.
+  private readonly knownErrors: Record<string, string> = {
+    'Personal AI is available only to an active mapped internal user.':
+      $localize`:@@uslPersonalAIErrorEligibility:Personal Gemini is available only to active internal users who sign in with their Odoo account.`,
+    'Select an approved pinned Gemini model.':
+      $localize`:@@uslPersonalAIErrorModel:Choose an approved Gemini model.`,
+    'Enter a valid Gemini API key.':
+      $localize`:@@uslPersonalAIErrorInvalidKey:Enter a valid Gemini API key.`,
+    'Save a personal Gemini API key before enabling a feature.':
+      $localize`:@@uslPersonalAIErrorKeyFirst:Save a personal Gemini API key before enabling a feature.`,
+    'Save a Gemini API key first.':
+      $localize`:@@uslPersonalAIErrorSaveKey:Save a Gemini API key first.`,
+    'The configured Gemini model is unavailable for this credential.':
+      $localize`:@@uslPersonalAIErrorModelUnavailable:The chosen Gemini model is not available with this key.`,
+    'Gemini rejected the connection test or is unavailable.':
+      $localize`:@@uslPersonalAIErrorConnection:Gemini rejected the connection test or is unavailable.`,
+    'The personal AI key service is unavailable.':
+      $localize`:@@uslPersonalAIErrorKeyService:The personal Gemini key service is unavailable.`,
+  }
+
+  localizedError(error: any, fallback: string): string {
+    const detail = error?.error?.detail
+    return (typeof detail === 'string' && this.knownErrors[detail]) || fallback
+  }
+
   ngOnInit(): void {
     this.reload()
   }
@@ -53,8 +80,7 @@ export class PersonalAISettingsComponent implements OnInit {
         },
         error: (error) => {
           this.error.set(
-            error?.error?.detail ??
-              $localize`Personal Gemini settings are unavailable.`
+            this.localizedError(error, $localize`Personal Gemini settings are unavailable.`)
           )
           this.loading.set(false)
         },
@@ -85,8 +111,7 @@ export class PersonalAISettingsComponent implements OnInit {
         },
         error: (error) => {
           this.error.set(
-            error?.error?.detail ??
-              $localize`Unable to save personal Gemini settings.`
+            this.localizedError(error, $localize`Unable to save personal Gemini settings.`)
           )
           this.saving.set(false)
         },
@@ -106,7 +131,7 @@ export class PersonalAISettingsComponent implements OnInit {
         },
         error: (error) => {
           this.error.set(
-            error?.error?.detail ?? $localize`Gemini connection test failed.`
+            this.localizedError(error, $localize`Gemini connection test failed.`)
           )
           this.testing.set(false)
         },
@@ -130,8 +155,7 @@ export class PersonalAISettingsComponent implements OnInit {
         },
         error: (error) => {
           this.error.set(
-            error?.error?.detail ??
-              $localize`Unable to disable personal Gemini features.`
+            this.localizedError(error, $localize`Unable to disable personal Gemini features.`)
           )
           this.saving.set(false)
         },
@@ -162,8 +186,7 @@ export class PersonalAISettingsComponent implements OnInit {
         },
         error: (error) => {
           this.error.set(
-            error?.error?.detail ??
-              $localize`Unable to delete the personal Gemini API key.`
+            this.localizedError(error, $localize`Unable to delete the personal Gemini API key.`)
           )
           this.saving.set(false)
         },
