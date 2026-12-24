@@ -1,6 +1,7 @@
 """Built-in closing control evaluators dispatched by the control registry."""
 
 from odoo import models
+from odoo.exceptions import UserError
 
 from .closing import (
     CANONICAL_CLOSING_REPORT_ACTIONS,
@@ -328,6 +329,27 @@ class RebuildAccountClosingPeriod(models.Model):
         available = bool(
             fec_action and "l10n_fr.fec.export.wizard" in self.env.registry,
         )
+        # Run the export's own refusal so the control cannot pass for a company
+        # the export would turn away. The message is saved in English, like the
+        # other findings, and rendered in the reader's language.
+        refusal = ""
+        if available:
+            try:
+                self.env["l10n_fr.fec.export.wizard"].with_company(
+                    self.company_id,
+                ).with_context(
+                    allowed_company_ids=self.company_id.ids, lang="en_US",
+                )._rebuild_check_unaffected_earnings_account_code()
+            except UserError as error:
+                refusal = error.args[0]
+        if refusal:
+            return self._control_values(
+                "fec", "fec", "FEC readiness", "block", 1, 0.0, refusal,
+                self.env._(
+                    "Enter the code of the Current Year Earnings account for "
+                    "this company, then refresh the controls.",
+                ),
+            )
         return self._control_values(
             "fec", "fec", "FEC readiness",
             "pass" if available else "block", 0 if available else 1, 0.0,
