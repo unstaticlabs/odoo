@@ -177,6 +177,11 @@ class NoteDocTest(unittest.TestCase):
         self.assertEqual(n.export(doc)["raw"], "[[Oven]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven|`it`]] [[Oven]]")
         self.assertFalse(n.replace(doc, {"[[Kiln]]": "[[Oven]]"}))
         self.assertFalse(n.replace(doc, {}))
+        # A sign alone in its paragraph hides nothing of the next one.
+        alone = Doc()
+        n.fill(alone, {"raw": "Press ` first\n \n[[Kiln]]\n\n` again\n\n`one\n[[Kiln]]`"})
+        self.assertTrue(n.replace(alone, {"[[Kiln]]": "[[Oven]]"}))
+        self.assertEqual(n.export(alone)["raw"], "Press ` first\n \n[[Oven]]\n\n` again\n\n`one\n[[Kiln]]`")
         # One becomes what another one was.
         self.assertTrue(n.replace(doc, {"[[Oven]]": "[[Lamp]]", "[[Oven|`it`]]": "[[Oven]]"}))
         self.assertEqual(n.export(doc)["raw"], "[[Lamp]] `[[Kiln]]`\n```\n[[Kiln]]\n```\né [[Oven]] [[Lamp]]")
