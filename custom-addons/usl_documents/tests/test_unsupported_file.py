@@ -146,6 +146,28 @@ class TestUnsupportedFile(TransactionCase):
             self.attachment.checksum,
         )
 
+    def test_late_refusal_does_not_close_the_replacement(self):
+        self.operation.write({"state": "processing", "paperless_task_id": "task"})
+        self.attachment.raw = b"Synthetic replacement"
+        replacement = self._operations(self.attachment) - self.operation
+        replacement.write({"state": "failed", "error_message": "Server error"})
+        with patch.object(
+            PaperlessClient,
+            "task",
+            return_value={
+                "status": "failure",
+                "result_data": {
+                    "error_message": "notes.txt: Unsupported mime type text/html",
+                },
+            },
+        ):
+            self.operation.poll()
+        self.assertTrue(self.operation.acknowledged)
+        # The failure of the replacement still waits for a person.
+        self.assertFalse(replacement.acknowledged)
+        self.assertEqual(self.attachment.usl_documents_ledger_state, "blocked_failure")
+        self.assertNotEqual(self.attachment.usl_documents_archive_mode, "never")
+
     def test_other_refusals_stay_failures(self):
         for code, body in (
             (400, b'{"document":["The file is empty"]}'),
