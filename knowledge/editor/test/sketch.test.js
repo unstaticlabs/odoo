@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { covers, partOf, placed, written } from "../src/sketch.js";
+
+/** A page where each letter is 10 wide and a line holds `most` letters. A line only breaks at a space, or in a longer word. */
+function text(data, most) {
+    const lines = data.split(" ").reduce((rows, word) => {
+        for (const part of word.match(new RegExp(`.{1,${most}}`, "gu")) || [""]) {
+            rows.at(-1).length + part.length + 1 > most ? rows.push(part) : (rows[rows.length - 1] += ` ${part}`);
+        }
+        return rows;
+    }, [""]).map((row) => row.trim()).filter(Boolean);
+    const places = [];
+    let [row, column] = [0, 0];
+    for (const letter of data) {
+        if (letter !== " " && column >= lines[row].length) {
+            [row, column] = [row + 1, 0];
+        }
+        for (let unit = 0; unit < letter.length; unit++) {
+            places.push([row, column]);
+        }
+        column += letter === " " && column === 0 ? 0 : letter.length;
+    }
+    let [from, to] = [0, 0];
+    const range = {
+        setStart: (_, at) => (from = at),
+        setEnd: (_, at) => (to = at),
+        getClientRects: () => Object.values(Object.groupBy(places.slice(from, to), ([line]) => line)).map((part) => ({ left: part[0][1] * 10, top: part[0][0] * 20 })),
+    };
+    return { data, ownerDocument: { createRange: () => range } };
+}
+const linesOf = (data, most) => written(text(data, most), ({ left, top }) => [left, top]).map(({ said, x, y }) => [said, x, y]);
+
+test("a text is drawn on the lines it has on the page", () => {
+    assert.deepEqual(linesOf("Une idée pour la saison", 9), [["Une idée", 0, 0], ["pour la", 0, 20], ["saison", 0, 40]]);
+});
+
+test("a word on several lines is cut where the page cuts it, never inside an emoji", () => {
+    assert.deepEqual(linesOf("abcdefgh", 3), [["abc", 0, 0], ["def", 0, 20], ["gh", 0, 40]]);
+    assert.deepEqual(linesOf("🌿🌿🌿", 2).map(([said]) => said), ["🌿🌿", "🌿"]);
+});
+
+test("words further apart than one space keep their place", () => {
+    const wide = { data: "a   b", ownerDocument: { createRange: () => { let at; return { setStart: (_, from) => (at = from), setEnd() {}, getClientRects: () => [{ left: at * 10, top: 0 }] }; } } };
+    assert.deepEqual(written(wide, ({ left, top }) => [left, top]).map(({ said, x }) => [said, x]), [["a", 0], ["b", 40]]);
+});
+
+test("an image shows whole in its card, or fills its room without being stretched", () => {
+    // From an image of 400 x 200, in a room of 100 x 100 at 10, 20.
+    assert.deepEqual(placed([10, 20, 100, 100], "contain", 400, 200), [0, 0, 400, 200, 10, 45, 100, 50]);
+    assert.deepEqual(placed([10, 20, 100, 100], "cover", 400, 200), [100, 0, 200, 200, 10, 20, 100, 100]);
+});
+
+test("a drawing does for the screen while it shows all of it, close to its own size", () => {
+    const view = (left, top, zoom) => ({ transform: [left, top, zoom], width: 1000, height: 600 });
+    const part = partOf(view(300, 200, 0.1));
+    // A quarter of the screen more on each side.
+    assert.deepEqual(part, { x: -5500, y: -3500, zoom: 0.1, width: 1500, height: 900 });
+    assert.deepEqual([view(300, 200, 0.1), view(549, 200, 0.1), view(51, 200, 0.1), view(300, 349, 0.1)].map((one) => covers(part, one)), [true, true, true, true]);
+    assert.deepEqual([view(551, 200, 0.1), view(49, 200, 0.1), view(300, 351, 0.1), view(300, 49, 0.1)].map((one) => covers(part, one)), [false, false, false, false]);
+    // Closer it blurs, further it leaves the sides of the screen empty.
+    const around = (zoom) => view(500 - (200 / 0.1) * zoom, 300 - (100 / 0.1) * zoom, zoom);
+    assert.deepEqual([0.12, 0.14, 0.16, 0.08, 0.06].map((zoom) => covers(part, around(zoom))), [true, true, false, true, false]);
+});

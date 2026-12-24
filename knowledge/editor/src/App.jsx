@@ -1,4 +1,4 @@
-import { Background, ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
+import { ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { FACING, arrange, beside, bounds, sameZones, tidied } from "./arrange.js";
@@ -8,7 +8,7 @@ import { useDrag } from "./drag.js";
 import { History, PastBar } from "./history.jsx";
 import { SlideBar, useSlides } from "./slides.jsx";
 import { starts } from "./starts.js";
-import { Distance } from "./distance.jsx";
+import { Distance, Grid } from "./distance.jsx";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
@@ -813,7 +813,7 @@ function Canvas({ live, host, element, t }) {
             >
                 <FirstView ready={shown} empty={!nodes.length} />
                 {!copying && <Distance element={element} items={items} />}
-                <Background gap={24} size={1.5} />
+                <Grid />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
                     <Draft draft={draft} ink={inks[tool]} />

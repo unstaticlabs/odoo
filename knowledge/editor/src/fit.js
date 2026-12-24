@@ -11,8 +11,9 @@ const STEPS = [14, 20, 30, 43, 60, 86, 128, 200];
 const READABLE = 3;
 /** The step of a text of this size, for the style of what is too far to read. */
 export const stepOf = (size) => STEPS.find((most) => size <= most);
+export const readable = (step, zoom) => step * zoom >= READABLE;
 /** The steps that nobody can read at this zoom. */
-export const unreadable = (zoom) => STEPS.filter((most) => most * zoom < READABLE).join(" ");
+export const unreadable = (zoom) => STEPS.filter((step) => !readable(step, zoom)).join(" ");
 
 const show = (box, size) => {
     box.style.fontSize = `${size}px`;

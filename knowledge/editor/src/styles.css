@@ -2,6 +2,10 @@
 .uk-canvas button, .uk-canvas select, .uk-canvas input { font: inherit; color: inherit; }
 .uk-shell-group { pointer-events: none !important; }
 .react-flow__node[data-away] { visibility: hidden !important; }
+/* A drawing shows the cards (sketch.js); the browser goes on painting the zones and the chosen cards. Those under the pointer are there to be clicked. */
+.uk-sketch { position: absolute; top: 0; left: 0; z-index: 0; transform-origin: 0 0; }
+.uk-canvas[data-sketched] .react-flow__node:not(.uk-shell-group, .selected, :focus-within, :has(.uk-editor)), .uk-canvas[data-sketched=all] .react-flow__node.selected:not(.uk-shell-group, :focus-within, :has(.uk-editor)) { visibility: hidden !important; opacity: 0; }
+.uk-canvas[data-sketched] .react-flow__node[data-under]:not(.uk-shell-group) { visibility: visible !important; }
 .react-flow__node.dragging:not(.uk-shell-group) { z-index: 1000 !important; }
 .uk-shell-group .uk-group-label, .uk-shell-group .react-flow__resize-control { pointer-events: all; }
 .uk-node { position: relative; box-sizing: border-box; width: 100%; height: 100%; border-radius: 8px; border: 1px solid var(--uk-frame, #d3d8de); background: var(--uk-paper); box-shadow: 0 1px 2px #0000000f; }
