@@ -10,6 +10,7 @@ import { Icon } from "./icons.jsx";
 import { CARD, FURTHEST, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
 import { Button, CanvasContext, TaskBody } from "./nodes.jsx";
 import { copyPicture, picture } from "./picture.js";
+import { usePinch } from "./pinch.js";
 
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 const STILL = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -71,6 +72,7 @@ function ZoomValue({ element }) {
 }
 
 function TheMap({ host, element, t, handle }) {
+    usePinch(element, TOUCH);
     const flow = useReactFlow();
     const [data, setData] = useState(EMPTY);
     const [status, setStatus] = useState("loading");

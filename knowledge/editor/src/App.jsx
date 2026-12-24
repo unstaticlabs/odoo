@@ -20,6 +20,7 @@ import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { copyPicture, picture, pictureScale } from "./picture.js";
+import { usePinch } from "./pinch.js";
 import { useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
@@ -78,6 +79,7 @@ function usePeople(live) {
 }
 
 function Canvas({ live, host, element, t }) {
+    usePinch(element, TOUCH);
     const flow = useReactFlow();
     const now = useSyncExternalStore(live.subscribe, live.getState);
     // An earlier version on the screen: { id, when, nodes, edges }. It only shows.
