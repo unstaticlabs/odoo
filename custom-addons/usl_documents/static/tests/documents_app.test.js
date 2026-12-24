@@ -1,6 +1,6 @@
 import { beforeEach, expect, mockUserAgent, press, test, waitFor } from "@odoo/hoot";
 import { queryAll, queryFirst, setInputFiles } from "@odoo/hoot-dom";
-import { animationFrame, runAllTimers, tick } from "@odoo/hoot-mock";
+import { animationFrame, Deferred, runAllTimers, tick } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 
 import {
@@ -2879,7 +2879,7 @@ test("Trash shows attribution and keeps linked documents recoverable", async () 
     await contains(".o_usl_action_menu summary").click();
     await contains("button", { text: "Move to Trash" }).click();
 
-    expect(".modal").toHaveText(/can be restored later/);
+    expect(".modal").toHaveText(/A Documents administrator can restore the document later/);
     await contains(".modal-footer .btn-danger").click();
     await animationFrame();
 
@@ -2900,6 +2900,74 @@ test("Trash shows attribution and keeps linked documents recoverable", async () 
         /Remove 2 active Odoo links before permanent deletion/
     );
 });
+
+for (const canRestore of [false, true]) {
+    test(`a document in Trash ${canRestore ? "offers" : "explains"} the restore`, async () => {
+        const document = {
+            id: 57,
+            name: "Trashed synthetic note",
+            paperless_id: 157,
+            date: "2026-07-30",
+            company: "USL",
+            review_state: "reviewed",
+            availability_state: "trashed",
+            access_error: false,
+            correspondent: "",
+            document_type: "",
+            tags: [],
+            link_count: 0,
+            primary_link: false,
+        };
+        const detail = new Deferred();
+        onRpc("usl.document", "workspace_data", () => ({
+            ...emptyWorkspace,
+            documents: [document],
+            count: 1,
+        }));
+        onRpc("usl.document", "document_detail", async () => {
+            await detail;
+            return {
+                ...document,
+                can_edit: false,
+                can_change_links: true,
+                can_trash: false,
+                can_restore: canRestore,
+                can_manage: canRestore,
+                archive_available: true,
+                trashed_by: "Administrator",
+                trashed_at: "2026-07-30 12:45:00",
+                permanent_delete_blocker: false,
+                versions: [],
+                links: [],
+            };
+        });
+
+        await mountWithCleanup(DocumentsWorkspace, {
+            props: { action: action({ initial_workspace: "trash" }) },
+        });
+        expect(".o_usl_documents button:contains(Restore)").toHaveCount(0);
+        await contains(".o_usl_document_card").click();
+        await animationFrame();
+        // Before the answer of the server, nothing says who can restore.
+        expect(".o_usl_documents_detail button:contains(Restore)").toHaveCount(0);
+        expect(".o_usl_restore_help").toHaveCount(0);
+
+        detail.resolve();
+        await animationFrame();
+        await animationFrame();
+        expect(".o_usl_documents_detail button:contains(Restore)").toHaveCount(
+            canRestore ? 2 : 0
+        );
+        expect(".o_usl_restore_help").toHaveCount(canRestore ? 0 : 1);
+        // Without an action, the panel has no empty bar at the bottom.
+        expect(".o_usl_documents_detail footer").toHaveCount(canRestore ? 1 : 0);
+        if (!canRestore) {
+            expect(".o_usl_restore_help").toHaveText(
+                "Only a Documents administrator can restore this document."
+            );
+        }
+    });
+}
 
 test("authorized permanent deletion requires a reason and keeps an audit flow", async () => {
     const document = {

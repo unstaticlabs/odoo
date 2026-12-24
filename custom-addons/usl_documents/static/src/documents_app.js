@@ -3306,7 +3306,7 @@ export class DocumentsWorkspaceView extends Component {
         this.dialog.add(ConfirmationDialog, {
             title: _t("Move this document to Trash?"),
             body: _t(
-                "The document can be restored later. Permanent deletion is a separate administrator action."
+                "A Documents administrator can restore the document later, or delete it permanently."
             ),
             confirmLabel: _t("Move to Trash"),
             confirmClass: "btn-danger",

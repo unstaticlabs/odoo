@@ -979,8 +979,12 @@ class UslDocument(models.Model):
                     and document.availability_state == "available"
                 ),
                 "can_change_links": can_write,
+                # The restore also writes the rights in the archive, and only an
+                # administrator may do that.
                 "can_restore": (
-                    can_write and document.availability_state == "trashed"
+                    can_manage
+                    and can_write
+                    and document.availability_state == "trashed"
                 ),
                 "can_trash": (
                     can_write and document.availability_state == "available"

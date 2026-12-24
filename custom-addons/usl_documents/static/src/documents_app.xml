@@ -1024,6 +1024,10 @@
                                 t-on-click="restoreFromTrash">
                             <i class="fa fa-undo me-1"/>Restore document
                         </button>
+                        <!-- Not while the details load: an administrator would read it. -->
+                        <p t-elif="!state.selectedLoading" class="mb-0 o_usl_restore_help">
+                            Only a Documents administrator can restore this document.
+                        </p>
                     </div>
                     <div t-else="" class="alert alert-warning m-3">
                         Preview is unavailable. Its classification and links remain visible.
@@ -1368,7 +1372,8 @@
                     </div>
                 </div>
 
-                <footer class="p-3 border-top">
+                <footer t-if="state.selected.availability_state !== 'trashed' || state.selected.can_manage || recordContext"
+                        class="p-3 border-top">
                     <div class="d-flex gap-2">
                         <a t-if="state.selected.availability_state === 'available' &amp;&amp; !state.selected.access_error"
                            t-att-href="'/usl_documents/' + state.selected.id + '/download?original=1'"

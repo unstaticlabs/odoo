@@ -146,7 +146,8 @@ Documents managers also receive **Inbox / To classify** and **All archived**;
 ordinary users do not receive these broad operational views. **Archive
 search** is available to Documents users but deliberately opens empty: the
 archive is queried only after the user supplies text or a facet. **Trash**
-remains separate. The former top-level **Needs attention** and **Recently added**
+remains separate. Only a Documents administrator can restore a document, so only
+that person gets **Restore document**; the others read who can do it. The former top-level **Needs attention** and **Recently added**
 views are retained only as inactive compatibility identities so saved URLs and
 API clients do not break.
 

@@ -188,3 +188,14 @@ class TestUploadFollowUp(SingleCopyCommon):
             result["operation_id"],
         )
         self.assertNotIn(TITLE, operation.name)
+
+    def test_only_an_administrator_is_offered_the_restore(self):
+        document = self._document(name=TITLE)
+        self._set_state(document, "trashed")
+        for person, offered in ((self.user, False), (self.manager, True)):
+            with self.subTest(person=person.login):
+                as_person = document.with_user(person)
+                self.assertTrue(as_person.has_access("write"))
+                self.assertEqual(
+                    as_person.document_detail(document.id)["can_restore"], offered,
+                )

@@ -1666,7 +1666,8 @@ class UslDocument(models.Model):
             "state": "trashed",
             "document_id": self.id,
             "message": _(
-                "“%(document)s” was moved to Trash. You can still restore it.",
+                "“%(document)s” was moved to Trash. A Documents administrator can "
+                "restore it.",
             )
             % {"document": self.name},
         }
