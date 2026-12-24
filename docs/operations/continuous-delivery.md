@@ -545,6 +545,12 @@ release; the receipt check is the independent proof that the host admitted
 that release in that generation. The retained `control-plane-execution.json`
 artifact lives with the GitOps pipeline, not on the host, and is not read here.
 
+When smoke refuses a release because of failed work, the refusal names the
+queue: `odoo:failed-documents`, `odoo:failed-mail`, `odoo:failed-bank-imports`,
+`odoo:failed-payments` or `odoo:failed-signature-archives`. For documents, open
+Documents, read the failure message and dismiss it, then start the release
+again.
+
 ## Rollout of the production planner
 
 The native production planner rolled out on 2026-09-06 with release

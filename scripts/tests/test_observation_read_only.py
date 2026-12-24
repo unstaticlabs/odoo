@@ -632,7 +632,7 @@ class ObservationCommandTests(unittest.TestCase):
         }
         return target, host, status, release
 
-    def recording_host(self, target, host):
+    def recording_host(self, target, host, odoo_controls=None):
         from operations import control_manifest
         from scripts.tests.test_usl_stack_health import HealthRunner
 
@@ -642,6 +642,7 @@ class ObservationCommandTests(unittest.TestCase):
                 "ledger_delta": 0, "companies": 1, "users": 2, "moves": 3, "attachments": 4,
                 "stored_attachments": 4, "failed_mail": 0, "failed_documents": 0, "bank_failed": 0,
                 "payment_failed": 0, "sign_archive_failed": 0, "cron_failures": 0, "cron_lag": [],
+                **(odoo_controls or {}),
             },
             control_manifest.PAPERLESS_CONTROL_SQL: {"documents": 1, "with_ocr": 1, "missing_original_name": 0},
             control_manifest.RELEASE_DEFINITIONS_SQL: {"acl": [], "rules": [], "crons": [], "groups": []},
@@ -685,13 +686,13 @@ class ObservationCommandTests(unittest.TestCase):
 
         return Recording(target, host.files, host.identity)
 
-    def run_command(self, handler):
+    def run_command(self, handler, odoo_controls=None):
         import argparse
         import io
         from contextlib import redirect_stdout
 
         target, host, status, release = self.deployed()
-        host = self.recording_host(target, host)
+        host = self.recording_host(target, host, odoo_controls)
         output = io.StringIO()
         with (
             observation_only(),
@@ -724,6 +725,23 @@ class ObservationCommandTests(unittest.TestCase):
         self.assertEqual(report["admission"]["status"], "verified")
         self.assertEqual(report["services"]["mcp_runtime"]["observation"]["source"], "deployed-gitops-run")
         self.assert_only_reads(host)
+
+    def test_refused_smoke_names_the_failed_queue(self) -> None:
+        from operations.stack import _AdmissionCheckFailure, load_target, smoke_command
+
+        expected = {
+            "failed_mail": "odoo:failed-mail",
+            "failed_documents": "odoo:failed-documents",
+            "bank_failed": "odoo:failed-bank-imports",
+            "payment_failed": "odoo:failed-payments",
+            "sign_archive_failed": "odoo:failed-signature-archives",
+        }
+        for control, code in expected.items():
+            with self.subTest(control=control):
+                status, report, _host = self.run_command(smoke_command, {control: 1})
+                self.assertEqual((status, report["failures"]), (2, [code]))
+                refusal = _AdmissionCheckFailure(report, load_target("production", TARGETS))
+                self.assertEqual(str(refusal), f"usl-runtime-smoke/v1 failed: {code}")
 
     def test_health_observes_authority_with_reads_only(self) -> None:
         from operations.stack import health_command
