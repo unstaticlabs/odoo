@@ -39540,7 +39540,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -39579,7 +39579,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -53096,7 +53096,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -68077,7 +68077,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -68269,7 +68269,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -80845,7 +80845,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -142938,7 +142938,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -143489,7 +143489,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -159455,7 +159455,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -161360,7 +161360,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -161480,7 +161480,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -173513,7 +173513,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -241061,7 +241061,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -241158,7 +241158,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -244174,7 +244174,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -247682,7 +247682,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -247721,7 +247721,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -249393,7 +249393,7 @@
           "path": "custom-addons/usl_b2c/models/native_history.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -260270,7 +260270,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -260309,7 +260309,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -266659,7 +266659,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -272856,7 +272856,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -272895,7 +272895,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -274552,7 +274552,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -400753,7 +400753,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -401000,7 +401000,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -420015,7 +420015,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -420248,7 +420248,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -420357,7 +420357,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -433171,7 +433171,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -498762,7 +498762,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 644,
+          "line": 646,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -880537,7 +880537,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -880873,7 +880873,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -888612,7 +888612,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -895745,7 +895745,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -895997,7 +895997,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -909292,7 +909292,7 @@
           "path": "custom-addons/usl_project/models/project_task.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -966182,7 +966182,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -966407,7 +966407,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -968272,7 +968272,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -973478,7 +973478,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -973640,7 +973640,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -984428,7 +984428,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1109114,7 +1109114,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1109194,7 +1109194,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1113241,7 +1113241,7 @@
           "path": "addons/web/models/models.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1136296,7 +1136296,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1136362,7 +1136362,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1148316,7 +1148316,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1206995,7 +1206995,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1207393,7 +1207393,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1216151,7 +1216151,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1376937,7 +1376937,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1376976,7 +1376976,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1379568,7 +1379568,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1384557,7 +1384557,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1384596,7 +1384596,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1386253,7 +1386253,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1416705,7 +1416705,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1416816,7 +1416816,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1425325,7 +1425325,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1483750,7 +1483750,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1483789,7 +1483789,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1486729,7 +1486729,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1486829,7 +1486829,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1486868,7 +1486868,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1489802,7 +1489802,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1491618,7 +1491618,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1491815,7 +1491815,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1494911,7 +1494911,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1500181,7 +1500181,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1500286,7 +1500286,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1505467,7 +1505467,7 @@
       ],
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1542897,7 +1542897,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 292,
+          "line": 294,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1543116,7 +1543116,7 @@
       ],
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1548244,7 +1548244,7 @@
           "path": "addons/mail/models/mail_activity_mixin.py"
         },
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         },
         {
@@ -1708427,7 +1708427,7 @@
       ]
     },
     {
-      "digest": "f816feafba74f3a14e415fa775892c78c9680c5b47b7a4d55a750caeecc7833c",
+      "digest": "26a3c2ad9ac4464936fa015398f498f7d4a41ca5ed9ee85c08772be499e815ff",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/business_record.py:usl.document.link.mixin._compute_archived_document_count:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1708436,13 +1708436,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 20,
+          "line": 21,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
     },
     {
-      "digest": "00edb26a2cb360dfe33c112c1226beb236b2516dc7784804fa21adc6c4848f42",
+      "digest": "ccf955dd1b29be413455bd95eb04f5604f51fa64e2f797d89793948fb6de8c97",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/business_record.py:usl.document.link.mixin._compute_archived_document_count:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1708451,13 +1708451,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 20,
+          "line": 21,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
     },
     {
-      "digest": "2dc9f166017b2e94fffb5b78ec89fd9b0ab42435c5a50587b3e3e8b653518449",
+      "digest": "0d7adf7aed793396d68b2d14e19d704458845618c2a7ffa07c1e84f506fa9118",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/business_record.py:usl.document.link.mixin._compute_archived_document_count:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1708466,13 +1708466,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 20,
+          "line": 21,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
     },
     {
-      "digest": "1f4a3d9891cb06433532be1a2ef860be743f521339c6e81a87f662e26958424d",
+      "digest": "b09b82d2aa97af4fb455936393a0e07c06905a1bed543769bf45c46f99fd82ea",
       "key": "sink:usl_documents:custom-addons/usl_documents/models/business_record.py:usl.document.link.mixin._compute_document_archive_status:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1708481,7 +1708481,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 75,
+          "line": 77,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1708496,7 +1708496,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 270,
+          "line": 272,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1708514,7 +1708514,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 138,
+          "line": 140,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1708532,7 +1708532,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 283,
+          "line": 285,
           "path": "custom-addons/usl_documents/models/business_record.py"
         }
       ]
@@ -1795541,7 +1795541,7 @@
       "manifest_sha256": "0adca6eff804b0e7868c60ea02cf785fed1a64da332e208bacd480237a7e83b9",
       "name": "usl_documents",
       "origin": "custom",
-      "source_sha256": "37ff2bf3e7fdcd475d48bf286b82172a86934f3b9450795c9dc58fe6e7f8cb5f",
+      "source_sha256": "f79878cf4f20d93fb749819b6650be4f3b4713a9248bb24169c33af4c5b9ad76",
       "version": "saas~19.3.1.12.0"
     },
     {
