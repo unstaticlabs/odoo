@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 
 from odoo import Command
@@ -276,15 +277,17 @@ class TestTaskContentSearch(TransactionCase):
             'summary': 'Bounded amber activity evidence',
         } for _index in range(120)])
         self.env.flush_all()
-        # Warm model metadata; observe real database fetches, without replacing
-        # the query or result. A one-record page must not first fetch 120 matches.
-        self._matches('metadata warmup with no matches')
+        # Observe real database fetches, without replacing the query or result.
+        # A one-record page must not first fetch 120 matches. Other tables, such
+        # as the model metadata, can fill a cache here: they do not count.
         batches = []
         fetchall = self.env.cr.fetchall
 
         def observe():
+            source = re.search(rb'\bFROM\s+"?(\w+)', self.env.cr._obj.query or b'')
             rows = fetchall()
-            batches.append(len(rows))
+            if source and source[1] == b'mail_activity':
+                batches.append(len(rows))
             return rows
 
         with patch.object(self.env.cr, 'fetchall', observe):
