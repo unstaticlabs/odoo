@@ -1,5 +1,6 @@
 """Queued Paperless operations and their retry lifecycle."""
 
+import json
 import logging
 from datetime import timedelta
 
@@ -12,7 +13,11 @@ from odoo import (
 from odoo.exceptions import AccessError, UserError
 
 from .document import CONFIDENTIALITIES
-from .paperless_client import PaperlessError, PaperlessNotFound
+from .paperless_client import (
+    PaperlessError,
+    PaperlessNotFound,
+    unsupported_file_type,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -783,6 +788,12 @@ class UslDocumentOperation(models.Model):
                 )
                 return
         result_data = task.get("result_data")
+        file_type = unsupported_file_type(
+            json.dumps([result_data, task.get("result"), task.get("message")]),
+        )
+        if file_type and operation.source_attachment_id:
+            operation._keep_unsupported_file_on_record(file_type)
+            return
         operation.sudo().write({
             "state": "failed",
             "error_message": (

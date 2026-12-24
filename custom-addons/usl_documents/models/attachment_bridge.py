@@ -13,7 +13,12 @@ from .document import (
     CONFIDENTIALITY_ORDER,
     DOCUMENT_ROLES,
 )
-from .paperless_client import PaperlessError, PaperlessUnavailable
+from .paperless_client import (
+    PaperlessError,
+    PaperlessUnavailable,
+    PaperlessUnsupportedFile,
+    unsupported_file_message,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -572,6 +577,7 @@ class UslDocumentOperation(models.Model):
         [
             ("paperless_trash", "Matching archive document is in Trash"),
             ("missing_source", "Source business record was deleted"),
+            ("unsupported_file", "Documents cannot read this type of file"),
         ],
         readonly=True,
         index=True,
@@ -924,6 +930,9 @@ class UslDocumentOperation(models.Model):
                 },
             )
             return False
+        except PaperlessUnsupportedFile as error:
+            self._keep_unsupported_file_on_record(error.file_type)
+            return False
         except PaperlessError as error:
             self.sudo().write(
                 {
@@ -946,6 +955,33 @@ class UslDocumentOperation(models.Model):
             )
             return False
         return result.get("state") != "pending"
+
+    def _keep_unsupported_file_on_record(self, file_type):
+        """Close this operation: the file stays on its record, nothing failed.
+
+        The attachment follows the same policy as a file whose name already
+        shows an unsupported format, so no job sends it again.
+        """
+        self.ensure_one()
+        # The queue has no language: explain it in the one of the uploader.
+        env = self.with_context(lang=self.user_id.lang or self.env.lang).env
+        self.sudo().write(
+            {
+                "state": "failed",
+                "attempt_count": self.attempt_count + 1,
+                "next_attempt_at": False,
+                "review_reason": "unsupported_file",
+                "error_message": env._(
+                    "%(reason)s The original stays attached to its record.",
+                    reason=unsupported_file_message(env, file_type),
+                ),
+                "acknowledged": True,
+                "acknowledged_at": fields.Datetime.now(),
+            },
+        )
+        self.source_attachment_id._usl_documents_capture_policy(
+            exclusion_reason="unsupported_archive_format",
+        )
 
     @api.model
     def cron_process_attachment_queue(self):

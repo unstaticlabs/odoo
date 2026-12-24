@@ -176,6 +176,13 @@ patch(AttachmentList.prototype, {
         return this.keepInDocumentsDetail(attachment)?.state === "failed";
     },
 
+    explainUnsupportedFile(attachment) {
+        this.uslDocumentsNotification.add(
+            this.keepInDocumentsDetail(attachment).error,
+            { type: "info" }
+        );
+    },
+
     scheduleKeepInDocumentsRefresh() {
         if (this.uslDocumentsRefreshTimer) {
             browser.clearTimeout(this.uslDocumentsRefreshTimer);
@@ -306,6 +313,12 @@ patch(AttachmentList.prototype, {
                 label: _t("Open in Documents"),
                 icon: "fa fa-folder-open-o",
                 onSelect: () => this.openInDocuments(attachment),
+            });
+        } else if (this.keepInDocumentsDetail(attachment)?.state === "unsupported") {
+            actions.unshift({
+                label: this.keepInDocumentsDetail(attachment).status_label,
+                icon: "fa fa-info-circle",
+                onSelect: () => this.explainUnsupportedFile(attachment),
             });
         }
         return actions;

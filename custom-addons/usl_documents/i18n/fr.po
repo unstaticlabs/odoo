@@ -7031,6 +7031,18 @@ msgstr "« %(document)s » est dans la corbeille. Vous pouvez encore le restau
 
 #. module: usl_documents
 #. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Documents cannot read this type of file (%(type)s), so it was not archived."
+msgstr "Documents ne sait pas lire ce type de fichier (%(type)s) : il n’a pas été archivé."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_bridge.py:0
+msgid "%(reason)s The original stays attached to its record."
+msgstr "%(reason)s L’original reste attaché à sa fiche."
+
+#. module: usl_documents
+#. odoo-python
 #: code:addons/usl_documents/models/attachment_native.py:0
 msgid "This document still supports another Odoo record. Unlink it from this record without moving the shared archive to Trash. %(blocker)s"
 msgstr "Ce document sert encore à un autre enregistrement Odoo. Retirez son lien de cet enregistrement sans mettre l’archive partagée à la corbeille. %(blocker)s"
@@ -7208,3 +7220,20 @@ msgstr "Ce fichier n’a pas été archivé une deuxième fois : « %(document
 #: code:addons/usl_documents/models/document_operation.py:0
 msgid "This file was not archived: the earlier upload of the same file did not finish. Upload the file again."
 msgstr "Ce fichier n’a pas été archivé : l’import précédent du même fichier n’a pas abouti. Importez le fichier à nouveau."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "This file stays on its record only"
+msgstr "Ce fichier reste seulement sur sa fiche"
+
+#. module: usl_documents
+#: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__review_reason__unsupported_file
+msgid "Documents cannot read this type of file"
+msgstr "Documents ne sait pas lire ce type de fichier"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: another document already contains it. If you cannot see that document, ask a Documents administrator to give you access to it."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : un autre document le contient déjà. Si vous ne voyez pas ce document, demandez à un administrateur de Documents de vous y donner accès."
