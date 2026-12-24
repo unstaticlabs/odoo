@@ -5,7 +5,11 @@ export function usePeople(live) {
     const [people, setPeople] = useState([]);
     useEffect(() => {
         let frame;
-        const update = () => {
+        const update = ({ added = [], updated = [], removed = [] } = {}) => {
+            // One's own pointer moves all the time, and is not one of the others.
+            if ([...added, ...updated, ...removed].join() === String(live.doc.clientID)) {
+                return;
+            }
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() =>
                 setPeople([...live.awareness.getStates()].filter(([id, state]) => id !== live.doc.clientID && state?.user).map(([id, state]) => ({ id, ...state })))

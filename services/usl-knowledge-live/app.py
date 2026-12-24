@@ -24,7 +24,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
-import canvas_doc
+import pictures
 from repositories import Repositories
 from reports import Reports
 from rooms import CLOSE_AGAIN, CLOSE_EXPIRED, IMAGE_TYPES, PASS, Client, Conflict, Store, is_note, json_message, write_atomic
@@ -136,7 +136,7 @@ async def image_name(path: str, wanted: str, version: str | None) -> str | None:
     project, parts = PurePosixPath(path).parts[0], PurePosixPath(wanted).parts
     if project not in parts:
         return None
-    shown = await shown_then(path, version) if version else {node.get("file") for node in canvas_doc.export(store.room(path).doc)["nodes"]}
+    shown = await shown_then(path, version) if version else store.room(path).files()
     return "/".join(parts[parts.index(project):]) if wanted in shown else None
 
 
@@ -155,13 +155,19 @@ async def image(request) -> Response:
                 # One after the other: a page asks for all of them at once.
                 async with reading_versions:
                     content = await store.then(name, version)
-            if content is None:
-                # An image may arrive after the first version that shows it.
-                if not target.is_file():
-                    return Response(status_code=404)
+            # An image may arrive after the first version that shows it.
+            if content is None and not target.is_file():
+                return Response(status_code=404)
+            kind, small = IMAGE_TYPES[target.suffix.lower()], None
+            if (size := int(request.query_params.get("size", 0))) in pictures.SIZES:
+                small = await pictures.smaller(store.state_root / "pictures", content or target, size)
+            if small:
+                content, kind = small, "image/webp"
+            elif content is None:
                 content = target.read_bytes()
-            headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
-            return Response(content, media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
+            # Without the small version it asked for, the page may ask again soon.
+            headers = {"Cache-Control": f"private, max-age={60 if size and not small else 3600}", "X-Content-Type-Options": "nosniff"}
+            return Response(content, media_type=kind, headers=headers)
         if not claims.get("write"):
             raise PermissionError("Read only")
         # The editor chose the name: it already shows the image, sent or not.
@@ -257,10 +263,11 @@ async def lifespan(app):
     await store.prepare()
     repositories.load()
     reports.load()
-    tasks = [asyncio.create_task(part.run()) for part in (store, repositories, reports)]
+    tasks = [asyncio.create_task(work) for work in (store.run(), repositories.run(), reports.run(), pictures.prepare(store.root, store.state_root / "pictures"))]
     yield
     for task in tasks:
         task.cancel()
+    pictures.stop()
     await store.close()
 
 

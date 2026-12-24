@@ -216,6 +216,7 @@ class Room:
         self.dirty_since: float | None = None
         self.changed_at = 0.0
         self.changes = 0
+        self._files: tuple[int, set[str]] = (-1, set())
         self.stamp: tuple | None = None
         self.authors: dict[str, dict] = {}
         self.problem: str | None = None
@@ -496,6 +497,12 @@ class Room:
             return False
         now = time.monotonic()
         return now >= self.retry_at and (now - self.changed_at >= SAVE_IDLE or now - self.dirty_since >= SAVE_MAX)
+
+    def files(self) -> set[str]:
+        """The files its cards show. A page asks for its images all at once."""
+        if self._files[0] != self.changes:
+            self._files = self.changes, {node.get("file") for node in canvas_doc.export(self.doc)["nodes"]}
+        return self._files[1]
 
     # -- live ---------------------------------------------------------------
 

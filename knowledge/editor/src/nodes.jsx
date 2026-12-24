@@ -2,16 +2,17 @@ import { Handle, NodeResizer, Position, useViewportStore } from "@xyflow/react";
 import { Component, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Stroke } from "./draw.jsx";
-import { useFit } from "./fit.js";
+import { stepOf, useFit } from "./fit.js";
 import { Markdown, safeUrl } from "./markdown.jsx";
 import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, gave, inkOn, isRecord, linkedTo, react, reactions, recordKey, nextItem } from "./model.js";
 import { nameOf } from "./moves.js";
+import { usePicture } from "./pictures.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
 export function useZoom(read) {
-    const { pictureZoom } = useContext(CanvasContext);
-    return useViewportStore((view) => read(pictureZoom || view.transform[2]));
+    const { picture } = useContext(CanvasContext);
+    return useViewportStore((view) => read(picture?.zoom || view.transform[2]));
 }
 /** Odoo disables every other button of the page while it cannot be reached. */
 export const Button = (props) => <button type="button" data-available-offline="" {...props} />;
@@ -185,7 +186,7 @@ function Note({ node, onEdit, onShown }) {
     useLayoutEffect(() => onShown(body.current), []);
     return (
         <>
-            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} style={size ? { fontSize: size } : undefined} onDoubleClick={onEdit}>
+            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} style={size ? { fontSize: size } : undefined} data-step={size ? stepOf(size) : undefined} onDoubleClick={onEdit}>
                 {node.text ? <Markdown text={node.text} /> : canWrite && !node.color && <span className="uk-hint">{t("Double-click to write")}</span>}
             </div>
             {author && <small className="uk-author">{author}</small>}
@@ -332,55 +333,35 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
     );
 });
 
-const FileNode = memo(function FileNode({ id, data, selected }) {
-    const { live, version } = useContext(CanvasContext);
+const FileNode = memo(function FileNode(props) {
+    const Card = /\.(png|jpe?g|gif|webp)$/i.test(props.data.node.file || "") ? PictureNode : NoteNode;
+    return <Card {...props} />;
+});
+
+function NoteNode({ id, data, selected, busy = false, failed = false }) {
     const { file } = data.node;
-    const [source, setSource] = useState(null);
-    const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file || "");
-    const last = useRef();
-    useEffect(() => {
-        // In another version it is most often the same image: the one on the screen stays until the answer.
-        last.current === file || setSource(null);
-        last.current = file;
-        if (!isImage) {
-            return;
-        }
-        let url;
-        let gone = false;
-        let timer;
-        const load = async () => {
-            const blob = url ? null : await live.image(file, version);
-            if (gone || url) {
-                return;
-            }
-            if (blob) {
-                url = URL.createObjectURL(blob);
-                setSource(url);
-            } else if (blob === null) {
-                setSource(false);
-            } else {
-                setSource(null);
-                clearTimeout(timer);
-                timer = setTimeout(load, 10000);
-            }
-        };
-        // Added offline by someone, it arrives after its card.
-        const arrived = (path = file) => path === file && load();
-        live.imageListeners.add(arrived);
-        load();
-        return () => {
-            gone = true;
-            clearTimeout(timer);
-            live.imageListeners.delete(arrived);
-            url && URL.revokeObjectURL(url);
-        };
-    }, [file, version]);
     return (
-        <Frame id={id} node={data.node} selected={selected} className={source ? "uk-image" : "uk-file"}>
-            {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body" aria-busy={isImage && source === null}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}
+        <Frame id={id} node={data.node} selected={selected} className="uk-file">
+            <div className="uk-body" aria-busy={busy} data-failed={failed || undefined}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>
         </Frame>
     );
-});
+}
+
+function PictureNode(props) {
+    const { id, data, selected, positionAbsoluteX: x, positionAbsoluteY: y } = props;
+    const { file, width, height } = data.node;
+    const { small, sharp, busy, failed } = usePicture(useContext(CanvasContext), file, { id, x, y, width, height });
+    if (!small) {
+        return <NoteNode {...props} busy={busy} failed={failed} />;
+    }
+    const name = file.split("/").pop();
+    return (
+        <Frame id={id} node={data.node} selected={selected} className="uk-image">
+            <img src={small} alt={sharp ? "" : name} draggable={false} decoding="sync" hidden={Boolean(sharp)} aria-busy={busy} data-failed={failed || undefined} />
+            {sharp && <img src={sharp} alt={name} draggable={false} decoding="sync" />}
+        </Frame>
+    );
+}
 
 const LinkNode = memo(function LinkNode({ id, data, selected }) {
     const { url = "", [PREVIEW]: preview = {} } = data.node;

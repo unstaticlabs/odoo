@@ -6,8 +6,17 @@ const SIZES = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 27, 30, 3
 // A text only grows past this size with its words whole; below, a long address may break.
 const WHOLE = 14;
 
+// A text too small to read is drawn as lines: letters cost the most when the view moves.
+const STEPS = [14, 20, 30, 43, 60, 86, 128, 200];
+const READABLE = 3;
+/** The step of a text of this size, for the style of what is too far to read. */
+export const stepOf = (size) => STEPS.find((most) => size <= most);
+/** The steps that nobody can read at this zoom. */
+export const unreadable = (zoom) => STEPS.filter((most) => most * zoom < READABLE).join(" ");
+
 const show = (box, size) => {
     box.style.fontSize = `${size}px`;
+    box.dataset.step = stepOf(size);
     box.classList.toggle("is-whole", size > WHOLE);
 };
 
