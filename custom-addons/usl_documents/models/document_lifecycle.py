@@ -1684,6 +1684,7 @@ class UslDocument(models.Model):
 
     def restore_from_trash(self):
         self.ensure_one()
+        self._require_manager()
         self.check_access("write")
         if self.availability_state != "trashed":
             raise ValidationError(_("This document is not in Trash."))

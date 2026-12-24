@@ -788,6 +788,30 @@ class TestSingleCopy(SingleCopyCommon):
             as_manager.permanently_delete_from_trash()
             deletion.assert_called_once()
 
+    def test_a_restore_without_the_right_sends_nothing_to_the_archive(self):
+        document = self._document()
+        self._set_state(document, "trashed")
+        as_user = document.with_user(self.user)
+        self.assertTrue(as_user.has_access("write"))
+        payload = {
+            "id": document.paperless_id,
+            "title": document.name,
+            "versions": [{"id": 1, "checksum": CHECKSUM, "is_root": True}],
+        }
+        with (
+            patch.object(
+                PaperlessClient, "restore_trashed_documents", return_value={},
+            ) as restore,
+            patch.object(
+                PaperlessClient, "get_document", return_value=payload,
+            ) as read,
+            self.assertRaises(AccessError),
+        ):
+            as_user.restore_from_trash()
+        restore.assert_not_called()
+        read.assert_not_called()
+        self.assertEqual(document.availability_state, "trashed")
+
     def test_a_held_upload_goes_on_after_a_restore(self):
         document = self._document()
         with self._archive():
