@@ -1662,6 +1662,32 @@ class TestTesePayroll(AccountTestInvoicingCommon):
             with self.subTest(label=label):
                 self.assertEqual(_label_periods(label, debit_date), expected)
 
+    def test_label_period_parser_needs_a_whole_year_after_a_separator(self):
+        """A number that only starts like a year names no month."""
+        august = {date(2026, 8, 1)}
+        for separator in (" ", "   ", ".", "_", "/", "-", "'", " - "):
+            for number, debit_date, expected in (
+                ("26", date(2026, 10, 15), august),
+                ("2026", date(2026, 10, 15), august),
+                ("269", date(2026, 10, 15), set()),
+                ("2690", date(2026, 10, 15), set()),
+                ("26900", date(2026, 10, 15), set()),
+                ("202690", date(2026, 10, 15), set()),
+                ("26900000000000151026", date(2026, 10, 15), set()),
+                ("1999", date(2019, 10, 15), set()),
+            ):
+                label = f"PRLV URSSAF AOUT{separator}{number}"
+                with self.subTest(label=label):
+                    self.assertEqual(_label_periods(label, debit_date), expected)
+
+    def test_number_after_a_month_name_does_not_select_a_payroll(self):
+        payslips = [self._posted_payslip_for(month) for month in (6, 7, 8)]
+        self._urssaf_debit(payslips[-1], 1550.0, "PRLV URSSAF AOUT 2690")
+        for payslip in payslips:
+            payslip.action_refresh_candidates()
+            self.assertEqual(payslip.tese_payment_candidate_count, 1)
+            self.assertFalse(payslip.tese_payment_ready)
+
     def test_urssaf_label_month_limits_the_debit_to_its_period(self):
         june, july, august = (
             self._posted_payslip_for(month) for month in (6, 7, 8)
