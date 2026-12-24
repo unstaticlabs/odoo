@@ -62,3 +62,6 @@ projets : qui l’ouvre peut tout y lire.
 
 Quand un collègue relie quelque chose à l’une de ses tâches, Odoo écrit son nom dans les
 messages de la tâche. La personne peut l’y lire, même si elle ne peut pas l’ouvrir.
+
+Si un projet est vendu par jalons, un vendeur doit relier à la commande chaque jalon que
+cette personne crée.

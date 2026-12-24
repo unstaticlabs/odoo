@@ -362,6 +362,11 @@ class ProjectTask(models.Model):
         # The form sends back the sales order item that Odoo proposes.
         return super().write(self._usl_without_closed_links(vals) if self._usl_is_contributor() else vals)
 
+    def _inverse_partner_id(self):
+        # Odoo takes the task off the order of the former customer, which this person cannot do themselves.
+        tasks = self.sudo() if self._usl_is_contributor() else self
+        super(ProjectTask, tasks)._inverse_partner_id()
+
 
 class ProjectTaskRecurrence(models.Model):
     _inherit = "project.task.recurrence"

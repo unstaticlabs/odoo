@@ -56,3 +56,6 @@ whoever opens it reads everything in it.
 
 When a colleague links something to one of their tasks, Odoo writes its name in the
 messages of the task. They can read it there, even if they cannot open it.
+
+If a project is sold by milestones, a salesperson must link each milestone this person
+creates to the order.

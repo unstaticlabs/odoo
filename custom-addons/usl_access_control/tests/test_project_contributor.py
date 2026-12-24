@@ -92,7 +92,7 @@ class TestProjectContributor(TransactionCase):
                     said = self.called(self.env[model].browse(record.id), "web_read", spec)
                     self.assertNotIn("Private", str(said))
                     if kind == "form" and self.env[model].with_user(self.contributor).has_access("create"):
-                        self.called(self.env[model].with_context(default_project_id=self.shared.id), "onchange", {}, [], spec)
+                        self.called(self.env[model], "onchange", {}, [], spec, context={"default_project_id": self.shared.id})
         days = self.called(self.env["project.task"], "get_unusual_days", "2026-12-21", "2026-12-27")
         self.assertEqual((days["2026-12-23"], days["2026-12-27"]), (False, True))
 
@@ -304,16 +304,31 @@ class TestProjectContributor(TransactionCase):
         for more in (self.env["res.groups"], self.env.ref("sales_team.group_sale_salesman")):
             self.contributor.group_ids += more
             cases = {
-                "new": (Task, new, line),
-                "sub-task of a list": (Task.with_context(default_sale_line_id=False), {"name": "Sub-task", "project_id": self.shared.id}, line),
-                "new with a milestone": (Task, {**new, "milestone_id": milestone.id}, other),
-                "moved": (own.copy({"project_id": False}), {"project_id": self.shared.id, "sale_line_id": False}, line),
+                "new": (Task, new, {}, line),
+                "sub-task of a list": (Task, {"name": "Sub-task", "project_id": self.shared.id}, {"default_sale_line_id": False}, line),
+                "new with a milestone": (Task, {**new, "milestone_id": milestone.id}, {}, other),
+                "moved": (own.copy({"project_id": False}), {"project_id": self.shared.id, "sale_line_id": False}, {}, line),
             }
-            for case, (task, vals, expected) in cases.items():
+            for case, (task, vals, context, expected) in cases.items():
                 with self.subTest(case=case, sales=bool(more)):
-                    [row] = self.called(task, "web_save", vals, {"sale_line_id": {}})
+                    [row] = self.called(task, "web_save", vals, {"sale_line_id": {}}, context=context)
                     self.assertFalse(row["sale_line_id"])
                     self.assertEqual(Task.browse(row["id"]).sale_line_id, expected)
+
+    def test_a_task_leaves_the_order_of_its_former_customer(self):
+        if "sale_line_id" not in self.task._fields:
+            self.skipTest("Sales is not installed")
+        line = self.sell(self.shared)
+        someone = self.env["res.partner"].create({"name": "Another customer"})
+        self.shared.message_subscribe(partner_ids=someone.ids)
+        for customer in (someone, someone.browse()):
+            for method, more in (("write", []), ("web_save", [{"partner_id": {}}])):
+                with self.subTest(customer=customer.name, method=method):
+                    task = self.env["project.task"].create({"name": "Sold", "project_id": self.shared.id})
+                    self.assertEqual((task.sale_line_id, task.partner_id), (line, self.client))
+                    self.called(task, method, {"partner_id": customer.id, "sale_line_id": False}, *more)
+                    self.assertEqual(task.partner_id, customer)
+                    self.assertFalse(task.sale_line_id or task.sale_order_id)
 
     def test_the_next_recurring_task_keeps_its_order_line(self):
         if "sale_line_id" not in self.task._fields:
