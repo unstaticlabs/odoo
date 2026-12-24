@@ -71,8 +71,8 @@ source journal items and documents.
 
 The French income statement distinguishes production sold from merchandise
 sales and commercial margin: account `701` belongs to the former and `707` to
-the latter. In the balance sheet, an associate current account `455` is
-financial debt, not a supplier payable. Those classifications explain why a
+the latter. In the balance sheet, a credit balance on an associate current account `455`
+appears as financial debt, not as a supplier payable. Those classifications explain why a
 balance can be correct while appearing in a different section than expected.
 
 Management indicators state their unit and formula. A ratio without a valid
