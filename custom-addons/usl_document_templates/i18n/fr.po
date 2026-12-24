@@ -108,6 +108,7 @@ msgstr "code APE"
 
 #. module: usl_document_templates
 #: model:usl.document.template,name:usl_document_templates.template_accounting_statement_v1
+#: model:usl.document.template,name:usl_document_templates.template_accounting_statement_v2
 msgid "Accounting statement"
 msgstr "État comptable"
 
@@ -1507,3 +1508,23 @@ msgstr "Siège social : %(address)s"
 #: code:addons/usl_document_templates/models/res_config_settings.py:0
 msgid "Label"
 msgstr "Libellé"
+
+#. module: usl_document_templates
+#: model:ir.model.fields,field_description:usl_document_templates.field_res_config_settings__usl_document_renderer_status
+msgid "Usl Document Renderer Status"
+msgstr "État du service de rendu des documents"
+
+#. module: usl_document_templates
+#: model_terms:ir.ui.view,arch_db:usl_document_templates.view_document_letter_form
+msgid "Freeze the letter content and create its immutable official PDF."
+msgstr "Fige le contenu de la lettre et crée son PDF officiel immuable."
+
+#. module: usl_document_templates
+#: model_terms:ir.ui.view,arch_db:usl_document_templates.view_document_letter_form
+msgid "Record that the finalized letter has been delivered through the selected method."
+msgstr "Enregistre que la lettre finalisée a été remise par le moyen sélectionné."
+
+#. module: usl_document_templates
+#: model_terms:ir.ui.view,arch_db:usl_document_templates.view_document_letter_form
+msgid "Create a new draft version linked to this issued letter; the original remains unchanged."
+msgstr "Crée une nouvelle version en brouillon liée à cette lettre émise ; l’original reste inchangé."

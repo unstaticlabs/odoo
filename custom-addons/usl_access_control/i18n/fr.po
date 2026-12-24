@@ -20,72 +20,89 @@ msgid "Recoverability-based roles, protected actions, and agent auditability"
 msgstr "Rôles fondés sur la réversibilité, actions protégées et traçabilité des agents"
 
 #. module: usl_access_control
+#: model:ir.module.category,name:usl_access_control.module_category_distribution_access
 msgid "USL Distribution"
 msgstr "Distribution USL"
 
 #. module: usl_access_control
+#: model:res.groups.privilege,name:usl_access_control.privilege_distribution_role
 msgid "Distribution Role"
 msgstr "Rôle de la Distribution"
 
 #. module: usl_access_control
+#: model:res.groups.privilege,name:usl_access_control.privilege_identity_type
 msgid "Identity Type"
 msgstr "Type d’identité"
 
 #. module: usl_access_control
+#: model:res.groups.privilege,name:usl_access_control.privilege_special_capabilities
 msgid "Special Capabilities"
 msgstr "Capacités spéciales"
 
 #. module: usl_access_control
+#: model:res.groups,name:usl_access_control.group_audit_reader
 msgid "Distribution Audit Reader"
 msgstr "Lecteur du journal de la Distribution"
 
 #. module: usl_access_control
+#: model:res.groups,comment:usl_access_control.group_audit_reader
 msgid "Inspect attributable Agent mutations and protected actions without changing audit history."
 msgstr "Consulter les modifications attribuables aux agents et les actions protégées sans modifier l’historique d’audit."
 
 #. module: usl_access_control
 #. odoo-python
 #: code:addons/usl_access_control/models/res_users.py:0
+#: model:ir.model.fields,field_description:usl_access_control.field_res_users__usl_has_irreversible_actions
+#: model:res.groups,name:usl_access_control.group_irreversible_actions
 msgid "Irreversible Actions"
 msgstr "Actions irréversibles"
 
 #. module: usl_access_control
+#: model:res.groups,comment:usl_access_control.group_irreversible_actions
 msgid "Permit permanent deletion, lock changes, authorization changes, destructive technical maintenance, and other protected actions."
 msgstr "Autoriser la suppression définitive, les changements de verrou, les changements d’autorisation, la maintenance technique destructive et les autres actions protégées."
 
 #. module: usl_access_control
 #. odoo-python
 #: code:addons/usl_access_control/models/res_users.py:0
+#: model:ir.model.fields,field_description:usl_access_control.field_res_users__usl_is_ai_agent
+#: model:res.groups,name:usl_access_control.group_ai_agent
 msgid "AI Agent"
 msgstr "Agent IA"
 
 #. module: usl_access_control
+#: model:res.groups,comment:usl_access_control.group_ai_agent
 msgid "Marks an autonomous identity. Combine with application groups; irreversible actions remain explicitly denied."
 msgstr "Identifie un compte autonome. À combiner avec les groupes des applications ; les actions irréversibles restent explicitement interdites."
 
 #. module: usl_access_control
 #. odoo-python
 #: code:addons/usl_access_control/models/res_users.py:0
+#: model:res.groups,name:usl_access_control.group_accounting_reviewer
 msgid "Accounting Reviewer"
 msgstr "Réviseur comptable"
 
 #. module: usl_access_control
+#: model:res.groups,comment:usl_access_control.group_accounting_reviewer
 msgid "Annual-review Accounting work in unlocked periods, including draft adjustments, posting, reset, and reconciliation; excludes locks and permanent deletion."
 msgstr "Travaux de révision annuelle en Comptabilité dans les périodes non verrouillées, notamment ajustements de brouillons, comptabilisation, remise en brouillon et lettrage ; hors verrous et suppression définitive."
 
 #. module: usl_access_control
 #. odoo-python
 #: code:addons/usl_access_control/models/res_users.py:0
+#: model:res.groups,name:usl_access_control.group_technical_administrator
 msgid "Technical Administrator"
 msgstr "Administrateur technique"
 
 #. module: usl_access_control
+#: model:res.groups,comment:usl_access_control.group_technical_administrator
 msgid "Operate B2C, Projects and Documents and inspect technical configuration; security, locks, audit deletion and irreversible maintenance remain protected."
 msgstr "Exploiter le B2C, les Projets et les Documents et consulter la configuration technique ; la sécurité, les verrous, la suppression de l’audit et la maintenance irréversible restent protégés."
 
 #. module: usl_access_control
 #. odoo-python
 #: code:addons/usl_access_control/models/res_users.py:0
+#: model:res.groups,name:usl_access_control.group_distribution_administrator
 msgid "Full Product Administrator"
 msgstr "Administrateur complet du produit"
 
@@ -94,6 +111,7 @@ msgid "All Distribution applications and technical administration through an att
 msgstr "Toutes les applications de la Distribution et l’administration technique au moyen d’un compte utilisateur attribuable."
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_res_users__usl_access_summary
 msgid "Effective Distribution access"
 msgstr "Accès effectif à la Distribution"
 
@@ -148,26 +166,32 @@ msgid "USL Distribution Audit Event"
 msgstr "Événement d’audit de la Distribution USL"
 
 #. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__event_type__mutation
 msgid "Agent mutation"
 msgstr "Modification par un agent"
 
 #. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__event_type__protected_action
 msgid "Protected action"
 msgstr "Action protégée"
 
 #. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__outcome__succeeded
 msgid "Succeeded"
 msgstr "Réussie"
 
 #. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__operation__create
 msgid "Create"
 msgstr "Créer"
 
 #. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__operation__write
 msgid "Update"
 msgstr "Mettre à jour"
 
 #. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__operation__unlink
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -188,6 +212,8 @@ msgid "Distribution audit events cannot be deleted."
 msgstr "Les événements d’audit de la Distribution ne peuvent pas être supprimés."
 
 #. module: usl_access_control
+#: model:ir.actions.act_window,name:usl_access_control.action_usl_audit_event
+#: model:ir.ui.menu,name:usl_access_control.menu_usl_distribution_audit
 msgid "Distribution Audit"
 msgstr "Audit de la Distribution"
 
@@ -197,26 +223,32 @@ msgid "Change evidence"
 msgstr "Preuve des modifications"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__occurred_at
 msgid "Occurred At"
 msgstr "Date et heure"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__actor_id
 msgid "Actor"
 msgstr "Auteur"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__actor_is_agent
 msgid "Actor Is Agent"
 msgstr "L’auteur est un agent"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__event_type
 msgid "Event Type"
 msgstr "Type d’événement"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__outcome
 msgid "Outcome"
 msgstr "Résultat"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__model_name
 msgid "Model Name"
 msgstr "Nom du modèle"
 
@@ -225,30 +257,37 @@ msgid "Record Ids"
 msgstr "Identifiants des enregistrements"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__record_count
 msgid "Record Count"
 msgstr "Nombre d’enregistrements"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__operation
 msgid "Operation"
 msgstr "Opération"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__action_name
 msgid "Action Name"
 msgstr "Nom de l’action"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__action_key
 msgid "Action Key"
 msgstr "Clé de l’action"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__policy_digest
 msgid "Policy Digest"
 msgstr "Empreinte de la politique"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__changes_json
 msgid "Changes Json"
 msgstr "Modifications JSON"
 
 #. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__origin
 msgid "Origin"
 msgstr "Origine"
 
@@ -431,6 +470,9 @@ msgstr "Client MCP"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__name
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_credential__name
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_key_wizard__name
 msgid "Name"
 msgstr "Nom"
 
@@ -441,6 +483,7 @@ msgstr "Seuls les utilisateurs internes peuvent connecter un agent."
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__purpose
 msgid "Purpose"
 msgstr "Mission"
 
@@ -465,6 +508,7 @@ msgstr "Se connecter à Odoo"
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
 #: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
 #: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent__state__suspended
 msgid "Suspended"
 msgstr "Suspendu"
 
@@ -1190,6 +1234,8 @@ msgstr "Agents"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent__state__active
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_credential__status__active
 msgid "Active"
 msgstr "Actif"
 
@@ -1285,6 +1331,7 @@ msgstr "Identifiants de connexion"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__audit_event_ids
 msgid "Activity"
 msgstr "Activité"
 
@@ -1312,3 +1359,231 @@ msgstr "<span class=\"o_form_label\">Agents</span>\n                        <spa
 #: model_terms:ir.ui.view,arch_db:usl_access_control.view_users_form_simple_agents
 msgid "Manage Agents"
 msgstr "Gérer les agents"
+
+#. module: usl_access_control
+#: model:ir.model.constraint,message:usl_access_control.constraint_usl_agent_connect_grant_code_hash_unique
+msgid "A connection code can belong to only one grant."
+msgstr "Un code de connexion ne peut appartenir qu’à une seule autorisation."
+
+#. module: usl_access_control
+#: model:ir.model.constraint,message:usl_access_control.constraint_usl_agent_credential_native_key_unique
+msgid "A native API key can belong to only one Agent credential."
+msgstr "Une clé API native ne peut appartenir qu’à un seul identifiant de connexion d’agent."
+
+#. module: usl_access_control
+#: model:ir.model.constraint,message:usl_access_control.constraint_usl_agent_user_unique
+msgid "An Odoo user can back only one Agent."
+msgstr "Un utilisateur Odoo ne peut correspondre qu’à un seul agent."
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_res_users__usl_owned_agent_count
+msgid "Usl Owned Agent Count"
+msgstr "Nombre d’agents détenus"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__access_summary
+msgid "Access Summary"
+msgstr "Résumé des accès"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__active_credential_count
+msgid "Active Credential Count"
+msgstr "Nombre d’identifiants de connexion actifs"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__authority_reduced_at
+msgid "Authority Reduced At"
+msgstr "Droits réduits le"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__authority_reduction_reason
+msgid "Authority Reduction Reason"
+msgstr "Motif de la réduction des droits"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__company_id
+msgid "Default company"
+msgstr "Société par défaut"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__company_ids
+msgid "Companies"
+msgstr "Sociétés"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__credential_ids
+msgid "API keys"
+msgstr "Clés API"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__delegated_group_ids
+msgid "Application access"
+msgstr "Accès aux applications"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__expense_receipt_waiver_authority
+msgid "May record receipt decisions"
+msgstr "Peut enregistrer des décisions sur les justificatifs"
+
+#. module: usl_access_control
+#: model:ir.model.fields,help:usl_access_control.field_usl_agent__expense_receipt_waiver_authority
+msgid "Continuing an expense without a receipt is a documented decision rather than ordinary data entry, so an Agent cannot take it on its own. Enabling this is the owner's explicit acceptance that this Agent may record the decision on their authority. The Agent still has to preview the decision and confirm it in a second call, and the owner stays accountable for what it records."
+msgstr "Continuer une dépense sans justificatif est une décision documentée, et non une saisie ordinaire : un agent ne peut donc pas la prendre seul. En activant cette option, le propriétaire accepte explicitement que cet agent enregistre la décision en vertu de ses droits. L’agent doit toujours prévisualiser la décision, puis la confirmer par un second appel. Le propriétaire reste responsable de ce que l’agent enregistre."
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__image_1920
+msgid "Avatar"
+msgstr "Avatar"
+
+#. module: usl_access_control
+#: model:ir.model.fields,help:usl_access_control.field_usl_agent__image_1920
+msgid "The picture shown for this Agent wherever it appears, such as chatter."
+msgstr "Image affichée pour cet agent partout où il apparaît, par exemple dans le fil de discussion."
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__last_used_at
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_credential__last_used_at
+msgid "Last Used At"
+msgstr "Dernière utilisation le"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__owner_id
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__owner_id
+msgid "Owner"
+msgstr "Propriétaire"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__state
+msgid "State"
+msgstr "État"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent__suspension_reason
+msgid "Suspension Reason"
+msgstr "Motif de la suspension"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_credential__expiration_date
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_key_wizard__expiration_date
+msgid "Expiration Date"
+msgstr "Date d’expiration"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_credential__status
+msgid "Status"
+msgstr "Statut"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_key_wizard__duration
+msgid "Duration"
+msgstr "Durée"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_transfer_wizard__consequence
+msgid "Consequence"
+msgstr "Conséquence"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_transfer_wizard__new_owner_id
+msgid "New Owner"
+msgstr "Nouveau propriétaire"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__company_id
+msgid "Company"
+msgstr "Société"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__correlation_id
+msgid "Correlation"
+msgstr "Corrélation"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__credential_id
+msgid "Credential"
+msgstr "Identifiant de connexion"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__record_ids
+msgid "Record"
+msgstr "Enregistrement"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__remote_address
+msgid "Remote Address"
+msgstr "Adresse distante"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__request_id
+msgid "Request"
+msgstr "Requête"
+
+#. module: usl_access_control
+#: model:ir.model.fields,field_description:usl_access_control.field_usl_audit_event__user_agent
+msgid "User Agent"
+msgstr "Agent utilisateur"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__res_users__usl_identity_classification__agent
+msgid "Autonomous Agent"
+msgstr "Agent autonome"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_credential__status__expired
+msgid "Expired"
+msgstr "Expiré"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_credential__status__revoked
+msgid "Revoked"
+msgstr "Révoqué"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_key_wizard__duration__1826
+msgid "5 years"
+msgstr "5 ans"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_key_wizard__duration__365
+msgid "1 year"
+msgstr "1 an"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_key_wizard__duration__90
+msgid "90 days"
+msgstr "90 jours"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_agent_key_wizard__duration__custom
+msgid "Custom date"
+msgstr "Date personnalisée"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__event_type__api_call
+msgid "Agent API call"
+msgstr "Appel d’API par un agent"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__operation__call
+msgid "Call"
+msgstr "Appel"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__operation__read
+msgid "Read"
+msgstr "Lecture"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__outcome__denied
+msgid "Denied"
+msgstr "Refusée"
+
+#. module: usl_access_control
+#: model:ir.model.fields.selection,name:usl_access_control.selection__usl_audit_event__outcome__failed
+msgid "Failed"
+msgstr "Échouée"
+
+#. module: usl_access_control
+#: model:res.groups,comment:usl_access_control.group_distribution_administrator
+msgid "All Distribution applications and technical administration through an attributable user identity. Irreversible Actions remain a separate capability."
+msgstr "Toutes les applications de la Distribution et l’administration technique, au moyen d’une identité d’utilisateur attribuable. Les actions irréversibles restent une capacité distincte."
