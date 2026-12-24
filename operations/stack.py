@@ -5301,6 +5301,9 @@ def smoke_command(arguments: argparse.Namespace) -> int:
         **({} if admission is None else {"admission": admission}),
     }
     print(json.dumps(result, indent=None if arguments.json else 2, sort_keys=True))
+    if failures:
+        # The release launcher keeps only the last stderr line of a failed command.
+        print(f"usl-stack: {_AdmissionCheckFailure(result, target)}", file=sys.stderr)
     return 0 if not failures else 2
 
 

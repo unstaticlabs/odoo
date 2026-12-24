@@ -689,8 +689,9 @@ class ObservationCommandTests(unittest.TestCase):
     def run_command(self, handler, odoo_controls=None):
         import argparse
         import io
-        from contextlib import redirect_stdout
+        from contextlib import redirect_stderr, redirect_stdout
 
+        self.stderr = io.StringIO()
         target, host, status, release = self.deployed()
         host = self.recording_host(target, host, odoo_controls)
         output = io.StringIO()
@@ -708,6 +709,7 @@ class ObservationCommandTests(unittest.TestCase):
                 side_effect=AssertionError("observation provisioned MCP authority"),
             ),
             redirect_stdout(output),
+            redirect_stderr(self.stderr),
         ):
             code = handler(argparse.Namespace(target="production", targets=TARGETS, json=True))
         return code, json.loads(output.getvalue()), host
@@ -736,12 +738,17 @@ class ObservationCommandTests(unittest.TestCase):
             "payment_failed": "odoo:failed-payments",
             "sign_archive_failed": "odoo:failed-signature-archives",
         }
-        for control, code in expected.items():
-            with self.subTest(control=control):
-                status, report, _host = self.run_command(smoke_command, {control: 1})
-                self.assertEqual((status, report["failures"]), (2, [code]))
+        cases = [({control: 1}, [code]) for control, code in expected.items()]
+        cases.append(({"failed_mail": 2, "failed_documents": 1}, ["odoo:failed-mail", "odoo:failed-documents"]))
+        for controls, codes in cases:
+            with self.subTest(controls=controls):
+                status, report, _host = self.run_command(smoke_command, controls)
+                self.assertEqual((status, report["failures"]), (2, codes))
+                cause = f"usl-runtime-smoke/v1 failed: {', '.join(sorted(codes))}"
                 refusal = _AdmissionCheckFailure(report, load_target("production", TARGETS))
-                self.assertEqual(str(refusal), f"usl-runtime-smoke/v1 failed: {code}")
+                self.assertEqual(str(refusal), cause)
+                # The preflight of the launcher reads the cause from this line.
+                self.assertEqual(self.stderr.getvalue().strip().splitlines()[-1], f"usl-stack: {cause}")
 
     def test_health_observes_authority_with_reads_only(self) -> None:
         from operations.stack import health_command
