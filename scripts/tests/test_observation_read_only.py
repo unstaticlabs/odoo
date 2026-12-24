@@ -733,13 +733,13 @@ class ObservationCommandTests(unittest.TestCase):
 
         expected = {
             "failed_mail": "odoo:failed-mail",
-            "failed_documents": "odoo:failed-documents",
             "bank_failed": "odoo:failed-bank-imports",
             "payment_failed": "odoo:failed-payments",
             "sign_archive_failed": "odoo:failed-signature-archives",
         }
         cases = [({control: 1}, [code]) for control, code in expected.items()]
-        cases.append(({"failed_mail": 2, "failed_documents": 1}, ["odoo:failed-mail", "odoo:failed-documents"]))
+        cases.append(({"failed_mail": 2, "bank_failed": 1}, ["odoo:failed-mail", "odoo:failed-bank-imports"]))
+        cases.append(({"failed_mail": 1, "failed_documents": 1}, ["odoo:failed-mail"]))
         for controls, codes in cases:
             with self.subTest(controls=controls):
                 status, report, _host = self.run_command(smoke_command, controls)
@@ -749,6 +749,15 @@ class ObservationCommandTests(unittest.TestCase):
                 self.assertEqual(str(refusal), cause)
                 # The preflight of the launcher reads the cause from this line.
                 self.assertEqual(self.stderr.getvalue().strip().splitlines()[-1], f"usl-stack: {cause}")
+
+    def test_smoke_reports_a_failed_document_without_refusing(self) -> None:
+        """One file that Paperless refused stopped every release (2026-12-24)."""
+        from operations.stack import smoke_command
+
+        code, report, _host = self.run_command(smoke_command, {"failed_documents": 3})
+        self.assertEqual((code, report["status"], report["failures"]), (0, "passed", []))
+        self.assertEqual(report["controls"]["odoo"]["failed_documents"], 3)
+        self.assertEqual(self.stderr.getvalue(), "")
 
     def test_health_observes_authority_with_reads_only(self) -> None:
         from operations.stack import health_command
