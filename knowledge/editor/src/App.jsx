@@ -217,20 +217,26 @@ function Canvas({ live, host, element, t }) {
         setTimeout(() => setEditing(id));
     };
     const writeEarly = (event) => {
-        const text = live.text(opening.current)?.toString();
+        const id = opening.current;
+        const text = live.text(id)?.toString();
         const letter = event.key.length === 1 ? event.key : { Enter: "\n", Backspace: "" }[event.key];
-        if (event.key === "Escape" || !picked.current.has(opening.current)) {
+        if (event.key === "Escape" || text === undefined || !picked.current.has(id)) {
             opening.current = null;
             return false;
         }
-        if (text === undefined || letter === undefined || event.metaKey || event.ctrlKey) {
+        if (letter === undefined || event.metaKey || event.ctrlKey) {
             return false;
         }
         event.preventDefault();
-        live.writeText(opening.current, letter ? text + letter : [...text].slice(0, -1).join(""));
+        live.writeText(id, letter ? text + letter : [...text].slice(0, -1).join(""));
         return true;
     };
+    const undo = () => {
+        opening.current = null;
+        choosing(() => live.undo.undo());
+    };
     const remove = (cards, arrows) => {
+        opening.current = null;
         const gone = new Set([...cards.filter((node) => !node[LOCK]).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
         const cutOff = edges.filter(({ id, fromNode, toNode }) => gone.has(id) || gone.has(fromNode) || gone.has(toNode)).map(({ id }) => id);
         live.undo.stopCapturing();
@@ -529,7 +535,7 @@ function Canvas({ live, host, element, t }) {
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
-        z: (event) => choosing(() => (event.shiftKey ? live.undo.redo() : live.undo.undo())),
+        z: (event) => (event.shiftKey ? choosing(() => live.undo.redo()) : undo()),
         y: () => choosing(() => live.undo.redo()),
         d: duplicate,
         a: () => choose(nodes.map(({ id }) => id)),
@@ -899,7 +905,7 @@ function Canvas({ live, host, element, t }) {
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
                         {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
-                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => choosing(() => live.undo.undo())} redo={() => choosing(() => live.undo.redo())} />
+                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={undo} redo={() => choosing(() => live.undo.redo())} />
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                     </Panel>
                 )}
