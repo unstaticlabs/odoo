@@ -464,17 +464,7 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
                 with (
                     self.subTest(name, order=order),
                     self.cr.savepoint() as savepoint,
-                    patch.object(
-                        PaperlessClient,
-                        "get_document",
-                        return_value={
-                            "id": 1,
-                            "versions": [
-                                {"checksum": hashlib.sha256(content).hexdigest()}
-                                for content in (CONTENT, REPLACED)
-                            ],
-                        },
-                    ),
+                    self._paperless_with_two_versions(),
                 ):
                     document, *files = self._two_files_of_one_document()
                     first, second = files[::order]
@@ -490,6 +480,54 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
                     self.assertIn("remains in Documents", result["message"])
                     self.assertFalse(self._links(document))
                     savepoint.rollback()
+
+    def _link_of_an_older_version(self, document):
+        """Make the link as Odoo made it before it named several files."""
+        link = document.sudo().link_ids.filtered("active")
+        link.write({"version_id": "7301", "other_version_ids": [Command.clear()]})
+        self.env.flush_all()
+        self.env.invalidate_all()
+        return link
+
+    def test_a_link_from_before_names_each_file_of_the_record(self):
+        document, _first, second = self._two_files_of_one_document()
+        self._link_of_an_older_version(document)
+        [shown] = self._shown_versions(document)
+        self.assertIn("Version 7301", shown)
+        self.assertIn("Version 7302", shown)
+        # Another person's record does not add a file here.
+        second.sudo().write({"res_id": self.task.copy().id})
+        self.env.flush_all()
+        self.assertEqual(self._shown_versions(document), ["Version 7301"])
+
+    def test_a_link_from_before_never_names_a_removed_file(self):
+        for name, remove in (("keep", self._keep), ("remove", self._remove)):
+            for order in (1, -1):
+                with (
+                    self.subTest(name, order=order),
+                    self.cr.savepoint() as savepoint,
+                    self._paperless_with_two_versions(),
+                ):
+                    document, *files = self._two_files_of_one_document()
+                    link = self._link_of_an_older_version(document)
+                    removed, kept = files[::order]
+                    remove(removed, self.user)
+                    number = kept.name.removesuffix(".pdf")
+                    self.assertEqual(
+                        self._shown_versions(document), [f"Version {number}"],
+                    )
+                    self.assertEqual(link.version_id, number)
+                    savepoint.rollback()
+
+    @staticmethod
+    def _paperless_with_two_versions():
+        versions = [
+            {"checksum": hashlib.sha256(content).hexdigest()}
+            for content in (CONTENT, REPLACED)
+        ]
+        return patch.object(
+            PaperlessClient, "get_document", return_value={"id": 1, "versions": versions},
+        )
 
     def test_a_document_with_another_file_on_the_record_does_not_go_to_trash(self):
         document, first, second = self._two_files_of_one_document()

@@ -337,7 +337,25 @@ class UslDocumentLink(models.Model):
         main = versions.filtered(
             lambda version: version.paperless_version_id == self.version_id,
         )[:1]
-        return main | (self.sudo().other_version_ids & versions.sudo()).sudo(False)
+        others = self.sudo().other_version_ids | self._versions_of_files()
+        return main | (others & versions.sudo()).sudo(False)
+
+    def _versions_of_files(self):
+        """Return the versions that the files of this record contain.
+
+        A link of an older release names only one version. The files that are on
+        the record tell the others, so such a link needs no repair.
+        """
+        self.ensure_one()
+        versions = self.sudo().document_id.version_ids
+        if len(versions) < 2:
+            return versions.browse()
+        files = self.env["ir.attachment"]._usl_documents_files_on_record(
+            self.document_id, self.res_model, self.res_id,
+        )
+        return versions.filtered(
+            lambda version: version.checksum in files.values(),
+        )
 
     def action_open_record(self):
         self.ensure_one()

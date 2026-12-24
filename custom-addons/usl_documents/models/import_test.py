@@ -14,7 +14,7 @@ class BaseImport(models.TransientModel):
         # The client of Paperless reads this mark. It is on the cursor: a caller
         # cannot set it, as it could a context.
         data = self.env.cr.postrollback.data
-        data[IMPORT_TEST] = -1
+        data[IMPORT_TEST] = {}
         try:
             return super().execute_import(fields, columns, options, dryrun=dryrun)
         finally:

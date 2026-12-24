@@ -1370,7 +1370,7 @@ class UslDocument(models.Model):
         looks for the documents that lost their result.
         """
         cr = self.env.cr
-        if cr.postrollback.data.get(IMPORT_TEST):
+        if IMPORT_TEST in cr.postrollback.data:
             # The client sends nothing: there is no result to compare.
             return {}
         sent = cr.postrollback.data.get("usl_documents.access_sent")

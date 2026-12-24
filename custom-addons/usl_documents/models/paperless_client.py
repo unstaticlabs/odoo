@@ -198,24 +198,31 @@ class PaperlessClient:
         """Send a request to Paperless: each change of Paperless leaves here.
 
         Odoo undoes the rows of the test of an import, and Paperless would keep
-        its changes. So a test gets the answer of a change without the change.
+        its changes. So a test gets the answer of a change without the change,
+        and reads that answer again when it needs the same object later.
         """
-        data = self.env.cr.postrollback.data
+        answers = self.env.cr.postrollback.data.get(IMPORT_TEST)
+        method = request.get_method()
+        path = request.full_url.removeprefix(self.base_url)
         if (
-            not data.get(IMPORT_TEST)
-            or request.get_method() == "GET"
-            or request.full_url.endswith(self._SEARCH_PATHS)
+            answers is None
+            or path.endswith(self._SEARCH_PATHS)
+            or (method == "GET" and path not in answers)
         ):
             return urllib.request.urlopen(request, timeout=self.timeout)
-        answer = {}
-        if request.get_header("Content-type") == "application/json":
-            answer = json.loads(request.data)
-        if request.get_method() in ("PATCH", "PUT"):
-            current = self._request("GET", urllib.parse.urlsplit(request.full_url).path)
-            answer = {**current[0], **answer}
-        # A negative number is never the one of an object in Paperless.
-        data[IMPORT_TEST] -= 1
-        answer.setdefault("id", data[IMPORT_TEST])
+        if method == "GET":
+            answer = answers[path]
+        else:
+            answer = {}
+            if request.get_header("Content-type") == "application/json":
+                answer = json.loads(request.data)
+            if method in ("PATCH", "PUT"):
+                answer = {**self._request("GET", path)[0], **answer}
+            if method == "POST":
+                # A negative number is never the one of an object in Paperless.
+                answer.setdefault("id", -1 - len(answers))
+                path = f"{path}{answer['id']}/"
+            answers[path] = answer
         response = io.BytesIO(json.dumps(answer).encode())
         response.headers = {}
         return response

@@ -710,8 +710,16 @@ class UslDocumentOperation(models.Model):
                 and document.metadata_hash
             ):
                 known_metadata_hashes.add(document.metadata_hash)
-            if known_metadata_hashes and (
-                operation.metadata_hash not in known_metadata_hashes
+            # The synchronization can see the document of this upload first, and
+            # it knows no classification. An older document is another one.
+            other = bool(known_metadata_hashes) or (
+                document.create_date < operation.create_date
+            )
+            if other and (
+                (
+                    known_metadata_hashes
+                    and operation.metadata_hash not in known_metadata_hashes
+                )
                 or not self.env["usl.document"]._upload_can_reuse(
                     document,
                     operation,

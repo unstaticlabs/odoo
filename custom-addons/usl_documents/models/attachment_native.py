@@ -798,18 +798,28 @@ class IrAttachment(models.Model):
     def _usl_documents_other_files(self, document, record):
         """Return the other files of this record that this document contains."""
         self.ensure_one()
-        return self.env["usl.document.operation"].sudo().search(
+        files = self._usl_documents_files_on_record(document, record._name, record.id)
+        return self.sudo().union(*files) - self.sudo()
+
+    @api.model
+    def _usl_documents_files_on_record(self, document, res_model, res_id):
+        """Return {file: checksum} for the files of a record in this document."""
+        operations = self.env["usl.document.operation"].sudo().search(
             [
                 ("state", "=", "archived"),
-                ("source_attachment_id", "!=", self.id),
-                ("source_attachment_id.res_model", "=", record._name),
-                ("source_attachment_id.res_id", "=", record.id),
+                ("source_attachment_id.res_model", "=", res_model),
+                ("source_attachment_id.res_id", "=", res_id),
                 "|",
                 ("document_id", "=", document.id),
                 ("target_document_id", "=", document.id),
             ],
             order="id",
-        ).source_attachment_id
+        )
+        # The last operation of a file is the one of its present content.
+        return {
+            operation.source_attachment_id: operation.checksum
+            for operation in operations
+        }
 
     def _usl_documents_check_unlink(self, operation):
         """Return the archived document and the record that this person can unlink."""

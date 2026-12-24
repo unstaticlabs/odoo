@@ -25,7 +25,7 @@ class FakePaperless:
         path = request.full_url.removeprefix("http://paperless.invalid").split("?")[0]
         method = request.get_method()
         body = json.loads(request.data) if request.data else {}
-        item = re.fullmatch(r"(/api/\w+/)(\d+)/", path)
+        item = re.fullmatch(r"(/api/\w+/)(-?\d+)/", path)
         if method == "GET":
             answer = self.stored[path] if item else {"results": []}
         else:
@@ -34,6 +34,7 @@ class FakePaperless:
             if method == "POST" and "id" not in answer:
                 self.next_id += 1
                 answer["id"] = self.next_id
+                self.stored[f"{path}{self.next_id}/"] = answer
         response = io.BytesIO(json.dumps(answer).encode())
         response.headers = {}
         return response
@@ -106,6 +107,21 @@ class TestImportTest(SingleCopyCommon):
                 )
                 self.assertEqual(writes, [("POST", path)] * 2)
 
+    def test_a_tag_that_the_file_names_again(self):
+        """The test changes a tag that it made itself: Paperless has no such tag."""
+        writes = self._assert_only_the_import_writes(
+            "usl.paperless.tag",
+            ["id", "name"],
+            "__import__.synthetic_a,Synthetic one",
+            "__import__.synthetic_b,Synthetic two",
+            "__import__.synthetic_a,Synthetic three",
+        )
+        # The import tries the rows together first, then one by one.
+        self.assertEqual(writes[-1][0], "PATCH")
+        self.assertEqual(
+            self.env.ref("__import__.synthetic_a").name, "Synthetic three",
+        )
+
     def test_a_tag_that_exists_already(self):
         tag = self.env["usl.paperless.tag"].sudo().with_context(
             usl_documents_cache_write=True,
@@ -174,7 +190,7 @@ class TestImportTest(SingleCopyCommon):
     def test_every_write_uses_the_same_way_out(self):
         """No request of the client leaves Odoo by another way."""
         client = self.env["usl.document"]._paperless()
-        self.env.cr.postrollback.data[IMPORT_TEST] = -1
+        self.env.cr.postrollback.data[IMPORT_TEST] = {}
         self.addCleanup(self.env.cr.postrollback.data.pop, IMPORT_TEST, None)
         client.upload_multipart(b"synthetic", "a.pdf", "application/pdf")
         client.update_version(7001, b"synthetic", "a.pdf", "application/pdf")

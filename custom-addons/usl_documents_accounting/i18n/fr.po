@@ -523,8 +523,8 @@ msgstr ""
 #. module: usl_documents_accounting
 #. odoo-python
 #: code:addons/usl_documents_accounting/models/bank_statement.py:0
-msgid "Documents cannot store this official statement now. Try again in a few minutes. If it does not work, ask a Documents administrator to open this bank statement and to choose the document to use."
-msgstr "Documents ne peut pas conserver ce relevé officiel pour le moment. Réessayez dans quelques minutes. Si cela ne fonctionne pas, demandez à un administrateur de Documents d’ouvrir ce relevé bancaire et de choisir le document à utiliser."
+msgid "Documents cannot store this official statement now. Try again in a few minutes. If it does not work, ask a Documents administrator to open this bank statement."
+msgstr "Documents ne peut pas conserver ce relevé officiel pour le moment. Réessayez dans quelques minutes. Si cela ne fonctionne pas, demandez à un administrateur de Documents d’ouvrir ce relevé bancaire."
 
 #. module: usl_documents_accounting
 #. odoo-python

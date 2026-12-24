@@ -1,9 +1,15 @@
 import base64
+import logging
 
 from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.usl_accounting.models.bank_statement_review import (
+    is_accounting_operator,
+)
 from odoo.addons.usl_documents.models.paperless_client import PaperlessError
+
+_logger = logging.getLogger(__name__)
 
 BANK_STATEMENT_TAG_NAME = "Bank statement"
 
@@ -118,11 +124,19 @@ class AccountBankStatement(models.Model):
         for statement in self:
             evidence = statement.accepted_evidence_id.sudo()
             matches = self.env["usl.document"]
-            if evidence.paperless_archive_state == "failed":
+            if (
+                evidence.paperless_archive_state == "failed"
+                and statement._may_choose_bank_evidence()
+            ):
                 matches = evidence._documents_with_same_file().with_env(
                     self.env,
                 )._filtered_access("read")
             statement.bank_evidence_match_ids = matches.ids
+
+    def _may_choose_bank_evidence(self):
+        """Say if this person can give a document to this statement."""
+        self.ensure_one()
+        return is_accounting_operator(self.env.user) and self.has_access("write")
 
     def _additional_bank_review_blockers(self):
         self.ensure_one()
@@ -149,6 +163,9 @@ class AccountBankStatement(models.Model):
         evidence = self.accepted_evidence_id
         if not evidence:
             raise UserError(_("Accept the official statement before saving it in Documents."))
+        if evidence.paperless_archive_state != "processing":
+            # The queue goes on with the rights of the person who asks now.
+            evidence.sudo().paperless_requested_by_id = self.env.user
         evidence._process_bank_evidence_archive()
         self.invalidate_recordset()
         if evidence.paperless_archive_state == "failed":
@@ -346,6 +363,13 @@ class AccountBankIngestionFile(models.Model):
                 limit=1,
             )
         )
+        if not existing_link and not self._paperless_banking_tags():
+            raise UserError(
+                _(
+                    "Documents has no Banking classification. Synchronize "
+                    "its Paperless catalogs before retrying the archive.",
+                ),
+            )
         matches = self._documents_with_same_file()
         usable = matches.filtered(self._can_use_document)
         if matches and not usable and not existing_link:
@@ -363,16 +387,8 @@ class AccountBankIngestionFile(models.Model):
                     ),
                 )
             else:
-                banking_tags = self._paperless_banking_tags()
-                if not banking_tags:
-                    raise UserError(
-                        _(
-                            "Documents has no Banking classification. Synchronize "
-                            "its Paperless catalogs before retrying the archive.",
-                        ),
-                    )
                 required_tags = (
-                    banking_tags
+                    self._paperless_banking_tags()
                     | self._paperless_bank_statement_tag(ensure=True)
                 )
                 result = (
@@ -390,7 +406,7 @@ class AccountBankIngestionFile(models.Model):
                     )
                 )
         except (PaperlessError, AccessError, UserError) as error:
-            self._fail_bank_evidence(matches == usable and str(error))
+            self._fail_bank_evidence(error)
             return None
         operation = (
             self.env["usl.document.operation"].sudo().browse(result.get("operation_id"))
@@ -478,50 +494,47 @@ class AccountBankIngestionFile(models.Model):
         """Say if this document can support the statement without a decision.
 
         The person who asks must read it already, and only a person who can
-        change it gives it the level of accounting evidence. The queue acts for
-        the person who accepted the statement, or who follows the bank account.
+        change it gives it the level of accounting evidence. That person is the
+        last one who sent the statement, or who follows the bank account. When
+        only the queue asked, an administrator decides.
         """
         self.ensure_one()
+        source = self.sudo()
+        person = (
+            source.paperless_requested_by_id
+            | source.ingestion_id.config_id.responsible_user_id
+        ).filtered(lambda user: user.active and user.id != SUPERUSER_ID)[:1]
+        if not person:
+            return False
         evidence = (
             document.accounting_evidence and document.confidentiality == "accounting"
         )
-        person = (
-            self.env.user
-            | self.sudo().paperless_requested_by_id
-            | self.sudo().ingestion_id.config_id.responsible_user_id
-        ).filtered(lambda user: user.id != SUPERUSER_ID)[:1]
-        if not person:
-            return evidence and document.access_scope == "company"
         readable = document._readable_by(person, self.company_id)
         return bool(readable) and (evidence or readable.has_access("write"))
 
     @api.model
     def _ask_administrator_message(self):
-        """Say what to do, and nothing about a document that nobody may know."""
+        """Say what to do. The text is the same for each cause."""
         return _(
             "Documents cannot store this official statement now. Try again in a few "
             "minutes. If it does not work, ask a Documents administrator to open this "
-            "bank statement and to choose the document to use.",
+            "bank statement.",
         )
 
-    def _fail_bank_evidence(self, message=False):
+    def _fail_bank_evidence(self, cause="needs a decision of an administrator"):
+        """End the archive of this file; only the log gives the cause."""
+        _logger.warning("Bank statement file %s is not archived: %s", self.id, cause)
         self.sudo().write(
             {
                 "paperless_archive_state": "failed",
-                "paperless_archive_error": message or self._ask_administrator_message(),
+                "paperless_archive_error": self._ask_administrator_message(),
             },
         )
 
     def _fail_bank_evidence_operation(self, operation):
         """End the wait for an upload that Documents did not archive."""
         self.ensure_one()
-        Document = self.env["usl.document"]
-        same_file = (
-            operation.state == "duplicate"
-            or operation.error_message == Document._held_stored_message()
-            or self._documents_with_same_file()
-        )
-        self._fail_bank_evidence(not same_file and operation.error_message)
+        self._fail_bank_evidence(f"see upload {operation.id}")
         if operation.state == "duplicate" and not operation.acknowledged:
             # The statement shows the problem and the way on. Without a record
             # of its own, the held upload would wait for ever in Documents.
@@ -772,6 +785,22 @@ class AccountBankStatementCertification(models.Model):
 class UslDocument(models.Model):
     _inherit = "usl.document"
 
+    def _upload_can_reuse(self, document, operation, archive_context, source_record):
+        """Apply the rule of the statement when the upload is one of a statement.
+
+        The queue makes that upload, and it can read each document. So the
+        rights of the person who asked for the archive count here too.
+        """
+        usable = super()._upload_can_reuse(
+            document, operation, archive_context, source_record,
+        )
+        if not usable or not operation:
+            return usable
+        source_file = self.env["account.bank.ingestion.file"].sudo().search(
+            [("paperless_operation_id", "=", operation.id)], limit=1,
+        )
+        return not source_file or source_file._can_use_document(document)
+
     def action_use_for_bank_statement(self):
         """Link this document to the failed statement that has the same file."""
         self.ensure_one()
@@ -779,7 +808,8 @@ class UslDocument(models.Model):
         statement = self.env["account.bank.statement"].browse(
             int(self.env.context.get("bank_statement_id") or 0),
         ).exists()
-        statement.check_access("read")
+        statement._assert_account_user()
+        statement.check_access("write")
         if not statement or self not in statement.bank_evidence_match_ids:
             raise UserError(
                 _(
