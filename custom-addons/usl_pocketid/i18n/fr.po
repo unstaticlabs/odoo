@@ -1557,6 +1557,23 @@ msgstr ""
 #. module: usl_pocketid
 #. odoo-python
 #: code:addons/usl_pocketid/models/res_users.py:0
+msgid "Your session has ended. Sign in again."
+msgstr "Votre session est terminée. Connectez-vous à nouveau."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/res_users.py:0
+#: model_terms:ir.ui.view,arch_db:usl_pocketid.portal_my_security
+msgid ""
+"You sign in with Pocket ID. Change your password, passkeys, and second factor "
+"in Pocket ID."
+msgstr ""
+"Vous vous connectez avec Pocket ID. Modifiez votre mot de passe, vos clés "
+"d’accès et votre second facteur dans Pocket ID."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/res_users.py:0
 msgid "You can only open Pocket ID for your own account."
 msgstr "Vous pouvez ouvrir Pocket ID uniquement pour votre propre compte."
 

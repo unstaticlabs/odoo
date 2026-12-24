@@ -60741,7 +60741,7 @@
         "route:http:ANY:/spreadsheet/dashboard/data/<model(\"spreadsheet.dashboard\"):dashboard>": "f838c75bc9e276618a2d7ab290005829c3133c449a411d29dbae5f7a7c8e054c",
         "route:http:ANY:/web": "3d48e223eeabbeda0eee98c2cf2d9f3deb29f7f031ffbe8813e0d6c042c19a4d",
         "route:http:ANY:/web/assets/<string:unique>/<string:filename>": "0a9aaa7765eaeca3ded1a1923932d1914b9c6295bfddb117874b0f7454c3e4f2",
-        "route:http:ANY:/web/become": "c9602d47252a912797c0cba9f34524ebbef5c9d0f4c9ea3e9fb05b2cbd0c03bb",
+        "route:http:ANY:/web/become": "52c2156c955c9c88b902517e3911c527cecb660bb2e6a9de5fdb95d6f72c7de4",
         "route:http:ANY:/web/binary/company_logo": "f136d9be15103ccde13e1d20ebd438d21557a3f653dcb024f1112ab2b8986e52",
         "route:http:ANY:/web/content": "2a861464b73cfba6913bc0a6e6ed156a238253aaa9cebc954a013e23c704acd5",
         "route:http:ANY:/web/content/<int:id>": "5a44233d65b10414395799139e73cd4dbe592dee6c266b89b36f867e29006596",
@@ -124438,11 +124438,11 @@
         "rpc:analytic.plan.fields.mixin.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:analytic.plan.fields.mixin.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
         "rpc:auth.oauth.provider.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
-        "rpc:auth.passkey.key.action_delete_passkey": "a81eec185f873d39f6335f6b17ee3c78c8f94820d60fc131d89e5d5e5988cf7c",
+        "rpc:auth.passkey.key.action_delete_passkey": "803354cdc65a647502e45335dc5b2a19a4a017e7f47f7c127e1bef881b10e15f",
         "rpc:auth.passkey.key.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:auth.passkey.key.create.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:auth.passkey.key.create.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
-        "rpc:auth.passkey.key.create.make_key": "30dd806098dfc276d91bb59155479ee5d204bf9ff04dbdcaf71826dcacf7b3db",
+        "rpc:auth.passkey.key.create.make_key": "2044daf3c5cabb40ea11c68ee77ba64be51e5567cca87a474bbf196e709a0c1c",
         "rpc:auth.passkey.key.create.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
         "rpc:auth.passkey.key.create.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
         "rpc:auth.passkey.key.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
@@ -126098,7 +126098,7 @@
         "rpc:res.users.action_create_employee": "88687ec9901398a9b40e1d772b610a0d0cd001f8f3cc3cd8cea00e79a2c7ba50",
         "rpc:res.users.action_reset_password": "5c298967901fcd864154bef823313304e911a84410b674d2352b009c0bf5f900",
         "rpc:res.users.action_setup_outgoing_mail_server": "6f19c5209a534045cc16854804d9cce4cf420fe0b7abb23cef8a1ad0369d34f5",
-        "rpc:res.users.action_totp_disable": "d20db7d886036de50471c34715bdc43b8ec2c4a2b272f8ebbb7b23c5c7220442",
+        "rpc:res.users.action_totp_disable": "903ea8831abb17d7fc871b90a0abb47be34e2bfb610a557855a16e02ff1047f9",
         "rpc:res.users.action_totp_enable_wizard": "59ca6a0d017f6bfaf79ace0ab09273675810cc2d015f283b3269a5d065ee677f",
         "rpc:res.users.action_totp_invite": "ad9457af9a345f9f970c622943da077957f15905a5f819fb6ff45d1dfdfc5025",
         "rpc:res.users.apikeys.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
@@ -126156,7 +126156,7 @@
         "rpc:res.users.apikeys.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
         "rpc:res.users.auth_oauth": "11115c085f5eccacfc7dbe710cf38ccbf79a600e563c596997515113212d70b0",
         "rpc:res.users.authenticate": "9b306d139073ee56247af1d95e93cd1ccf40b7844f106c95c0fd7e6f223e95f7",
-        "rpc:res.users.change_password": "882b843a54b98bb71e17a3e6b2b52dd5d0966de21d505759ad0dbf1f8ccc59ef",
+        "rpc:res.users.change_password": "324f49fce727522f02454c2229281a254c914ff46b4bb2f1d4291b9bf36a039d",
         "rpc:res.users.copy": "75963ee209f5684d79e602815326d2bf02776d9074e76982b3dd5c8493fc5895",
         "rpc:res.users.copy_data": "3042de8f302e7434196647a5725da77e9b76396f27ae66a281576d804340793c",
         "rpc:res.users.deletion.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
@@ -183220,6 +183220,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/res_users.py:res.users.write:orm_write:4",
         "sink:usl_documents:custom-addons/usl_documents/models/res_users.py:res.users.write:sudo:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/controllers/main.py:PocketIDLogin.reauth_start:sudo:1",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/controllers/main.py:PocketIDPortal._prepare_portal_layout_values:sudo:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._check_single_pocketid_provider:sudo:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._usl_disable_default_odoo_oauth:orm_write:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._usl_disable_default_odoo_oauth:sudo:1",
@@ -183237,6 +183238,8 @@
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/oidc_identity.py:usl.oidc.identity._sync_oauth_binding:sudo:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._check_credentials:sudo:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._check_pocketid_user_policy:sudo:1",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._totp_try_setting:orm_write:1",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_is_pocketid_governed:sudo:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_create:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_write:1",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_write:2",
@@ -184204,6 +184207,9 @@
         "sink:usl_pocketid:custom-addons/usl_pocketid/controllers/main.py:PocketIDLogin.reauth_start:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/controllers/main.py:PocketIDPortal._prepare_portal_layout_values:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._check_single_pocketid_provider:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -184253,6 +184259,12 @@
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._check_pocketid_user_policy:sudo:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._totp_try_setting:orm_write:1": {
+          "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
+        },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_is_pocketid_governed:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_create:1": {
@@ -184686,6 +184698,7 @@
         "sink:usl_documents:custom-addons/usl_documents/models/res_users.py:res.users.write:orm_write:4": "0a3ca4477be9a24273434e8c641b2a9664d7801115f7b22af1cd8b6517e92291",
         "sink:usl_documents:custom-addons/usl_documents/models/res_users.py:res.users.write:sudo:1": "66478015bbecb8cd1488ac6a44eff2dc6a41d895a26db5f9ce1d1566ddfd9624",
         "sink:usl_pocketid:custom-addons/usl_pocketid/controllers/main.py:PocketIDLogin.reauth_start:sudo:1": "b2475f4890da90a799e9c5ab7ef4c2050ea2fd146badc481d7ca480263633e6f",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/controllers/main.py:PocketIDPortal._prepare_portal_layout_values:sudo:1": "10f8a2385e6620bae42dac6b1d4a5374f2f548f51aa8cc86045cafba1a420d60",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._check_single_pocketid_provider:sudo:1": "d0e7a38dcf4a70fb7dab09fe675beb5292deed4bf1818c02edc11124f301daff",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._usl_disable_default_odoo_oauth:orm_write:1": "32bceecc94b050959ab0b75fb663088e7d6c3a8f2969adc3f1ca6693d46d6c04",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider._usl_disable_default_odoo_oauth:sudo:1": "273befa5062e29fe81c17bbd707037142f0cc420d942164e7b3198ee60a6faf8",
@@ -184701,8 +184714,10 @@
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/auth_oauth_provider.py:auth.oauth.provider.write:orm_write:1": "668d5392c7840557c7b7fb613ca71e6da02499e3782340e549adc1e9b5622deb",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/oidc_identity.py:usl.oidc.identity._sync_oauth_binding:orm_write:1": "325f36125cbd3c14ecc930855ae8e166ef23abde3f2c3b4a912e6044e5cdcc4a",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/oidc_identity.py:usl.oidc.identity._sync_oauth_binding:sudo:1": "d6b4a5c6f1513df94484eec6bd48f1001ced08ac6261bee0a1da079427d35d49",
-        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._check_credentials:sudo:1": "f4cef1906ae78b863d34909d8c10038e3613ee89928432efa13a0fecb330872b",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._check_credentials:sudo:1": "137fffe9612b2e9ce3e716e8b11db952f1247ffb26334d0b87a367e3a0c2a6e9",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._check_pocketid_user_policy:sudo:1": "b7c9240a0e62e5c5ee65b755845a0c9afd5b93de24b3d90c018fc3f248deaa2f",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._totp_try_setting:orm_write:1": "c73f4949b1b42310612b033470182b151dadeb3390b1bb81696b248588730fe6",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_is_pocketid_governed:sudo:1": "424de6fb3029fdf7f2d442374fbfc3336f4e9e870c02630f0477b60b213a99c8",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_create:1": "d1cceb1f37722ed69597fc5b0ddc91f2253aeb07c5d569e449e7effdb6846b7f",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_write:1": "92c943e32cf31ba05a2bf40bcf664429307f9ab3b4df63d383793d5a5bf7de7d",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_apply_identity_configuration:orm_write:2": "922e2991d1e12e7a44b0613c3ee46f0b9d15b25d7c543b4984d982f0da85e34e",
