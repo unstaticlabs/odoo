@@ -102,7 +102,7 @@
     </t>
 
     <t t-name="usl_documents.DocumentBatchDialog">
-        <Dialog title="'Edit selected documents'" size="'md'">
+        <Dialog title.translate="Edit selected documents" size="'md'">
             <p t-esc="selectionSummary"/>
             <t t-if="state.phase === 'choose'">
                 <label for="usl_batch_operation" class="form-label">Change</label>
@@ -157,7 +157,7 @@
     </t>
 
     <t t-name="usl_documents.PermanentDeleteDialog">
-        <Dialog title="'Permanently delete document?'" size="'md'">
+        <Dialog title.translate="Permanently delete document?" size="'md'">
             <p>
                 This permanently removes <strong t-esc="props.documentName"/> from
                 Paperless. It cannot be restored. Odoo keeps an audit tombstone.
@@ -184,7 +184,7 @@
     </t>
 
     <t t-name="usl_documents.ShortcutSaveDialog">
-        <Dialog title="props.shortcut ? 'Update one-click shortcut' : 'Save as one-click shortcut'"
+        <Dialog title="this.dialogTitle"
                 size="'md'">
             <div t-if="state.loading" class="text-center text-muted p-4">
                 <i class="fa fa-circle-o-notch fa-spin me-2"/>Loading…
@@ -304,7 +304,7 @@
                                   t-esc="view.name"/>
                             <span class="o_usl_sidebar_label o_usl_sidebar_remove"
                                   role="button" tabindex="0"
-                                  t-att-aria-label="'Remove saved search ' + view.name"
+                                  t-att-aria-label="this.removeSavedSearchLabel(view)"
                                   t-on-click.stop="(event) => this.removePersonalView(view, event)">
                                 <i class="fa fa-times"/>
                             </span>
@@ -398,8 +398,8 @@
                         </div>
                         <label t-if="state.canUpload"
                                t-att-class="'btn btn-primary mb-0 ' + (state.uploading ? 'disabled' : '')"
-                               t-att-title="state.uploading ? 'Uploading document' : 'Upload document'"
-                               t-att-aria-label="state.uploading ? 'Uploading document' : 'Upload document'">
+                               t-att-title="this.uploadLabel"
+                               t-att-aria-label="this.uploadLabel">
                             <i class="fa fa-upload o_usl_upload_icon me-1"/>
                             <span class="o_usl_upload_label">
                                 <t t-if="state.uploading">Uploading…</t>
@@ -457,7 +457,7 @@
                                 type="button"
                                 t-att-class="'o_usl_tag_chip btn btn-sm ' + (this.isTagShortcutActive(tag) ? 'is-selected' : '')"
                                 t-att-style="'--tag-color:' + tag.color"
-                                t-att-title="'Filter by tag: ' + tag.name"
+                                t-att-title="this.filterByTagLabel(tag)"
                                 t-on-click="() => this.toggleTagFilter(tag)">
                             <span class="o_usl_tag_chip_label" t-esc="tag.name"/>
                         </button>
@@ -483,7 +483,7 @@
                                             t-key="'more-tag:' + tag.id"
                                             type="button"
                                             t-att-class="'dropdown-item d-flex align-items-center gap-2 rounded ' + (this.isTagShortcutActive(tag) ? 'active' : '')"
-                                            t-att-title="'Filter by tag: ' + tag.name"
+                                            t-att-title="this.filterByTagLabel(tag)"
                                             t-on-click="(event) => this.selectTagShortcut(tag, event)">
                                         <span class="o_usl_tag_color flex-shrink-0"
                                               t-att-style="'--tag-color:' + tag.color"/>
@@ -574,7 +574,7 @@
                                 <i class="fa fa-exclamation-triangle"/>
                                 <div class="flex-grow-1">
                                     <strong t-esc="operation.name"/>
-                                    <div class="small" t-esc="operation.error || 'Archive processing needs review.'"/>
+                                    <div class="small"><t t-if="operation.error" t-esc="operation.error"/><t t-else="">Archive processing needs review.</t></div>
                                 </div>
                                 <t t-call="usl_documents.ReviewActions">
                                     <t t-set="review" t-value="operation"/>
@@ -661,7 +661,7 @@
                                      t-key="document.id"
                                      class="card o_usl_document_card shadow-sm"
                                      role="button" tabindex="0"
-                                     t-att-aria-label="'Open ' + document.name"
+                                     t-att-aria-label="this.openDocumentLabel(document)"
                                      t-on-click="() => this.select(document)"
                                      t-on-keydown="(event) => this.onDocumentKeydown(event, document)">
                                 <label t-if="state.canEditMetadata" class="d-flex gap-2 align-items-center p-2" t-on-click.stop="() => {}" t-on-keydown.stop="() => {}">
@@ -673,8 +673,8 @@
                                     <button type="button"
                                             t-att-class="'o_usl_star_button btn btn-light rounded-circle ' + (document.is_starred ? 'is-starred' : '')"
                                             t-att-disabled="state.starring[document.id]"
-                                            t-att-title="document.is_starred ? 'Remove star' : 'Star for me'"
-                                            t-att-aria-label="document.is_starred ? 'Remove star' : 'Star for me'"
+                                            t-att-title="this.starLabel(document)"
+                                            t-att-aria-label="this.starLabel(document)"
                                             t-on-click.stop="() => this.toggleStar(document)"
                                             t-on-keydown.stop="() => {}">
                                         <i t-att-class="'fa ' + (document.is_starred ? 'fa-star' : 'fa-star-o')"/>
@@ -709,7 +709,7 @@
                                     <h6 class="card-title o_usl_document_title mb-1"
                                         t-esc="document.name"/>
                                     <div class="small text-muted text-truncate">
-                                        <t t-esc="document.correspondent || 'Unknown correspondent'"/>
+                                        <t t-if="document.correspondent" t-esc="document.correspondent"/><t t-else="">Unknown correspondent</t>
                                         <t t-if="document.document_type">
                                             · <t t-esc="document.document_type"/>
                                         </t>
@@ -729,7 +729,7 @@
                                         </span>
                                     </div>
                                     <div class="small text-muted mt-3 d-flex justify-content-between gap-2">
-                                        <span t-esc="this.formatDocumentDate(document.date) || 'No date'"/>
+                                        <span><t t-if="this.formatDocumentDate(document.date)" t-esc="this.formatDocumentDate(document.date)"/><t t-else="">No date</t></span>
                                         <span t-if="document.primary_link"
                                               class="text-truncate" style="max-width:55%">
                                             <i class="fa fa-link me-1"/>
@@ -910,7 +910,7 @@
                             <button type="button"
                                     t-att-class="'btn btn-sm btn-light border ' + (state.selected.is_starred ? 'text-warning' : '')"
                                     t-att-disabled="state.starring[state.selected.id]"
-                                    t-att-title="state.selected.is_starred ? 'Remove star' : 'Star for me'"
+                                    t-att-title="this.starLabel(state.selected)"
                                     t-on-click="() => this.toggleStar(state.selected)">
                                 <i t-att-class="'fa ' + (state.selected.is_starred ? 'fa-star' : 'fa-star-o')"/>
                             </button>
@@ -980,7 +980,7 @@
                                     type="button"
                                     class="btn btn-sm btn-primary text-nowrap"
                                     t-att-disabled="state.reviewing || !state.selected.can_mark_reviewed"
-                                    t-att-title="state.selected.review_blocker || 'Confirm that this document has been reviewed'"
+                                    t-att-title="this.reviewButtonTitle"
                                     t-on-click="markReviewed">
                                 <i t-if="state.reviewing"
                                    class="fa fa-circle-o-notch fa-spin me-1"/>
@@ -1087,8 +1087,7 @@
                                     placeholder.translate="Choose a date…"
                                     onApply.bind="saveDocumentDate"/>
                                 <span t-else=""
-                                      class="o_usl_readonly_value"
-                                      t-esc="selectedDocumentDateDisplay || 'Loading…'"/>
+                                      class="o_usl_readonly_value"><t t-if="selectedDocumentDateDisplay" t-esc="selectedDocumentDateDisplay"/><t t-else="">Loading…</t></span>
                                 <div t-if="state.selected.can_edit and suggestionFor('date')"
                                      class="o_usl_field_suggestion">
                                     <i class="fa fa-magic" aria-hidden="true"/>
@@ -1108,8 +1107,7 @@
                                 <Many2One t-if="state.selected.can_change_company"
                                           t-props="companyProps"/>
                                 <span t-else=""
-                                      class="o_usl_readonly_value"
-                                      t-esc="state.selected.company || 'Needs attention'"/>
+                                      class="o_usl_readonly_value"><t t-if="state.selected.company" t-esc="state.selected.company"/><t t-else="">Needs attention</t></span>
                             </div>
                         </div>
                         <div class="o_usl_detail_tags mt-3" t-ref="detailTags">
@@ -1127,8 +1125,8 @@
                                     <button t-if="state.selected.can_edit"
                                             type="button"
                                             class="o_usl_tag_remove btn p-0 ms-1"
-                                            t-att-aria-label="'Remove tag ' + tag.name"
-                                            t-att-title="'Remove ' + tag.name"
+                                            t-att-aria-label="this.removeTagLabel(tag)"
+                                            t-att-title="this.removeTagLabel(tag)"
                                             t-on-click="() => this.removeSelectedTag(tag.id)">
                                         <i class="fa fa-times"/>
                                     </button>
@@ -1206,8 +1204,7 @@
                                 <t t-foreach="state.selected.custom_fields"
                                    t-as="field" t-key="field.id">
                                     <dt class="col-5" t-esc="field.name"/>
-                                    <dd class="col-7 text-break"
-                                        t-esc="field.value === null || field.value === '' ? 'Not set' : field.value"/>
+                                    <dd class="col-7 text-break"><t t-if="field.value === null || field.value === ''">Not set</t><t t-else="" t-esc="field.value"/></dd>
                                 </t>
                             </dl>
                         </div>
@@ -1281,8 +1278,7 @@
                                     class="btn btn-link text-start text-decoration-none p-0 w-100"
                                     t-on-click="() => this.selectVersion(currentVersion)">
                                 <div class="d-flex justify-content-between gap-2">
-                                    <strong class="text-body"
-                                            t-esc="currentVersion.label || 'Current file'"/>
+                                    <strong class="text-body"><t t-if="currentVersion.label" t-esc="currentVersion.label"/><t t-else="">Current file</t></strong>
                                     <span>
                                         <span class="badge text-bg-primary">Current</span>
                                         <span t-if="currentVersion.is_received_original"
@@ -1291,8 +1287,7 @@
                                         </span>
                                     </span>
                                 </div>
-                                <small class="d-block text-muted text-truncate"
-                                       t-esc="currentVersion.filename || 'Document file'"/>
+                                <small class="d-block text-muted text-truncate"><t t-if="currentVersion.filename" t-esc="currentVersion.filename"/><t t-else="">Document file</t></small>
                                 <small t-if="currentVersion.submitted_by"
                                        class="d-block text-muted">
                                     Added by <t t-esc="currentVersion.submitted_by"/>
@@ -1331,8 +1326,7 @@
                                                 Received original
                                             </span>
                                         </div>
-                                        <small class="d-block text-muted text-truncate"
-                                               t-esc="version.filename || 'Document file'"/>
+                                        <small class="d-block text-muted text-truncate"><t t-if="version.filename" t-esc="version.filename"/><t t-else="">Document file</t></small>
                                         <small t-if="version.submitted_by"
                                                class="d-block text-muted">
                                             Added by <t t-esc="version.submitted_by"/>
@@ -1374,8 +1368,7 @@
                             <dd class="col-7 text-break font-monospace"
                                 t-esc="state.selected.checksum"/>
                             <dt class="col-5">Access checked</dt>
-                            <dd class="col-7"
-                                t-esc="state.selected.permission_checked_at || 'Not yet checked'"/>
+                            <dd class="col-7"><t t-if="state.selected.permission_checked_at" t-esc="state.selected.permission_checked_at"/><t t-else="">Not yet checked</t></dd>
                         </dl>
                     </details>
                     <div t-if="state.selectedLoading" class="text-center text-muted p-3">
@@ -1438,7 +1431,7 @@
                                 type="button"
                                 class="btn btn-outline-danger"
                                 t-att-disabled="state.selected.permanent_delete_blocker"
-                                t-att-title="state.selected.permanent_delete_blocker || 'Permanently delete from Paperless'"
+                                t-att-title="this.permanentDeleteTitle"
                                 t-on-click="requestPermanentDelete">
                             <i class="fa fa-trash me-1"/>Delete permanently
                         </button>

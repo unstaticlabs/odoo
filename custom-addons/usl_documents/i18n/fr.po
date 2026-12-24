@@ -160,8 +160,10 @@ msgstr ""
 "les deux applications."
 
 #. module: usl_documents
+#. odoo-javascript
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "A document title is required."
 msgstr "Le titre du document est obligatoire."
 
@@ -256,7 +258,9 @@ msgstr ""
 "avoir rétabli le service d’archivage."
 
 #. module: usl_documents
+#. odoo-javascript
 #: model:usl.document.smart.view,name:usl_documents.smart_view_accounting
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Accounting"
 msgstr "Comptabilité"
 
@@ -265,7 +269,7 @@ msgstr "Comptabilité"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_operation__accounting_evidence
 #: model:res.groups.privilege,name:usl_documents.res_groups_privilege_document_evidence
 msgid "Accounting Evidence"
-msgstr "justificatif comptable"
+msgstr "Justificatif comptable"
 
 #. module: usl_documents
 #: model:ir.model.fields,help:usl_documents.field_usl_document__accounting_evidence
@@ -278,12 +282,14 @@ msgid "Accounting Evidence Reader"
 msgstr "Lecteur de justificatifs comptables"
 
 #. module: usl_documents
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document__confidentiality__accounting
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__confidentiality__accounting
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_smart_view__system_rule__accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_search
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Accounting evidence"
-msgstr "justificatif comptable"
+msgstr "Justificatif comptable"
 
 #. module: usl_documents
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_operation__acknowledged
@@ -1083,8 +1089,10 @@ msgid "Current Version Label"
 msgstr "Étiquette de la version actuelle"
 
 #. module: usl_documents
+#. odoo-javascript
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
+#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Current file"
 msgstr "Fichier actuel"
 
@@ -1962,9 +1970,11 @@ msgid "HR documents"
 msgstr "Documents RH"
 
 #. module: usl_documents
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document__confidentiality__hr
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__confidentiality__hr
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_smart_view__system_rule__hr
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "HR restricted"
 msgstr "RH restreint"
 
@@ -2226,8 +2236,10 @@ msgid "Integration credential"
 msgstr "Titre d'intégration"
 
 #. module: usl_documents
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document__confidentiality__internal
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__confidentiality__internal
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Internal"
 msgstr "Interne"
 
@@ -3597,8 +3609,10 @@ msgstr ""
 "Odoo conserve sa trace et son historique d’audit."
 
 #. module: usl_documents
+#. odoo-javascript
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Paperless processing failed."
 msgstr "Le traitement Paperless a échoué."
 
@@ -3898,10 +3912,12 @@ msgid "Previous preview page"
 msgstr "Page d'aperçu précédente"
 
 #. module: usl_documents
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__group_by_1__confidentiality
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__group_by_2__confidentiality
 #: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_quick_filter__group_by_3__confidentiality
 #: model_terms:ir.ui.view,arch_db:usl_documents.view_usl_document_search
+#: code:addons/usl_documents/static/src/documents_app.js:0
 msgid "Privacy"
 msgstr "Confidentialité"
 
@@ -7648,3 +7664,609 @@ msgstr "Non classé"
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Choose a date…"
 msgstr "Choisir une date…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Update one-click shortcut"
+msgstr "Modifier le raccourci en un clic"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "One-click shortcut saved."
+msgstr "Raccourci en un clic enregistré."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The shortcut could not be saved."
+msgstr "Le raccourci n’a pas pu être enregistré."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No company"
+msgstr "Aucune société"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No correspondent"
+msgstr "Aucun correspondant"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No document type"
+msgstr "Aucun type de document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No linked employee"
+msgstr "Aucun employé lié"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Private"
+msgstr "Privé"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No privacy level"
+msgstr "Aucun niveau de confidentialité"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No review status"
+msgstr "Aucun état de vérification"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Other"
+msgstr "Autre"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No date"
+msgstr "Sans date"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Tag: %s"
+msgstr "Étiquette : %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "From"
+msgstr "De"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Linked record: %s"
+msgstr "Enregistrement lié : %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Current record"
+msgstr "Enregistrement actuel"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Has linked record"
+msgstr "Avec un enregistrement lié"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "No linked record"
+msgstr "Sans enregistrement lié"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Correspondent mapped to this Contact"
+msgstr "Correspondant associé à ce contact"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Archive ID: %s"
+msgstr "ID d’archive : %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Additional detail"
+msgstr "Détail complémentaire"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Review"
+msgstr "Vérification"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Document date from"
+msgstr "Date du document à partir du"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Document date to"
+msgstr "Date du document jusqu’au"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Added from"
+msgstr "Ajouté à partir du"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Added to"
+msgstr "Ajouté jusqu’au"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Archive ID"
+msgstr "ID d’archive"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Archive document %s"
+msgstr "Document d’archive %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Choose a company…"
+msgstr "Choisir une société…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Search more companies…"
+msgstr "Rechercher d’autres sociétés…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Choose or create a correspondent…"
+msgstr "Choisir ou créer un correspondant…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Search more correspondents…"
+msgstr "Rechercher d’autres correspondants…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Choose or create a document type…"
+msgstr "Choisir ou créer un type de document…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Search more document types…"
+msgstr "Rechercher d’autres types de document…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Searching Contacts…"
+msgstr "Recherche dans les contacts…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Use Contact: %s"
+msgstr "Utiliser le contact : %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Search Contacts…"
+msgstr "Rechercher dans les contacts…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Quick search: %s"
+msgstr "Recherche rapide : %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Add a tag…"
+msgstr "Ajouter une étiquette…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Search more tags…"
+msgstr "Rechercher d’autres étiquettes…"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Search is partially unavailable."
+msgstr "La recherche est partiellement indisponible."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Open %s"
+msgstr "Ouvrir %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Remove star"
+msgstr "Retirer des favoris"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Star for me"
+msgstr "Ajouter à mes favoris"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Filter by tag: %s"
+msgstr "Filtrer par étiquette : %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Remove tag %s"
+msgstr "Retirer l’étiquette %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Remove saved search %s"
+msgstr "Supprimer la recherche enregistrée %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Uploading document"
+msgstr "Importation du document en cours"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Upload document"
+msgstr "Importer un document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Confirm that this document has been reviewed"
+msgstr "Confirmer que ce document a été vérifié"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Permanently delete from Paperless"
+msgstr "Supprimer définitivement de Paperless"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The archive could not be loaded."
+msgstr "Les archives n’ont pas pu être chargées."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Tag %s"
+msgstr "Étiquette %s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "View saved for you."
+msgstr "Vue enregistrée pour vous."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The view could not be saved."
+msgstr "La vue n’a pas pu être enregistrée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Document details could not be loaded."
+msgstr "Les détails du document n’ont pas pu être chargés."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Added to your starred documents."
+msgstr "Ajouté à vos favoris."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Removed from your starred documents."
+msgstr "Retiré de vos favoris."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Your star was not saved."
+msgstr "Votre favori n’a pas été enregistré."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Added to My library. The archived file was reused."
+msgstr "Ajouté à Ma bibliothèque. Le fichier archivé a été réutilisé."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Removed from My library. The archive and business links were kept."
+msgstr "Retiré de Ma bibliothèque. L’archive et les liens métier ont été conservés."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Library visibility could not be changed."
+msgstr "La présence dans la bibliothèque n’a pas pu être modifiée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” marked as reviewed."
+msgstr "« %s » a été marqué comme vérifié."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The review was not saved."
+msgstr "La vérification n’a pas été enregistrée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%(document)s” could not be marked as reviewed. %(reason)s"
+msgstr "« %(document)s » n’a pas pu être marqué comme vérifié. %(reason)s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The change could not be saved. The previous value was kept."
+msgstr "La modification n’a pas pu être enregistrée. La valeur précédente a été conservée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The company could not be changed. The previous company was kept."
+msgstr "La société n’a pas pu être modifiée. La société précédente a été conservée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "this document"
+msgstr "ce document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Tag “%(tag)s” created and added to “%(document)s”."
+msgstr "L’étiquette « %(tag)s » a été créée et ajoutée à « %(document)s »."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The tag could not be created."
+msgstr "L’étiquette n’a pas pu être créée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Restore this file?"
+msgstr "Restaurer ce fichier ?"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "This file will become current as a new version. Nothing will be deleted."
+msgstr "Ce fichier deviendra le fichier actuel, dans une nouvelle version. Rien ne sera supprimé."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Document version"
+msgstr "Version du document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "A version of “%s” could not be restored."
+msgstr "Une version de « %s » n’a pas pu être restaurée."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Restore this document?"
+msgstr "Restaurer ce document ?"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The same archived document and all of its Odoo links will return."
+msgstr "Le même document archivé et tous ses liens Odoo seront rétablis."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Restore"
+msgstr "Restaurer"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” could not be restored."
+msgstr "« %s » n’a pas pu être restauré."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” was permanently deleted. An audit tombstone remains in Odoo."
+msgstr "« %s » a été supprimé définitivement. Une trace d’audit reste dans Odoo."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” could not be permanently deleted."
+msgstr "« %s » n’a pas pu être supprimé définitivement."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Version upload failed."
+msgstr "L’importation de la version a échoué."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Upload failed."
+msgstr "L’importation a échoué."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” was linked to this record."
+msgstr "« %s » a été lié à cet enregistrement."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” could not be linked."
+msgstr "« %s » n’a pas pu être lié."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The link to “%s” was removed. The archived document was not deleted."
+msgstr "Le lien vers « %s » a été supprimé. Le document archivé n’a pas été supprimé."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The link to “%s” could not be removed."
+msgstr "Le lien vers « %s » n’a pas pu être supprimé."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "“%s” was archived successfully."
+msgstr "« %s » a été archivé."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Processing is taking longer than usual. You can leave this page; the status will be restored when you return."
+msgstr "Le traitement prend plus de temps que d’habitude. Vous pouvez quitter cette page ; l’état s’affichera à votre retour."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/document_preview.js:0
+msgid "Preview request failed (%s)."
+msgstr "La demande d’aperçu a échoué (%s)."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/document_preview.js:0
+msgid "This file format does not provide an inline preview."
+msgstr "Ce format de fichier ne permet pas d’aperçu."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/document_preview.js:0
+msgid "The preview could not be displayed."
+msgstr "L’aperçu n’a pas pu être affiché."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/document_preview.js:0
+msgid "The PDF preview could not be displayed."
+msgstr "L’aperçu du PDF n’a pas pu être affiché."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_loader.js:0
+msgid "Open 1 document"
+msgstr "Ouvrir 1 document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_loader.js:0
+msgid "Open %s documents"
+msgstr "Ouvrir %s documents"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Permanently delete document?"
+msgstr "Supprimer définitivement le document ?"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Archive processing needs review."
+msgstr "L’archivage doit être vérifié."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Unknown correspondent"
+msgstr "Correspondant inconnu"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Document file"
+msgstr "Fichier du document"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Not yet checked"
+msgstr "Pas encore vérifié"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_title.py:0
+msgid "Document without access"
+msgstr "Document sans accès"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Not set"
+msgstr "Non renseigné"
