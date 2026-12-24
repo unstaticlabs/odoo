@@ -15,6 +15,7 @@ import { lookups } from "./lookups.js";
 import { crossing, openHere, pointer } from "./moves.js";
 import { arriving, pasting } from "./paste.js";
 import { preview } from "./preview.js";
+import { recordKeys } from "./record.js";
 import { answered, context, focused, shown } from "./state.js";
 import { brackets, completion, shorthand, writingKeys } from "./write.js";
 import "./note.css";
@@ -25,7 +26,7 @@ export function noteEditor({ parent, text, awareness, undo, canWrite, host = {},
     const known = lookups(host, () => view.dispatch({ effects: answered.of(null) }));
     const access = new Compartment();
     const writing = (can) => can
-        ? [keymap.of([...writingKeys, ...partKeys, ...yUndoManagerKeymap]), brackets, shorthand, pasting, grip, placeholder(t("Write here"))]
+        ? [keymap.of([...writingKeys, ...recordKeys, ...partKeys, ...yUndoManagerKeymap]), brackets, shorthand, pasting, grip, placeholder(t("Write here"))]
         // The browser's own undo would still reach the shared text.
         : [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: "0" }), Prec.high(EditorView.domEventHandlers({ beforeinput: () => true }))];
 

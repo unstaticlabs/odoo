@@ -6,13 +6,15 @@ import { Decoration, ViewPlugin, WidgetType } from "@codemirror/view";
 import { blocks } from "./blocks.js";
 import { picture } from "./image.js";
 import { callout } from "./links.js";
-import { answered, context, linkAt, revealed, shown } from "./state.js";
+import { alone, isRecord, RecordWidget } from "./record.js";
+import { context, linkAt, revealed, shown } from "./state.js";
 
 const mark = (tagName, name = `un-${tagName}`) => Decoration.mark({ tagName, class: name });
 const WRAPS = { Emphasis: mark("em"), StrongEmphasis: mark("strong"), Strikethrough: mark("s"), Highlight: mark("mark"), InlineCode: mark("code") };
 const HIDDEN = Decoration.replace({});
 const QUIET = Decoration.mark({ class: "un-quiet" });
 const BULLET = Decoration.mark({ class: "un-bullet" });
+const TOGETHER = Decoration.mark({ class: "un-together" });
 const PLAIN = Decoration.mark({ attributes: { spellcheck: "false" } });
 
 class Words extends WidgetType {
@@ -103,6 +105,9 @@ export function decorate(state, from, to, tree = syntaxTree(state)) {
     });
     // The marker of a list shows its source only when the cursor is on it: a checkbox stays one click away.
     const touched = (a, b) => focus && !hold && !state.readOnly && state.selection.ranges.some((range) => range.from <= b && range.to >= a);
+
+    // A record in a sentence shows its source when the cursor goes into it, and stays one thing beside it.
+    const within = (a, b) => focus && !hold && !state.readOnly && state.selection.ranges.some((range) => [range.from, range.to].some((at) => at > a && at < b));
 
     let level = 0, quotes = 0, link = 0, fence = null;
     const enter = (node) => {
@@ -196,6 +201,21 @@ export function decorate(state, from, to, tree = syntaxTree(state)) {
         if (!leads) return name === "Link";
         const raw = revealed(state, node.from, node.to);
         const { href, ...rest } = leads.attributes;
+        const line = doc.lineAt(node.from);
+        if (name !== "Image" && isRecord(known.host, href) && line.to >= node.to) {
+            const inline = !alone(doc, node);
+            const widget = new RecordWidget({ url: href, name: name === "Link" ? read(leads.from, leads.to) : "", inline });
+            if (inline && !within(node.from, node.to)) {
+                add(Decoration.replace({ widget }), node.from, node.to);
+                // No line breaks between the record and the signs around it.
+                const [before] = /[(\[«“"'’]*$/.exec(read(line.from, node.from)), [after] = /^[\u00a0\u202f]?[.,;:!?…)\]»”"'’]*/.exec(read(node.to, line.to));
+                add(TOGETHER, node.from - before.length, node.to + after.length);
+                return false;
+            }
+            if (!inline && !raw) { add(Decoration.replace({ widget }), node.from, node.to); return false; }
+            // Under its source, as an image does.
+            if (!inline) out.push(Decoration.widget({ widget, side: 1 }).range(node.to));
+        }
         // Only a drawn link is a real one: under the cursor it is text to edit.
         add(Decoration.mark(raw
             ? { class: leads.class, attributes: href ? { "data-href": href } : rest }
@@ -256,6 +276,6 @@ export const preview = ViewPlugin.fromClass(class {
 }, {
     decorations: (plugin) => plugin.decorations,
     eventHandlers: {
-        compositionend(event, view) { setTimeout(() => view.dom.isConnected && view.dispatch({ effects: answered.of(null) })); },
+        compositionend(event, view) { setTimeout(() => view.dom.isConnected && view.dispatch({})); },
     },
 });

@@ -4,6 +4,7 @@ import { WidgetType } from "@codemirror/view";
 
 import { picture } from "./image.js";
 import { alignments, cells } from "./links.js";
+import { drawRecord, dropRecord, forRecord, isRecord } from "./record.js";
 import { context, linkAt } from "./state.js";
 
 const WRAPS = { Emphasis: "em", StrongEmphasis: "strong", Strikethrough: "s", Highlight: "mark", InlineCode: "code" };
@@ -44,6 +45,12 @@ function inline(tree, text, from, to, known) {
             if (image?.url) { flush(node.from); open.at(-1).element.append(image.draw(known.lookups)); at = node.to; return false; }
             const link = linkAt(node, read, known);
             if (!link) return true;
+            if (isRecord(known.host, link.attributes.href)) {
+                flush(node.from);
+                open.at(-1).element.append(drawRecord({ url: link.attributes.href, name: node.name === "Link" ? read(link.from, link.to) : "", inline: true }, known.host));
+                at = node.to;
+                return false;
+            }
             const element = start(node, "a", link.to);
             element.className = link.class;
             for (const [name, value] of Object.entries(link.attributes)) element.setAttribute(name, value);
@@ -96,7 +103,8 @@ export class TableWidget extends WidgetType {
         }
         return box;
     }
-    ignoreEvent() { return false; }
+    destroy(box) { for (const record of box.querySelectorAll(".un-record")) dropRecord(record); }
+    ignoreEvent(event) { return forRecord(event); }
 }
 
 /** The position in the source under the pointer, or null outside a table. */

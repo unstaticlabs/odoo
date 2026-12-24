@@ -8,12 +8,13 @@ import { blocks } from "../src/note/blocks.js";
 import { markdown, properties } from "../src/note/language.js";
 import { alignments, callout, cells, destination, dimensions, wikilink } from "../src/note/links.js";
 import { decorate } from "../src/note/preview.js";
+import { recordLink } from "../src/note/record.js";
 import { context, focused, shown } from "../src/note/state.js";
 import { continuation, wrap } from "../src/note/write.js";
 
 const lookups = { note: (name) => (name === "Absente" ? null : { id: 1, name }), image: (path) => (path === "absente.png" ? null : undefined), load() {}, size() {} };
-const note = (doc, more = []) => {
-    const state = EditorState.create({ doc, extensions: [context.of({ t: (words) => words, host: {}, lookups }), markdown, shown, blocks, ...more] });
+const note = (doc, more = [], host = {}) => {
+    const state = EditorState.create({ doc, extensions: [context.of({ t: (words) => words, host, lookups }), markdown, shown, blocks, ...more] });
     ensureSyntaxTree(state, state.doc.length, 5000);
     return state.update({}).state;
 };
@@ -114,6 +115,21 @@ test("what is not supported stays as it is written", () => {
         "![[absente.png]]", "fin ^bloc-1", "[a][b]", "![](https://example.org/a.png)",
     ]) assert.equal(seen(note(source)), source);
     assert.equal(seen(note("`[[a]]`")), "[[a]]");
+});
+
+test("a record shows in place of its link, in full when the link is alone on its line", () => {
+    const url = "https://odoo.example.org/odoo/sales/12";
+    const host = { isRecord: (one) => one.startsWith("https://odoo.example.org/"), record() {} };
+    const state = note(`# T\n\n[S12](${url})\n\n${url}\n\nVoir [S12](${url}), ${url} et [a](https://example.org).\n\n- [S12](${url})`, [], host);
+    assert.equal(seen(state), "T\n\n‹RecordWidget›\n\n‹RecordWidget›\n\nVoir ‹RecordWidget›, ‹RecordWidget› et a.\n\n• ‹RecordWidget›");
+    const at = state.doc.toString().indexOf("Voir") + 5;
+    assert.match(seen(writing(state, at)), /Voir ‹RecordWidget›, ‹RecordWidget› et \[a\]/, "beside it, it stays one thing");
+    assert.match(seen(writing(state, at + 3)), /Voir \[S12\]\(https:\/\/odoo.example.org\/odoo\/sales\/12\), ‹RecordWidget› et/);
+    assert.match(seen(writing(state, 6)), /^T\n\n\[S12\]\(https/);
+    assert.equal(seen(note(`[S12](${url})`)), "S12", "a plain link when the host draws no record");
+    const parsed = note(recordLink("Devis [A]\nn° 3", `${url}?a=(b)`), [], host);
+    assert.equal(seen(parsed), "‹RecordWidget›");
+    assert.equal(parsed.doc.toString(), `[Devis \\[A\\] n° 3](${url}?a=%28b%29)`);
 });
 
 test("a table keeps its drawing while the text around it changes", () => {

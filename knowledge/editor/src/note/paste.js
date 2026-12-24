@@ -6,7 +6,8 @@ import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import TurndownService from "turndown";
 
 import { isAddress } from "./links.js";
-import { context } from "./state.js";
+import { recordLink } from "./record.js";
+import { act, context } from "./state.js";
 import { verbatim } from "./write.js";
 
 const converter = new TurndownService({ headingStyle: "atx", hr: "---", bulletListMarker: "-", codeBlockStyle: "fenced", emDelimiter: "*" });
@@ -53,26 +54,33 @@ export function fitted(before, after, markdown) {
     return { back, text: quote ? text.replace(/\n/g, `\n${quote}`) : text };
 }
 
-const begun = StateEffect.define({ map: ({ id, at }, changes) => ({ id, at: changes.mapPos(at) }) });
+const begun = StateEffect.define({ map: (one, changes) => ({ ...one, from: changes.mapPos(one.from, 1), to: changes.mapPos(one.to, -1) }) });
 const ended = StateEffect.define();
 
 class Waiting extends WidgetType {
+    constructor(words) {
+        super();
+        this.words = words;
+    }
     toDOM(view) {
         const span = document.createElement("span");
         span.className = "un-quiet";
         span.setAttribute("role", "status");
-        span.textContent = view.state.facet(context).t("Adding the image…");
+        span.textContent = this.words && view.state.facet(context).t(this.words);
         return span;
     }
 }
 
-/** The images on their way to the host: each keeps its place while the text changes around it. */
+/** The places that wait for an answer of the host: each follows its text while others write around it. */
 export const arriving = StateField.define({
     create: () => Decoration.none,
     update(places, tr) {
         let next = places.map(tr.changes);
         for (const effect of tr.effects) {
-            if (effect.is(begun)) next = next.update({ add: [Decoration.widget({ widget: new Waiting(), side: 1, id: effect.value.id }).range(effect.value.at)] });
+            if (effect.is(begun)) {
+                const { id, from, to, words } = effect.value;
+                next = next.update({ add: [(from < to ? Decoration.mark({ id }) : Decoration.widget({ widget: new Waiting(words), side: 1, id })).range(from, to)] });
+            }
             if (effect.is(ended)) next = next.update({ filter: (from, to, { spec }) => spec.id !== effect.value });
         }
         return next;
@@ -80,23 +88,40 @@ export const arriving = StateField.define({
     provide: (field) => EditorView.decorations.from(field),
 });
 
-/** Give images to the host and write their embeds. The host says itself why it refuses one. */
-export async function addImages(view, files, at) {
-    const { host } = view.state.facet(context);
+/**
+ * Wait for `answer`, and say where [from, to] is by then. `at` is null when
+ * nothing can be written there any more. `words` show at this place meanwhile.
+ */
+export async function holding(view, from, answer, { to = from, words = "" } = {}) {
     const id = {};
-    view.dispatch({ effects: begun.of({ id, at }) });
-    const paths = await Promise.all(files.map((file) => Promise.resolve(file).then((one) => host.addImage(one)).catch(() => null)));
-    if (!view.dom.isConnected) return;
-    const { state } = view;
-    let place = at;
-    state.field(arriving).between(0, state.doc.length, (from, to, { spec }) => { if (spec.id === id) place = from; });
-    const insert = state.readOnly ? "" : paths.filter(Boolean).map((path) => `![[${path}]]`).join("\n");
-    view.dispatch({
-        changes: { from: place, insert },
-        selection: insert && state.selection.main.empty && state.selection.main.head === place ? { anchor: place + insert.length } : undefined,
-        effects: ended.of(id),
-        userEvent: "input.paste",
-    });
+    view.dispatch({ effects: begun.of({ id, from, to, words }) });
+    const value = await Promise.resolve(answer).catch(() => null);
+    if (!view.dom.isConnected) return { value: null, at: null };
+    let place = null;
+    view.state.field(arriving).between(0, view.state.doc.length, (at, end, { spec }) => { if (spec.id === id) place = { at, end }; });
+    view.dispatch({ effects: ended.of(id) });
+    return place && !view.state.readOnly ? { value, ...place } : { value: null, at: null };
+}
+
+/** Write over [from, to]. A cursor at its end goes to the end of what is written. */
+function fill(view, from, to, insert) {
+    const { main } = view.state.selection;
+    return act(view, { changes: { from, to, insert }, selection: main.empty && main.head === to ? { anchor: from + insert.length } : undefined, userEvent: "input.paste" });
+}
+
+/** Give images to the host and write their embeds. The host says itself why it refuses one. */
+export async function addImages(view, files, from) {
+    const { host } = view.state.facet(context);
+    const sent = Promise.all(files.map((file) => Promise.resolve(file).then((one) => host.addImage(one)).catch(() => null)));
+    const { value, at } = await holding(view, from, sent, { words: "Adding the image…" });
+    const insert = value?.filter(Boolean).map((path) => `![[${path}]]`).join("\n");
+    if (insert) fill(view, at, at, insert);
+}
+
+/** Put the name of a record around the address just pasted, once the host has it. */
+async function nameRecord(view, from, url, host) {
+    const { value: name, at, end } = await holding(view, from, host.nameOf(url), { to: from + url.length });
+    if (name && view.state.sliceDoc(at, end) === url) fill(view, at, end, recordLink(name, url));
 }
 
 const images = (data) => [...(data?.files || [])].filter(({ type }) => type.startsWith("image/"));
@@ -105,10 +130,13 @@ const write = (view, from, to, insert) => {
     return true;
 };
 
-function inTable(state, at) {
-    for (let node = syntaxTree(state).resolveInner(at, -1); node; node = node.parent) if (node.name === "Table") return true;
+const inside = (names) => (state, at) => {
+    for (let node = syntaxTree(state).resolveInner(at, -1); node; node = node.parent) if (names.test(node.name)) return true;
     return false;
-}
+};
+const inTable = inside(/^Table$/);
+const linked = inside(/^(?:Link|WikiLink|Image)$/);
+const inLink = (state, at) => linked(state, at) || state.sliceDoc(Math.max(0, at - 2), at) === "](";
 
 function paste(event, view) {
     const { state } = view;
@@ -122,6 +150,12 @@ function paste(event, view) {
     if (isAddress(plain) && words.trim() && !/[\n[\]]/.test(words) && !isAddress(words)) {
         event.preventDefault();
         return write(view, from, to, `[${words}](${plain})`);
+    }
+    if (isAddress(plain) && host.nameOf && host.isRecord?.(plain) && !inLink(state, from)) {
+        event.preventDefault();
+        write(view, from, to, plain);
+        nameRecord(view, from, plain, host);
+        return true;
     }
     // Office gives a picture of the text it copies: the text comes first.
     const files = images(data);

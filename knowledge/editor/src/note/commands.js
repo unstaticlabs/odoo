@@ -2,8 +2,9 @@
 import { startCompletion } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 
-import { addImages } from "./paste.js";
+import { addImages, holding } from "./paste.js";
 import { added, turned } from "./parts.js";
+import { recordLink } from "./record.js";
 import { act, context } from "./state.js";
 import { verbatim } from "./write.js";
 
@@ -43,6 +44,15 @@ function chooseNote(view, from, to) {
     startCompletion(view);
 }
 
+async function chooseRecord(view, from, to) {
+    act(view, { changes: { from, to }, userEvent: "input" });
+    const { value: record, at } = await holding(view, from, view.state.facet(context).host.pickRecord());
+    if (at === null) return;
+    // Alone on its line it shows in full; what comes next is written below.
+    if (record) act(view, added(view.state, at, `${recordLink(record.name, record.url)}\n`));
+    view.focus();
+}
+
 /** What this host offers. */
 function commands({ t, host }) {
     const column = t("Column");
@@ -51,6 +61,7 @@ function commands({ t, host }) {
         { name: "Table", run: own(`| ${column} | ${column} |\n| --- | --- |\n|  |  |`, 2, 2 + column.length) },
         { name: "Divider", sign: "---", run: own("---\n") },
         { name: "Link to a note", sign: "[[", run: chooseNote },
+        host.pickRecord && { name: "Odoo record", run: chooseRecord },
         host.addImage && { name: "Image", run: chooseImage },
     ].filter(Boolean).map((one) => ({ ...one, name: t(one.name) })).concat(host.commands || []);
 }
