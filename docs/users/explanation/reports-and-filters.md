@@ -13,6 +13,7 @@ source:
   - custom-addons/rebuild_account_migration/models/report_export_wizard.py
   - custom-addons/rebuild_account_migration/models/report_export_xlsx.py
   - custom-addons/rebuild_account_migration/models/report_views.py
+  - custom-addons/rebuild_account_migration/models/report_export_french.py
 ---
 
 # Reports and Filters
@@ -67,6 +68,12 @@ Section rows, groups, details, subtotals and final totals serve different
 purposes. A detail and its subtotal are counted once, not added twice.
 Drill-down preserves the scope of the selected line and leads back to the
 source journal items and documents.
+
+The French income statement distinguishes production sold from merchandise
+sales and commercial margin: account `701` belongs to the former and `707` to
+the latter. In the balance sheet, an associate current account `455` is
+financial debt, not a supplier payable. Those classifications explain why a
+balance can be correct while appearing in a different section than expected.
 
 Management indicators state their unit and formula. A ratio without a valid
 denominator is blank rather than a false zero.

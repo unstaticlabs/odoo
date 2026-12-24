@@ -195,7 +195,15 @@ class TestUserDocsViewer(GuideFixture, HttpCase):
 
     def test_legacy_reference_urls_serve_one_canonical_explanation(self):
         self._reader()
-        for old, canonical in guide.LEGACY_PATHS.items():
+        # These are the published address contracts, not derived from the resolver.
+        for old, canonical in (
+            ("reference/configuration.md", "explanation/accounting-configuration.md"),
+            ("reference/declarations.md", "explanation/french-declarations.md"),
+            ("reference/menus-and-screens.md", "explanation/accounting-navigation.md"),
+            ("reference/reports-and-filters.md", "explanation/reports-and-filters.md"),
+            ("reference/roles-and-permissions.md", "explanation/roles-and-permissions.md"),
+            ("reference/statuses.md", "explanation/workflow-statuses.md"),
+        ):
             with self.subTest(path=old):
                 content = (
                     "---\ntitle: Accounting explanation\ntype: explanation\n"
