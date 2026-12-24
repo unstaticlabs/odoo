@@ -369,6 +369,32 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any({"Older", "Plan"} <= call.keys() for call in calls))
         self.assertFalse(self.reports.names or self.store.untold())
 
+    async def test_odoo_is_told_once_of_names_it_never_knew(self):
+        self.write("Studio/Draft.md", "Draft")
+        self.reports.renew("key")
+        await self.told()
+        # A new note has a name for a moment. One that Odoo knows takes it.
+        self.write("Studio/Plan.md", "Plan")
+        for source, target in (("Plan", "Old"), ("Draft", "Plan")):
+            (self.root / f"Studio/{source}.md").rename(self.root / f"Studio/{target}.md")
+            self.reports.renamed({f"Studio/{source}.md": f"Studio/{target}.md"})
+        # And one has, with its page open, a name that the first note left.
+        self.write("Studio/Inbox.md", "Inbox")
+        (self.root / "Studio/Inbox.md").rename(self.root / "Studio/March.md")
+        self.reports.renamed({"Studio/Inbox.md": "Studio/March.md"})
+        self.write("Studio/Inbox.md", "second")
+        await self.store.take_name("Studio/Inbox.md", "Studio/April.md")
+        unknown = {"Studio/Old.md", "Studio/March.md"}
+        self.answer = lambda notes: {"known": True, "new": [note["path"] for note in notes if note["path"] in unknown and not note.get("new")]}
+        await self.told()
+        said = [(Path(note["path"]).stem, note.get("was"), note.get("new")) for _key, notes in self.calls for note in notes if note["text"]]
+        self.assertCountEqual(said, [
+            ("Old", ["Studio/Plan.md"], None), ("Old", None, True), ("Plan", ["Studio/Draft.md"], None),
+            ("March", ["Studio/Inbox.md"], None), ("March", None, True), ("April", None, None),
+        ])
+        # Another note may have that name in Odoo from now on.
+        self.assertFalse(self.reports.names or self.store.untold())
+
     async def test_a_large_folder_renamed_in_git(self):
         for number in range(300):
             self.write(f"Studio/Old/{number}.md", f"note {number}")

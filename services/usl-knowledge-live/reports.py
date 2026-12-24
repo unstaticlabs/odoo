@@ -168,9 +168,9 @@ class Reports:
             return None
         return stat.st_mtime_ns, stat.st_size
 
-    def _read(self, paths: list[str], together: set[str]) -> tuple[list[dict], dict[str, tuple | None], list[str]]:
-        """What some files say: as many as one call takes, their stamps, and those that say nothing to Odoo."""
-        said, stamps, silent, size, owners = [], {}, [], 0, self._owners()
+    def _read(self, paths: list[str], together: set[str]) -> tuple[list[dict], dict[str, tuple | None], dict[str, list[str]], list[str]]:
+        """What some files say: as many as one call takes, their stamps, the names they left, and those that say nothing to Odoo."""
+        said, stamps, left, silent, size, owners = [], {}, {}, [], 0, self._owners()
         for path in paths:
             if self.store.moved_to(path) and not self.store.is_untold(path):
                 # Odoo moved it: it knows.
@@ -192,10 +192,10 @@ class Reports:
             size += len((text or "").encode())
             if said and size > BYTES and path not in together:
                 break
-            stamps[path] = stamp
+            stamps[path], left[path] = stamp, self.store.names_before(path)
             more = {"was": self._was(path, owners)[1], "new": bool(stamp) and path in self.new, "stays": self.stays(path) if stamp else None}
             said.append({"path": path, "text": text, **{key: value for key, value in more.items() if value}})
-        return said, stamps, silent
+        return said, stamps, left, silent
 
     async def _send(self, due: dict[str, tuple[float, float]]) -> None:
         # Notes may take the names of each other in Git: Odoo learns all their moves at once.
@@ -215,7 +215,7 @@ class Reports:
         batch = wanted[: self.size]
         if together & {*batch}:
             batch = [*(path for path in wanted if path in together), *(path for path in batch if path not in together)]
-        said, stamps, silent = await asyncio.to_thread(self._read, batch, together)
+        said, stamps, left, silent = await asyncio.to_thread(self._read, batch, together)
         for path in {*silent, *(due.keys() - {*wanted})}:
             self.waiting.pop(path, None)
         self.known -= {*silent}
@@ -244,18 +244,19 @@ class Reports:
         known, names, new, later = set(self.known), len(self.names), {*answer.get("new", [])}, {*answer.get("later", [])}
         self.new = self.new - stamps.keys() | new & stamps.keys()
         for note in said:
-            path = note["path"]
-            if path in self.new:
-                # Read once more: if Odoo gave it another name meanwhile, that is known here by now.
-                self.waiting[path] = (float("-inf"),) * 2
-                continue
+            path, was = note["path"], note.get("was", ())
             if path not in later:
-                if was := note.get("was", ()):
-                    self.store.told(path, was)
+                # Odoo has its new name, or knew none of the former ones, which other notes may have from now on.
+                if left[path]:
+                    self.store.told(path, left[path])
                 for name in (path, *was):
                     # Another note may have one of these names now, and names of its own that Odoo does not know yet.
                     if {*self.names.get(name, ())} <= {*was}:
                         self.names.pop(name, None)
+            if path in self.new:
+                # Read once more: if Odoo gave it another name meanwhile, that is known here by now.
+                self.waiting[path] = (float("-inf"),) * 2
+                continue
             if self.waiting.get(path) == due[path]:
                 del self.waiting[path]
             if stamps[path]:
