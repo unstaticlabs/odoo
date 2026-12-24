@@ -165,6 +165,14 @@ and timing needed to diagnose a slow or failed request.
   - `getURLState()` puts back the search model's getter caches after describing
     the search as a favourite would, so graph and pivot favourites keep their
     own grouping (`search_model.js`).
+
+  A graph or a pivot opened from a favorite writes the grouping on screen in
+  the URL, with its measure, type and columns in `viewContext`
+  (`search_model.js`, `action_service.js`, `views/pivot/pivot_controller.js`,
+  `views/pivot/pivot_model.js`). Upgrade cost: about 60 lines in five places,
+  all next to the URL state that this fork already adds, except the pivot
+  controller. Remove the patch when upstream keeps the grouping of graph and
+  pivot views in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
   `addons/web/static/tests/webclient/actions/` (including `86f1d13b`).

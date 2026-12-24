@@ -359,6 +359,8 @@ export class PivotModel extends Model {
         };
         const metaData = Object.assign({}, params.metaData, {
             archMeasures: params.metaData.archMeasures || params.metaData.activeMeasures,
+            archRowGroupBys: params.metaData.archRowGroupBys || params.metaData.rowGroupBys,
+            archColGroupBys: params.metaData.archColGroupBys || params.metaData.colGroupBys,
             customGroupBys: params.metaData.customGroupBys || new Map(),
             expandedRowGroupBys: params.metaData.expandedRowGroupBys || [],
             expandedColGroupBys: params.metaData.expandedColGroupBys || [],
@@ -1331,6 +1333,7 @@ export class PivotModel extends Model {
 
         this.data = config.data;
         this.metaData = config.metaData;
+        this.shownSearchParams = this.searchParams;
     }
     /**
      * @protected

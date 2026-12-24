@@ -297,6 +297,9 @@ export class SearchModel extends EventBus {
         const { searchDefaults, searchPanelDefaults } =
             this._extractSearchDefaultsFromGlobalContext();
 
+        this.urlViewContext = this._parseURLViewContext(config.urlState?.viewContext);
+        Object.assign(this.globalContext, this.urlViewContext);
+
         if (config.state) {
             this._importState(config.state);
             this.__legacyParseSearchPanelArchAnyway(searchViewDescription, searchViewFields);
@@ -351,6 +354,9 @@ export class SearchModel extends EventBus {
         let useUrl = urlDomain || urlGroupBy || urlOrderBy;
         if (useUrl) {
             useUrl = this._tryApplySharedFilters(urlDomain, urlGroupBy, urlOrderBy); // Returns False if no filters could be activated
+        } else {
+            // A view shown without any filter: the default ones must not come back.
+            useUrl = Object.keys(this.urlViewContext).length > 0;
         }
         if (!useUrl) {
             const activateFavorite = "activateFavorite" in config ? config.activateFavorite : true;
@@ -1417,8 +1423,9 @@ export class SearchModel extends EventBus {
     /**
      * Returns the portable search state represented in the current route.
      * Action domains and context are deliberately excluded: only filters, grouping, and
-     * ordering selected by the user belong in a shareable URL.
-     * @returns {{ domain?: string, groupBy?: string, orderBy?: string }}
+     * ordering selected by the user belong in a shareable URL, with the settings that a favorite
+     * gives to a graph or a pivot (`viewContext`): the URL does not restore the favorite itself.
+     * @returns {{ domain?: string, groupBy?: string, orderBy?: string, viewContext?: string }}
      */
     getURLState() {
         // Describing the search as a favorite can fill the getter caches with values meant for
@@ -1432,12 +1439,43 @@ export class SearchModel extends EventBus {
         } finally {
             [this._context, this._domain, this._groupBy, this._orderBy] = caches;
         }
-        const { domain, groupBys, orderBy } = preFavorite; // No need for context, as its only used for groupBys
+        const { domain, orderBy } = preFavorite;
+        // The grouping on screen, where a graph or pivot favorite describes its saved one.
+        // `shownViewContext` is set by a view that was regrouped without the search.
+        const groupBys = this.shownViewContext?.pivot_row_groupby || this._getGroupBy();
+        const viewContext = {
+            ...this.urlViewContext,
+            ...this._pickViewContext(this._getContext()),
+            ...this.shownViewContext,
+        };
+        if (groupBys.length) {
+            delete viewContext.graph_groupbys;
+            delete viewContext.pivot_row_groupby;
+        }
         return {
             domain: domain === "[]" ? undefined : domain,
             groupBy: groupBys.length ? JSON.stringify(groupBys) : undefined,
             orderBy: orderBy.length ? JSON.stringify(orderBy) : undefined,
+            viewContext: Object.keys(viewContext).length ? JSON.stringify(viewContext) : undefined,
         };
+    }
+
+    /** Keep the settings of the current graph or pivot view only: nothing else goes in a URL. */
+    _pickViewContext(context) {
+        const { viewType } = this.env.config;
+        return Object.fromEntries(
+            Object.entries(context).filter(
+                ([key]) => ["graph", "pivot"].includes(viewType) && key.startsWith(`${viewType}_`)
+            )
+        );
+    }
+
+    _parseURLViewContext(urlViewContext) {
+        try {
+            return this._pickViewContext(JSON.parse(urlViewContext || "{}") || {});
+        } catch {
+            return {};
+        }
     }
 
     /**

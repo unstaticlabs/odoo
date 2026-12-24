@@ -11,6 +11,7 @@ Stored window actions expose the following user-selected state in the URL:
 - active search filters as a domain;
 - grouping and list ordering;
 - list page within a bounded interactive window;
+- for a graph or a pivot, the settings that a favorite gave to the view;
 - the native action, menu, record and view identifiers.
 
 Changing any of those values adds a browser-history entry. Back and Forward
@@ -24,6 +25,16 @@ context, current selections, unsaved edits, scroll position and other
 session-only UI state stay out of the URL. A domain reconstructed from a URL
 uses Odoo's native **Shared** search facet; it preserves the result set without
 claiming to recreate the exact original search-control labels.
+
+A graph or a pivot opened from a favorite carries in its URL the grouping that
+is on screen, not the grouping that the search bar had when the favorite was
+saved. For a pivot this includes the rows and columns chosen from the headers
+of the table. A refresh and a link opened in another tab show the same table or
+chart: the URL also carries the measure and the type of chart that the favorite
+set (`viewContext`). Only settings of the current view, named `graph_*` or
+`pivot_*`, are read from this value. A view that shows its default settings
+keeps a plain URL. A measure or a type of chart changed with the buttons of the
+view, after the favorite was opened, is session state and stays out of the URL.
 
 Route offsets are accepted only from 0 through 10,000. A larger or malformed
 offset is discarded before the first list query and the URL is canonicalized
