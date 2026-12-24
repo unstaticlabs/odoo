@@ -3,7 +3,7 @@ import { Facet, StateEffect, StateField } from "@codemirror/state";
 
 import { destination, wikilink } from "./links.js";
 
-/** { t, host, lookups }, the same for the whole life of an editor. */
+/** { t, host, lookups, undo }, the same for the whole life of an editor. */
 export const context = Facet.define({ combine: (values) => values[0] });
 
 export const focused = StateEffect.define();
@@ -11,6 +11,16 @@ export const focused = StateEffect.define();
 export const held = StateEffect.define();
 /** The host answered: a link, an image. */
 export const answered = StateEffect.define();
+
+/** Make one change that one undo takes back, alone. */
+export function act(view, spec) {
+    const { undo } = view.state.facet(context);
+    if (!spec || view.state.readOnly) return false;
+    undo?.stopCapturing();
+    view.dispatch(spec);
+    undo?.stopCapturing();
+    return true;
+}
 
 const same = (a, b) => a.length === b.length && a.every((line, i) => line.from === b[i].from && line.to === b[i].to);
 

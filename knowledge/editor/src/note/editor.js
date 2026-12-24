@@ -1,18 +1,22 @@
 // The editor of one note: its Markdown is the text of the page, always, and only
 // the way it shows changes. Two people write the same Y.Text.
 import { standardKeymap } from "@codemirror/commands";
-import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import { search, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, Prec, Text } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 
+import { bar, closeBar } from "./bar.js";
 import { blocks } from "./blocks.js";
+import { slash } from "./commands.js";
+import { grip, partKeys } from "./grip.js";
 import { markdown, properties } from "./language.js";
 import { lookups } from "./lookups.js";
 import { crossing, openHere, pointer } from "./moves.js";
+import { arriving, pasting } from "./paste.js";
 import { preview } from "./preview.js";
 import { answered, context, focused, shown } from "./state.js";
-import { brackets, completion, pasting, writingKeys } from "./write.js";
+import { brackets, completion, shorthand, writingKeys } from "./write.js";
 import "./note.css";
 
 export { goTo } from "./moves.js";
@@ -21,7 +25,7 @@ export function noteEditor({ parent, text, awareness, undo, canWrite, host = {},
     const known = lookups(host, () => view.dispatch({ effects: answered.of(null) }));
     const access = new Compartment();
     const writing = (can) => can
-        ? [keymap.of([...writingKeys, ...yUndoManagerKeymap]), brackets, pasting, placeholder(t("Write here"))]
+        ? [keymap.of([...writingKeys, ...partKeys, ...yUndoManagerKeymap]), brackets, shorthand, pasting, grip, placeholder(t("Write here"))]
         // The browser's own undo would still reach the shared text.
         : [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.contentAttributes.of({ tabindex: "0" }), Prec.high(EditorView.domEventHandlers({ beforeinput: () => true }))];
 
@@ -41,18 +45,20 @@ export function noteEditor({ parent, text, awareness, undo, canWrite, host = {},
                 access.of(writing(canWrite)),
                 keymap.of([
                     { key: "Mod-Enter", run: openHere, stopPropagation: true },
+                    closeBar,
                     ...crossing,
                     ...searchKeymap.filter(({ key }) => ["Mod-f", "F3", "Mod-g", "Escape"].includes(key)).map((one) => ({ ...one, stopPropagation: true })),
                     ...standardKeymap,
                 ]),
-                completion(),
+                completion(slash),
                 markdown,
                 shown,
                 blocks,
                 preview,
+                bar,
+                arriving,
                 pointer,
                 search({ top: true }),
-                highlightSelectionMatches({ minSelectionLength: 3 }),
                 EditorState.phrases.of({ Find: t("Find"), Replace: t("Replace with"), next: t("Next"), previous: t("Previous"), "match case": t("Match case"), replace: t("Replace"), "replace all": t("Replace all"), close: t("Close") }),
                 EditorView.lineWrapping,
                 EditorView.editorAttributes.of({ class: "un-note" }),
@@ -61,14 +67,14 @@ export function noteEditor({ parent, text, awareness, undo, canWrite, host = {},
         }),
     });
 
-    // Focus on the search counts as writing here: what it finds shows in its line.
+    // Focus on the search or on a menu counts as writing here: what it finds shows in its line.
     // Another window in front does not: nothing moves while the person is away.
     let timer;
     const attend = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
             const active = view.root.activeElement;
-            const focus = active === view.contentDOM || !!active?.closest(".cm-panels") && view.dom.contains(active);
+            const focus = active === view.contentDOM || !!active?.closest(".cm-panels, .cm-tooltip") && view.dom.contains(active);
             const { state } = view;
             if (focus === state.field(shown).focus) return;
             const { front } = state.field(blocks);

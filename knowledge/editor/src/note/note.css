@@ -60,9 +60,9 @@
 
 .un-note.cm-editor .cm-tooltip { max-width: min(420px, 90vw); padding: 4px; border: 1px solid var(--un-line, #e1e4e8); border-radius: 6px; background: var(--un-ground, #f3f4f6); color: var(--un-ink, #22262b); }
 .un-note.cm-editor .cm-tooltip-autocomplete > ul { max-height: 288px; font-family: inherit; }
-.un-note.cm-editor .cm-tooltip-autocomplete > ul > li { padding: 6px 10px; border-radius: 4px; line-height: 1.4; }
+.un-note.cm-editor .cm-tooltip-autocomplete > ul > li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 10px; border-radius: 4px; line-height: 1.4; }
 .un-note.cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: color-mix(in srgb, var(--un-link, #71639e) 16%, var(--un-ground, #f3f4f6)); color: inherit; }
-.un-note.cm-editor .cm-completionDetail { margin-left: 8px; color: var(--un-muted, #5f6b7a); font-style: normal; font-size: 14px; }
+.un-note.cm-editor .cm-completionDetail { margin: 0; color: var(--un-muted, #5f6b7a); font-style: normal; font-size: 14px; }
 .un-note.cm-editor .cm-completionMatchedText { text-decoration: none; }
 
 .un-note.cm-editor .cm-panels { border: 0; background: var(--un-ground, #f3f4f6); color: inherit; }
@@ -77,3 +77,23 @@
 .un-note.cm-editor .cm-search [name="close"] { top: 8px; right: 10px; width: 28px; height: 28px; font-size: 20px; color: inherit; cursor: pointer; }
 .un-note.cm-editor .cm-searchMatch { background: var(--un-mark, #ffd00047); }
 .un-note.cm-editor .cm-searchMatch-selected { background: color-mix(in srgb, var(--un-link, #71639e) 35%, transparent); }
+
+/* The handle stands in the margin on the left, which the page leaves free: 28px. */
+.un-note .un-grip { position: absolute; display: grid; place-items: center; width: 22px; height: 24px; border-radius: 4px; color: var(--un-muted, #5f6b7a); cursor: grab; }
+.un-note .un-grip:hover { background: color-mix(in srgb, var(--un-ink, #22262b) 7%, transparent); }
+.un-note .un-drop { position: absolute; right: 0; height: 2px; background: var(--un-link, #71639e); pointer-events: none; }
+.un-note .un-grip[hidden], .un-note .un-drop[hidden], .un-note .un-bar [hidden] { display: none; }
+@media (hover: none) { .un-note .un-grip { display: none; } }
+
+.un-note .un-bar { display: flex; gap: 2px; }
+.un-note .un-bar > button { min-width: 32px; height: 32px; padding: 0 7px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.un-note .un-bar > .un-kind { padding: 0 10px; font-size: 14px; white-space: nowrap; }
+.un-note .un-bar > .un-kind::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.un-note .un-bar > button:hover, .un-note .un-menu button:hover, .un-note .un-menu button:focus-visible { background: color-mix(in srgb, var(--un-ink, #22262b) 7%, transparent); }
+.un-note .un-bar > [aria-pressed="true"], .un-note .un-bar > [aria-expanded="true"] { background: color-mix(in srgb, var(--un-link, #71639e) 16%, var(--un-ground, #f3f4f6)); }
+.un-note .un-bar svg { display: block; margin: auto; }
+.un-note .un-menu button { display: block; width: 100%; min-width: 180px; padding: 6px 10px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.4; text-align: left; cursor: pointer; }
+.un-note .un-menu { max-height: min(420px, 70vh); overflow-y: auto; }
+.un-note .un-menu .un-group { padding: 10px 10px 4px; color: var(--un-muted, #5f6b7a); font-size: 14px; }
+.un-note .un-bar .un-menu { position: absolute; top: 100%; left: -1px; margin-top: 4px; padding: 4px; border: 1px solid var(--un-line, #e1e4e8); border-radius: 6px; background: var(--un-ground, #f3f4f6); }
+.un-note .un-bar .un-menu.un-up { top: auto; bottom: 100%; margin: 0 0 4px; }

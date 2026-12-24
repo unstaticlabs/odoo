@@ -3,7 +3,7 @@ import { syntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 
 import { blocks } from "./blocks.js";
-import { context, held, linkAt } from "./state.js";
+import { context, focused, held, linkAt } from "./state.js";
 import { placeInTable } from "./table.js";
 
 const mac = typeof navigator !== "undefined" && /Mac|iP(?:hone|ad)/.test(navigator.platform);
@@ -68,7 +68,8 @@ export const pointer = EditorView.domEventHandlers({
         if (place !== null) {
             event.preventDefault();
             view.focus();
-            view.dispatch({ selection: { anchor: Math.min(place, view.state.doc.length) }, userEvent: "select.pointer" });
+            // The source shows at once: the next key must find the cursor in it.
+            view.dispatch({ selection: { anchor: Math.min(place, view.state.doc.length) }, effects: focused.of(true), userEvent: "select.pointer" });
             return true;
         }
         const release = () => {

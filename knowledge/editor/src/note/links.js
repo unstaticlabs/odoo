@@ -90,3 +90,5 @@ export const alignments = (row) => cells(row).map(({ from, to }) => {
     const text = row.slice(from, to);
     return text.endsWith(":") ? (text.startsWith(":") ? "center" : "right") : text.startsWith(":") ? "left" : "";
 });
+
+export const isAddress = (text) => /^https?:\/\/\S+$/i.test(text) && URL.canParse(text);

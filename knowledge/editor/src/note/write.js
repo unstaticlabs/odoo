@@ -1,10 +1,11 @@
-// The keys and the paste: what a person types, and nothing around it.
+// The keys: what a person types, and nothing around it.
 import { autocompletion, completionKeymap } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 
 import { blocks } from "./blocks.js";
-import { context } from "./state.js";
+import { isAddress } from "./links.js";
+import { act, context } from "./state.js";
 
 const ITEM = /^((?:[ \t]*>[ \t]?)*)([ \t]*)(?:([-*+])|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\](?:[ \t]+|$))?/;
 const QUOTE = /^(?:[ \t]*>[ \t]?)+/;
@@ -28,7 +29,8 @@ export function continuation(text) {
 
 const VERBATIM = new Set(["FencedCode", "CodeBlock", "InlineCode", "HTMLBlock", "CommentBlock", "Verbatim", "Remark"]);
 
-function verbatim(state, at) {
+/** Whether what is written here is no Markdown: code, HTML, the properties. */
+export function verbatim(state, at) {
     const { front } = state.field(blocks);
     if (front && at <= front.to) return true;
     for (let node = syntaxTree(state).resolveInner(at, -1); node; node = node.parent) if (VERBATIM.has(node.name)) return true;
@@ -121,8 +123,6 @@ export const wrap = (name, sign) => ({ state, dispatch }) => {
     return true;
 };
 
-export const isAddress = (text) => /^https?:\/\/\S+$/i.test(text) && URL.canParse(text);
-
 export function addLink({ state, dispatch }) {
     if (state.readOnly) return false;
     const { from, to } = state.selection.main;
@@ -137,23 +137,16 @@ export function addLink({ state, dispatch }) {
     return true;
 }
 
-/** A pasted address over some words makes them a link. Anything else is pasted as plain text. */
-export const pasting = [
-    EditorView.clipboardInputFilter.of((text) => text.replace(/\r\n?/g, "\n")),
-    EditorView.domEventHandlers({
-        paste(event, view) {
-            const { state } = view;
-            const { from, to } = state.selection.main;
-            const url = (event.clipboardData?.getData("text/plain") || "").trim();
-            const words = state.sliceDoc(from, to);
-            if (state.readOnly || !words.trim() || /[\n[\]]/.test(words) || !isAddress(url) || isAddress(words) || verbatim(state, from)) return false;
-            event.preventDefault();
-            const insert = `[${words}](${url})`;
-            view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: "input.paste" });
-            return true;
-        },
-    }),
-];
+/** `[] ` starts a to-do. One undo gives back what was typed. */
+export const shorthand = EditorView.inputHandler.of((view, from, to, text) => {
+    const { state } = view;
+    const line = state.doc.lineAt(from);
+    const typed = text === " " && from === to && !view.composing && /^((?:[ \t]*>[ \t]?)*[ \t]*)(?:[-*+][ \t]+)?\[\]$/.exec(state.sliceDoc(line.from, from));
+    if (!typed || state.readOnly || verbatim(state, from)) return false;
+    view.dispatch({ changes: { from, insert: " " }, selection: { anchor: from + 1 }, userEvent: "input.type" });
+    const start = line.from + typed[1].length;
+    return act(view, { changes: { from: start, to: from + 1, insert: "- [ ] " }, selection: { anchor: start + 6 }, userEvent: "input.type" });
+});
 
 /** `[[` closes itself, and its end is typed over. */
 export const brackets = EditorView.inputHandler.of((view, from, to, text) => {
@@ -208,5 +201,8 @@ export const writingKeys = [
     { key: "Backspace", run: emptyBrackets },
     { key: "Mod-b", run: wrap("StrongEmphasis", "**"), preventDefault: true, stopPropagation: true },
     { key: "Mod-i", run: wrap("Emphasis", "*"), preventDefault: true, stopPropagation: true },
+    { key: "Mod-e", run: wrap("InlineCode", "`"), preventDefault: true, stopPropagation: true },
+    { key: "Mod-Shift-s", run: wrap("Strikethrough", "~~"), preventDefault: true, stopPropagation: true },
+    { key: "Mod-Shift-h", run: wrap("Highlight", "=="), preventDefault: true, stopPropagation: true },
     { key: "Mod-k", run: addLink, preventDefault: true, stopPropagation: true },
 ];
