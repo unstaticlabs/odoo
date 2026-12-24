@@ -48,6 +48,9 @@ the steps below.
 3. Choose the companies it may work in and, per application, **No access**,
    **Read-only** or one of your own access levels. A new Agent starts
    read-only everywhere; widen only what the assistant needs.
+   The Agent gets exactly the companies you leave selected, never more than
+   you have. If you remove the default company, the form selects another one
+   from your selection.
 4. Save. Identity administration, credentials, secrets and Irreversible
    Actions are never delegable, whatever you choose here; Settings is, when
    you hold it yourself.
