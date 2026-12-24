@@ -1175,9 +1175,15 @@ class UslDocument(models.Model):
         for copy in record._document_evidence_copies():
             held = self._held_uploads(copy._name, copy.id)[:1]
             if held and not self._level_conflicts_with(held.confidentiality):
+                version = self.sudo()._version_with_checksum(held.checksum)
                 self.sudo().with_context(
                     usl_documents_linked_by_id=self.env.uid,
-                ).link_to_record(copy._name, copy.id, **held._link_policy())
+                ).link_to_record(
+                    copy._name,
+                    copy.id,
+                    version_id=version.paperless_version_id or None,
+                    **held._link_policy(),
+                )
 
     def _settle_held_uploads(self, res_model, res_id):
         """Close the uploads of this file that this record was waiting for.

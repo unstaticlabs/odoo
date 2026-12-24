@@ -139,6 +139,32 @@ class TestPostedExpenseEvidence(TestExpenseCommon):
         self.assertEqual(self._operation(expense).state, "archived")
         self._assert_evidence(document, entry)
 
+    def test_the_entry_keeps_the_version_that_holds_the_receipt(self):
+        expense = self._expense()
+        document = self._document(checksum="f" * 64)
+        for number, checksum in (("7301", CHECKSUM), ("7302", "f" * 64)):
+            self.env["usl.document.version"].sudo().create(
+                {
+                    "document_id": document.id,
+                    "paperless_version_id": number,
+                    "label": number,
+                    "mime_type": "application/pdf",
+                    "checksum": checksum,
+                    "is_current": number == "7302",
+                    "is_received_original": number == "7301",
+                    "source": "odoo_upload",
+                },
+            )
+        self._operation(expense)._process_native_attachment()
+        entry = self._post(expense)
+        self._operation(entry)._process_native_attachment()
+        document.link_to_record("hr.expense", expense.id, version_id="7301")
+        self._assert_evidence(document, entry)
+        self.assertEqual(
+            document.link_ids.filtered("active").mapped("version_id"),
+            ["7301", "7301"],
+        )
+
     def test_poster_who_cannot_read_the_document_learns_nothing(self):
         expense = self._expense()
         document = self._document(name="Restricted receipt")
