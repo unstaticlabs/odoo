@@ -4862,6 +4862,12 @@ def _runtime_boundary_gates(target, runner, targets: Path, runtime: dict) -> tup
     return _gate(health_command, target, targets), _gate(smoke_command, target, targets)
 
 
+def _print_refusal(report: dict, target) -> None:
+    """Name the failed controls on stderr: the release launcher keeps only that."""
+    if report["failures"]:
+        print(f"usl-stack: {_AdmissionCheckFailure(report, target)}", file=sys.stderr)
+
+
 def health_command(arguments: argparse.Namespace) -> int:
     target = load_target(arguments.target, arguments.targets)
     runner = target.runner()
@@ -5172,6 +5178,7 @@ def health_command(arguments: argparse.Namespace) -> int:
         "services": service_evidence,
     }
     print(json.dumps(result, indent=None if arguments.json else 2, sort_keys=True))
+    _print_refusal(result, target)
     return 0 if not failures else 2
 
 
@@ -5301,9 +5308,7 @@ def smoke_command(arguments: argparse.Namespace) -> int:
         **({} if admission is None else {"admission": admission}),
     }
     print(json.dumps(result, indent=None if arguments.json else 2, sort_keys=True))
-    if failures:
-        # The release launcher keeps only the last stderr line of a failed command.
-        print(f"usl-stack: {_AdmissionCheckFailure(result, target)}", file=sys.stderr)
+    _print_refusal(result, target)
     return 0 if not failures else 2
 
 

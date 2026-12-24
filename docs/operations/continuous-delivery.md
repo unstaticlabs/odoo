@@ -545,18 +545,19 @@ release; the receipt check is the independent proof that the host admitted
 that release in that generation. The retained `control-plane-execution.json`
 artifact lives with the GitOps pipeline, not on the host, and is not read here.
 
-When smoke refuses a release because of failed work, the last line on standard
-error names the queue: `odoo:failed-documents`, `odoo:failed-mail`,
-`odoo:failed-bank-imports`, `odoo:failed-payments` or
-`odoo:failed-signature-archives`. Correct the failed work, then start the
-release again.
+When `health` or `smoke` refuses a release, `usl-stack` names the failed
+controls on standard error. Failed work has one code per queue:
+`odoo:failed-documents`, `odoo:failed-mail`, `odoo:failed-bank-imports`,
+`odoo:failed-payments` or `odoo:failed-signature-archives`. Correct the failed
+work, then start the release again.
 
 For documents, the failures show in the **Needs attention** view, which the
 Documents sidebar does not list. Open it with this path on the Odoo host:
 `/odoo/action-usl_documents.action_documents_workspace?usl_filters=%7B%22workspace%22%3A%22attention%22%7D`.
-Read the message and select **Dismiss**. Only the person who sent the file or a
-Document Administrator can do this, and the company of the file must be
-selected. The view shows 20 failures at most; reload it after you dismiss them.
+Read the message and select **Dismiss**. Only a Document User who sent the file
+or a Document Administrator can do this, and the company of the file must be
+selected. The view shows the 20 newest items; reload it after you dismiss some.
+It stays empty while Paperless does not answer.
 
 ## Rollout of the production planner
 
