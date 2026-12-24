@@ -642,6 +642,21 @@ class RebuildAccountClosingControl(models.Model):
             "At the last calculation%(when)s, %(count)s declarations were to be handled.", when=when, count=count,
         )
 
+    def _localized_saved_fec_refusal(self, summary):
+        """Render the saved refusal of the FEC export in the reader's language."""
+        if "l10n_fr.fec.export.wizard" not in self.env.registry:
+            return False
+        wizard = self.env["l10n_fr.fec.export.wizard"]
+        marks = ("ACCOUNTMARK", "COMPANYMARK")
+        english = wizard.with_context(
+            lang="en_US",
+        )._rebuild_unaffected_earnings_code_message(*marks)
+        pattern = re.escape(english).replace(re.escape(marks[0]), "(.+)").replace(re.escape(marks[1]), "(.+)")
+        match = re.fullmatch(pattern, summary)
+        if match:
+            return wizard._rebuild_unaffected_earnings_code_message(*match.groups())
+        return False
+
     def _localized_saved_finding(self):
         """Render counts from older snapshots without refreshing the closing period."""
         summary = self.summary or ""
@@ -657,6 +672,9 @@ class RebuildAccountClosingControl(models.Model):
                 count = re.fullmatch(r"Posted entries in the period: ([0-9]+)\.", summary)
             if count:
                 return self.env._("Posted entries in the period: %(count)s.", count=count[1])
+            refusal = self._localized_saved_fec_refusal(summary)
+            if refusal:
+                return refusal
         elif self.code == "document_completeness":
             counts = re.fullmatch(
                 r"([0-9]+) draft business document\(s\); ([0-9]+) posted document\(s\) without a main attachment\.",

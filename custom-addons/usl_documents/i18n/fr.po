@@ -2058,15 +2058,39 @@ msgstr ""
 
 #. module: usl_documents
 #. odoo-python
-#: code:addons/usl_documents/models/document.py:0
+#: code:addons/usl_documents/models/attachment_bridge.py:0
 msgid ""
-"Identical content exists outside your authorized Odoo archive view, but its "
-"classification fingerprint cannot be verified. A Documents administrator "
-"must classify it before reuse."
+"This file is not archived yet: the archive already holds it, and Odoo has not "
+"synchronized that copy. Odoo tries again automatically after the next "
+"synchronization."
 msgstr ""
-"Un contenu identique existe en dehors de votre vue d'archive Odoo autorisée, "
-"mais son empreinte de classification ne peut pas être vérifiée. Un "
-"administrateur de Documents doit le classer avant de le réutiliser."
+"Ce fichier n’est pas encore archivé : l’archive le contient déjà et Odoo n’a "
+"pas encore synchronisé cette copie. Odoo réessaie automatiquement après la "
+"prochaine synchronisation."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid ""
+"This file is not archived yet: the archive already holds it, and Odoo has not "
+"synchronized that copy. Try again in a few minutes, after the next "
+"synchronization."
+msgstr ""
+"Ce fichier n’est pas encore archivé : l’archive le contient déjà et Odoo n’a "
+"pas encore synchronisé cette copie. Réessayez dans quelques minutes, après la "
+"prochaine synchronisation."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid ""
+"This file was not archived: the archive already holds it, in a document you "
+"cannot see. Ask a Documents administrator to give you access to that "
+"document rather than uploading this file again."
+msgstr ""
+"Ce fichier n’a pas été archivé : l’archive le contient déjà, dans un document "
+"que vous ne pouvez pas voir. Demandez à un administrateur de Documents de "
+"vous donner accès à ce document plutôt que d’importer ce fichier à nouveau."
 
 #. module: usl_documents
 #. odoo-python

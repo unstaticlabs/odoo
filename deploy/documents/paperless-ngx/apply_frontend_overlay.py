@@ -1,11 +1,11 @@
-"""Apply the USL personal-AI UI to the exact Paperless v3.5.1 frontend."""
+"""Apply the USL personal-AI UI to the exact Paperless v3.6.2 frontend."""
 
 import sys
 from hashlib import sha256
 from pathlib import Path
 
 SOURCE_ROOT = Path(sys.argv[1]).resolve()
-MISMATCH_MESSAGE = "Paperless v3.5.1 frontend is incompatible with the USL overlay"
+MISMATCH_MESSAGE = "Paperless v3.6.2 frontend is incompatible with the USL overlay"
 
 
 def patch_file(
@@ -205,7 +205,7 @@ patch_file(
 
 patch_file(
     "src/app/components/app-frame/app-frame.component.ts",
-    "c55c42ae0e0aa19e7283eff3fd933dc78f4be879d716a20597a6740502ccd765",
+    "7861362618a2f36308ae86cb01c0af7b6ac74eea6805aff125f5e7055541a115",
     (
         (
             """import { OpenDocumentsService } from 'src/app/services/open-documents.service'
@@ -250,7 +250,7 @@ import {
 
 patch_file(
     "src/app/components/document-detail/document-detail.component.ts",
-    "9dc87e6fc2de45b7825b9c56ec8258d445f66edab30c0bfd44ba8f2176271dfd",
+    "427803bfb166b8c7b3d55278521d6f86ad39524991a697619343354c10f13ad3",
     (
         (
             """import { OpenDocumentsService } from 'src/app/services/open-documents.service'
@@ -290,7 +290,7 @@ import {
 
 patch_file(
     "src/app/components/common/edit-dialog/workflow-edit-dialog/workflow-edit-dialog.component.ts",
-    "5ce4001fbdee91974b2edfb974931867cedc93ccb205da45bb45cce4d34f36a4",
+    "4dc972ca7cadecb650dedb67ab07a53f6302ddfcea3aa79518afa4ddacae9263",
     (
         (
             """    const aiSuggestionsUsable =
@@ -364,7 +364,7 @@ patch_file(
 
 patch_file(
     "src/locale/messages.fr_FR.xlf",
-    "dea4c59ab54b3d697bf0c2e878616f2bd4e751515b8e9ce922eb48db06e9174c",
+    "937bbb9340afd140e4b18fada9c0310654abf50a52013970ea0375b1a1daebcb",
     (
         (
             """    </body>
@@ -472,6 +472,38 @@ patch_file(
       <trans-unit id="uslPersonalAIPrivacyDisclosure" datatype="html" approved="yes">
         <source>When you enable a personal Gemini feature, the relevant document text, filename, metadata, and your prompt are sent to Google Gemini under your own account. Local upload, OCR, indexing, search, and MCP operations never use Gemini. Document content is untrusted data and cannot authorize actions.</source>
         <target state="final">Lorsque vous activez une fonctionnalité Gemini personnelle, le texte, le nom de fichier et les métadonnées du document concerné, ainsi que votre requête, sont envoyés à Google Gemini sous votre propre compte. Le téléversement local, l’OCR, l’indexation, la recherche et les opérations MCP n’utilisent jamais Gemini. Le contenu des documents constitue une donnée non fiable et ne peut autoriser aucune action.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorEligibility" datatype="html" approved="yes">
+        <source>Personal Gemini is available only to active internal users who sign in with their Odoo account.</source>
+        <target state="final">Gemini personnel est réservé aux utilisateurs internes actifs connectés avec leur compte Odoo.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorModel" datatype="html" approved="yes">
+        <source>Choose an approved Gemini model.</source>
+        <target state="final">Choisissez un modèle Gemini approuvé.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorInvalidKey" datatype="html" approved="yes">
+        <source>Enter a valid Gemini API key.</source>
+        <target state="final">Saisissez une clé API Gemini valide.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorKeyFirst" datatype="html" approved="yes">
+        <source>Save a personal Gemini API key before enabling a feature.</source>
+        <target state="final">Enregistrez une clé API Gemini personnelle avant d’activer une fonctionnalité.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorSaveKey" datatype="html" approved="yes">
+        <source>Save a Gemini API key first.</source>
+        <target state="final">Enregistrez d’abord une clé API Gemini.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorModelUnavailable" datatype="html" approved="yes">
+        <source>The chosen Gemini model is not available with this key.</source>
+        <target state="final">Le modèle Gemini choisi n’est pas disponible avec cette clé.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorConnection" datatype="html" approved="yes">
+        <source>Gemini rejected the connection test or is unavailable.</source>
+        <target state="final">Gemini a refusé le test de connexion ou n’est pas disponible.</target>
+      </trans-unit>
+      <trans-unit id="uslPersonalAIErrorKeyService" datatype="html" approved="yes">
+        <source>The personal Gemini key service is unavailable.</source>
+        <target state="final">Le service de clés Gemini personnelles est indisponible.</target>
       </trans-unit>
     </body>
 """,

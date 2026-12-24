@@ -12,7 +12,7 @@ class FecDownloadController(http.Controller):
     )
     def download(self, wizard):
         wizard.check_access("read")
-        result = wizard.generate_fec()
+        result = wizard._rebuild_download_wizard().generate_fec()
         return request.make_response(
             result["file_content"],
             headers=[

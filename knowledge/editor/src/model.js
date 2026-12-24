@@ -150,8 +150,7 @@ export function carried(nodes, group) {
 export function pictured(nodes, edges, chosen) {
     const all = chosen.flatMap((node) => (node.type === "group" ? [node, ...insideGroup(nodes, node)] : [node]));
     const cards = new Set(all.map(({ id }) => id));
-    const width = Math.max(...all.map((node) => node.x + node.width)) - Math.min(...all.map((node) => node.x));
-    return { width, nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
+    return { nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
 }
 
 /** The chosen cards as a JSON Canvas of their own, with what a picture of them shows. */

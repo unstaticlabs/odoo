@@ -747,6 +747,30 @@ class UslDocumentOperation(models.Model):
         operation._sync_source_attachment_ledger()
         return operation
 
+    def _wait_for_archive_sync(self):
+        """Keep a queued attachment pending until its Paperless copy is mirrored.
+
+        Paperless already holds the file, but the archive synchronization has
+        not mirrored that copy. Nobody has to act: the queue tries again.
+        """
+        self.ensure_one()
+        delay = min(60, 2 ** max(0, self.attempt_count))
+        message = _(
+            "This file is not archived yet: the archive already holds it, and "
+            "Odoo has not synchronized that copy. Odoo tries again "
+            "automatically after the next synchronization.",
+        )
+        self.sudo().write(
+            {
+                "state": "pending",
+                "attempt_count": self.attempt_count + 1,
+                "next_attempt_at": fields.Datetime.now() + timedelta(minutes=delay),
+                "error_message": message,
+                "review_reason": False,
+            },
+        )
+        return {"state": "pending", "operation_id": self.id, "message": message}
+
     def _process_native_attachment(self):
         self.ensure_one()
         attachment = self.source_attachment_id.exists()
@@ -868,7 +892,7 @@ class UslDocumentOperation(models.Model):
                     },
                 )
                 return False
-            self.env["usl.document"].sudo().with_context(
+            result = self.env["usl.document"].sudo().with_context(
                 usl_documents_operation_id=self.id,
             ).upload_from_odoo(
                 attachment.name,
@@ -912,7 +936,7 @@ class UslDocumentOperation(models.Model):
                 },
             )
             return False
-        return True
+        return result.get("state") != "pending"
 
     @api.model
     def cron_process_attachment_queue(self):
