@@ -9,6 +9,12 @@ export function lookups(host, answered) {
     let retry = new Set();
     let timer = null;
     let closed = false;
+    // An image that was missing may have arrived: from someone who was offline, or with the network.
+    const stop = host.onImages?.((arrived) => {
+        const name = (path) => path.split("/").at(-1);
+        for (const [path, image] of images) if (!image?.url && (!arrived || name(arrived) === name(path))) images.delete(path);
+        answered();
+    });
 
     async function ask() {
         timer = null;
@@ -36,13 +42,19 @@ export function lookups(host, answered) {
             retry = new Set([...notes].filter(([, note]) => !note).map(([name]) => name));
         },
         /** { url } once read, null when there is no such image, undefined before. */
-        image: (path) => images.get(path),
+        image: (path) => (images.get(path)?.asked ? undefined : images.get(path)),
         load(path) {
             if (images.has(path)) return;
-            images.set(path, undefined);
-            Promise.resolve(host.image?.(path)).catch(() => null).then((blob) => {
-                if (closed) return;
-                images.set(path, blob ? { url: URL.createObjectURL(blob) } : null);
+            const asking = { asked: true };
+            images.set(path, asking);
+            // The host says null for no such image, and undefined when it could not tell.
+            Promise.resolve(host.image ? host.image(path) : null).catch(() => undefined).then((blob) => {
+                if (closed || images.get(path) !== asking) return;
+                if (blob === undefined) {
+                    setTimeout(() => !closed && images.get(path) === asking && (images.delete(path), answered()), 10000);
+                    return;
+                }
+                images.set(path, blob && { url: URL.createObjectURL(blob) });
                 answered();
             });
         },
@@ -50,8 +62,9 @@ export function lookups(host, answered) {
         measured: (path, width, height) => sizes.set(path, { width, height }),
         close() {
             closed = true;
+            stop?.();
             clearTimeout(timer);
-            for (const image of images.values()) if (image) URL.revokeObjectURL(image.url);
+            for (const image of images.values()) if (image?.url) URL.revokeObjectURL(image.url);
         },
     };
 }

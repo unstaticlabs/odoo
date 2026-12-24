@@ -184,6 +184,10 @@ export function NotePage({ live, before, host, page, t }) {
             return Object.fromEntries(names.map((name, at) => [name, found[at] || null]));
         },
         image: (path) => live.image(path),
+        onImages: (arrived) => {
+            live.imageListeners.add(arrived);
+            return () => live.imageListeners.delete(arrived);
+        },
         addImage: async (file) => live.addImage(file).split("/").at(-1),
     }), [live]);
     const asked = useRef(0);

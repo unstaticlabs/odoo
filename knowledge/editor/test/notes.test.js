@@ -9,6 +9,7 @@ import { crash, Device, files, python, start, stop, Tab, up, wait } from "./tabs
 
 const skip = !existsSync(python) && "no Python environment for the live service";
 const { LiveNote } = await import("../src/note.js");
+const { lookups } = await import("../src/note/lookups.js");
 LiveNote.patience = 1500;
 
 class NoteTab extends Tab {
@@ -226,6 +227,30 @@ test("an image shows before it is sent, and arrives in the folder of the note", 
     await bob.says(anna.text);
     assert.equal(await (await bob.live.image(path.split("/").at(-1))).text(), "png");
     assert.equal(await onDisk(path), "png");
+    [anna, bob].forEach((tab) => tab.live.end());
+});
+
+test("an image that comes late shows in a note that is open", { skip }, async () => {
+    const [anna, bob] = await open(["anna", "Shop~Late.md"], ["bob", "Shop~Late.md"]);
+    await anna.away();
+    const path = anna.live.addImage(new File(["png"], "lamp.png", { type: "image/png" }));
+    const name = path.split("/").at(-1);
+    let known;
+    const drawn = () => (known.load(name), known.load("none.png"));
+    known = lookups({ image: (file) => bob.live.image(file), onImages: (arrived) => (bob.live.imageListeners.add(arrived), () => bob.live.imageListeners.delete(arrived)) }, drawn);
+    drawn();
+    await until(() => known.image(name) === null && known.image("none.png") === null);
+    anna.back();
+    await until(() => known.image(name)?.url);
+    assert.equal(known.image("none.png"), null);
+    known.close();
+    assert.equal(bob.live.imageListeners.size, 0);
+    // Without an answer, nobody says that the image does not exist.
+    const alone = lookups({ image: async () => undefined }, () => assert.fail("nothing to draw again"));
+    alone.load(name);
+    await wait(20);
+    assert.equal(alone.image(name), undefined);
+    alone.close();
     [anna, bob].forEach((tab) => tab.live.end());
 });
 
