@@ -479,7 +479,8 @@ class OdooPdfFileWriter(PdfFileWriter):
         self.pdfa_part, self.pdfa_conformance = self._read_pdfa_identification()
         self.is_pdfa = self.pdfa_part is not None
         # clone_reader_document_root clones reader._ID since 3.2 (py-pdf/pypdf#1520)
-        if not hasattr(self, '_ID'):
+        # pypdf 7 renamed `_ID` to `_file_identifiers`
+        if not hasattr(self, '_ID') and not hasattr(self, '_file_identifiers'):
             # Look if we have an ID in the incoming stream and use it.
             self._set_id(reader.trailer.get('/ID', None))
 
@@ -519,8 +520,11 @@ class OdooPdfFileWriter(PdfFileWriter):
         if not pdf_id:
             return
 
+        # pypdf 7 ignores `_ID` and writes `_file_identifiers` to the trailer
+        if hasattr(self, '_file_identifiers'):
+            self._file_identifiers = pdf_id
         # property in pypdf
-        if hasattr(type(self), '_ID'):
+        elif hasattr(type(self), '_ID'):
             self.trailers['/ID'] = pdf_id
         else:
             self._ID = pdf_id

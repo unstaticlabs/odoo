@@ -4862,6 +4862,12 @@ def _runtime_boundary_gates(target, runner, targets: Path, runtime: dict) -> tup
     return _gate(health_command, target, targets), _gate(smoke_command, target, targets)
 
 
+def _print_refusal(report: dict, target) -> None:
+    """Name the failed controls on stderr: the release launcher keeps only that."""
+    if report["failures"]:
+        print(f"usl-stack: {_AdmissionCheckFailure(report, target)}", file=sys.stderr)
+
+
 def health_command(arguments: argparse.Namespace) -> int:
     target = load_target(arguments.target, arguments.targets)
     runner = target.runner()
@@ -5172,6 +5178,7 @@ def health_command(arguments: argparse.Namespace) -> int:
         "services": service_evidence,
     }
     print(json.dumps(result, indent=None if arguments.json else 2, sort_keys=True))
+    _print_refusal(result, target)
     return 0 if not failures else 2
 
 
@@ -5188,6 +5195,16 @@ def _active_cron_policy(target, runner):
         "--entrypoint", "cat", image, declared["path"],
     ]).stdout
     return parse_cron_policy(raw)
+
+
+# One code per queue, so that a refused release names the queue to look at.
+FAILED_QUEUE_CODES = {
+    "failed_mail": "odoo:failed-mail",
+    "failed_documents": "odoo:failed-documents",
+    "bank_failed": "odoo:failed-bank-imports",
+    "payment_failed": "odoo:failed-payments",
+    "sign_archive_failed": "odoo:failed-signature-archives",
+}
 
 
 def smoke_command(arguments: argparse.Namespace) -> int:
@@ -5252,15 +5269,7 @@ def smoke_command(arguments: argparse.Namespace) -> int:
         failures.append("accounting:unbalanced")
     if min(odoo["companies"], odoo["users"], odoo["moves"], odoo["attachments"]) < 1:
         failures.append("odoo:empty-control")
-    failed_queue_keys = (
-        "failed_mail",
-        "failed_documents",
-        "bank_failed",
-        "payment_failed",
-        "sign_archive_failed",
-    )
-    if any(odoo[key] for key in failed_queue_keys):
-        failures.append("odoo:failed-queue")
+    failures.extend(code for key, code in FAILED_QUEUE_CODES.items() if odoo[key])
     if odoo["cron_failures"]:
         failures.append("odoo:cron-failures")
     if odoo.get("cron_lag"):
@@ -5299,6 +5308,7 @@ def smoke_command(arguments: argparse.Namespace) -> int:
         **({} if admission is None else {"admission": admission}),
     }
     print(json.dumps(result, indent=None if arguments.json else 2, sort_keys=True))
+    _print_refusal(result, target)
     return 0 if not failures else 2
 
 
@@ -6627,11 +6637,12 @@ class _AdmissionCheckFailure(RuntimeError):
             "receipt-fetcher:mtls", "receipt-fetcher:mtls-invalid",
             "receipt-fetcher:containment", "receipt-fetcher:containment-invalid",
             "ollama:identity", "cohort:readiness-evidence", "odoo:cron-policy",
-            "accounting:unbalanced", "odoo:empty-control", "odoo:failed-queue", "odoo:cron-failures",
+            "accounting:unbalanced", "odoo:empty-control", "odoo:cron-failures",
             "odoo:filestore-coverage", "paperless:empty-control", "paperless:missing-filename",
             "paperless:original-coverage", "paperless:archive-missing", "paperless:thumbnails-missing",
             "paperless:tantivy-missing", "paperless:vectors-missing", "release:admission-receipt",
         }
+        public_codes.update(FAILED_QUEUE_CODES.values())
         public_codes.update(
             f"{service}:{state}" for service in target.value["services"].values()
             for state in ("not-running", "starting", "unhealthy", "network-boundary")

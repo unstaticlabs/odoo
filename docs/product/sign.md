@@ -305,7 +305,7 @@ and no analytics. During each signing ceremony:
    returns a signed token with `amr=["phr"]`. Odoo verifies PKCE, state, issuer,
    audience, subject, signer group, nonce, `auth_time`, expiry and single use;
    login-code (`otp`) authorization is rejected.
-5. Only then does `step-ca` 0.30.2 issue a constrained ten-minute,
+5. Only then does `step-ca` 0.31.0 issue a constrained ten-minute,
    non-renewable certificate for this document and signer.
 6. EU DSS 6.4 returns the PAdES data-to-sign; the worker signs it and returns
    only the certificate and signature value. DSS embeds the signature.
@@ -380,7 +380,7 @@ revision comparison, deterministic PDF/A-3 dossier construction, veraPDF
 checking and manifest signing. It accepts only mutually authenticated TLS,
 applies payload/time limits, uses ephemeral files and sanitizes failures.
 
-`step-ca` 0.30.2 uses an offline root, online intermediate, restricted
+`step-ca` 0.31.0 uses an offline root, online intermediate, restricted
 provisioner, template-enforced identity/document claims, ten-minute maximum
 leaf lifetimes and no renewal. CA, platform-seal, manifest, TSA and mTLS
 credentials are mounted secrets and never stored in Git or editable Odoo
