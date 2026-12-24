@@ -144,7 +144,7 @@ class KnowledgeNote(models.Model):
         """
         wanted = normalize("NFC", target).strip().lower()
         wanted = wanted if wanted.endswith(tuple(ENDS.values())) else f"{wanted}.md"
-        here = dirname(source.lower())
+        here = dirname(normalize("NFC", source).lower())
         beside = normpath(f"{here}/{wanted}")
         parts = [part for part in wanted.split("/") if part not in ("", ".", "..")]
 

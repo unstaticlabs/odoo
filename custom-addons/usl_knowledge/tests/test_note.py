@@ -116,6 +116,10 @@ class TestNote(NoteCase):
         # Accents written in one letter or in two are the same name.
         summer = self.note("Été")
         self.assertEqual(self.week.resolve(["E\u0301te\u0301"])[0]["id"], summer.id)
+        inside = self.note("Kiln", place="Été")
+        inside.path = "Demo studio/E\u0301te\u0301/Kiln.md"
+        for target in ("Kiln", "./Kiln.md"):
+            self.assertEqual(self.Files._find([target], "Demo studio/E\u0301te\u0301/Shelf.md")[target], inside)
 
     def test_links_follow_a_new_name(self):
         secret = self.secret.with_user(self.member)
@@ -270,6 +274,13 @@ class TestNote(NoteCase):
         # Changed at once: the service says the names it had.
         self.Files._take_report([{"path": "Demo studio/Stove.md", "text": "Shorter", "at": 0, "was": ["Demo studio/Hob.md", self.kiln.path]}])
         self.assertEqual((self.kiln.path, self.kiln.name, self.kiln.text, self.kiln.active), ("Demo studio/Stove.md", "Stove", "Shorter", True))
+        # Its former name is gone in a report of its own, before or after the one with its new name.
+        for gone_first in (True, False):
+            old, path = self.kiln.path, f"Demo studio/Hearth {gone_first}.md"
+            said = [{"path": old, "text": None, "at": 0}, {"path": path, "text": f"Longer {gone_first}", "at": 0, "was": [old]}]
+            for file in said if gone_first else reversed(said):
+                self.assertEqual(self.Files._take_report([file]), {"later": [], "new": []})
+            self.assertEqual((self.kiln.path, self.kiln.text, self.kiln.active, self.kiln.project_id), (path, f"Longer {gone_first}", True, self.week.project_id))
         # Never into the project of somebody else.
         self.report(**{"Private/Oven.md": self.kiln.text, self.kiln.path: None})
         self.assertFalse(self.kiln.active)
