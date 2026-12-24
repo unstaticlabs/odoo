@@ -16,7 +16,8 @@ from odoo.fields import Domain
 _CREDENTIAL_FIELD = re.compile(
     r"(?:^|_)(?:password|passwd|secret|token|api_key|apikey|credential)(?:_|$)", re.IGNORECASE,
 )
-_EXCLUDED_FIELDS = {"display_name", "access_url", "access_warning", "usl_search_text", "activity_ids", "portal_user_names"}
+_EXCLUDED_FIELDS = {"display_name", "access_url", "access_warning", "usl_search_text", "usl_search_parent_description",
+                    "activity_ids", "portal_user_names"}
 _TEXT_TYPES = {"char", "text", "html"}
 _RELATION_TYPES = {"many2one", "many2many", "one2many"}
 
