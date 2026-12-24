@@ -389,11 +389,12 @@ class KnowledgeNote(models.Model):
 
     def _leave_name(self, but=()):
         """Take a free name. A page may still be open on a note that was deleted: another one now has its name."""
+        used = {path.lower() for path in but}.union(*(self._used_paths(place) for place in {note.path.split("/")[0] for note in self}))
         for note in self:
-            used = {*self._used_paths(note.path.split("/")[0]), *(path.lower() for path in but)}
             path = self._free(note.path.removesuffix(ENDS["note"]), ENDS["note"], used)
+            used.add(path.lower())
             note.write({"path": path, "name": self._stem(path)})
-            note.flush_recordset(["path"])
+        self.flush_recordset(["path"])
 
     @api.model
     def _take_names(self, said, known):
