@@ -248,7 +248,9 @@ patch(AttachmentList.prototype, {
             await this.loadKeepInDocumentsStates();
         }
         const detail = this.keepInDocumentsDetail(attachment);
-        if (["archived", "duplicate"].includes(detail?.state)) {
+        // A held file was never archived for this record: it is removed like any
+        // other attachment, and the existing document does not change.
+        if (detail?.state === "archived") {
             if (!detail.can_remove_from_record) {
                 this.uslDocumentsNotification.add(
                     _t("You do not have permission to unlink this archived document."),

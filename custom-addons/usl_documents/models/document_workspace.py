@@ -474,8 +474,11 @@ class UslDocument(models.Model):
                 "usl.document.operation"
             ].current_workspace_operation(),
             "failed_operations": (
-                self.env["usl.document.operation"].workspace_failures()
-                if selected_view and selected_view.system_rule == "attention"
+                self.env["usl.document.operation"].workspace_failures(
+                    linked_model, linked_id,
+                )
+                if (linked_model and linked_id)
+                or (selected_view and selected_view.system_rule == "attention")
                 else []
             ),
         }
@@ -891,11 +894,6 @@ class UslDocument(models.Model):
             "usl_documents.group_documents_manager",
         )
         accessible_links = document._accessible_active_links()
-        all_active_links = (
-            document.sudo().link_ids.filtered("active")
-            if can_manage
-            else accessible_links
-        )
         review_blocker = False
         if document.availability_state != "available":
             review_blocker = _(
@@ -974,6 +972,11 @@ class UslDocument(models.Model):
                 "can_trash": (
                     can_write and document.availability_state == "available"
                 ),
+                "trash_blocker": (
+                    can_write
+                    and document.availability_state == "available"
+                    and document._links_blocker()
+                ),
                 "can_manage": can_manage,
                 "can_mark_reviewed": bool(
                     can_manage
@@ -983,11 +986,8 @@ class UslDocument(models.Model):
                 ),
                 "review_blocker": review_blocker,
                 "permanent_delete_blocker": (
-                    _(
-                        "Remove the %(count)s active Odoo link(s) before permanent deletion.",
-                        count=len(all_active_links),
-                    )
-                    if can_manage and all_active_links
+                    document._links_blocker(permanent=True)
+                    if can_manage and document.sudo().link_ids.filtered("active")
                     else (
                         _("A retention hold prevents permanent deletion.")
                         if can_manage and document.retention_hold

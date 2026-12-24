@@ -19,6 +19,8 @@ CONFIDENTIALITIES = [
     ("hr", "HR restricted"),
     ("private", "Creator private"),
 ]
+# From the widest audience to the narrowest one.
+CONFIDENTIALITY_ORDER = {"internal": 0, "accounting": 1, "hr": 2, "private": 3}
 
 ARCHIVE_MODES = [
     ("mandatory", "Mandatory retention"),

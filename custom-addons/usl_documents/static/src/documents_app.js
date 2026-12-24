@@ -15,7 +15,7 @@ import { browser } from "@web/core/browser/browser";
 import { isMobileOS } from "@web/core/browser/feature_detection";
 import { Domain } from "@web/core/domain";
 import { router } from "@web/core/browser/router";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { AlertDialog, ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { DateTimeInput } from "@web/core/datetime/datetime_input";
 import { Dialog } from "@web/core/dialog/dialog";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
@@ -421,6 +421,7 @@ export class DocumentsWorkspaceView extends Component {
             savingFields: {},
             tagShortcutQuery: "",
             operation: null,
+            attaching: false,
             failedOperations: [],
             canUpload: false,
             canEditMetadata: false,
@@ -3287,14 +3288,17 @@ export class DocumentsWorkspaceView extends Component {
 
     moveToTrash() {
         const documentName = this.state.selected?.name || "Document";
-        const links = this.state.selected?.link_count || 0;
+        if (this.state.selected?.trash_blocker) {
+            this.dialog.add(AlertDialog, {
+                title: _t("This document is still linked"),
+                body: this.state.selected.trash_blocker,
+                confirmLabel: _t("Close"),
+            });
+            return;
+        }
         this.dialog.add(ConfirmationDialog, {
             title: "Move this document to Trash?",
-            body: links
-                ? `Its ${links} Odoo link${
-                      links === 1 ? "" : "s"
-                  } will remain visible. The document cannot be permanently deleted while linked.`
-                : "The document can be restored later. Permanent deletion is a separate administrator action.",
+            body: "The document can be restored later. Permanent deletion is a separate administrator action.",
             confirmLabel: "Move to Trash",
             confirmClass: "btn-danger",
             confirm: async () => {
@@ -3818,12 +3822,60 @@ export class DocumentsWorkspaceView extends Component {
         }
     }
 
+    /** The uploads to review, without the one that the banner explains. */
+    get reviewOperations() {
+        const shown = this.state.operation?.operation_id || this.state.operation?.id;
+        return this.state.failedOperations.filter((item) => item.id !== shown);
+    }
+
+    attachLabel(operation) {
+        const context = this.recordContext;
+        return context &&
+            context.resModel === operation.res_model &&
+            context.resId === operation.res_id
+            ? _t("Attach to this record")
+            : _t("Attach to “%s”", operation.record_name);
+    }
+
+    async attachExisting(operation) {
+        if (this.state.attaching) {
+            return;
+        }
+        this.state.attaching = true;
+        try {
+            const result = await this.orm.call(
+                "usl.document.operation",
+                "action_attach_existing",
+                [[operation.id]]
+            );
+            this.notification.add(
+                `${result.message} ${_t("Level: %s.", result.confidentiality_label)}`,
+                { type: "success" }
+            );
+            this.state.operation = null;
+            await this.load();
+            await this.openDocumentById(result.document_id);
+        } catch (error) {
+            this.notification.add(
+                error.data?.message ||
+                    error.message ||
+                    _t("The document could not be attached."),
+                { type: "danger", sticky: true }
+            );
+        } finally {
+            this.state.attaching = false;
+        }
+    }
+
     async dismissOperation(operation) {
         await this.orm.call(
             "usl.document.operation",
             "acknowledge",
             [[operation.id]]
         );
+        if (this.state.operation?.id === operation.id) {
+            this.state.operation = null;
+        }
         this.state.failedOperations = this.state.failedOperations.filter(
             (item) => item.id !== operation.id
         );

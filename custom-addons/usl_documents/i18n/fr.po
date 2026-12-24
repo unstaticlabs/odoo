@@ -42,16 +42,6 @@ msgstr "%(user)s a ajouté %(relationship)s à Ma bibliothèque. Le fichier arch
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
 msgid ""
-"%(user)s moved this document to Paperless Trash. Its %(count)s active Odoo "
-"relationship(s) were preserved."
-msgstr ""
-"%(user)s a déplacé ce document vers la corbeille Paperless. Ses relations "
-"Odoo actives %(count)s ont été conservées."
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document.py:0
-msgid ""
 "%(user)s removed %(relationship)s from My library. The business link, "
 "archived file, and versions were kept."
 msgstr "%(user)s a retiré %(relationship)s de Ma bibliothèque. Le lien métier, le fichier archivé et ses versions ont été conservés."
@@ -2710,12 +2700,6 @@ msgstr "Plus de balises ("
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
-msgid "Move this document to Trash without removing its Odoo links."
-msgstr "Déplace ce document dans la corbeille sans supprimer ses liens Odoo."
-
-#. module: usl_documents
-#. odoo-javascript
-#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Move to Trash"
 msgstr "Déplacer vers la corbeille"
 
@@ -4001,12 +3985,6 @@ msgid "Rejected suggestion"
 msgstr "Suggestion rejetée"
 
 #. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document.py:0
-msgid "Remove every Odoo relationship before permanent deletion."
-msgstr "Supprimez chaque relation Odoo avant la suppression définitive."
-
-#. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Remove from My library"
@@ -4027,14 +4005,6 @@ msgid ""
 msgstr ""
 "Supprimez les liens vers les enregistrements d'une autre société avant de "
 "modifier la société de ce document."
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document.py:0
-msgid "Remove the %(count)s active Odoo link(s) before permanent deletion."
-msgstr ""
-"Supprimez le(s) lien(s) Odoo actif(s) %(count)s avant la suppression "
-"définitive."
 
 #. module: usl_documents
 #. odoo-javascript
@@ -5911,14 +5881,6 @@ msgstr "« %(document)s » a été accepté et est en cours de traitement."
 #. module: usl_documents
 #. odoo-python
 #: code:addons/usl_documents/models/document.py:0
-msgid "“%(document)s” was moved to Trash. Linked Odoo records were kept."
-msgstr ""
-"« %(document)s » a été déplacé vers la corbeille. Les enregistrements Odoo "
-"liés ont été conservés."
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/document.py:0
 msgid ""
 "“%(document)s” was restored. Its Odoo links and archive identity were "
 "preserved."
@@ -6180,12 +6142,6 @@ msgstr "Ce fichier n’est pas encore archivé de manière sûre. Conservez-le d
 #: code:addons/usl_documents/models/attachment_bridge.py:0
 msgid "This attachment is not linked to a supported business record."
 msgstr "Cette pièce jointe n’est pas liée à un enregistrement métier pris en charge."
-
-#. module: usl_documents
-#. odoo-python
-#: code:addons/usl_documents/models/attachment_bridge.py:0
-msgid "This document still supports another Odoo record. Unlink it from this record without moving the shared archive to Trash."
-msgstr "Ce document sert encore de justificatif à un autre enregistrement Odoo. Dissociez-le uniquement de cet enregistrement sans déplacer l’archive partagée dans la corbeille."
 
 #. module: usl_documents
 #. odoo-python
@@ -7071,3 +7027,177 @@ msgstr "Exiger un score du modèle"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__minimum_score
 msgid "Minimum score out of 100"
 msgstr "Score minimum sur 100"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "%(user)s moved this document to Paperless Trash."
+msgstr "%(user)s a mis ce document à la corbeille de Paperless."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "“%(document)s” was moved to Trash. You can still restore it."
+msgstr "« %(document)s » est dans la corbeille. Vous pouvez encore le restaurer."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "This document still supports another Odoo record. Unlink it from this record without moving the shared archive to Trash. %(blocker)s"
+msgstr "Ce document sert encore à un autre enregistrement Odoo. Retirez son lien de cet enregistrement sans mettre l’archive partagée à la corbeille. %(blocker)s"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Move this document to Trash. Remove its Odoo links first."
+msgstr "Mettre ce document à la corbeille. Retirez d’abord ses liens Odoo."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: an earlier upload of the same file is still in progress. Look here again in a few minutes."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : un import précédent du même fichier est encore en cours. Revenez ici dans quelques minutes."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file is already in Documents, in Trash. Restore that document instead of uploading the file again."
+msgstr "Ce fichier est déjà dans Documents, à la corbeille. Restaurez ce document au lieu d’importer le fichier à nouveau."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: “%(document)s” already contains it. Open that document, and attach it to this record if it belongs here."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : « %(document)s » le contient déjà. Ouvrez ce document et rattachez-le à cet enregistrement s’il le concerne."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: “%(document)s” already contains it."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : « %(document)s » le contient déjà."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "This file was not archived again: another document already contains it. A Documents administrator must link that document to the record. Then try again."
+msgstr "Ce fichier n’a pas été archivé une deuxième fois : un autre document le contient déjà. Un administrateur de Documents doit lier ce document à l’enregistrement. Réessayez ensuite."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "The file was not archived. Files of “%(record)s” are always “%(policy)s”, so “%(requested)s” is not possible here. Leave the level empty, or upload the file without this record."
+msgstr "Le fichier n’a pas été archivé. Les fichiers de « %(record)s » ont toujours le niveau « %(policy)s » : « %(requested)s » n’est pas possible ici. Laissez le niveau vide ou importez le fichier sans cet enregistrement."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "The file was not archived. Everyone who can open “%(record)s” would see it, so it cannot be “%(requested)s” here. Upload the file without this record, or choose another level."
+msgstr "Le fichier n’a pas été archivé. Toute personne qui peut ouvrir « %(record)s » le verrait : il ne peut donc pas avoir le niveau « %(requested)s » ici. Importez le fichier sans cet enregistrement ou choisissez un autre niveau."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "%(model)s “%(record)s”"
+msgstr "%(model)s « %(record)s »"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "%(count)s more"
+msgstr "%(count)s autres"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "1 record that you cannot see"
+msgstr "1 enregistrement que vous ne pouvez pas voir"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "%(count)s records that you cannot see"
+msgstr "%(count)s enregistrements que vous ne pouvez pas voir"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "“%(document)s” is still linked to: %(records)s. Remove every link before permanent deletion."
+msgstr "« %(document)s » est encore lié à : %(records)s. Retirez tous les liens avant la suppression définitive."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_lifecycle.py:0
+msgid "“%(document)s” is still linked to: %(records)s. Remove every link before you move it to Trash."
+msgstr "« %(document)s » est encore lié à : %(records)s. Retirez tous les liens avant de le mettre à la corbeille."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "This upload does not wait for a decision any more."
+msgstr "Cet import n’attend plus de décision."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "You cannot see the document that contains this file. Ask a Documents administrator to attach it."
+msgstr "Vous ne pouvez pas voir le document qui contient ce fichier. Demandez à un administrateur de Documents de le rattacher."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "The record of this upload no longer exists, or you cannot open it."
+msgstr "L’enregistrement de cet import n’existe plus, ou vous ne pouvez pas l’ouvrir."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/document_operation.py:0
+msgid "“%(document)s” is now attached to “%(record)s”."
+msgstr "« %(document)s » est maintenant rattaché à « %(record)s »."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "This document is still linked"
+msgstr "Ce document est encore lié"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Attach to this record"
+msgstr "Rattacher à cet enregistrement"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Attach to “%s”"
+msgstr "Rattacher à « %s »"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "Level: %s."
+msgstr "Niveau : %s."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.js:0
+msgid "The document could not be attached."
+msgstr "Le document n’a pas pu être rattaché."
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Open existing document"
+msgstr "Ouvrir le document existant"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Level of this file in Documents"
+msgstr "Niveau de ce fichier dans Documents"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Hide this message. Documents does not change."
+msgstr "Masquer ce message. Documents ne change pas."

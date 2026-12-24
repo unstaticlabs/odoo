@@ -1,0 +1,512 @@
+"""One archived copy per file, one level per file, and no lost relationship."""
+
+import base64
+import hashlib
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from odoo import Command
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import TransactionCase, tagged
+
+from odoo.addons.mail.tests.common import mail_new_test_user
+from odoo.addons.usl_documents.models.paperless_client import PaperlessClient
+
+CONTENT = b"%PDF-1.4 synthetic file that is archived once"
+CHECKSUM = hashlib.sha256(CONTENT).hexdigest()
+
+
+@tagged("post_install", "-at_install", "usl_documents")
+class TestSingleCopy(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.company
+        cls.manager = cls.env.ref("base.user_admin")
+        cls.user = cls._person("copy-user", "project.group_project_user")
+        cls.colleague = cls._person("copy-colleague", "project.group_project_user")
+        cls.partner = cls.env["res.partner"].create(
+            {"name": "Copy Supplier", "company_id": cls.company.id},
+        )
+        cls.project = cls.env["project.project"].create(
+            {"name": "Copy Project", "privacy_visibility": "employees"},
+        )
+        cls.task = cls.env["project.task"].create(
+            {"name": "Copy Task", "project_id": cls.project.id},
+        )
+        cls.hidden_task = cls.env["project.task"].create(
+            {
+                "name": "Hidden Task",
+                "project_id": cls.env["project.project"].create(
+                    {"name": "Hidden Project", "privacy_visibility": "followers"},
+                ).id,
+            },
+        )
+
+    @classmethod
+    def _person(cls, login, *groups):
+        return mail_new_test_user(
+            cls.env,
+            login=login,
+            name=login,
+            company_id=cls.company.id,
+            company_ids=[Command.set(cls.company.ids)],
+            groups=",".join(("usl_documents.group_documents_user", *groups)),
+        )
+
+    def _document(self, paperless_id=7001, **values):
+        return self.env["usl.document"].create(
+            {
+                "name": "Existing statement",
+                "paperless_id": paperless_id,
+                "company_id": self.company.id,
+                "confidentiality": "internal",
+                "review_state": "classified",
+                "permission_sync_state": "synchronized",
+                "checksum": CHECKSUM,
+                "metadata_hash": "0" * 64,
+                **values,
+            },
+        )
+
+    @contextmanager
+    def _archive(self):
+        """Replace Paperless; yield the call that sends a file to it."""
+        ids = iter(range(8000, 9000))
+
+        def create_metadata(_client, _endpoint, values):
+            return {"id": next(ids), **values}
+
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(
+                PaperlessClient, "create_metadata", autospec=True,
+                side_effect=create_metadata,
+            ),
+            patch.object(
+                PaperlessClient, "set_document_permissions", return_value={},
+            ),
+            patch.object(PaperlessClient, "trash_document", return_value={}),
+            patch.object(
+                PaperlessClient, "upload_multipart", return_value="task-copy",
+            ) as upload,
+        ):
+            yield upload
+
+    def _upload(self, user=None, record=None, *, env=None, **values):
+        documents = (
+            self.env["usl.document"].with_user(user or self.user)
+            if env is None
+            else env
+        )
+        if record is not None:
+            values.update(res_model=record._name, res_id=record.id)
+        return documents.upload_from_odoo(
+            "statement.pdf",
+            base64.b64encode(CONTENT).decode(),
+            "application/pdf",
+            **values,
+        )
+
+    def _operation(self, result, user=None):
+        return self.env["usl.document.operation"].with_user(
+            user or self.user,
+        ).browse(result["operation_id"])
+
+    def _queued_attachment(self, record, user=None):
+        attachment = self.env["ir.attachment"].with_user(user or self.user).create(
+            {
+                "name": "attached.pdf",
+                "raw": CONTENT,
+                "mimetype": "application/pdf",
+                "res_model": record._name,
+                "res_id": record.id,
+            },
+        )
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", attachment.id)],
+        )
+        return attachment, operation
+
+    def _links(self, document):
+        return {
+            (link.res_model, link.res_id)
+            for link in document.sudo().link_ids.filtered("active")
+        }
+
+    # One copy ---------------------------------------------------------------
+
+    def test_visible_file_is_held_with_its_existing_document(self):
+        document = self._document()
+        with self._archive() as upload:
+            result = self._upload(
+                env=self.env["usl.document"]
+                .with_user(self.user)
+                .with_context(lang="fr_FR"),
+                confidentiality="accounting",
+            )
+
+        upload.assert_not_called()
+        self.assertEqual(result["state"], "duplicate")
+        self.assertEqual(result["status_label"], "Attention requise")
+        self.assertEqual(result["existing_document_id"], document.id)
+        # Callers read document_id as "archived there".
+        self.assertFalse(result["document_id"])
+        self.assertEqual(
+            result["message"],
+            "Ce fichier n’a pas été archivé une deuxième fois\u00a0: "
+            "«\u00a0Existing statement\u00a0» le contient déjà.",
+        )
+        self.assertFalse(result["can_attach"])
+        self.assertEqual(document.confidentiality, "internal")
+
+    def test_held_file_is_attached_to_its_record_on_request(self):
+        document = self._document()
+        with self._archive() as upload:
+            result = self._upload(record=self.task, confidentiality="accounting")
+            self.assertEqual(result["state"], "duplicate")
+            self.assertTrue(result["can_attach"])
+            self.assertFalse(self._links(document))
+            self.assertEqual(
+                [
+                    item["id"]
+                    for item in self.env["usl.document"]
+                    .with_user(self.user)
+                    .workspace_data(
+                        linked_model="project.task", linked_id=self.task.id,
+                    )["failed_operations"]
+                ],
+                [result["operation_id"]],
+            )
+            attached = self._operation(result).action_attach_existing()
+
+        upload.assert_not_called()
+        self.assertEqual(attached["document_id"], document.id)
+        self.assertEqual(
+            self._links(document),
+            {
+                ("project.task", self.task.id),
+                ("project.project", self.project.id),
+            },
+        )
+        # The stricter level of the two applies, and the receipt says so.
+        self.assertEqual(document.confidentiality, "accounting")
+        self.assertEqual(attached["confidentiality"], "accounting")
+        operation = self._operation(result)
+        self.assertEqual(
+            (operation.state, operation.document_id), ("archived", document),
+        )
+        with self.assertRaises(UserError):
+            operation.action_attach_existing()
+
+    def test_a_link_made_by_hand_settles_the_held_upload(self):
+        document = self._document()
+        with self._archive():
+            result = self._upload(record=self.task)
+            document.with_user(self.user).link_to_record("project.task", self.task.id)
+        self.assertEqual(self._operation(result).state, "archived")
+
+    def test_only_the_uploader_or_an_administrator_attaches(self):
+        self._document()
+        with self._archive():
+            result = self._upload(record=self.task)
+            with self.assertRaises(AccessError):
+                self._operation(result, self.colleague).action_attach_existing()
+            self._operation(result, self.manager).action_attach_existing()
+        self.assertEqual(self._operation(result).state, "archived")
+
+    def test_hidden_document_is_never_named_and_an_administrator_can_attach_it(self):
+        document = self._document(
+            name="Secret name", access_scope="linked_record",
+        )
+        document.link_to_record("project.task", self.hidden_task.id)
+        self.assertFalse(document.with_user(self.user).has_access("read"))
+        with self._archive() as upload:
+            result = self._upload(record=self.task)
+            upload.assert_not_called()
+            self.assertEqual(result["state"], "duplicate")
+            self.assertNotIn("Secret name", str(result))
+            self.assertFalse(result["existing_document_id"])
+            self.assertIn("administrator", result["message"])
+            self.assertFalse(self._operation(result).document_id)
+            with self.assertRaises(UserError):
+                self._operation(result).action_attach_existing()
+            seen = self._operation(result, self.manager)._workspace_values()
+            self.assertEqual(seen["existing_document_id"], document.id)
+            self._operation(result, self.manager).action_attach_existing()
+        self.assertIn(("project.task", self.task.id), self._links(document))
+        self.assertTrue(document.with_user(self.user).has_access("read"))
+
+    def test_administrator_uploads_are_held_too(self):
+        document = self._document()
+        with self._archive() as upload:
+            result = self._upload(self.manager, confidentiality="accounting")
+        upload.assert_not_called()
+        self.assertEqual(result["existing_document_id"], document.id)
+
+    def test_service_upload_is_held_and_says_what_to_do(self):
+        self._document()
+        with self._archive() as upload:
+            result = self._upload(
+                env=self.env["usl.document"].sudo(), confidentiality="accounting",
+            )
+        upload.assert_not_called()
+        self.assertEqual(result["state"], "duplicate")
+        self.assertFalse(result["document_id"])
+        self.assertIn("must link that document", result["message"])
+
+    def test_queued_attachment_is_held_until_the_uploader_attaches(self):
+        document = self._document()
+        self.user.lang = "fr_FR"
+        attachment, operation = self._queued_attachment(self.task)
+        with self._archive() as upload:
+            operation._process_native_attachment()
+            upload.assert_not_called()
+            self.assertEqual(operation.state, "duplicate")
+            # The queue explains it in the language of the uploader.
+            self.assertIn("une deuxième fois", operation.error_message)
+
+            def issues(user):
+                self.task.invalidate_recordset()
+                return self.task.with_user(user).document_archive_failure_count
+
+            # Only those who can decide see an issue on the record.
+            self.assertEqual(
+                [issues(person) for person in (self.user, self.manager, self.colleague)],
+                [1, 1, 0],
+            )
+            detail = (
+                self.env["ir.attachment"]
+                .with_user(self.user)
+                .get_keep_in_documents_details(attachment.ids)[str(attachment.id)]
+            )
+            self.assertEqual(detail["document_id"], document.id)
+            self.assertNotIn("can_remove_from_record", detail)
+            action = attachment.with_user(self.user).action_open_in_documents()
+            self.assertEqual(action["params"]["initial_document_id"], document.id)
+
+            operation.with_user(self.user).action_attach_existing()
+        self.assertEqual(operation.state, "archived")
+        self.assertEqual(attachment.usl_documents_ledger_state, "archived_background")
+        self.assertIn(("project.task", self.task.id), self._links(document))
+        self.assertEqual(issues(self.user), 0)
+
+    def test_held_attachment_never_names_the_document_to_another_reader(self):
+        document = self._document(name="Secret name", confidentiality="hr")
+        hr_person = self._person(
+            "copy-hr",
+            "project.group_project_user",
+            "usl_documents.group_documents_hr",
+        )
+        attachment, operation = self._queued_attachment(self.task, hr_person)
+        with self._archive():
+            operation._process_native_attachment()
+        self.assertEqual(operation.document_id, document)
+        self.assertIn("Secret name", operation.error_message)
+        detail = (
+            self.env["ir.attachment"]
+            .with_user(self.colleague)
+            .get_keep_in_documents_details(attachment.ids)[str(attachment.id)]
+        )
+        self.assertEqual(detail["state"], "duplicate")
+        self.assertNotIn("Secret name", str(detail))
+        self.assertFalse(detail["document_id"])
+
+    def test_file_already_on_the_record_needs_no_decision(self):
+        document = self._document()
+        document.link_to_record("project.task", self.task.id)
+        with (
+            self._archive() as upload,
+            patch.object(
+                PaperlessClient,
+                "update_document_metadata",
+                return_value={"id": document.paperless_id, "title": document.name},
+            ),
+        ):
+            result = self._upload(record=self.task, confidentiality="accounting")
+        upload.assert_not_called()
+        self.assertEqual(result["document_id"], document.id)
+        self.assertEqual(result["confidentiality"], "accounting")
+
+    def test_second_upload_waits_for_the_first_one(self):
+        with self._archive() as upload:
+            first = self._upload()
+            second = self._upload(self.colleague, confidentiality="accounting")
+            _attachment, queued = self._queued_attachment(self.task)
+            queued._process_native_attachment()
+        upload.assert_called_once()
+        self.assertEqual(first["state"], "processing")
+        self.assertEqual(second["state"], "duplicate")
+        self.assertIn("still in progress", second["message"])
+        self.assertEqual(queued.state, "pending")
+        # The first upload is archived now: the second one finds its document.
+        document = self._document()
+        self.assertEqual(
+            self._operation(second, self.colleague)
+            ._workspace_values()["existing_document_id"],
+            document.id,
+        )
+
+    def test_file_in_trash_is_restored_instead_of_uploaded(self):
+        self._document(availability_state="trashed")
+        with self._archive() as upload, self.assertRaisesRegex(UserError, "in Trash"):
+            self._upload()
+        upload.assert_not_called()
+
+    # Deletion ---------------------------------------------------------------
+
+    def test_document_is_deleted_only_after_its_last_link(self):
+        document = self._document()
+        document.link_to_record("res.partner", self.partner.id)
+        document.link_to_record("project.task", self.task.id)
+        document.link_to_record("project.task", self.hidden_task.id)
+        as_user = document.with_user(self.user)
+        with self._archive():
+            with self.assertRaises(UserError) as refusal:
+                as_user.with_context(lang="fr_FR").move_to_trash()
+            message = str(refusal.exception)
+            self.assertIn("Copy Supplier", message)
+            self.assertIn("Copy Task", message)
+            self.assertIn("1 enregistrement que vous ne pouvez pas voir", message)
+            self.assertNotIn("Hidden", message)
+            self.assertEqual(document.availability_state, "available")
+            detail = as_user.document_detail(document.id)
+            self.assertIn("Copy Task", detail["trash_blocker"])
+            self.assertNotIn("Hidden", detail["trash_blocker"])
+
+            links = document.sudo().link_ids
+            links.filtered(lambda link: link.res_id != self.partner.id).unlink()
+            with self.assertRaisesRegex(UserError, "Copy Supplier"):
+                as_user.move_to_trash()
+            document.sudo().link_ids.unlink()
+            self.assertFalse(as_user.document_detail(document.id)["trash_blocker"])
+            as_user.move_to_trash()
+        self.assertEqual(document.availability_state, "trashed")
+
+    def test_link_to_a_deleted_record_does_not_block_trash(self):
+        document = self._document()
+        task = self.task.copy()
+        document.link_to_record("project.task", task.id)
+        self.env.cr.execute("DELETE FROM project_task WHERE id = %s", [task.id])
+        self.env.invalidate_all()
+        with self._archive():
+            document.with_user(self.user).move_to_trash()
+        self.assertEqual(document.availability_state, "trashed")
+
+    def test_permanent_deletion_names_the_linked_records(self):
+        # Paperless users can still move a linked document to Trash there.
+        document = self._document(availability_state="available")
+        document.link_to_record("project.task", self.task.id)
+        document.with_context(usl_documents_cache_write=True).write(
+            {"availability_state": "trashed"},
+        )
+        as_manager = document.with_user(self.manager)
+        as_manager.approve_permanent_deletion("Synthetic cleanup")
+        with (
+            patch.object(
+                PaperlessClient, "permanently_delete_trashed_documents",
+            ) as deletion,
+            self.assertRaisesRegex(UserError, "Copy Task"),
+        ):
+            as_manager.permanently_delete_from_trash()
+        deletion.assert_not_called()
+
+    # Level ------------------------------------------------------------------
+
+    def _finish(self, result, paperless_id=7100):
+        payload = {
+            "id": paperless_id,
+            "title": "statement",
+            "original_file_name": "statement.pdf",
+            "mime_type": "application/pdf",
+            "tags": [],
+            "custom_fields": [],
+            "versions": [],
+        }
+        with (
+            self._archive(),
+            patch.object(
+                PaperlessClient,
+                "task",
+                return_value={
+                    "status": "success", "related_document_ids": [paperless_id],
+                },
+            ),
+            patch.object(PaperlessClient, "get_document", return_value=payload),
+            patch.object(
+                PaperlessClient, "update_document_metadata", return_value=payload,
+            ),
+            patch.object(
+                PaperlessClient,
+                "metadata_catalog",
+                return_value={
+                    "tags": [],
+                    "correspondents": [],
+                    "document_types": [],
+                    "custom_fields": [],
+                    "storage_paths": [],
+                },
+            ),
+        ):
+            return self._operation(result).poll()[result["operation_id"]]
+
+    def test_requested_level_is_kept_on_a_task_and_read_back(self):
+        with self._archive() as upload:
+            result = self._upload(record=self.task, confidentiality="accounting")
+        upload.assert_called_once()
+        self.assertEqual(result["state"], "processing")
+        self.assertEqual(result["confidentiality"], "accounting")
+
+        status = self._finish(result)
+        document = self.env["usl.document"].browse(status["document_id"])
+        self.assertEqual(document.confidentiality, "accounting")
+        # The receipt reads the archived document, not the request.
+        self.assertEqual(status["confidentiality"], "accounting")
+        document.with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr"},
+        )
+        self.assertEqual(
+            self._operation(result).poll()[result["operation_id"]]["confidentiality"],
+            "hr",
+        )
+
+    def test_without_a_level_the_record_decides(self):
+        with self._archive():
+            result = self._upload(record=self.task)
+        self.assertEqual(result["confidentiality"], "internal")
+
+    def test_level_that_the_record_cannot_keep_is_refused(self):
+        employee = self.env["hr.employee"].create({"name": "Copy Employee"})
+        cases = {
+            "weaker than the record": (self.manager, employee, "internal", "always"),
+            "wider audience": (self.user, self.task, "private", "would see it"),
+            "wider audience for HR": (self.user, self.task, "hr", "would see it"),
+        }
+        before = self.env["usl.document.operation"].sudo().search_count([])
+        for label, (user, record, level, reason) in cases.items():
+            with (
+                self.subTest(label),
+                self._archive() as upload,
+                self.assertRaisesRegex(UserError, reason),
+            ):
+                self._upload(user, record, confidentiality=level)
+            upload.assert_not_called()
+        self.assertEqual(
+            self.env["usl.document.operation"].sudo().search_count([]), before,
+        )
+
+    def test_readers_of_the_record_see_the_file_whatever_its_level(self):
+        """The reason for the refusal above."""
+        document = self._document(
+            access_scope="linked_record", confidentiality="private",
+        )
+        document.link_to_record("project.task", self.task.id)
+        self.assertTrue(document.with_user(self.colleague).has_access("read"))
+
+    def test_service_keeps_the_strictest_level_without_a_refusal(self):
+        service = self.env["usl.document"].sudo()
+        with self._archive():
+            result = self._upload(
+                env=service, record=self.task, confidentiality="private",
+            )
+        self.assertEqual(result["confidentiality"], "private")

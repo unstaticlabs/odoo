@@ -385,7 +385,11 @@ class IrAttachment(models.Model):
             if operation:
                 document = operation.document_id or operation.target_document_id
                 visible_document = self.env["usl.document"]
-                if document:
+                if operation.state == "duplicate":
+                    # Nothing was archived for this attachment: show the
+                    # document that already holds the file, if any.
+                    visible_document = operation._held_document()
+                elif document:
                     visible_document = document.with_user(
                         self.env.user,
                     )._filtered_access("read")
@@ -403,9 +407,15 @@ class IrAttachment(models.Model):
                     "status_label": status_label,
                     "operation_id": operation.id,
                     "document_id": visible_document.id or False,
-                    "error": operation.error_message or False,
+                    # The explanation for the uploader can name a document that
+                    # this reader cannot see.
+                    "error": (
+                        False
+                        if state == "duplicate" and not visible_document
+                        else operation.error_message or False
+                    ),
                 }
-                if visible_document and state in {"archived", "duplicate"}:
+                if visible_document and state == "archived":
                     res_model = attachment.res_model or operation.res_model
                     res_id = attachment.res_id or operation.res_id
                     normalized_res_id = int(res_id or 0)
@@ -456,7 +466,11 @@ class IrAttachment(models.Model):
         self.ensure_one()
         self.check_access("read")
         operation = self._usl_documents_archived_operation()
-        document = operation.document_id or operation.target_document_id
+        document = (
+            operation.document_id or operation.target_document_id
+            if operation.state == "archived"
+            else operation._held_document()
+        )
         if not document:
             raise UserError(_("This attachment is not yet available in Documents."))
         document = document.with_user(self.env.user)
@@ -475,12 +489,15 @@ class IrAttachment(models.Model):
         return action
 
     def _usl_documents_archived_operation(self):
-        """Return the latest durable archive for this exact attachment."""
+        """Return the latest archive, or held upload, of this exact attachment."""
         self.ensure_one()
         return self.env["usl.document.operation"].sudo().search(
             [
                 ("source_attachment_id", "=", self.id),
-                ("state", "in", ("archived", "duplicate")),
+                "|",
+                ("state", "=", "duplicate"),
+                "&",
+                ("state", "=", "archived"),
                 "|",
                 ("document_id", "!=", False),
                 ("target_document_id", "!=", False),
@@ -496,7 +513,9 @@ class IrAttachment(models.Model):
             raise ValidationError(_("Choose a supported document removal action."))
         self.check_access("write")
         operation = self._usl_documents_archived_operation()
-        document = operation.document_id or operation.target_document_id
+        document = operation.state == "archived" and (
+            operation.document_id or operation.target_document_id
+        )
         if not document:
             raise UserError(
                 _(
@@ -528,8 +547,10 @@ class IrAttachment(models.Model):
             raise UserError(
                 _(
                     "This document still supports another Odoo record. Unlink it "
-                    "from this record without moving the shared archive to Trash.",
-                ),
+                    "from this record without moving the shared archive to Trash. "
+                    "%(blocker)s",
+                    blocker=document._links_blocker() or "",
+                ).strip(),
             )
         if current_links:
             document.unlink_from_record(res_model, res_id)

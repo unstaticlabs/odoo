@@ -551,6 +551,131 @@ test("an upload held as a duplicate stays explained instead of spinning", async 
     );
 });
 
+const heldWithDocument = {
+    id: 43,
+    operation_id: 43,
+    name: "statement.pdf",
+    state: "duplicate",
+    status_label: "Needs attention",
+    error: "“Existing statement” already contains it.",
+    message: "“Existing statement” already contains it.",
+    document_id: false,
+    existing_document_id: 77,
+    existing_document_name: "Existing statement",
+    can_attach: true,
+    record_name: "Demo task",
+    res_model: "project.task",
+    res_id: 5,
+    confidentiality: "accounting",
+    confidentiality_label: "Accounting evidence",
+};
+
+test("a held upload opens the existing document and attaches it to the record", async () => {
+    let attached = false;
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        // The record lists the held upload as well: it is shown only once.
+        failed_operations: attached ? [] : [heldWithDocument],
+    }));
+    onRpc("usl.document", "upload_from_odoo", () => heldWithDocument);
+    onRpc("usl.document", "document_detail", ({ args }) => {
+        expect.step(`open ${args[0]}`);
+        return {
+            id: 77,
+            name: "Existing statement",
+            availability_state: "available",
+            tags: [],
+            versions: [],
+            links: [],
+        };
+    });
+    onRpc("usl.document.operation", "action_attach_existing", ({ args }) => {
+        expect.step(`attach ${args[0][0]}`);
+        attached = true;
+        return {
+            state: "archived",
+            document_id: 77,
+            message: "Attached.",
+            confidentiality: "accounting",
+            confidentiality_label: "Accounting evidence",
+        };
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action({ res_model: "project.task", res_id: 5 }) },
+    });
+    await contains("input[type=file]", { visible: false }).click();
+    await setInputFiles([
+        new File(["%PDF-1.4 statement"], "statement.pdf", { type: "application/pdf" }),
+    ]);
+    await waitFor(".o_usl_documents_operation .o_usl_attach_existing");
+
+    expect(".alert-warning").toHaveCount(1);
+    expect(".o_usl_operation_level").toHaveText("Accounting evidence");
+    expect(".o_usl_attach_existing").toHaveText("Attach to this record");
+    await contains(".o_usl_open_existing").click();
+    await expect.waitForSteps(["open 77"]);
+    await contains(".o_usl_attach_existing").click();
+    await expect.waitForSteps(["attach 43", "open 77"]);
+    expect(".o_usl_documents_operation .alert").toHaveCount(0);
+    expect(".o_usl_attach_existing").toHaveCount(0);
+    expect(".o_notification").toHaveText(/Level: Accounting evidence/);
+});
+
+test("Needs attention names the record a held upload was meant for", async () => {
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        selected_workspace: "attention",
+        failed_operations: [heldWithDocument],
+    }));
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+
+    expect(".o_usl_attach_existing").toHaveText("Attach to “Demo task”");
+    expect(".o_usl_open_existing").toHaveCount(1);
+});
+
+test("a linked document explains why it cannot go to Trash", async () => {
+    const document = {
+        id: 78,
+        name: "Linked statement",
+        availability_state: "available",
+        tags: [],
+        link_count: 1,
+        primary_link: false,
+    };
+    const blocker = "“Linked statement” is still linked to: Task “Demo task”.";
+    onRpc("usl.document", "workspace_data", () => ({
+        ...emptyWorkspace,
+        documents: [document],
+        count: 1,
+    }));
+    onRpc("usl.document", "document_detail", () => ({
+        ...document,
+        can_edit: true,
+        can_trash: true,
+        trash_blocker: blocker,
+        versions: [],
+        links: [],
+    }));
+    onRpc("usl.document", "move_to_trash", () => expect.step("move_to_trash"));
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await contains(".o_usl_document_card").click();
+    await animationFrame();
+    await contains(".o_usl_action_menu summary").click();
+    await contains("button", { text: "Move to Trash" }).click();
+
+    expect(".modal").toHaveText(/still linked to: Task “Demo task”/);
+    await contains(".modal-footer .btn-primary").click();
+    expect(".modal").toHaveCount(0);
+    expect.verifySteps([]);
+});
+
 test("reusing an identical archive document leaves no upload in progress", async () => {
     onRpc("usl.document", "workspace_data", () => {
         expect.step("workspace_data");
@@ -2555,8 +2680,7 @@ test("Trash shows attribution and keeps linked documents recoverable", async () 
     await contains(".o_usl_action_menu summary").click();
     await contains("button", { text: "Move to Trash" }).click();
 
-    expect(".modal").toHaveText(/2 Odoo links will remain visible/);
-    expect(".modal").toHaveText(/cannot be permanently deleted while linked/);
+    expect(".modal").toHaveText(/can be restored later/);
     await contains(".modal-footer .btn-danger").click();
     await animationFrame();
 

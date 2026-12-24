@@ -282,3 +282,27 @@ test("stale local attachment refreshes into its existing archived removal", asyn
     await contains(".o_usl_unlink_document");
     await contains(".o_usl_unlink_trash_document:disabled");
 });
+
+test.tags("desktop");
+test("a held attachment opens the existing document and is removed natively", async () => {
+    const { attachmentId } = await openChatterAttachment({
+        initialDetail: {
+            state: "duplicate",
+            status_label: "Review the matching document",
+            operation_id: 41,
+            document_id: 73,
+        },
+    });
+    onRpc("/mail/attachment/delete", async (request) => {
+        const { params } = await request.json();
+        expect(params.attachment_id).toBe(attachmentId);
+        expect.step("native-delete");
+        return null;
+    });
+
+    await contains(".o_usl_open_document");
+    await click(".o-mail-Attachment-unlink");
+    await contains(".modal-title", { text: "Delete Attachment" });
+    await click(".modal-footer button", { text: "Delete Attachment" });
+    await expect.waitForSteps(["native-delete"]);
+});

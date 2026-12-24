@@ -288,12 +288,33 @@ and **Link to this record**. Native chatter and attachment controls remain the
 normal upload surface; there is no competing **Archive in Paperless** action.
 Removing a relationship never trashes or deletes the archived root.
 
+Documents keeps one archived copy of a file for each company. When a file is
+already in Documents under another classification, the upload is held in **Needs
+attention** and nothing is sent to Paperless. This applies to every upload:
+from Documents, from an attachment, by an administrator, and by a service. The
+message names the existing document only to a person who can read it. That
+person can select **Open existing document**, and **Attach to this record** when
+the upload came from a record. Otherwise the message asks for a Documents
+administrator, who sees the document and can attach it. The attached document
+keeps the stricter level of the two. A file that the record already has, or
+that has the same classification, is linked without a question. A copy in
+another company never holds an upload.
+
+An upload can ask for a confidentiality level. Without one, the record decides,
+or the file is **Internal**. Odoo keeps the requested level, or refuses the
+upload and explains why. It refuses a level below the one of the record. It
+also refuses **HR restricted** and **Creator private** on a record that has
+another level, because every reader of the record can open its files. The
+receipt of `upload_from_odoo` and the result of `poll` give the level in
+`confidentiality`. After the archive, that value comes from the document.
+
 Automatic archiving normally keeps supporting attachments in the background
 so routine record evidence does not flood Home. An authorized attachment menu
 offers **Keep in Documents** for a native attachment whose policy is archive on
 request. That action starts asynchronous archiving; the original remains on
 the Odoo record and continues to open normally. Documents reuses an existing
-archive root when content and classification match, otherwise creates one root
+archive root when content and classification match. If only the content matches,
+the attachment is held as described above. Otherwise Documents creates one root
 and links it back to the record. Replacing the content of that same attachment
 later creates a new version rather than a second root.
 
@@ -342,10 +363,13 @@ to a business record stores the exact supporting file-version identity, so a
 later replacement does not silently change the evidence for an older business
 decision.
 
-Trashed Paperless documents disappear from ordinary search but retain their
-stable Odoo relationships. **Trash** shows them as **In Trash**, suppresses
-normal edit/download actions, and offers authorized Restore. Restore returns
-the same root and relationships. Permanent deletion is a separate
+A document can go to Trash only after its last Odoo link is removed. The refusal
+names the linked records that the person can see, and counts the others. A link
+to a record that no longer exists does not count. A person can still use
+Paperless to move a linked document to Trash. Such documents disappear from
+ordinary search but retain their stable Odoo relationships. **Trash** shows
+them as **In Trash**, suppresses normal edit/download actions, and offers
+authorized Restore. Restore returns the same root and relationships. Permanent deletion is a separate
 administrator and retention decision: it requires a reason and approval,
 cannot bypass a hold, active Odoo relationship, or unexpired retention window,
 and leaves an auditable Odoo tombstone rather than converting the item into an

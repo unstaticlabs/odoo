@@ -137,9 +137,53 @@ class UslDocumentOperation(models.Model):
             },
         )
 
+    def _confidentiality_values(self):
+        """Give the level read back from the archive, or the one to apply."""
+        self.ensure_one()
+        document = self.document_id.sudo()
+        if self.state == "archived" and document:
+            return document.with_context(
+                lang=self.env.lang,
+            )._confidentiality_values()
+        labels = dict(
+            self._fields["confidentiality"]._description_selection(self.env),
+        )
+        return {
+            "confidentiality": self.confidentiality,
+            "confidentiality_label": labels[self.confidentiality],
+        }
+
+    def _held_document(self):
+        """Return the document that already holds this file, if readable."""
+        self.ensure_one()
+        Document = self.env["usl.document"]
+        if self.state != "duplicate" or not self.checksum:
+            return Document
+        operation = self.sudo()
+        candidates = operation.document_id | Document._find_same_content(
+            operation.checksum, operation.company_id,
+        )
+        return candidates.with_user(self.env.user)._filtered_access("read")[:1]
+
+    def _held_source_record(self):
+        """Return the readable record this file was meant for, or False."""
+        self.ensure_one()
+        if (
+            not self.res_id
+            or self.res_model not in self.env["usl.document.link"]._allowed_models()
+            or self.res_model not in self.env
+        ):
+            return False
+        record = self.env[self.res_model].with_user(self.env.user).browse(self.res_id)
+        record = record.exists()
+        return record if record and record.has_access("read") else False
+
     def _workspace_values(self):
         self.ensure_one()
-        document = self.document_id or self.target_document_id
+        held = self.state == "duplicate"
+        existing = self._held_document()
+        record = self._held_source_record() if held else False
+        document = existing if held else self.document_id or self.target_document_id
         return {
             "id": self.id,
             "name": self.name,
@@ -153,11 +197,24 @@ class UslDocumentOperation(models.Model):
                 "failed": _("Failed"),
             }[self.state],
             "error": self.error_message,
-            "document_id": self.document_id.id,
+            # A held file is in no document of its own: callers read
+            # document_id as "archived there".
+            "document_id": False if held else self.document_id.id,
             "document_name": document.name or self.name,
+            "existing_document_id": existing.id,
+            "existing_document_name": existing.name,
+            "can_attach": bool(
+                record
+                and existing.availability_state in ("available", "permission_error")
+                and existing.has_access("write"),
+            ),
+            "record_name": record.display_name if record else False,
+            "res_model": self.res_model,
+            "res_id": self.res_id,
             "target_document_id": self.target_document_id.id,
             "created_at": self.create_date,
             "retry_count": self.retry_count,
+            **self._confidentiality_values(),
         }
 
     @api.model
@@ -172,20 +229,68 @@ class UslDocumentOperation(models.Model):
         return operation._workspace_values() if operation else False
 
     @api.model
-    def workspace_failures(self):
+    def workspace_failures(self, res_model=None, res_id=None):
+        """List the uploads that need a decision, for one record if given."""
         if not self.env.user.has_group("usl_documents.group_documents_user"):
             return []
+        domain = [
+            ("state", "in", ("failed", "duplicate")),
+            ("acknowledged", "=", False),
+        ]
+        if res_model and res_id:
+            domain += [("res_model", "=", res_model), ("res_id", "=", int(res_id))]
         return [
             operation._workspace_values()
             for operation in self.search(
-                [
-                    ("state", "in", ("failed", "duplicate")),
-                    ("acknowledged", "=", False),
-                ],
+                domain,
                 order="create_date desc, id desc",
                 limit=20,
             )
         ]
+
+    def action_attach_existing(self):
+        """Attach the document that already holds this file to its record."""
+        self.ensure_one()
+        self.check_access("read")
+        if self.state != "duplicate" or self.acknowledged:
+            raise UserError(_("This upload does not wait for a decision any more."))
+        document = self._held_document()
+        if not document:
+            raise UserError(
+                _(
+                    "You cannot see the document that contains this file. Ask a "
+                    "Documents administrator to attach it.",
+                ),
+            )
+        record = self._held_source_record()
+        if not record:
+            raise UserError(
+                _("The record of this upload no longer exists, or you cannot open it."),
+            )
+        context = self.sudo().context_json or {}
+        version = document.sudo()._version_with_checksum(self.checksum)
+        targets = [(record._name, record.id)]
+        for target in context.get("related_records") or []:
+            key = (target["model"], int(target["id"]))
+            related = self.env[key[0]].browse(key[1]).exists()
+            if key not in targets and related and related.has_access("read"):
+                targets.append(key)
+        for res_model, res_id in targets:
+            document.link_to_record(
+                res_model, res_id, version_id=version.paperless_version_id or None,
+            )
+        # A document that belongs to the record keeps its own level or takes
+        # the stricter one of this upload; tell the person which one applies.
+        return {
+            "state": self.state,
+            "document_id": document.id,
+            "message": _(
+                "“%(document)s” is now attached to “%(record)s”.",
+                document=document.sudo().name,
+                record=record.display_name,
+            ),
+            **document.sudo()._confidentiality_values(),
+        }
 
     def acknowledge(self):
         acknowledged = self.filtered(
@@ -263,27 +368,7 @@ class UslDocumentOperation(models.Model):
             elif operation._processing_is_stale():
                 operation._fail_stale_processing()
         return {
-            operation.id: {
-                "id": operation.id,
-                "name": operation.name,
-                "state": operation.state,
-                "status_label": {
-                    "pending": _("Queued"),
-                    "uploading": _("Sending to Documents"),
-                    "processing": _("Indexing in Documents"),
-                    "archived": _("Archived"),
-                    "duplicate": _("Needs attention"),
-                    "failed": _("Failed"),
-                }[operation.state],
-                "document_id": operation.document_id.id,
-                "document_name": (
-                    operation.document_id.name
-                    or operation.target_document_id.name
-                    or operation.name
-                ),
-                "error": operation.error_message,
-            }
-            for operation in self
+            operation.id: operation._workspace_values() for operation in self
         }
 
     def _poll_task_paperless_id(self, task):

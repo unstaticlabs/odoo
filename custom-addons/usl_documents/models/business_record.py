@@ -83,6 +83,7 @@ class DocumentLinkMixin(models.AbstractModel):
         Operation = self.env["usl.document.operation"].sudo()
         pending_states = {"pending", "uploading", "processing"}
         failure_states = {"failed", "duplicate"}
+        is_manager = self.env.user.has_group("usl_documents.group_documents_manager")
         grouped = Operation._read_group(
             [
                 ("res_model", "=", self._name),
@@ -90,10 +91,13 @@ class DocumentLinkMixin(models.AbstractModel):
                 ("acknowledged", "=", False),
                 ("state", "in", list(pending_states | failure_states)),
                 # An upload held because the archive already has the file added
-                # nothing to the record. Only its uploader can dismiss it, in
-                # Documents, so it is not a failure of the record.
-                "|", "|",
+                # nothing to the record. It waits for a decision of its
+                # uploader or of a Documents administrator: others, who could
+                # not clear it, do not see it as a failure of the record.
+                "|",
                 ("state", "!=", "duplicate"),
+                *([] if is_manager else ["&", ("user_id", "=", self.env.uid)]),
+                "|",
                 ("source_attachment_id", "!=", False),
                 ("document_id", "!=", False),
             ],

@@ -275,8 +275,15 @@ employee. Changing the root intake role to library was rejected because it
 would weaken the payroll evidence classification; the relationship makes the
 same root appear in the employee's accessible Library without another upload.
 
-Content-only reuse was rejected because the same bytes can carry different
-company, HR or accounting meaning. Including target record IDs in the metadata
+Silent content-only reuse was rejected because the same bytes can carry
+different company, HR or accounting meaning. A match on content alone holds the
+upload instead: the operation waits in the state `duplicate`, and
+`action_attach_existing` links the existing root to the source record. The root
+then takes the stricter confidentiality of the two, and keeps its access scope.
+The held operation finds the existing root again for each reader, through that
+reader's own access. A match on content alone in Trash refuses the upload when
+the person can read that document. If the same file is still on its way to
+Paperless, a queued attachment waits and an interactive upload is held. Including target record IDs in the metadata
 hash was also rejected because it would force a redundant archive upload for
 every task or bill link. Paperless automatic duplicate handling remains a final
 safety signal for an unmirrored remote file, but it is not treated as proof that

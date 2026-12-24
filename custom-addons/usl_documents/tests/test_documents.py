@@ -1821,7 +1821,7 @@ class TestDocuments(TransactionCase):
         )
         upload.assert_not_called()
 
-    def test_same_content_with_different_metadata_is_uploaded_separately(self):
+    def test_same_content_with_different_metadata_is_held(self):
         content = b"same bytes but different classification"
         checksum = __import__("hashlib").sha256(content).hexdigest()
         internal_context = {
@@ -1869,12 +1869,13 @@ class TestDocuments(TransactionCase):
                 confidentiality="accounting",
             )
 
-        self.assertEqual(result["state"], "processing")
+        self.assertEqual(result["state"], "duplicate")
+        self.assertEqual(result["existing_document_id"], existing.id)
         operation = self.env["usl.document.operation"].browse(
             result["operation_id"],
         )
         self.assertNotEqual(operation.metadata_hash, existing.metadata_hash)
-        upload.assert_called_once()
+        upload.assert_not_called()
 
     def test_identical_file_only_in_paperless_is_not_archived_again(self):
         content = b"%PDF-1.4 synthetic supplier statement 2026-12"
@@ -2006,7 +2007,10 @@ class TestDocuments(TransactionCase):
     def test_queued_attachment_waits_for_the_archive_sync(self):
         content = b"%PDF-1.4 synthetic attachment already in the archive"
         checksum = __import__("hashlib").sha256(content).hexdigest()
-        task = self.env["project.task"].create({"name": "Held attachment"})
+        project = self.env["project.project"].create({"name": "Held attachments"})
+        task = self.env["project.task"].create(
+            {"name": "Held attachment", "project_id": project.id},
+        )
         attachment = self.env["ir.attachment"].create(
             {
                 "name": "held-attachment.pdf",
@@ -2049,7 +2053,7 @@ class TestDocuments(TransactionCase):
             self.assertEqual(task.document_archive_pending_count, 1)
 
             # The archive synchronization mirrors the copy, unclassified.
-            self._document(
+            mirrored = self._document(
                 912,
                 company_id=False,
                 review_state="needs_attention",
@@ -2058,8 +2062,14 @@ class TestDocuments(TransactionCase):
             operation.next_attempt_at = fields.Datetime.now()
             self.env["usl.document.operation"].cron_process_attachment_queue()
 
-        upload.assert_called_once()
-        self.assertEqual(operation.state, "processing")
+            # A person decides now; the file is never sent a second time.
+            upload.assert_not_called()
+            self.assertEqual(operation.state, "duplicate")
+            operation.with_user(self.manager).action_attach_existing()
+
+        self.assertEqual(operation.state, "archived")
+        self.assertEqual(operation.document_id, mirrored)
+        self.assertEqual(mirrored.company_id, operation.company_id)
         self.assertFalse(operation.error_message)
 
     def test_elevated_upload_held_asks_to_try_again_after_the_sync(self):
@@ -2165,6 +2175,8 @@ class TestDocuments(TransactionCase):
                 )
                 self.assertEqual(operation.company_id, self.company_a)
                 self.assertFalse(operation.document_id)
+                # Each case starts without an upload in progress.
+                operation.sudo().unlink()
 
     def _upload_with_document_date(self, document_date):
         content = b"synthetic document date payload"
@@ -6477,9 +6489,8 @@ class TestDocuments(TransactionCase):
             self.assertIsNone(controller._document(trashed.id))
             self.assertIsNone(controller._document(999999999))
 
-    def test_move_to_trash_records_actor_preserves_links_and_blocks_deletion(self):
+    def test_move_to_trash_records_actor(self):
         document = self._document(1412)
-        document.link_to_record("res.partner", self.partner_a.id)
         with patch.object(
             PaperlessClient,
             "trash_document",
@@ -6492,15 +6503,8 @@ class TestDocuments(TransactionCase):
         self.assertEqual(document.availability_state, "trashed")
         self.assertEqual(document.permission_sync_state, "pending")
         self.assertEqual(document.trashed_by_id, self.user)
-        self.assertEqual(document.link_count, 1)
         detail = document.with_user(self.manager).document_detail(document.id)
         self.assertEqual(detail["trashed_by"], self.user.display_name)
-        self.assertIn("active Odoo link", detail["permanent_delete_blocker"])
-        document.with_user(self.manager).approve_permanent_deletion(
-            "Synthetic QA cleanup",
-        )
-        with self.assertRaisesRegex(UserError, "Odoo relationship"):
-            document.with_user(self.manager).permanently_delete_from_trash()
 
     def test_download_controller_uses_odoo_19_content_disposition_helper(self):
         disposition = documents_controller_module.content_disposition(

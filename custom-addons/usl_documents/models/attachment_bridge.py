@@ -7,7 +7,12 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from .document import ARCHIVE_MODES, ATTACHMENT_ORIGINS, DOCUMENT_ROLES
+from .document import (
+    ARCHIVE_MODES,
+    ATTACHMENT_ORIGINS,
+    CONFIDENTIALITY_ORDER,
+    DOCUMENT_ROLES,
+)
 from .paperless_client import PaperlessError, PaperlessUnavailable
 
 _logger = logging.getLogger(__name__)
@@ -356,12 +361,6 @@ class UslDocument(models.Model):
                     usl_documents_cache_write=True,
                 ).write(cache_values)
             incoming_confidentiality = context.get("confidentiality")
-            confidentiality_order = {
-                "internal": 0,
-                "accounting": 1,
-                "hr": 2,
-                "private": 3,
-            }
             confidentiality = document.confidentiality or incoming_confidentiality
             if (
                 confidentiality
@@ -370,7 +369,7 @@ class UslDocument(models.Model):
             ):
                 stricter_confidentiality = max(
                     (confidentiality, incoming_confidentiality),
-                    key=confidentiality_order.get,
+                    key=CONFIDENTIALITY_ORDER.get,
                 )
                 # Multiple trusted records may legitimately require different
                 # audiences for the same bytes. Preserve the strictest scope;
