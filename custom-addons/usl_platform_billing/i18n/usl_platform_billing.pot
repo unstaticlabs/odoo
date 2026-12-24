@@ -2649,3 +2649,175 @@ msgstr ""
 #: code:addons/usl_platform_billing/models/session.py:0
 msgid "id"
 msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/payout.py:0
+msgid "Effective Bank Rate requires receipts in the company currency. For a foreign-currency bank account (for example USD to USD), use Odoo Reference Rate; reconciliation records any exchange difference."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model:ir.model.fields.selection,name:usl_platform_billing.selection__account_move__platform_billing_payment_state__in_payment
+msgid "In Payment"
+msgstr ""
+
+#. module: usl_platform_billing
+#: model:ir.model.fields.selection,name:usl_platform_billing.selection__account_move__platform_billing_payment_state__invoicing_legacy
+msgid "Invoicing App Legacy"
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/bank_allocation.py:0
+msgid "No open receivable remains in the linked compensation pool. Review whether this bank receipt was already settled elsewhere."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model:ir.model.fields.selection,name:usl_platform_billing.selection__account_move__platform_billing_payment_state__not_paid
+msgid "Not Paid"
+msgstr ""
+
+#. module: usl_platform_billing
+#: model:ir.model.fields.selection,name:usl_platform_billing.selection__account_move__platform_billing_payment_state__partial
+msgid "Partially Paid"
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "Platform commission compensation — %(platform)s — %(reference)s"
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "Only a posted, unpaid session can repair pooled compensation."
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "Unmatch the session's bank receipts before repairing pooled compensation."
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "The pooled compensation is protected by an accounting lock or secure hash and cannot be rebuilt."
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "Correction of legacy pooled compensation — %s"
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "Legacy pooled commission compensation was rebuilt per payout. The former exchange-difference entries were reversed through Odoo's accounting trail."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model:ir.model.fields.selection,name:usl_platform_billing.selection__account_move__platform_billing_payment_state__reversed
+msgid "Reversed"
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/platform.py:0
+msgid "The commission rate must be at least 0% and below 100%."
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/payout.py:0
+msgid "The commission snapshot must be at least 0% and below 100%."
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/session.py:0
+msgid "%(platform)s: set the country on %(partner)s and review its fiscal position before generating documents. Tax location cannot be inferred from the payout currency."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model:ir.model.fields,help:usl_platform_billing.field_usl_platform_billing_payout__currency_valuation_method
+msgid "Effective Bank Rate uses a receipt already in company currency (for example USD paid into a EUR account). A foreign-currency bank account (USD paid into USD) uses Odoo Reference Rate, with any exchange difference recorded on reconciliation."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Fill missing session defaults without creating accounting documents."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Check the session and mark it ready when no issue remains."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Create draft customer invoices and commission bills from these payouts."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Post the generated invoices and bills and apply configured compensation."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Match linked bank transactions to the posted platform documents."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Delete the generated drafts and keep the payout inputs for correction."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Cancel this unposted session and its payouts."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_session_form
+msgid "Select bank receipts to create or link platform payouts."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_bank_import_wizard_form
+msgid "Create payout lines from the selected bank transactions."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_bank_import_wizard_form
+msgid "Link the selected bank transactions to the selected open payouts."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_platform_billing_post_confirm_wizard_form
+msgid "Post the generated documents despite the missing active platform."
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_usl_platform_billing_platform_form
+msgid "Documents"
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_usl_platform_billing_platform_form
+msgid "to review"
+msgstr ""
+
+#. module: usl_platform_billing
+#: model_terms:ir.ui.view,arch_db:usl_platform_billing.view_usl_platform_billing_platform_form
+msgid "processing"
+msgstr ""
+
+#. module: usl_platform_billing
+#. odoo-python
+#: code:addons/usl_platform_billing/models/payout.py:0
+msgid "Only draft or cancelled payouts can be deleted."
+msgstr ""

@@ -502,6 +502,7 @@ msgstr "Le flux de travail peut-il"
 #. module: usl_tese_payroll
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_settings_revision_form
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_document_link_wizard_form
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -918,11 +919,13 @@ msgstr "Documents"
 
 #. module: usl_tese_payroll
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_usl_tese_payslip_form
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
 msgid "to review"
 msgstr "à vérifier"
 
 #. module: usl_tese_payroll
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_usl_tese_payslip_form
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
 msgid "processing"
 msgstr "en cours"
 
@@ -3700,3 +3703,93 @@ msgstr "Le PDF archivé ne correspond plus à son empreinte Documents vérifiée
 #: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_document_link_wizard_form
 msgid "The initial list shows only unlinked Payroll matches from Paperless. Search by name to find another eligible PDF."
 msgstr "La liste initiale affiche uniquement les documents de paie non liés reconnus par Paperless. Recherchez par nom pour trouver un autre PDF éligible."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "TESE payroll.pdf"
+msgstr "Paie TESE.pdf"
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "The payroll record or archived document no longer exists."
+msgstr "L’enregistrement de paie ou le document archivé n’existe plus."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "An official TESE PDF is already linked. Remove it before choosing another archived document."
+msgstr "Un PDF TESE officiel est déjà lié. Retirez-le avant de choisir un autre document archivé."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "The archived document and payroll record must belong to the same company."
+msgstr "Le document archivé et l’enregistrement de paie doivent appartenir à la même société."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "The archived document is not ready for secure use. Wait for Documents access synchronization, then try again."
+msgstr "Le document archivé n’est pas encore prêt pour une utilisation sûre. Attendez la synchronisation des accès de Documents, puis réessayez."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "Choose a PDF document."
+msgstr "Choisissez un document PDF."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "Documents has not synchronized the current file version yet. Try again after the next Documents refresh."
+msgstr "Documents n’a pas encore synchronisé la version actuelle du fichier. Réessayez après la prochaine actualisation de Documents."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/documents.py:0
+msgid "The archived file is not a valid PDF."
+msgstr "Le fichier archivé n’est pas un PDF valide."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/tese_payslip_settlement.py:0
+msgid "This debit also fits %(count)s other payroll record(s): %(names)s. Its label names this month, but the records share it. No candidate is ready; choose the right one in Bank Matching."
+msgstr "Ce débit correspond aussi à %(count)s autre(s) enregistrement(s) de paie : %(names)s. Son libellé mentionne ce mois, mais ces enregistrements se le partagent. Aucun candidat n’est prêt ; choisissez le bon dans le Rapprochement bancaire."
+
+#. module: usl_tese_payroll
+#. odoo-python
+#: code:addons/usl_tese_payroll/models/tese_payslip_settlement.py:0
+msgid "This debit also fits %(count)s other payroll record(s): %(names)s, and its label names no single month. No candidate is ready; choose the right one in Bank Matching."
+msgstr "Ce débit correspond aussi à %(count)s autre(s) enregistrement(s) de paie : %(names)s, et son libellé ne mentionne pas un mois unique. Aucun candidat n’est prêt ; choisissez le bon dans le Rapprochement bancaire."
+
+#. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
+msgid "<span class=\"o_stat_text\">Documents</span>"
+msgstr "<span class=\"o_stat_text\">Documents</span>"
+
+#. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
+msgid "Open the payroll evidence linked to this record and review any archive processing issue."
+msgstr "Ouvrez les justificatifs de paie liés à cet enregistrement et vérifiez tout problème de traitement de l’archive."
+
+#. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_payslip_form
+msgid "Choose an accessible archived PDF and reuse its verified original as the official TESE evidence."
+msgstr "Choisissez un PDF archivé accessible et réutilisez son original vérifié comme justificatif TESE officiel."
+
+#. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_document_link_wizard_form
+msgid "The initial list shows only unlinked Payroll matches from\n                        Paperless. Search by name to find another eligible PDF."
+msgstr "La liste initiale affiche uniquement les documents de paie non liés reconnus par Paperless. Recherchez par nom pour trouver un autre PDF éligible."
+
+#. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_document_link_wizard_form
+msgid "The verified archived original will be reused. Documents will\n                    not upload a second copy to Paperless."
+msgstr "L’original archivé et vérifié sera réutilisé. Documents n’importera pas de seconde copie dans Paperless."
+
+#. module: usl_tese_payroll
+#: model_terms:ir.ui.view,arch_db:usl_tese_payroll.view_tese_document_link_wizard_form
+msgid "Link the verified archived PDF to this TESE payroll record without creating another Paperless copy."
+msgstr "Lie le PDF archivé et vérifié à cet enregistrement de paie TESE sans créer d’autre copie dans Paperless."

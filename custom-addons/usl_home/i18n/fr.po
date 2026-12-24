@@ -126,7 +126,9 @@ msgstr "Éléments bancaires à vérifier"
 
 #. module: usl_home
 #. odoo-javascript
+#. odoo-python
 #: code:addons/usl_home/static/src/home/home.xml:0
+#: code:addons/usl_home/models/home_service.py:0
 msgid "Changes requested"
 msgstr "Modifications demandées"
 
@@ -209,7 +211,9 @@ msgstr "Faire glisser pour réordonner le bloc"
 
 #. module: usl_home
 #. odoo-javascript
+#. odoo-python
 #: code:addons/usl_home/static/src/home/home.xml:0
+#: code:addons/usl_home/models/home_service.py:0
 msgid "Due in 7 days"
 msgstr "À échéance sous 7 jours"
 
@@ -378,7 +382,9 @@ msgstr ""
 
 #. module: usl_home
 #. odoo-javascript
+#. odoo-python
 #: code:addons/usl_home/static/src/home/home.xml:0
+#: code:addons/usl_home/models/home_service.py:0
 msgid "Overdue"
 msgstr "En retard"
 
@@ -579,7 +585,9 @@ msgstr "Paramètres utilisateur"
 
 #. module: usl_home
 #. odoo-javascript
+#. odoo-python
 #: code:addons/usl_home/static/src/home/home.xml:0
+#: code:addons/usl_home/models/home_service.py:0
 msgid "Waiting"
 msgstr "En attente"
 
@@ -1325,3 +1333,27 @@ msgstr "Utilisez un domaine de contenu ilike. Il trouve les tâches dont la desc
 #: code:addons/usl_home/models/task_relation_search.py:0
 msgid "Use a text search for the parent task description."
 msgstr "Utilisez une recherche textuelle pour la description de la tâche parente."
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/home_service.py:0
+msgid "My Tasks — %s"
+msgstr "Mes tâches — %s"
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/home_service.py:0
+msgid "Supplier documents missing evidence"
+msgstr "Documents fournisseurs sans justificatif"
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/home_service.py:0
+msgid "Expenses missing receipts"
+msgstr "Notes de frais sans justificatif"
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/home_service.py:0
+msgid "This task metric is not available."
+msgstr "Cet indicateur de tâches n’est pas disponible."

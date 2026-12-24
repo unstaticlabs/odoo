@@ -6467,6 +6467,8 @@ msgstr ""
 "Seul un justificatif lié nécessitant une intervention peut être relancé."
 
 #. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/linked_receipt_candidate_wizard.py:0
 msgid ""
 "No receipt link remains in the source email. Attach the receipt manually."
 msgstr ""
@@ -6535,6 +6537,7 @@ msgstr "Retour à Odoo"
 
 #. module: usl_accounting
 #. odoo-python
+#: code:addons/usl_accounting/controllers/linked_receipt.py:0
 msgid ""
 "Continue to %(hostname)s and sign in there. Odoo does not receive or store "
 "your credentials."
@@ -6629,6 +6632,7 @@ msgstr ""
 
 #. module: usl_accounting
 #. odoo-python
+#: code:addons/usl_accounting/controllers/linked_receipt.py:0
 msgid "The receipt website is unavailable."
 msgstr "Le site du justificatif est indisponible."
 
@@ -6995,16 +6999,19 @@ msgid "Why these bills differ"
 msgstr "Pourquoi ces factures diffèrent"
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/wizard/vendor_bill_merge_wizard.py:0
 msgid "Recipient bank accounts differ."
 msgstr "Les comptes bancaires destinataires diffèrent."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/wizard/vendor_bill_merge_wizard.py:0
 msgid "Tax reporting tags differ."
 msgstr "Les étiquettes de déclaration fiscale diffèrent."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/wizard/vendor_bill_merge_wizard.py:0
 msgid "Amounts or other bill details differ."
 msgstr "Les montants ou d’autres détails des factures diffèrent."
@@ -7318,21 +7325,25 @@ msgid "%(label)s (link %(position)s in source email)"
 msgstr "%(label)s (lien %(position)s dans l’e-mail source)"
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/models/company_change_context.py:0
 msgid "Company, offset and limit must be integers."
 msgstr "La société, le décalage et la limite doivent être des entiers."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/models/company_change_context.py:0
 msgid "Use an offset from 0 to 1000000 and a limit from 1 to 100."
 msgstr "Utilisez un décalage de 0 à 1000000 et une limite de 1 à 100."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/models/company_change_context.py:0
 msgid "Select an authorized target company in the current company scope."
 msgstr "Sélectionnez une société cible autorisée parmi les sociétés actuellement sélectionnées."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/models/company_change_context.py:0
 msgid "The context header exceeds its response budget."
 msgstr "L’en-tête du contexte dépasse la taille de réponse autorisée."
@@ -8013,11 +8024,13 @@ msgid "Copy the selected files to one empty draft bill. Keep the source original
 msgstr "Copiez les fichiers sélectionnés dans une facture en brouillon vide. Conservez les originaux et complétez la nouvelle facture avant de la comptabiliser."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/models/purchase_mail_grouping.py:0
 msgid "Open review, set each line's use to supporting or main, then call this method with ids containing the opened review's res_id. This does not post the bill or record a payment."
 msgstr "Ouvrez la vérification, définissez use sur supporting ou main pour chaque ligne, puis appelez cette méthode avec le res_id de la vérification dans ids. Cela ne comptabilise pas la facture et n’enregistre aucun paiement."
 
 #. module: usl_accounting
+#. odoo-python
 #: code:addons/usl_accounting/models/purchase_mail_grouping.py:0
 msgid "Open review and mark selected lines as separate. Call this method with ids containing the opened review's res_id to create one draft from copies. Complete its invoice details. Originals remain here; retrying opens the previously created bill."
 msgstr "Ouvrez la vérification et indiquez separate pour les fichiers d’une autre facture. Appelez cette méthode avec le res_id de la vérification dans ids pour créer un brouillon avec leurs copies. Complétez ses informations. Les originaux restent ici ; une nouvelle tentative ouvre la facture déjà créée."
@@ -9111,3 +9124,641 @@ msgstr "Conditions du fournisseur"
 #: model:ir.model.fields.selection,name:usl_accounting.selection__ir_attachment__usl_receipt_kind__rendered_email
 msgid "Rendered copy of the receipt email"
 msgstr "Rendu du courriel justificatif"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/account_group_compat.py:0
+msgid "Account Groups with the same granularity can't overlap"
+msgstr "Les groupes de comptes de même granularité ne peuvent pas se chevaucher"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/account_group_compat.py:0
+msgid "You cannot create recursive groups."
+msgstr "Vous ne pouvez pas créer de groupes récursifs."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion.py:0
+msgid "Review scheduled bank statement"
+msgstr "Vérifier le relevé bancaire planifié"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion.py:0
+msgid "The bank export email route is not configured."
+msgstr "L’adresse e-mail de réception des exports bancaires n’est pas configurée."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion.py:0
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "Only an accountant can correct a bank export period."
+msgstr "Seul un comptable peut corriger la période d’un export bancaire."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion.py:0
+msgid "Only an export needing attention can be corrected."
+msgstr "Seul un export à traiter peut être corrigé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion.py:0
+msgid "Bank statement follow-up resolved."
+msgstr "Suivi du relevé bancaire résolu."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The OFX XML declares an unsupported encoding: %(encoding)s."
+msgstr "Le fichier OFX XML déclare un encodage non pris en charge : %(encoding)s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "Confirm the PDF statement period"
+msgstr "Confirmer la période du relevé PDF"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The bank export must contain exactly one bank account."
+msgstr "L’export bancaire doit contenir exactement un compte bancaire."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The retained OFX account components match the configured bank account."
+msgstr "Les éléments du compte OFX conservé correspondent au compte bancaire configuré."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The OFX XML declares conflicting encodings: %(xml)s and %(ofx)s."
+msgstr "Le fichier OFX XML déclare des encodages contradictoires : %(xml)s et %(ofx)s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The XML attachment does not contain an OFX document."
+msgstr "La pièce jointe XML ne contient pas de document OFX."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The transaction candidate has no unambiguous statement period."
+msgstr "La période de relevé de la transaction candidate est ambiguë."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The retained bank files disagree on the statement period."
+msgstr "Les fichiers bancaires conservés ne concordent pas sur la période du relevé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "Use Correct period on the received export after checking the bank statement."
+msgstr "Utilisez Corriger la période sur l’export reçu après avoir contrôlé le relevé bancaire."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The retained PDF now has an established statement period."
+msgstr "La période du relevé PDF conservé est maintenant établie."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "Accepted as the official evidence for this review."
+msgstr "Accepté comme justificatif officiel pour cette vérification."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "Use the bank export review actions to change source processing or evidence state."
+msgstr "Utilisez les actions de vérification de l’export bancaire pour modifier l’état de traitement ou de justificatif de la source."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "Unnamed attachment"
+msgstr "Pièce jointe sans nom"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The OFX coverage must match its single calendar month."
+msgstr "La période couverte par l’OFX doit correspondre à son mois civil unique."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The retained OFX source parsed and imported successfully on retry."
+msgstr "Le fichier OFX conservé a été lu et importé avec succès lors de la nouvelle tentative."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "One or more transactions need an identity decision before this OFX file can be completed."
+msgstr "Une ou plusieurs transactions nécessitent une décision d’identification avant de pouvoir terminer ce fichier OFX."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The OFX XML is not valid %(encoding)s text."
+msgstr "Le fichier OFX XML n’est pas un texte %(encoding)s valide."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The OFX XML attachment is malformed: %(detail)s"
+msgstr "La pièce jointe OFX XML est mal formée : %(detail)s"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The retained files and email do not establish a statement period."
+msgstr "Les fichiers conservés et l’e-mail ne permettent pas d’établir la période du relevé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "The PDF period does not match the OFX month. Review the source before accepting evidence."
+msgstr "La période du PDF ne correspond pas au mois de l’OFX. Vérifiez la source avant d’accepter le justificatif."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "Two source transactions resolve to the same migrated bank line."
+msgstr "Deux transactions source correspondent à la même ligne bancaire migrée."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "This PDF remains the accepted official evidence."
+msgstr "Ce PDF reste le justificatif officiel accepté."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
+msgid "empty"
+msgstr "vide"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Bank transactions"
+msgstr "Transactions bancaires"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Only an accountant can perform this action."
+msgstr "Seul un comptable peut effectuer cette action."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Only an Accounting Manager can perform this action."
+msgstr "Seul un responsable comptable peut effectuer cette action."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "A preceding certified statement already provides continuity."
+msgstr "Un relevé certifié antérieur assure déjà la continuité."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+#: code:addons/usl_accounting/wizard/bank_statement_review_wizard.py:0
+msgid "Only a certified statement can be reopened."
+msgstr "Seul un relevé certifié peut être rouvert."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Use the bank statement review actions to change verification state."
+msgstr "Utilisez les actions de vérification du relevé bancaire pour modifier l’état de vérification."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Use the bank statement review actions to change managed statement facts."
+msgstr "Utilisez les actions de vérification du relevé bancaire pour modifier les données gérées du relevé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Certified bank statements cannot be deleted. Reopen them first."
+msgstr "Les relevés bancaires certifiés ne peuvent pas être supprimés. Rouvrez-les d’abord."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Bank transaction identities can only be assigned by the verified import service."
+msgstr "Seul le service d’import vérifié peut attribuer les identifiants des transactions bancaires."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Use the verified bank export actions to change transaction provenance."
+msgstr "Utilisez les actions de l’export bancaire vérifié pour modifier la provenance d’une transaction."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Certification history can only be created by a statement review action."
+msgstr "Seule une action de vérification du relevé peut créer l’historique de certification."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Bank statement exceptions can only be created by the verified import service."
+msgstr "Seul le service d’import vérifié peut créer les exceptions de relevé bancaire."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Use the exception resolution action to change review history."
+msgstr "Utilisez l’action de résolution de l’exception pour modifier l’historique de vérification."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/bank_statement_review.py:0
+msgid "Resolved bank statement exceptions are immutable."
+msgstr "Les exceptions de relevé bancaire résolues sont immuables."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/invoice_document.py:0
+msgid "Pénalités de retard : %s."
+msgstr "Pénalités de retard : %s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/invoice_document.py:0
+msgid "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : %s."
+msgstr "Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : %s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "Enable this option to submit expenses in every allowed company."
+msgstr "Activez cette option pour soumettre des notes de frais dans chaque société autorisée."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "Expense submission is ready in %(count)s companies."
+msgstr "La soumission des notes de frais est prête dans %(count)s sociétés."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "Only an administrator can configure employee profiles."
+msgstr "Seul un administrateur peut configurer les profils employé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "Missing an active employee profile for: %(companies)s."
+msgstr "Il manque un profil employé actif pour : %(companies)s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "Only active internal users can submit expenses."
+msgstr "Seuls les utilisateurs internes actifs peuvent soumettre des notes de frais."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "%(user)s is not an active internal user."
+msgstr "%(user)s n’est pas un utilisateur interne actif."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "%(user)s has several unlinked employee profiles in %(company)s."
+msgstr "%(user)s a plusieurs profils employé non liés dans %(company)s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_expenses.py:0
+msgid "%(user)s has an archived employee profile in %(company)s."
+msgstr "%(user)s a un profil employé archivé dans %(company)s."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_setup.py:0
+msgid "Factures clients"
+msgstr "Factures clients"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_setup.py:0
+msgid "Factures fournisseurs"
+msgstr "Factures fournisseurs"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_setup.py:0
+msgid "Opérations diverses"
+msgstr "Opérations diverses"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_setup.py:0
+msgid "Clients"
+msgstr "Clients"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_setup.py:0
+msgid "Fournisseurs"
+msgstr "Fournisseurs"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/multi_company_setup.py:0
+msgid "Notes de frais"
+msgstr "Notes de frais"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/queue_job.py:0
+msgid "Change a queued job's execution identity or company"
+msgstr "Modifier l’identité d’exécution ou la société d’une tâche en file d’attente"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "%(label)s must be a positive record ID."
+msgstr "%(label)s doit être un ID d’enregistrement positif."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "%(label)s must be a finite number."
+msgstr "%(label)s doit être un nombre fini."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill header values must be an object."
+msgstr "Les valeurs d’en-tête de la facture fournisseur doivent être un objet."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Unsupported vendor bill header fields: %(fields)s"
+msgstr "Champs d’en-tête de facture fournisseur non pris en charge : %(fields)s"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Unsupported vendor bill review state."
+msgstr "État de vérification de la facture fournisseur non pris en charge."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill line patches must be a list."
+msgstr "Les modifications de lignes de la facture fournisseur doivent être une liste."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "At most %(maximum)s vendor bill lines may be patched at once."
+msgstr "Vous pouvez modifier au plus %(maximum)s lignes de facture fournisseur à la fois."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill line labels must contain 1 to 2,000 characters."
+msgstr "Les libellés des lignes de facture fournisseur doivent contenir de 1 à 2 000 caractères."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill line discounts must be between 0 and 100."
+msgstr "Les remises des lignes de facture fournisseur doivent être comprises entre 0 et 100."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill lines to create must be a list."
+msgstr "Les lignes de facture fournisseur à créer doivent être une liste."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "At most %(maximum)s vendor bill lines may be created at once."
+msgstr "Vous pouvez créer au plus %(maximum)s lignes de facture fournisseur à la fois."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "The recomputed vendor bill is too large to return through this action."
+msgstr "La facture fournisseur recalculée est trop volumineuse pour être renvoyée par cette action."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Every selected tax must exist."
+msgstr "Chaque taxe sélectionnée doit exister."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Every selected tax must belong to the vendor bill company."
+msgstr "Chaque taxe sélectionnée doit appartenir à la société de la facture fournisseur."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "The vendor bill company is outside the active company scope."
+msgstr "La société de la facture fournisseur ne fait pas partie des sociétés actives."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Only vendor bills and vendor credit notes can be configured."
+msgstr "Seuls les factures et les avoirs fournisseurs peuvent être configurés."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Only draft vendor bills can be configured."
+msgstr "Seules les factures fournisseurs en brouillon peuvent être configurées."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Supply at least one vendor bill field, line patch, or new line."
+msgstr "Indiquez au moins un champ de la facture fournisseur, une modification de ligne ou une nouvelle ligne."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Every patched vendor bill line must exist."
+msgstr "Chaque ligne de facture fournisseur modifiée doit exister."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "%(field)s must be text no longer than %(maximum)s characters."
+msgstr "%(field)s doit être un texte de %(maximum)s caractères au maximum."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill line patch %(index)s must be an object."
+msgstr "La modification de ligne de facture fournisseur %(index)s doit être un objet."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Unsupported vendor bill line fields: %(fields)s"
+msgstr "Champs de ligne de facture fournisseur non pris en charge : %(fields)s"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Each vendor bill line may be patched only once."
+msgstr "Chaque ligne de facture fournisseur ne peut être modifiée qu’une seule fois."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Each vendor bill line patch must change at least one field."
+msgstr "Chaque modification de ligne de facture fournisseur doit changer au moins un champ."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "tax_ids must be a list of record IDs."
+msgstr "tax_ids doit être une liste d’ID d’enregistrements."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "At most %(maximum)s taxes may be selected per line."
+msgstr "Vous pouvez sélectionner au plus %(maximum)s taxes par ligne."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "analytic_distribution must be a bounded object."
+msgstr "analytic_distribution doit être un objet de taille limitée."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Vendor bill line %(index)s must be an object."
+msgstr "La ligne de facture fournisseur %(index)s doit être un objet."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Every vendor bill line to create needs a label."
+msgstr "Chaque ligne de facture fournisseur à créer doit avoir un libellé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Every vendor bill line to create needs a unit price."
+msgstr "Chaque ligne de facture fournisseur à créer doit avoir un prix unitaire."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "The selected account must exist."
+msgstr "Le compte sélectionné doit exister."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "The selected account must belong to the vendor bill company."
+msgstr "Le compte sélectionné doit appartenir à la société de la facture fournisseur."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "The selected product must exist."
+msgstr "Le produit sélectionné doit exister."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "The selected product must belong to the vendor bill company."
+msgstr "Le produit sélectionné doit appartenir à la société de la facture fournisseur."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Only existing product lines belonging to this vendor bill may be patched."
+msgstr "Seules les lignes de produit existantes de cette facture fournisseur peuvent être modifiées."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/models/vendor_bill_configuration.py:0
+msgid "Analytic distribution keys must be non-empty record ID strings."
+msgstr "Les clés de la répartition analytique doivent être des ID d’enregistrements non vides, sous forme de texte."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "Select the export's company before correcting its period."
+msgstr "Sélectionnez la société de l’export avant de corriger sa période."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "This export no longer needs correction. Refresh the record."
+msgstr "Cet export n’a plus besoin de correction. Actualisez l’enregistrement."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "Explain how you verified the statement period."
+msgstr "Expliquez comment vous avez vérifié la période du relevé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "Enter a valid start and end date."
+msgstr "Saisissez une date de début et une date de fin valides."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "Enter the first and last day of a single statement month."
+msgstr "Saisissez le premier et le dernier jour d’un seul mois de relevé."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "This period predates the configured ingestion cut-over."
+msgstr "Cette période est antérieure à la date de reprise configurée pour l’import."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "These dates conflict with the retained bank statement. Check the source files."
+msgstr "Ces dates sont en conflit avec le relevé bancaire conservé. Contrôlez les fichiers source."
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_ingestion_period.py:0
+msgid "Statement period corrected from %(old_start)s–%(old_end)s to %(start)s–%(end)s. Reason: %(reason)s"
+msgstr "Période du relevé corrigée de %(old_start)s–%(old_end)s à %(start)s–%(end)s. Motif : %(reason)s"
+
+#. module: usl_accounting
+#. odoo-python
+#: code:addons/usl_accounting/wizard/bank_statement_review_wizard.py:0
+msgid "The selected file exceeds the 50 MiB limit."
+msgstr "Le fichier sélectionné dépasse la limite de 50 Mio."
