@@ -27,6 +27,10 @@ with each `/` turned into `-`. Search only that folder: other projects run workf
 too, and their `fix:#12` is not ours. A workflow agent finds its conductor session in
 `CLAUDE_CODE_SESSION_ID`.
 
+On another machine, set `USL_TRANSCRIPTS` to that machine's folder and `USL_LEDGER`
+to its ledger. Without them, the script finds nothing there and prints `unmeasured`:
+leave the field as it is and write "unmeasured" in the chatter note.
+
 The burn names an agent after the card's work: `deliver:<slug>`, `review:<slug>` (the
 lead) and `fresh-review:<slug>` for a delivery; `fix:#<pr>`, `fresh-review:#<pr>` and
 `fresh-review:#<pr> after fix` in the merge train. `queue` and `land queue` work for the

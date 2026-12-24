@@ -318,13 +318,13 @@ branch in `usl_feedback_branch` on every card of the cluster, as soon as the pul
 request exists. When there is no pull request, use whichever external URL shows the
 work. The field is how a reader opens the work from the card; Valentin had to add it
 by hand on card 3509 (2026-11-09), so an empty field on a card with a pull request is
-a defect of the delivery.
+a defect of the delivery. If Odoo refuses the write because you are not a Feedback
+Maintainer, put both values in the handoff for the lead.
 
 ## Keep the card's score and tokens current
 
-The board only works if the numbers move with the card (card 3860, 2026-12-03:
-"les scores BRICE et les tokens ne semblent pas être mis à jour au cours de la
-progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
+The board only works if the numbers move with the card, from allocation to
+closure (card 3860). Use the real field names on
 `project.task`:
 
 | Field | Holds |
@@ -333,7 +333,7 @@ progression d'une tâche et jusqu'à sa fermeture"). Use the real field names on
 | `usl_feedback_tokens` | output tokens the agents spent on the card, measured, cumulative |
 | `allocated_hours` | E, the effort estimate |
 | `github_url` (label "Link") | the pull request, or any URL where the work is visible |
-| `usl_feedback_pr_url` | deprecated twin of `github_url`; keep it equal until it is removed |
+| `usl_feedback_pr_url` | kept for history only; do not write it |
 | `usl_feedback_branch` | the branch |
 
 You write neither number. The lead does, from what you report, for **every card of

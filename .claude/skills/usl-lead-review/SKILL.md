@@ -131,7 +131,7 @@ loses an approval.
 
 | Moment | Stage | State | Also |
 |---|---|---|---|
-| allocated | Build | In Progress | `usl_feedback_branch`, assignee Elio |
+| allocated | Build | In Progress | score rewritten (×2), `usl_feedback_branch`, assignee Elio |
 | draft PR open | Build | In Progress | `github_url` (the pull request, or any external URL where the work is visible), chatter note |
 | you send it back | Build | **Changes Requested** | tokens added or replaced (`partial`: none), score at ×2, review notes on the PR, agent resumed or re-allocated, chatter note |
 | the agent returns a revision | Build | In Progress | re-review from the top |
@@ -151,9 +151,14 @@ to-do rather than depending on them noticing a notification.
 
 **Score and tokens move with the card, at every transition** (card 3860). Real
 field names: `usl_feedback_score`, `usl_feedback_tokens`, `allocated_hours`,
-`github_url` (the "Link" field), the deprecated twin `usl_feedback_pr_url` (keep
-it equal to `github_url`), and `usl_feedback_branch`. Write them in the same call
-as `stage_id` and `state`.
+`github_url` (the "Link" field) and `usl_feedback_branch`. Leave
+`usl_feedback_pr_url` alone: it is kept for history only. Write the others in the
+same call as `stage_id` and `state`.
+
+Odoo accepts these writes only from a user in the Feedback Maintainer group
+(`usl_feedback.group_feedback_maintainer`). When it refuses yours, do not retry and do
+not look for another way in: put the exact values (stage, state, score with its
+components, tokens, link) in a chatter note on the card, for a maintainer to write.
 
 - **Each time a delivery agent hands back, whether you accept the pass or send it
   back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
