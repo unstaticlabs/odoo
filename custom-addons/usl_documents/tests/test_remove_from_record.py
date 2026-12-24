@@ -529,6 +529,69 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
             PaperlessClient, "get_document", return_value={"id": 1, "versions": versions},
         )
 
+    def _replace_file(self, attachment, content, document=None):
+        """Replace the content of a file; Documents archives it in a document."""
+        attachment.sudo().write({"raw": content})
+        if document:
+            self.env["usl.document.operation"].sudo().search(
+                [
+                    ("source_attachment_id", "=", attachment.id),
+                    ("source_attachment_checksum", "=", attachment.sudo().checksum),
+                ],
+            ).write(
+                {
+                    "state": "archived",
+                    "document_id": document.id,
+                    "checksum": hashlib.sha256(content).hexdigest(),
+                },
+            )
+        self.env.flush_all()
+        self.env.invalidate_all()
+
+    def test_a_file_that_moved_to_another_document_counts_there_only(self):
+        """Its former document has no file of the record after the removal."""
+        moved_content = CONTENT + b", then moved"
+        for name, remove in (("keep", self._keep), ("trash", None)):
+            with (
+                self.subTest(name),
+                self.cr.savepoint() as savepoint,
+                self._paperless_with_two_versions(),
+            ):
+                document, first, second = self._two_files_of_one_document()
+                other = self._document(
+                    checksum=hashlib.sha256(moved_content).hexdigest(),
+                    paperless_id=7999,
+                )
+                self._replace_file(second, moved_content, other)
+                self.assertEqual(self._shown_versions(document), ["Version 7301"])
+                if remove:
+                    remove(first, self.user)
+                    self.assertFalse(self._links(document))
+                else:
+                    self.assertTrue(self._detail(first, self.manager)["can_move_to_trash"])
+                self.assertEqual(second.sudo().raw.content, moved_content)
+                savepoint.rollback()
+
+    def test_a_file_whose_new_content_waits_still_counts(self):
+        """Until the archive has the new content, the link and the document stay."""
+        with self._paperless_with_two_versions():
+            document, first, second = self._two_files_of_one_document()
+            self._replace_file(second, CONTENT + b", not archived yet")
+            self.assertFalse(self._detail(first, self.user)["can_move_to_trash"])
+            self._keep(first, self.user)
+            self.assertEqual(
+                self._links(document), {(self.task._name, self.task.id)},
+            )
+            self.assertEqual(self._shown_versions(document), ["Version 7302"])
+
+    def test_a_file_that_gets_its_former_content_back_counts_again(self):
+        document, _first, second = self._two_files_of_one_document()
+        other = self._document(checksum="d" * 64, paperless_id=7999)
+        self._replace_file(second, CONTENT + b", then moved", other)
+        self._replace_file(second, REPLACED)
+        [shown] = self._shown_versions(document)
+        self.assertIn("Version 7302", shown)
+
     def test_a_document_with_another_file_on_the_record_does_not_go_to_trash(self):
         document, first, second = self._two_files_of_one_document()
         self.assertFalse(self._detail(first, self.user)["can_move_to_trash"])

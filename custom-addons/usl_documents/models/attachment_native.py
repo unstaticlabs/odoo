@@ -798,28 +798,45 @@ class IrAttachment(models.Model):
     def _usl_documents_other_files(self, document, record):
         """Return the other files of this record that this document contains."""
         self.ensure_one()
-        files = self._usl_documents_files_on_record(document, record._name, record.id)
+        files, _former = self._usl_documents_files_on_record(
+            document, record._name, record.id,
+        )
         return self.sudo().union(*files) - self.sudo()
 
     @api.model
     def _usl_documents_files_on_record(self, document, res_model, res_id):
-        """Return {file: checksum} for the files of a record in this document."""
+        """Return the files of a record in this document, and former checksums.
+
+        The files come as {file: checksum}. The former checksums are those of
+        contents that a file of the record had in this document before.
+
+        A replaced file can be in another document now, so its present content
+        decides. While that content waits for the archive, the file still counts
+        in the document of its last archived content: the link stays until then.
+        """
         operations = self.env["usl.document.operation"].sudo().search(
             [
                 ("state", "=", "archived"),
                 ("source_attachment_id.res_model", "=", res_model),
                 ("source_attachment_id.res_id", "=", res_id),
-                "|",
-                ("document_id", "=", document.id),
-                ("target_document_id", "=", document.id),
             ],
             order="id",
         )
-        # The last operation of a file is the one of its present content.
-        return {
-            operation.source_attachment_id: operation.checksum
-            for operation in operations
+        current = {}
+        for operation in operations.sorted(
+            lambda item: item.source_attachment_checksum
+            == item.source_attachment_id.checksum,
+        ):
+            current[operation.source_attachment_id] = operation
+        here = operations.filtered(
+            lambda item: document == (item.document_id or item.target_document_id),
+        )
+        files = {
+            file: operation.checksum
+            for file, operation in current.items()
+            if operation in here
         }
+        return files, set(here.mapped("checksum")) - set(files.values())
 
     def _usl_documents_check_unlink(self, operation):
         """Return the archived document and the record that this person can unlink."""

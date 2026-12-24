@@ -363,6 +363,9 @@ attach it again.
 A record can have two files that are versions of one document. When one of them
 leaves the record, the document stays linked for the other one. A document does
 not go to Trash with a removal while the record has another of its files.
+A file counts in the document that contains its present content. If its new
+content is not archived yet, the file still counts in its former document, so the
+link stays until the archive has the new content.
 
 Each way to delete an attachment applies these rules, for each type of record.
 A file of a message that is not sent yet is not evidence, so its author can

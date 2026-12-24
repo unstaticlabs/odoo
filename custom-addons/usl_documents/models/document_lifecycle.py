@@ -1863,7 +1863,9 @@ class UslDocument(models.Model):
     def _forget_version_of_record(self, record, checksum, files):
         """Stop naming a removed file; the record still has these other files."""
         self.ensure_one()
-        on_record = files._usl_documents_files_on_record(self, record._name, record.id)
+        on_record, former = files._usl_documents_files_on_record(
+            self, record._name, record.id,
+        )
         kept = {on_record[file] for file in files}
         if checksum in kept:
             return
@@ -1876,7 +1878,7 @@ class UslDocument(models.Model):
         others = (
             link.other_version_ids
             | versions.filtered(lambda version: version.checksum in kept)
-        ) - removed
+        ).filtered(lambda version: version.checksum not in former) - removed
         main = versions.filtered(
             lambda version: version.paperless_version_id == link.version_id,
         )
