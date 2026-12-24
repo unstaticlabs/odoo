@@ -127,7 +127,11 @@ async def image(request) -> Response:
             if wanted not in shown:
                 return Response(status_code=404)
             name = "/".join(parts[parts.index(project):])
-            target = store.resolve(name, tuple(IMAGE_TYPES))
+            try:
+                target = store.resolve(name, tuple(IMAGE_TYPES))
+            except ValueError:
+                # In a hidden folder, for instance: this page never gets it, and stops waiting for it.
+                return Response(status_code=404)
             content = None
             if version:
                 # One after the other: a page asks for all of them at once.

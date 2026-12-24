@@ -11,9 +11,10 @@ import io
 import logging
 import os
 import signal
+import threading
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
-from multiprocessing import get_context
+from multiprocessing import get_context, parent_process
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -37,17 +38,18 @@ PATIENCE = 60
 _worker = None
 
 
-def _first_to_stop() -> None:
-    """When the memory runs out, the system stops this process and not the service."""
+def _start() -> None:
+    """When the memory runs out, the system stops this process and not the service, and it never outlives it."""
     with contextlib.suppress(OSError):
         Path("/proc/self/oom_score_adj").write_text("1000")
+    threading.Thread(target=lambda: (parent_process().join(), os._exit(0)), daemon=True).start()
 
 
 def _key(source: Path | bytes) -> str:
     if isinstance(source, Path):
         # Its last change tells one content from another without reading it.
         stat = source.stat()
-        source = f"{source}\n{stat.st_mtime_ns}\n{stat.st_size}".encode()
+        source = os.fsencode(source) + f"\n{stat.st_mtime_ns}\n{stat.st_size}".encode()
     return hashlib.sha256(source).hexdigest()
 
 
@@ -92,7 +94,7 @@ def _make(source: Path | bytes, size: int, kept: Path) -> bytes | None:
 async def smaller(folder: Path, source: Path | bytes, size: int) -> bytes | None:
     """An image with sides of `size` at most, or nothing when it is no larger or cannot be opened."""
     global _worker
-    worker = _worker = _worker or ProcessPoolExecutor(1, get_context("spawn"), _first_to_stop)
+    worker = _worker = _worker or ProcessPoolExecutor(1, get_context("spawn"), _start)
     try:
         kept = folder / f"{_key(source)}-{size}"
         if kept.is_file():
@@ -135,15 +137,15 @@ def _forget(folder: Path, keys: set[str]) -> None:
 
 async def prepare(root: Path, folder: Path) -> None:
     """Make the smallest versions before anybody opens the board, wherever an image comes from."""
-    ready = None
+    ready = {}
     while True:
-        there = await asyncio.to_thread(_images, root)
-        if there != ready:
-            try:
+        try:
+            there = await asyncio.to_thread(_images, root)
+            if there != ready:
+                for path in [path for path, key in there.items() if ready.get(path) != key]:
+                    await smaller(folder, path, SIZES[0])
+                ready = there
                 await asyncio.to_thread(_forget, folder, set(there.values()))
-            except OSError as error:
-                _logger.warning("Old versions of images are still there: %s", error)
-            for path in [path for path, key in there.items() if (ready or {}).get(path) != key]:
-                await smaller(folder, path, SIZES[0])
-            ready = there
+        except Exception as error:  # noqa: BLE001 - the next round may do better, and a request makes its own
+            _logger.warning("The small versions of the images are not all ready: %s", error)
         await asyncio.sleep(PAUSE)
