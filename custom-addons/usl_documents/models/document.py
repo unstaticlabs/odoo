@@ -8,6 +8,7 @@ from odoo.fields import Domain
 from odoo.sql_db import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from .paperless_client import (
+    IMPORT_TEST,
     PaperlessClient,
     PaperlessError,
     PaperlessUnavailable,
@@ -1369,6 +1370,9 @@ class UslDocument(models.Model):
         looks for the documents that lost their result.
         """
         cr = self.env.cr
+        if cr.postrollback.data.get(IMPORT_TEST):
+            # The client sends nothing: there is no result to compare.
+            return {}
         sent = cr.postrollback.data.get("usl_documents.access_sent")
         if sent is None:
             sent = cr.postrollback.data["usl_documents.access_sent"] = {}
@@ -1468,8 +1472,6 @@ class UslDocument(models.Model):
         self._require_manager()
         self.check_access("read")
         self._recompute_linked_record_access(sync_permissions=False)
-        if self.env.cr.postrollback.data.get("usl_documents.import_test"):
-            return True
         mappings = self.env["usl.paperless.user.mapping"].search([
             ("active", "=", True),
             ("sync_state", "=", "synchronized"),

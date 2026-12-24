@@ -6,6 +6,7 @@ from contextlib import nullcontext
 from datetime import timedelta
 
 from odoo import (
+    Command,
     SUPERUSER_ID,
     _,
     api,
@@ -443,7 +444,9 @@ class UslDocument(models.Model):
         ``document`` comes from an elevated search; the caller is ``self.env``.
         """
         if self.env.su and not operation:
-            return True
+            # A service can limit this to the documents that it may use.
+            allowed = self.env.context.get("usl_documents_reuse_only")
+            return allowed is None or document.id in allowed
         person = (
             operation._archive_context_access_user() if operation else self.env.user
         )
@@ -1837,6 +1840,45 @@ class UslDocument(models.Model):
             },
         )
         return True
+
+    def _stays_usable_without(self, record):
+        """Say if this person could link this document to the record again.
+
+        The readers of a document can come from its links. So remove the link of
+        this record, ask the native rules, and undo that: nothing is sent.
+        """
+        self.ensure_one()
+        with self.env.cr.savepoint() as savepoint:
+            self.sudo().link_ids.filtered(
+                lambda link: link.active
+                and (link.res_model, link.res_id) == (record._name, record.id),
+            ).with_user(SUPERUSER_ID).unlink()
+            self._recompute_linked_record_access(sync_permissions=False)
+            self.env.flush_all()
+            self.env.transaction.invalidate_access_cache(self._name)
+            usable = self.has_access("write")
+            savepoint.rollback()
+        return usable
+
+    def _forget_version_of_record(self, record, checksum, files):
+        """Stop naming a removed file; the record still has these other files."""
+        self.ensure_one()
+        operations = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "in", files.ids), ("state", "=", "archived")],
+        )
+        if checksum in operations.mapped("checksum"):
+            return
+        link = self.sudo().link_ids.filtered(
+            lambda item: item.active
+            and (item.res_model, item.res_id) == (record._name, record.id),
+        )
+        removed = self.sudo()._version_with_checksum(checksum)
+        others = link.other_version_ids - removed
+        if link.version_id == removed.paperless_version_id and others:
+            link.write({"version_id": others[0].paperless_version_id})
+            others -= others[0]
+        if others != link.other_version_ids:
+            link.write({"other_version_ids": [Command.set(others.ids)]})
 
     def unlink_from_record(self, res_model, res_id):
         self.ensure_one()

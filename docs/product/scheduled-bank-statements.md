@@ -44,10 +44,14 @@ open.
 Unmatched or suspense movements remain visible as separate non-blocking
 accounting hygiene.
 
-If Paperless refuses the PDF because another document already contains it, the
-statement shows the failure. A Documents administrator links that document to the
-bank statement, then **Retry Documents** uses it. Nothing changes in the entries
-or the reconciliation.
+A statement uses an existing document with the same PDF only when the person who
+asks can use that document. Otherwise the statement shows the failure and says to
+ask a Documents administrator. The administrator opens the bank statement, sees
+the documents that contain the PDF, and selects **Use this document** on one of
+them. After a confirmation, that document becomes accounting evidence, and the
+statement is archived. Nothing changes in the entries or the reconciliation. This
+person also needs access to the bank statements. A document in Trash must be
+restored first.
 
 ## Evidence and corrections
 

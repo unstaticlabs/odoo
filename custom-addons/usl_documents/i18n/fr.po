@@ -8317,3 +8317,21 @@ msgstr "Document sans accès"
 #: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid "Not set"
 msgstr "Non renseigné"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "This document contains another file of this record: “%(file)s”. Remove that file first, or unlink this one without moving the document to Trash."
+msgstr "Ce document contient un autre fichier de cet enregistrement : « %(file)s ». Retirez d’abord cet autre fichier, ou dissociez celui-ci sans mettre le document à la corbeille."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "This file stays on its record: only this record gives you access to the copy in Documents, so you could not attach it again. Ask a Documents administrator."
+msgstr "Ce fichier reste sur son enregistrement : seul cet enregistrement vous donne accès à la copie dans Documents, et vous ne pourriez plus la joindre à nouveau. Adressez-vous à un administrateur de Documents."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "“%(attachment)s” was removed. The document stays linked to this record, which has another of its files."
+msgstr "« %(attachment)s » a été retiré. Le document reste lié à cet enregistrement, qui contient un autre de ses fichiers."

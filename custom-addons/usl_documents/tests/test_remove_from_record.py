@@ -262,13 +262,16 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
             },
         )
 
-    def test_an_agent_removes_a_file_through_the_connector(self):
+    def _agent_key(self):
         self.user.usl_identity_classification = "active"
         agent = self.env["usl.agent"].sudo().search([("user_id", "=", self.agent.id)])
         wizard = self.env["usl.agent.key.wizard"].with_user(self.user).create(
             {"agent_id": agent.id, "name": "Synthetic connector"},
         )
-        key = type(wizard).action_generate.__wrapped__(wizard)["context"]["default_key"]
+        return type(wizard).action_generate.__wrapped__(wizard)["context"]["default_key"]
+
+    def test_an_agent_removes_a_file_through_the_connector(self):
+        key = self._agent_key()
         attachment, _operation, document = self._archived()
         self.env.flush_all()
         with (
@@ -369,6 +372,219 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
                 self.assertEqual(result["document_id"], document.id)
                 self.assertFalse(attachment.exists())
                 self.assertTrue(operation.acknowledged)
+
+    def _linked_record_document(self, submitter):
+        """Return a file of a colleague, whose readers are those of its record."""
+        attachment, _operation, document = self._archived()
+        document.sudo().with_context(
+            usl_documents_policy_write=True, usl_documents_cache_write=True,
+        ).write(
+            {"access_scope": "linked_record", "submitted_by_id": submitter.id},
+        )
+        document._recompute_linked_record_access()
+        self.env.flush_all()
+        return attachment, document
+
+    def test_the_file_stays_when_the_person_could_not_attach_it_again(self):
+        """Only its record opens this document. For an Agent: see the next test."""
+        french = "vous ne pourriez plus la joindre"
+        with self._paperless():
+            attachment, document = self._linked_record_document(self.colleague)
+            as_person = document.with_user(self.user)
+            self.assertTrue(as_person.has_access("write"))
+            with patch.object(PaperlessClient, "set_document_permissions") as sent:
+                self._assert_nothing_changes(
+                    attachment.with_context(lang="fr_FR"), self.user, french,
+                )
+            sent.assert_not_called()
+            self.assertTrue(self._links(document))
+            self.assertTrue(as_person.has_access("write"))
+
+    def test_the_file_goes_when_the_person_can_still_attach_it(self):
+        with self._paperless(), self.subTest("the person sent it"):
+            attachment, document = self._linked_record_document(self.user)
+            self._keep(attachment, self.user)
+            self.assertFalse(attachment.exists())
+            document.with_user(self.user).link_to_record(self.task._name, self.task.id)
+        with self._paperless(), self.subTest("another record opens it"):
+            attachment, document = self._linked_record_document(self.colleague)
+            document.link_to_record(self.project._name, self.project.id)
+            self._keep(attachment, self.user)
+            self.assertFalse(attachment.exists())
+            document.with_user(self.user).link_to_record(self.task._name, self.task.id)
+
+    def test_an_agent_reads_why_the_file_stays(self):
+        attachment, document = self._linked_record_document(self.colleague)
+        key = self._agent_key()
+        with (
+            self._paperless(),
+            mute_logger("odoo.http", "odoo.addons.usl_access_control.controllers.json2"),
+        ):
+            refused = self._connector(
+                key, "ir.attachment", "action_remove_from_record_keep_in_documents",
+                attachment.ids,
+            )
+        self.assertEqual(refused.status_code, 422, refused.text)
+        self.assertIn("could not attach it again", refused.text)
+        self.env.invalidate_all()
+        self.assertTrue(attachment.exists())
+        self.assertTrue(self._links(document))
+
+    def _two_files_of_one_document(self):
+        """Return two attachments of the task, each one a version of a document."""
+        document = self._document_with_two_versions()
+        files = []
+        for number, content in (("7301", CONTENT), ("7302", REPLACED)):
+            document.link_to_record(self.task._name, self.task.id, version_id=number)
+            attachment = self.env["ir.attachment"].with_user(self.user).create(
+                {
+                    "name": f"{number}.pdf",
+                    "raw": content,
+                    "mimetype": "application/pdf",
+                    "res_model": self.task._name,
+                    "res_id": self.task.id,
+                },
+            )
+            self.env["usl.document.operation"].sudo().search(
+                [("source_attachment_id", "=", attachment.id)],
+            ).write(
+                {
+                    "state": "archived",
+                    "document_id": document.id,
+                    "checksum": hashlib.sha256(content).hexdigest(),
+                },
+            )
+            files.append(attachment)
+        self.env.flush_all()
+        return document, *files
+
+    def test_the_link_stays_for_the_other_file_of_the_document(self):
+        for name, remove in (("keep", self._keep), ("remove", self._remove)):
+            for order in (1, -1):
+                with (
+                    self.subTest(name, order=order),
+                    self.cr.savepoint() as savepoint,
+                    patch.object(
+                        PaperlessClient,
+                        "get_document",
+                        return_value={
+                            "id": 1,
+                            "versions": [
+                                {"checksum": hashlib.sha256(content).hexdigest()}
+                                for content in (CONTENT, REPLACED)
+                            ],
+                        },
+                    ),
+                ):
+                    document, *files = self._two_files_of_one_document()
+                    first, second = files[::order]
+                    left = f"Version {second.name.removesuffix('.pdf')}"
+                    result = remove(first, self.user)
+                    self.assertFalse(first.exists())
+                    self.assertIn("another of its files", result["message"])
+                    self.assertEqual(
+                        self._links(document), {(self.task._name, self.task.id)},
+                    )
+                    self.assertEqual(self._shown_versions(document), [left])
+                    result = remove(second, self.user)
+                    self.assertIn("remains in Documents", result["message"])
+                    self.assertFalse(self._links(document))
+                    savepoint.rollback()
+
+    def test_a_document_with_another_file_on_the_record_does_not_go_to_trash(self):
+        document, first, second = self._two_files_of_one_document()
+        self.assertFalse(self._detail(first, self.user)["can_move_to_trash"])
+        with self._paperless(), self.assertRaisesRegex(UserError, "another file"):
+            self._remove(first, self.user, "trash")
+        self.assertTrue(first.exists() and second.exists())
+        self.assertEqual(document.availability_state, "available")
+        self.assertTrue(self._links(document))
+
+    def _file_on_another_model(self, message_type=None):
+        """Return a file on a type of record that Documents does not follow."""
+        milestone = self.env["project.milestone"].create(
+            {"name": "Synthetic milestone", "project_id": self.project.id},
+        )
+        self.assertNotIn(
+            milestone._name, self.env["usl.document.link"]._allowed_models(),
+        )
+        attachment = self.env["ir.attachment"].with_user(self.user).create(
+            {
+                "name": "notes.pdf",
+                "raw": CONTENT,
+                "res_model": milestone._name,
+                "res_id": milestone.id,
+            },
+        )
+        if message_type:
+            self.env["mail.message"].create(
+                {
+                    "model": milestone._name,
+                    "res_id": milestone.id,
+                    "message_type": message_type,
+                    "author_id": self.user.partner_id.id,
+                    "body": "Synthetic message",
+                    "attachment_ids": [Command.link(attachment.id)],
+                },
+            )
+        self.env.flush_all()
+        return attachment
+
+    def test_each_path_applies_the_same_rule_on_every_type_of_record(self):
+        for message_type in (None, "notification", "comment"):
+            with (
+                self.subTest(message_type),
+                mute_logger("odoo.http", "odoo.addons.usl_access_control.models.base"),
+            ):
+                attachment = self._file_on_another_model(message_type)
+                with self.assertRaises(AccessError) as direct, self.cr.savepoint():
+                    attachment.with_user(self.user).unlink()
+                self.authenticate(self.user.login, self.user.login)
+                response = self.url_open(
+                    "/mail/attachment/delete",
+                    data=json.dumps({"params": {"attachment_id": attachment.id}}),
+                    headers={"Content-Type": "application/json"},
+                ).json()
+                self.assertEqual(
+                    response["error"]["data"]["message"], str(direct.exception),
+                )
+                self.assertTrue(attachment.exists())
+                self._delete_in_the_browser(attachment, self.authorized)
+                self.assertFalse(attachment.exists())
+
+    def test_a_file_of_a_message_that_is_not_sent_can_go(self):
+        composed = self.env["ir.attachment"].with_user(self.user).create(
+            {
+                "name": "draft.pdf",
+                "raw": CONTENT,
+                "res_model": "mail.compose.message",
+                "res_id": 0,
+            },
+        )
+        planned = self.env["ir.attachment"].with_user(self.user).create(
+            {
+                "name": "planned.pdf",
+                "raw": CONTENT,
+                "res_model": "mail.compose.message",
+                "res_id": 0,
+            },
+        )
+        self.env["mail.scheduled.message"].with_user(self.user).create(
+            {
+                "model": self.task._name,
+                "res_id": self.task.id,
+                "author_id": self.user.partner_id.id,
+                "scheduled_date": "2099-01-01 09:00:00",
+                "body": "Synthetic message",
+                "attachment_ids": [Command.set(planned.ids)],
+            },
+        )
+        self.assertEqual(planned.res_model, "mail.scheduled.message")
+        self.env.flush_all()
+        for attachment in (composed, planned):
+            with self.subTest(attachment.name):
+                self._delete_in_the_browser(attachment, self.user)
+                self.assertFalse(attachment.exists())
 
     def test_a_file_that_documents_does_not_archive_is_the_last_copy_everywhere(self):
         """Each way to remove a .zip or an .html file asks for the same right."""

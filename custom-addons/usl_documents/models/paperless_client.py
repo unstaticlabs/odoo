@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import io
 import json
 import logging
 import re
@@ -14,6 +15,9 @@ from odoo import _
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
+
+# The test of an import puts this mark on its cursor: see ``_send``.
+IMPORT_TEST = "usl_documents.import_test"
 
 
 class PaperlessError(UserError):
@@ -116,6 +120,10 @@ class PaperlessClient:
     API_VERSION = "10"
     SUPPORTED_SERVER_MAJOR = 3
     FAIL_CLOSED_WORKFLOW_NAME = "USL Odoo fail-closed ingestion"
+    # These requests only read, although they are a POST.
+    _SEARCH_PATHS = (
+        "/api/documents/scoped_search/", "/api/documents/semantic_search/",
+    )
     _SCOPED_SEARCH_CACHE_TTL = 5.0
     _SCOPED_SEARCH_CACHE_LIMIT = 128
     _scoped_search_cache = {}
@@ -186,6 +194,32 @@ class PaperlessClient:
         """Keep scalar metadata inside one multipart form value."""
         return str(value or "").replace("\r", " ").replace("\n", " ")
 
+    def _send(self, request):
+        """Send a request to Paperless: each change of Paperless leaves here.
+
+        Odoo undoes the rows of the test of an import, and Paperless would keep
+        its changes. So a test gets the answer of a change without the change.
+        """
+        data = self.env.cr.postrollback.data
+        if (
+            not data.get(IMPORT_TEST)
+            or request.get_method() == "GET"
+            or request.full_url.endswith(self._SEARCH_PATHS)
+        ):
+            return urllib.request.urlopen(request, timeout=self.timeout)
+        answer = {}
+        if request.get_header("Content-type") == "application/json":
+            answer = json.loads(request.data)
+        if request.get_method() in ("PATCH", "PUT"):
+            current = self._request("GET", urllib.parse.urlsplit(request.full_url).path)
+            answer = {**current[0], **answer}
+        # A negative number is never the one of an object in Paperless.
+        data[IMPORT_TEST] -= 1
+        answer.setdefault("id", data[IMPORT_TEST])
+        response = io.BytesIO(json.dumps(answer).encode())
+        response.headers = {}
+        return response
+
     def _request(
         self,
         method,
@@ -210,7 +244,7 @@ class PaperlessClient:
             url, data=data, headers=request_headers, method=method,
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._send(request) as response:
                 payload = response.read()
                 response_headers = dict(response.headers.items())
                 if raw:
@@ -1004,7 +1038,7 @@ class PaperlessClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._send(request) as response:
                 task_id = self._decode_json(response.read())
                 if isinstance(task_id, dict):
                     task_id = task_id.get("task_id") or task_id.get("id")
@@ -1071,7 +1105,7 @@ class PaperlessClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._send(request) as response:
                 payload = self._decode_json(response.read())
                 if isinstance(payload, dict):
                     payload = payload.get("task_id") or payload.get("id")

@@ -591,10 +591,7 @@ class TestAccountingDocumentContexts(TransactionCase):
         )
 
         self.assertEqual(source_file.paperless_archive_state, "failed")
-        message = source_file.paperless_archive_error
-        self.assertIn("A Documents administrator must link that document", message)
-        self.assertIn("Retry Documents", message)
-        self.assertNotIn("Secret", message)
+        self._assert_neutral_failure(source_file)
         # The statement follows it now: nothing else waits for a decision.
         self.assertTrue(operation.acknowledged)
         statement.invalidate_recordset()
@@ -618,6 +615,174 @@ class TestAccountingDocumentContexts(TransactionCase):
         )
         self.assertEqual(
             {name: statement.company_id[name] for name in locks}, locks,
+        )
+
+    def _assert_neutral_failure(self, source_file):
+        """The text says whom to ask, and nothing about another document."""
+        self.assertEqual(source_file.paperless_archive_state, "failed")
+        message = source_file.paperless_archive_error
+        self.assertIn("ask a Documents administrator", message)
+        for word in ("Secret", "already", "another document"):
+            self.assertNotIn(word, message)
+
+    def _other_document(self, source_file, **values):
+        document = self._archived_document(source_file)
+        document.with_context(
+            usl_documents_cache_write=True, usl_documents_policy_write=True,
+        ).write(
+            {
+                "confidentiality": "private",
+                "access_scope": "company",
+                "accounting_evidence": False,
+                "retention_hold": False,
+                "name": "Secret name",
+                "metadata_hash": "0" * 64,
+                "tag_ids": [Command.clear()],
+                **values,
+            },
+        )
+        self.env.flush_all()
+        return document
+
+    def _statement_metadata_hash(self, source_file):
+        tags = self.env["usl.paperless.tag"].sudo().search(
+            [("name", "in", ("Banking", "Bank statement"))],
+        )
+        Document = self.env["usl.document"].sudo()
+        context = Document._upload_archive_context(
+            False,
+            self.env["usl.document.operation"],
+            source_file.company_id,
+            "accounting",
+            tag_ids=tags.ids,
+        )[0]
+        return Document._archive_metadata_hash(context)
+
+    def _policy(self, document):
+        return document.sudo().read(
+            [
+                "confidentiality", "accounting_evidence", "retention_hold",
+                "review_state", "tag_ids", "link_ids", "company_id",
+            ],
+        )
+
+    def test_an_administrator_decides_before_a_statement_uses_a_document(self):
+        """At the first send, at a retry, and from the queue."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        document = self._other_document(source_file)
+        accountant = new_test_user(
+            self.env,
+            login="bank-existing-accountant",
+            groups="account.group_account_user",
+        )
+        cron = self.env["account.bank.ingestion.file"]
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(PaperlessClient, "upload_multipart") as upload,
+            patch.object(PaperlessClient, "update_document_metadata") as update,
+        ):
+            # The same file and the same classification: Documents reuses it.
+            document.with_context(usl_documents_cache_write=True).write(
+                {"metadata_hash": self._statement_metadata_hash(source_file)},
+            )
+            before = self._policy(document)
+            for name, call in (
+                ("queue", cron._cron_archive_accepted_bank_evidence),
+                ("retry", statement.with_user(accountant).action_archive_bank_evidence),
+                ("again", statement.with_user(accountant).action_archive_bank_evidence),
+            ):
+                with self.subTest(name):
+                    call()
+                    self._assert_neutral_failure(source_file)
+                    self.assertFalse(source_file.paperless_document_id)
+                    self.assertEqual(self._policy(document), before)
+        upload.assert_not_called()
+        update.assert_not_called()
+
+    def test_a_statement_uses_a_document_that_the_person_can_use(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        document = self._archived_document(source_file)
+        document.with_context(usl_documents_cache_write=True).write(
+            {"metadata_hash": self._statement_metadata_hash(source_file)},
+        )
+        accountant = new_test_user(
+            self.env,
+            login="bank-reading-accountant",
+            groups="account.group_account_user,usl_documents.group_documents_accountant",
+        )
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(
+                PaperlessClient, "set_document_permissions", return_value={},
+            ),
+        ):
+            statement.with_user(accountant).action_archive_bank_evidence()
+        self.assertEqual(source_file.paperless_archive_state, "archived")
+        self.assertEqual(source_file.paperless_document_id, document)
+
+    def test_an_administrator_chooses_the_document_on_the_statement(self):
+        statement, source_file, _content = self._bank_evidence_fixture()
+        document = self._other_document(source_file)
+        administrator = new_test_user(
+            self.env,
+            login="bank-documents-administrator",
+            groups=(
+                "account.group_account_user,usl_documents.group_documents_manager"
+            ),
+        )
+        accountant = new_test_user(
+            self.env,
+            login="bank-other-accountant",
+            groups="account.group_account_user,usl_documents.group_documents_user",
+        )
+        lines = statement.line_ids.move_id.mapped(
+            lambda move: (move.state, move.write_date),
+        )
+        with (
+            patch.object(PaperlessClient, "search", return_value={"results": []}),
+            patch.object(PaperlessClient, "upload_multipart"),
+            patch.object(
+                PaperlessClient, "set_document_permissions", return_value={},
+            ),
+            patch.object(UslDocumentLifecycle, "update_archive_metadata"),
+        ):
+            statement.action_archive_bank_evidence()
+            self._assert_neutral_failure(source_file)
+            statement.invalidate_recordset()
+            as_administrator = statement.with_user(administrator)
+            self.assertEqual(
+                as_administrator.bank_evidence_match_ids.ids, document.ids,
+            )
+            self.assertNotIn(
+                "bank_evidence_match_ids",
+                statement.with_user(accountant).fields_get(),
+            )
+            action = {"bank_statement_id": statement.id}
+            with self.assertRaises(AccessError):
+                document.with_user(accountant).with_context(
+                    **action,
+                ).action_use_for_bank_statement()
+            unrelated = self._archived_document(
+                source_file, checksum="c" * 64, paperless_id=98002,
+            )
+            with self.assertRaises(UserError):
+                unrelated.with_user(administrator).with_context(
+                    **action,
+                ).action_use_for_bank_statement()
+            document.with_user(administrator).with_context(
+                **action,
+            ).action_use_for_bank_statement()
+        self.assertEqual(source_file.paperless_archive_state, "archived")
+        self.assertEqual(source_file.paperless_document_id, document)
+        self.assertEqual(source_file.paperless_version, "bank-version-1")
+        self.assertEqual(document.confidentiality, "accounting")
+        statement.invalidate_recordset()
+        self.assertFalse(as_administrator.bank_evidence_match_ids)
+        self.assertEqual(
+            statement.line_ids.move_id.mapped(
+                lambda move: (move.state, move.write_date),
+            ),
+            lines,
         )
 
     def test_a_statement_whose_upload_is_gone_does_not_wait_for_ever(self):

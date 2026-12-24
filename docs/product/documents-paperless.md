@@ -356,6 +356,18 @@ document again. The answer gives the document in `document_id`, for
 **Irreversible Actions** permission. Agents cannot use the general removal,
 because it can delete a last copy.
 
+The recoverable form also refuses, before any change, when the record is the
+only way the caller has to the document: after the removal, the caller could not
+attach it again.
+
+A record can have two files that are versions of one document. When one of them
+leaves the record, the document stays linked for the other one. A document does
+not go to Trash with a removal while the record has another of its files.
+
+Each way to delete an attachment applies these rules, for each type of record.
+A file of a message that is not sent yet is not evidence, so its author can
+remove it.
+
 **Upload new
 version** does not look for a copy in other documents: it always adds the file
 to the open document.

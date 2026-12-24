@@ -2,6 +2,8 @@
 
 from odoo import models
 
+from .paperless_client import IMPORT_TEST
+
 
 class BaseImport(models.TransientModel):
     _inherit = "base_import.import"
@@ -9,11 +11,11 @@ class BaseImport(models.TransientModel):
     def execute_import(self, fields, columns, options, dryrun=False):
         if not dryrun:
             return super().execute_import(fields, columns, options, dryrun=dryrun)
-        # Odoo undoes the rows of a test, and Paperless would keep the readers.
-        # The mark is on the cursor: a caller cannot set it, as it could a context.
+        # The client of Paperless reads this mark. It is on the cursor: a caller
+        # cannot set it, as it could a context.
         data = self.env.cr.postrollback.data
-        data["usl_documents.import_test"] = True
+        data[IMPORT_TEST] = -1
         try:
             return super().execute_import(fields, columns, options, dryrun=dryrun)
         finally:
-            data.pop("usl_documents.import_test", None)
+            data.pop(IMPORT_TEST, None)

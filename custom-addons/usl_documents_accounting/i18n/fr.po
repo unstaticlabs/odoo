@@ -288,12 +288,6 @@ msgid "Documents did not return a file version matching the exact official state
 msgstr "Documents n’a pas renvoyé de version correspondant exactement à l’empreinte du relevé officiel."
 
 #. module: usl_documents_accounting
-#. odoo-python
-#: code:addons/usl_documents_accounting/models/bank_statement.py:0
-msgid "Documents found an existing copy that requires administrator review before it can support this statement."
-msgstr "Documents a trouvé une copie existante qu’un administrateur doit vérifier avant qu’elle puisse justifier ce relevé."
-
-#. module: usl_documents_accounting
 msgid "Documents has not verified an archived version with the exact official statement checksum."
 msgstr "Documents n’a pas vérifié de version archivée correspondant exactement à l’empreinte du relevé officiel."
 
@@ -514,12 +508,6 @@ msgid "Documents does not follow this upload any more. Choose Retry Documents to
 msgstr "Documents ne suit plus cet envoi. Choisissez « Réessayer dans Documents » pour envoyer à nouveau le relevé officiel."
 
 #. module: usl_documents_accounting
-#. odoo-python
-#: code:addons/usl_documents_accounting/models/bank_statement.py:0
-msgid "Another document in Documents already contains this official statement. A Documents administrator must link that document to this bank statement. Then choose Retry Documents."
-msgstr "Un autre document de Documents contient déjà ce relevé officiel. Un administrateur de Documents doit lier ce document à ce relevé bancaire. Choisissez ensuite « Réessayer dans Documents »."
-
-#. module: usl_documents_accounting
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid ""
 "Use <em>Retry Documents</em> after a temporary outage. If the message\n"
@@ -531,3 +519,35 @@ msgstr ""
 "signale un conflit dans Documents, conservez le PDF accepté et demandez à un administrateur de "
 "Documents de corriger les liens. Ne remplacez le PDF que si le fichier accepté est endommagé ou "
 "incomplet."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Documents cannot store this official statement now. Try again in a few minutes. If it does not work, ask a Documents administrator to open this bank statement and to choose the document to use."
+msgstr "Documents ne peut pas conserver ce relevé officiel pour le moment. Réessayez dans quelques minutes. Si cela ne fonctionne pas, demandez à un administrateur de Documents d’ouvrir ce relevé bancaire et de choisir le document à utiliser."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "This document does not contain the official statement any more. Open the bank statement again."
+msgstr "Ce document ne contient plus le relevé officiel. Ouvrez à nouveau le relevé bancaire."
+
+#. module: usl_documents_accounting
+#: model:ir.model.fields,field_description:usl_documents_accounting.field_account_bank_statement__bank_evidence_match_ids
+msgid "Documents with this official statement"
+msgstr "Documents contenant ce relevé officiel"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "These documents contain the official statement. Choose the one to use:"
+msgstr "Ces documents contiennent le relevé officiel. Choisissez celui à utiliser :"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "Use this document"
+msgstr "Utiliser ce document"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. Continue?"
+msgstr "Ce document devient le justificatif du relevé bancaire. Il prend le niveau « Justificatif comptable » : les personnes qui peuvent lire les justificatifs comptables pourront l’ouvrir. Continuer ?"

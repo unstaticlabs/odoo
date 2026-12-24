@@ -171,6 +171,34 @@ class SingleCopyCommon(TransactionCase):
         self.env.invalidate_all()
 
 
+    def _document_with_two_versions(self):
+        document = self._document(checksum="b" * 64)
+        for number, checksum, current in (
+            ("7301", CHECKSUM, False),
+            ("7302", hashlib.sha256(SECOND).hexdigest(), False),
+            ("7303", "b" * 64, True),
+        ):
+            self.env["usl.document.version"].sudo().create(
+                {
+                    "document_id": document.id,
+                    "paperless_version_id": number,
+                    "label": f"Version {number}",
+                    "mime_type": "application/pdf",
+                    "checksum": checksum,
+                    "is_current": current,
+                    "source": "odoo_upload",
+                },
+            )
+        return document
+
+    def _shown_versions(self, document, person=None):
+        """Return the text that names the files of the task in the workspace."""
+        detail = self.env["usl.document"].with_user(person or self.user)
+        links = detail.document_detail(document.id)["links"]
+        return [
+            link["version_label"] for link in links if link["model"] == "project.task"
+        ]
+
     def _map_to_paperless(self, person):
         self.env["usl.paperless.user.mapping"].sudo().with_context(
             usl_documents_mapping_no_sync=True,
@@ -342,34 +370,6 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertEqual(versions["project.task"], "7301")
         # Nothing waited for this record: it gets the current version.
         self.assertEqual(versions["res.partner"], "7302")
-
-    def _document_with_two_versions(self):
-        document = self._document(checksum="b" * 64)
-        for number, checksum, current in (
-            ("7301", CHECKSUM, False),
-            ("7302", hashlib.sha256(SECOND).hexdigest(), False),
-            ("7303", "b" * 64, True),
-        ):
-            self.env["usl.document.version"].sudo().create(
-                {
-                    "document_id": document.id,
-                    "paperless_version_id": number,
-                    "label": f"Version {number}",
-                    "mime_type": "application/pdf",
-                    "checksum": checksum,
-                    "is_current": current,
-                    "source": "odoo_upload",
-                },
-            )
-        return document
-
-    def _shown_versions(self, document, person=None):
-        """Return the text that names the files of the task in the workspace."""
-        detail = self.env["usl.document"].with_user(person or self.user)
-        links = detail.document_detail(document.id)["links"]
-        return [
-            link["version_label"] for link in links if link["model"] == "project.task"
-        ]
 
     def test_two_versions_that_wait_for_one_record_are_both_shown(self):
         for name in ("link", "attach the first", "attach the second"):
@@ -672,7 +672,7 @@ class TestSingleCopy(SingleCopyCommon):
                     document, readers, [self.colleague],
                 )
 
-    def _move_task_by_import(self, *rows, dryrun=False):
+    def _move_task_by_import(self, *rows):
         lines = [".id,project_id/.id,priority", *rows]
         return self.env["base_import.import"].create(
             {
@@ -685,7 +685,6 @@ class TestSingleCopy(SingleCopyCommon):
             [".id", "project_id/.id", "priority"],
             [],
             {"has_headers": True, "quoting": '"', "separator": ",", "encoding": "utf-8"},
-            dryrun=dryrun,
         )
 
     def test_an_import_that_odoo_undoes_is_repaired(self):
@@ -699,14 +698,14 @@ class TestSingleCopy(SingleCopyCommon):
             document._recompute_linked_record_access(sync_permissions=True)
             self._end_with_commit()
             self.assertEqual(document.permission_sync_state, "synchronized")
-            expected = readers[document.paperless_id]
-            self.assertEqual(expected, {40 + self.colleague.id})
+            self.assertEqual(
+                readers[document.paperless_id], {40 + self.colleague.id},
+            )
             hidden = self.hidden_task.project_id.id
             right = f"{self.task.id},{hidden},0"
             wrong = f"{self.task.id},{hidden},not-a-priority"
             fields_to_load = [".id", "project_id/.id", "priority"]
             for name, call in (
-                ("test", lambda: self._move_task_by_import(right, dryrun=True)),
                 ("wrong row", lambda: self._move_task_by_import(right, wrong)),
                 (
                     "load",
@@ -717,16 +716,7 @@ class TestSingleCopy(SingleCopyCommon):
             ):
                 with self.subTest(name):
                     result = call()
-                    self.assertEqual(bool(result["ids"]), name == "test")
-                    if name == "test":
-                        # A test of the import sends nothing to Paperless.
-                        self.assertEqual(readers[document.paperless_id], expected)
-                        self._end_with_commit()
-                        self.assertEqual(self.task.project_id, self.project)
-                        self.assertEqual(
-                            document.permission_sync_state, "synchronized",
-                        )
-                        continue
+                    self.assertFalse(result["ids"])
                     self.assertEqual(readers[document.paperless_id], set())
                     self._end_with_commit()
                     self.assertEqual(self.task.project_id, self.project)

@@ -496,7 +496,10 @@ class IrAttachment(models.Model):
                                 and archived
                                 and visible_document.availability_state == "available"
                                 and not visible_document._waiting_uploads()
-                                and not (active_links - current_links),
+                                and not (active_links - current_links)
+                                and not attachment._usl_documents_other_files(
+                                    visible_document, record,
+                                ),
                             ),
                         },
                     )
@@ -748,6 +751,16 @@ class IrAttachment(models.Model):
         current_links = active_links.filtered(
             lambda link: link.res_model == record._name and link.res_id == record.id,
         )
+        others = self._usl_documents_other_files(document, record)
+        if removal == "trash" and others:
+            raise UserError(
+                _(
+                    "This document contains another file of this record: "
+                    "“%(file)s”. Remove that file first, or unlink this one "
+                    "without moving the document to Trash.",
+                    file=others[0].name,
+                ),
+            )
         if removal == "trash" and active_links - current_links:
             raise UserError(
                 _(
@@ -758,7 +771,13 @@ class IrAttachment(models.Model):
                 ).strip(),
             )
         kept = self._usl_documents_confirm_removal(operation)
-        if current_links:
+        if others:
+            document._forget_version_of_record(
+                record,
+                self._usl_documents_current_checksum(operation),
+                others,
+            )
+        elif current_links:
             document.unlink_from_record(record._name, record.id)
         if removal == "trash":
             document.move_to_trash()
@@ -774,7 +793,23 @@ class IrAttachment(models.Model):
                     attachment=attachment_name,
                 ),
             }
-        return self._usl_documents_unlink_result(attachment_name)
+        return self._usl_documents_unlink_result(attachment_name, linked=bool(others))
+
+    def _usl_documents_other_files(self, document, record):
+        """Return the other files of this record that this document contains."""
+        self.ensure_one()
+        return self.env["usl.document.operation"].sudo().search(
+            [
+                ("state", "=", "archived"),
+                ("source_attachment_id", "!=", self.id),
+                ("source_attachment_id.res_model", "=", record._name),
+                ("source_attachment_id.res_id", "=", record.id),
+                "|",
+                ("document_id", "=", document.id),
+                ("target_document_id", "=", document.id),
+            ],
+            order="id",
+        ).source_attachment_id
 
     def _usl_documents_check_unlink(self, operation):
         """Return the archived document and the record that this person can unlink."""
@@ -842,18 +877,46 @@ class IrAttachment(models.Model):
                     "that you can attach again. Ask a Documents administrator.",
                 ),
             )
+        others = record is not None and self._usl_documents_other_files(linked, record)
+        if (
+            record is not None
+            and not others
+            and kept == linked
+            and not linked._stays_usable_without(record)
+        ):
+            raise UserError(
+                _(
+                    "This file stays on its record: only this record gives you "
+                    "access to the copy in Documents, so you could not attach it "
+                    "again. Ask a Documents administrator.",
+                ),
+            )
         name = self.name
         if copy:
             self._usl_documents_delete_copy(operation)
             result = self._usl_documents_copy_result(name)
         else:
-            linked.unlink_from_record(record._name, record.id)
+            if others:
+                linked._forget_version_of_record(
+                    record, self._usl_documents_current_checksum(operation), others,
+                )
+            else:
+                linked.unlink_from_record(record._name, record.id)
             self._usl_documents_delete_file()
-            result = self._usl_documents_unlink_result(name)
+            result = self._usl_documents_unlink_result(name, linked=bool(others))
         return {**result, "document_id": kept.id}
 
     @api.model
-    def _usl_documents_unlink_result(self, name):
+    def _usl_documents_unlink_result(self, name, *, linked=False):
+        if linked:
+            return {
+                "removed": True,
+                "message": _(
+                    "“%(attachment)s” was removed. The document stays linked to "
+                    "this record, which has another of its files.",
+                    attachment=name,
+                ),
+            }
         return {
             "removed": True,
             "message": _(

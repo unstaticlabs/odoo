@@ -1,6 +1,6 @@
 import base64
 
-from odoo import _, api, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.usl_documents.models.paperless_client import PaperlessError
@@ -39,6 +39,13 @@ class AccountBankStatement(models.Model):
     bank_evidence_archive_error = fields.Char(
         string="Documents issue",
         compute="_compute_bank_evidence_archive",
+    )
+
+    bank_evidence_match_ids = fields.Many2many(
+        "usl.document",
+        string="Documents with this official statement",
+        compute="_compute_bank_evidence_match_ids",
+        groups="usl_documents.group_documents_manager",
     )
 
     def _document_archive_policy(self, attachment):
@@ -105,6 +112,17 @@ class AccountBankStatement(models.Model):
                 error = integrity_error
             statement.bank_evidence_archive_state = state
             statement.bank_evidence_archive_error = error
+
+    @api.depends("accepted_evidence_id.paperless_archive_state")
+    def _compute_bank_evidence_match_ids(self):
+        for statement in self:
+            evidence = statement.accepted_evidence_id.sudo()
+            matches = self.env["usl.document"]
+            if evidence.paperless_archive_state == "failed":
+                matches = evidence._documents_with_same_file().with_env(
+                    self.env,
+                )._filtered_access("read")
+            statement.bank_evidence_match_ids = matches.ids
 
     def _additional_bank_review_blockers(self):
         self.ensure_one()
@@ -328,6 +346,11 @@ class AccountBankIngestionFile(models.Model):
                 limit=1,
             )
         )
+        matches = self._documents_with_same_file()
+        usable = matches.filtered(self._can_use_document)
+        if matches and not usable and not existing_link:
+            self._fail_bank_evidence()
+            return None
         try:
             if existing_link:
                 result = existing_link.document_id.sudo().upload_new_version(
@@ -355,6 +378,7 @@ class AccountBankIngestionFile(models.Model):
                 result = (
                     self.env["usl.document"]
                     .sudo()
+                    .with_context(usl_documents_reuse_only=tuple(usable.ids))
                     .upload_from_odoo(
                         self.filename,
                         content_base64,
@@ -366,25 +390,14 @@ class AccountBankIngestionFile(models.Model):
                     )
                 )
         except (PaperlessError, AccessError, UserError) as error:
-            self.sudo().write(
-                {
-                    "paperless_archive_state": "failed",
-                    "paperless_archive_error": str(error),
-                },
-            )
+            self._fail_bank_evidence(matches == usable and str(error))
             return None
         operation = (
             self.env["usl.document.operation"].sudo().browse(result.get("operation_id"))
         )
         document = self.env["usl.document"].sudo().browse(result.get("document_id"))
         if result.get("state") == "duplicate" and not document:
-            raise UserError(
-                result.get("message")
-                or _(
-                    "Documents found an existing copy that requires administrator "
-                    "review before it can support this statement.",
-                ),
-            )
+            raise UserError(self._ask_administrator_message())
         self.sudo().write(
             {
                 "paperless_archive_state": (
@@ -452,22 +465,63 @@ class AccountBankIngestionFile(models.Model):
             return
         self._pin_paperless_version(document)
 
-    def _fail_bank_evidence_operation(self, operation):
-        """End the wait for an upload that Documents did not archive."""
+    def _documents_with_same_file(self):
+        """Return each document with this file, also in Trash. Elevated search."""
         self.ensure_one()
-        message = operation.error_message
-        if self.env["usl.document"]._find_same_content(self.sha256, self.company_id):
-            message = _(
-                "Another document in Documents already contains this official "
-                "statement. A Documents administrator must link that document "
-                "to this bank statement. Then choose Retry Documents.",
-            )
+        return self.env["usl.document"]._find_same_content(
+            self.sha256,
+            self.company_id,
+            states=("available", "permission_error", "trashed"),
+        )
+
+    def _can_use_document(self, document):
+        """Say if this document can support the statement without a decision.
+
+        The person who asks must read it already, and only a person who can
+        change it gives it the level of accounting evidence. The queue acts for
+        the person who accepted the statement, or who follows the bank account.
+        """
+        self.ensure_one()
+        evidence = (
+            document.accounting_evidence and document.confidentiality == "accounting"
+        )
+        person = (
+            self.env.user
+            | self.sudo().paperless_requested_by_id
+            | self.sudo().ingestion_id.config_id.responsible_user_id
+        ).filtered(lambda user: user.id != SUPERUSER_ID)[:1]
+        if not person:
+            return evidence and document.access_scope == "company"
+        readable = document._readable_by(person, self.company_id)
+        return bool(readable) and (evidence or readable.has_access("write"))
+
+    @api.model
+    def _ask_administrator_message(self):
+        """Say what to do, and nothing about a document that nobody may know."""
+        return _(
+            "Documents cannot store this official statement now. Try again in a few "
+            "minutes. If it does not work, ask a Documents administrator to open this "
+            "bank statement and to choose the document to use.",
+        )
+
+    def _fail_bank_evidence(self, message=False):
         self.sudo().write(
             {
                 "paperless_archive_state": "failed",
-                "paperless_archive_error": message,
+                "paperless_archive_error": message or self._ask_administrator_message(),
             },
         )
+
+    def _fail_bank_evidence_operation(self, operation):
+        """End the wait for an upload that Documents did not archive."""
+        self.ensure_one()
+        Document = self.env["usl.document"]
+        same_file = (
+            operation.state == "duplicate"
+            or operation.error_message == Document._held_stored_message()
+            or self._documents_with_same_file()
+        )
+        self._fail_bank_evidence(not same_file and operation.error_message)
         if operation.state == "duplicate" and not operation.acknowledged:
             # The statement shows the problem and the way on. Without a record
             # of its own, the held upload would wait for ever in Documents.
@@ -713,6 +767,40 @@ class AccountBankStatementCertification(models.Model):
         check_company=True,
         ondelete="restrict",
     )
+
+
+class UslDocument(models.Model):
+    _inherit = "usl.document"
+
+    def action_use_for_bank_statement(self):
+        """Link this document to the failed statement that has the same file."""
+        self.ensure_one()
+        self._require_manager()
+        statement = self.env["account.bank.statement"].browse(
+            int(self.env.context.get("bank_statement_id") or 0),
+        ).exists()
+        statement.check_access("read")
+        if not statement or self not in statement.bank_evidence_match_ids:
+            raise UserError(
+                _(
+                    "This document does not contain the official statement any more. "
+                    "Open the bank statement again.",
+                ),
+            )
+        evidence = statement.accepted_evidence_id.sudo()
+        self.link_to_record(
+            statement._name,
+            statement.id,
+            version_id=self._version_with_checksum(evidence.sha256).paperless_version_id,
+            policy_role="evidence",
+            policy_reason="managed_bank_statement_evidence",
+        )
+        evidence._process_bank_evidence_archive()
+        if evidence.paperless_archive_state != "archived":
+            raise UserError(
+                evidence.paperless_archive_error or evidence._ask_administrator_message(),
+            )
+        return {"type": "ir.actions.client", "tag": "soft_reload"}
 
 
 class UslDocumentLink(models.Model):

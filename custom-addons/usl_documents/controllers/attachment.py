@@ -89,11 +89,9 @@ class DocumentsAttachmentController(AttachmentController):
                 [("source_attachment_id", "=", attachment.id)], limit=1,
             )
         )
-        # Paperless cannot read this file, so its record has the only copy.
-        only_copy = local_only or (
-            attachment_facts.usl_documents_archive_mode == "never"
-            and attachment_facts.usl_documents_policy_reason
-            == "unsupported_archive_format"
+        # The file of a message that is not sent yet is on no business record.
+        draft = attachment_facts.res_model in (
+            "mail.compose.message", "mail.scheduled.message",
         )
         supported = request.env["usl.document.link"]._allowed_models()
         if (
@@ -108,12 +106,13 @@ class DocumentsAttachmentController(AttachmentController):
                 return attachment._usl_documents_remove_copy(copy)
             return attachment.action_remove_archived_from_record("unlink")
 
+        # Documents has no copy of this file for its record, whatever the reason.
         # The standalone Documents add-on also runs without the distribution's
         # access module. When present, reuse its exact governed-file predicate
         # and guard before native helpers touch the carrying message. unlink()
         # deliberately rechecks the same authority at the deletion boundary.
         governed_files = getattr(attachment_facts, "_usl_governed_attachments", None)
-        if only_copy and governed_files:
+        if governed_files and not draft:
             governed = governed_files()
             if governed:
                 governed._usl_require_irreversible_action(
@@ -130,12 +129,9 @@ class DocumentsAttachmentController(AttachmentController):
                 attachment_id,
                 access_token=access_token,
             )
-        if only_copy:
-            # Native ownership was checked above. sudo preserves the caller UID,
-            # including the existing protection for persistent record evidence.
-            attachment.sudo()._delete_and_notify(message)
-            return None
-        # Technical or explicitly excluded attachments have no Documents
-        # lifecycle. Remove them without trying to edit a system notification.
-        attachment.with_user(SUPERUSER_ID)._delete_and_notify(message)
+        # Native ownership was checked above. Remove the file without trying to
+        # edit a system notification. sudo preserves the caller UID, including
+        # the existing protection for persistent record evidence.
+        remover = attachment.with_user(SUPERUSER_ID) if draft else attachment.sudo()
+        remover._delete_and_notify(message)
         return None

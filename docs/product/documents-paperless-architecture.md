@@ -301,8 +301,10 @@ proof, it calls the central guard `evidence.attachment.delete`. The recoverable
 action `action_remove_from_record_keep_in_documents` refuses in that case and
 never reaches the guard.
 
-The test of a file import undoes its rows. So it sends no change of readers to
-Paperless, which cannot undo one. The import itself sends them.
+The test of a file import undoes its rows, but Paperless cannot undo a write. So
+the client sends only reads during a test, and answers each write itself. This
+covers tags, correspondents, saved views, and readers. The import itself sends
+its writes.
 
 If the same file is still on its way to
 Paperless, a queued attachment waits and an interactive upload is held. Including target record IDs in the metadata
