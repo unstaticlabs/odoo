@@ -49,6 +49,83 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
             },
         ).user_id
 
+    def _refused_by_paperless(self, message_type=None, name="notes.txt"):
+        """Return a file that Paperless cannot read, on its record only."""
+        attachment = self.env["ir.attachment"].with_user(self.user).create(
+            {
+                "name": name,
+                "raw": b"<!DOCTYPE html><p>Synthetic page</p>",
+                "mimetype": "text/plain",
+                "res_model": self.task._name,
+                "res_id": self.task.id,
+            },
+        )
+        operation = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", attachment.id)],
+        )
+        if operation:
+            operation._keep_unsupported_file_on_record("text/html")
+        self.assertEqual(attachment.sudo().usl_documents_archive_mode, "never")
+        if message_type:
+            self.env["mail.message"].create(
+                {
+                    "model": self.task._name,
+                    "res_id": self.task.id,
+                    "message_type": message_type,
+                    "body": "Synthetic message",
+                    "attachment_ids": [Command.link(attachment.id)],
+                },
+            )
+        self.env.flush_all()
+        return attachment
+
+    def _delete_in_the_browser(self, attachment, person):
+        self.authenticate(person.login, person.login)
+        return self.make_jsonrpc_request(
+            "/mail/attachment/delete", {"attachment_id": attachment.id},
+        )
+
+    def test_a_file_that_paperless_refuses_keeps_the_last_copy_rule(self):
+        for message_type, name in (
+            (None, "notes.txt"),
+            ("notification", "notes.txt"),
+            ("comment", "notes.txt"),
+            (None, "notes.zip"),
+        ):
+            with self.subTest(message_type=message_type, name=name):
+                attachment = self._refused_by_paperless(message_type, name)
+                with (
+                    mute_logger("odoo.http", "odoo.addons.usl_access_control.models.base"),
+                    self.assertRaises(JsonRpcException),
+                ):
+                    self._delete_in_the_browser(attachment, self.user)
+                self.assertTrue(attachment.exists())
+                # The connector calls the same method, with or without sudo.
+                for person in (self.user, self.agent):
+                    for caller in (
+                        attachment.with_user(person),
+                        attachment.with_user(person).sudo(),
+                    ):
+                        with (
+                            mute_logger("odoo.addons.usl_access_control.models.base"),
+                            self.assertRaises(AccessError),
+                        ):
+                            caller.unlink()
+                self.assertTrue(attachment.exists())
+                attachment_id = attachment.id
+                self._delete_in_the_browser(attachment, self.authorized)
+                self.assertFalse(attachment.exists())
+                self.assertTrue(
+                    self.env["usl.audit.event"].sudo().search_count(
+                        [
+                            ("actor_id", "=", self.authorized.id),
+                            ("event_type", "=", "protected_action"),
+                            ("model_name", "=", "ir.attachment"),
+                            ("record_ids", "=", str([attachment_id])),
+                        ],
+                    ),
+                )
+
     def _archived(self):
         """Return an attachment, its operation, and the document of both."""
         document = self._document(paperless_id=7100 + self.env["usl.document"].search_count([]))

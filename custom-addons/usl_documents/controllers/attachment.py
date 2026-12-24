@@ -89,6 +89,12 @@ class DocumentsAttachmentController(AttachmentController):
                 [("source_attachment_id", "=", attachment.id)], limit=1,
             )
         )
+        # Paperless cannot read this file, so its record has the only copy.
+        only_copy = local_only or (
+            attachment_facts.usl_documents_archive_mode == "never"
+            and attachment_facts.usl_documents_policy_reason
+            == "unsupported_archive_format"
+        )
         supported = request.env["usl.document.link"]._allowed_models()
         if (
             not local_only
@@ -107,7 +113,7 @@ class DocumentsAttachmentController(AttachmentController):
         # and guard before native helpers touch the carrying message. unlink()
         # deliberately rechecks the same authority at the deletion boundary.
         governed_files = getattr(attachment_facts, "_usl_governed_attachments", None)
-        if local_only and governed_files:
+        if only_copy and governed_files:
             governed = governed_files()
             if governed:
                 governed._usl_require_irreversible_action(
@@ -124,7 +130,7 @@ class DocumentsAttachmentController(AttachmentController):
                 attachment_id,
                 access_token=access_token,
             )
-        if local_only:
+        if only_copy:
             # Native ownership was checked above. sudo preserves the caller UID,
             # including the existing protection for persistent record evidence.
             attachment.sudo()._delete_and_notify(message)
