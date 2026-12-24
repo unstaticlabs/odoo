@@ -341,8 +341,9 @@ class KnowledgeNote(models.Model):
         Files = self.sudo().with_context(active_test=False)
         said = {file["path"]: file for file in files if file["path"].endswith(tuple(ENDS.values())) and "/" in file["path"]}
         known = {file.path: file for file in Files.search([("path", "in", [*said, *(was for file in files for was in file.get("was", ()))])])}
+        gone = [*Files._take_names(said, known)]
         # A canvas that is no longer in Git stays: see the live service.
-        gone = [known[path] for path, file in said.items() if file["text"] is None and path in known and known[path].kind == "note" and known[path].project_id]
+        gone += [known[path] for path, file in said.items() if file["text"] is None and path in known and known[path].kind == "note" and known[path].project_id]
         # Made again later, even with the same text, it is a new one.
         Files.union(*(known[path] for path, file in said.items() if file["text"] is None and path in known and not known[path].project_id)).write({"changed_at": False})
         later, unknown, new, projects = [], [], [], {}
@@ -353,15 +354,10 @@ class KnowledgeNote(models.Model):
             values = {"text": file["text"], "changed_at": at}
             here = known.get(path)
             if path.endswith(ENDS["note"]) and not (here and here.project_id):
-                folder, stem = path.split("/")[0], path.removesuffix(ENDS["note"])
-                same = [*(known[was] for was in file.get("was", ()) if was in known), *(note for note in gone if file["text"].strip() and note.text == file["text"])]
-                renamed = min((note for note in same if note.path.split("/")[0] == folder), key=lambda note: not note.project_id, default=None)
-                if renamed and here and renamed.project_id:
-                    # A deleted note had this name. It takes another one: a page may still be open on it.
-                    here.write({"path": self._free(stem, ENDS["note"], self._used_paths(folder))})
-                    here.flush_recordset(["path"])
-                    here = None
-                if renamed and not here:
+                folder = path.split("/")[0]
+                if renamed := next((note for note in gone if file["text"].strip() and note.text == file["text"] and note.path.split("/")[0] == folder), None):
+                    if here:
+                        here._leave_name()
                     here = renamed
                     gone = [note for note in gone if note != here]
                     here.write({"path": path, "name": self._stem(path)})
@@ -388,6 +384,45 @@ class KnowledgeNote(models.Model):
             note.write({"active": False, "project_id": False, "changed_at": False})
         Files.create(new)._list_records()
         return {"later": later, "new": unknown}
+
+    def _leave_name(self, but=()):
+        """Take a free name. A page may still be open on a note that was deleted: another one now has its name."""
+        for note in self:
+            used = {*self._used_paths(note.path.split("/")[0]), *(path.lower() for path in but)}
+            path = self._free(note.path.removesuffix(ENDS["note"]), ENDS["note"], used)
+            note.write({"path": path, "name": self._stem(path)})
+            note.flush_recordset(["path"])
+
+    @api.model
+    def _take_names(self, said, known):
+        """Give notes the names they have in Git, all at once: one may take the name that another one leaves.
+
+        Return those that lost their name with their file.
+        """
+        names = {}
+        for path, file in said.items():
+            had = [known[was] for was in file.get("was", ()) if was in known and was.split("/")[0] == path.split("/")[0]]
+            note = min((note for note in had if note not in names.values()), key=lambda note: not note.project_id, default=None)
+            if note and file["text"] is not None:
+                names[path] = note
+
+        def refused(path):
+            here, note = known.get(path), names[path]
+            # Odoo may know this move already, and somebody made a note with the former name since: it has no file yet.
+            return here and here not in names.values() and not (note.project_id and (not here.project_id or note.text is not False))
+
+        while stay := [*filter(refused, names)]:
+            for path in stay:
+                del names[path]
+        moving = self.union(*names.values())
+        others = self.union(*(known[path] for path in names if path in known)) - moving
+        for note in moving | others:
+            known.pop(note.path, None)
+        (moving | others)._leave_name(but=names)
+        for path, note in names.items():
+            note.write({"path": path, "name": self._stem(path)})
+            known[path] = note
+        return others.filtered(lambda note: note.project_id and note.text is not False)
 
     def _gone_since(self):
         return (self.deleted_at or self.write_date).replace(tzinfo=UTC).timestamp()

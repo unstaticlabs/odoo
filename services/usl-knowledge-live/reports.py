@@ -48,7 +48,7 @@ class Reports:
         self.pause, self.size = 0.0, FILES
         # The last commit of each repository that was read, and when each of its files changed.
         self.dates: dict[str, tuple[str, dict[str, int]]] = {}
-        store.wrote = self.soon
+        store.wrote, store.moved = self.soon, self.moved
 
     def load(self) -> None:
         try:
@@ -74,6 +74,11 @@ class Reports:
         now = time.monotonic()
         self.waiting[path] = (self.waiting.get(path, (now,))[0], now)
 
+    def moved(self, source: str, target: str) -> None:
+        """Odoo gave a file another name. It has this one now, also if the file leaves before it is sent."""
+        self.known = self.known - {source} | ({target} if is_note(target) else set())
+        self._keep()
+
     async def run(self) -> None:
         while True:
             try:
@@ -95,7 +100,7 @@ class Reports:
         if time.monotonic() - self.looked >= LOOK:
             found = await asyncio.to_thread(self._look)
             first, self.looked = self.looked == float("-inf"), time.monotonic()
-            missing = (self.known if first else self.seen.keys()) - found.keys()
+            missing = (self.known | self.store.untold() if first else self.seen.keys()) - found.keys()
             for path in [*(path for path, stamp in found.items() if self.seen.get(path) != stamp), *missing]:
                 self.waiting.setdefault(path, (float("-inf"),) * 2)
             self.seen = found
@@ -128,7 +133,7 @@ class Reports:
             return None
         return stat.st_mtime_ns, stat.st_size
 
-    def _read(self, paths: list[str]) -> tuple[list[dict], dict[str, tuple | None], list[str]]:
+    def _read(self, paths: list[str], together: set[str]) -> tuple[list[dict], dict[str, tuple | None], list[str]]:
         """What some files say: as many as one call takes, their stamps, and those that say nothing to Odoo."""
         said, stamps, silent, size = [], {}, [], 0
         for path in paths:
@@ -150,18 +155,25 @@ class Reports:
                 silent.append(path)
                 continue
             size += len((text or "").encode())
-            if said and size > BYTES:
+            if said and size > BYTES and path not in together:
                 break
             stamps[path] = stamp
-            more = {"was": self.store.names_before(path), "new": path in self.new, "stays": self.stays(path)} if stamp else {}
+            more = {"was": self.store.names_before(path), "new": bool(stamp) and path in self.new, "stays": self.stays(path) if stamp else None}
             said.append({"path": path, "text": text, **{key: value for key, value in more.items() if value}})
         return said, stamps, silent
 
     async def _send(self, due: dict[str, tuple[float, float]]) -> None:
+        # Notes may take the names of each other in Git: Odoo learns all their moves at once.
+        together = self.store.untold()
+        if together & due.keys():
+            due |= dict.fromkeys(together - due.keys(), (float("-inf"),) * 2)
         # A note renamed in Git is one that is gone and a new one, which Odoo recognises when
         # they come together. After a failure, those that were not sent yet go first.
         wanted = [path for path in (due if self.pause else sorted(due, key=lambda path: PurePosixPath(path).name)) if not self.leaving(path)]
-        said, stamps, silent = await asyncio.to_thread(self._read, wanted[: self.size])
+        batch = wanted[: self.size]
+        if together & {*batch}:
+            batch = [*(path for path in wanted if path in together), *(path for path in batch if path not in together)]
+        said, stamps, silent = await asyncio.to_thread(self._read, batch, together)
         for path in {*silent, *(due.keys() - {*wanted})}:
             self.waiting.pop(path, None)
         self.known -= {*silent}
@@ -200,6 +212,7 @@ class Reports:
             if self.waiting.get(path) == due[path]:
                 del self.waiting[path]
             if stamps[path]:
+                self.store.used_again(path)
                 self.seen[path] = stamps[path]
                 known |= {path} if is_note(path) else set()
             else:

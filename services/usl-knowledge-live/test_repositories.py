@@ -1566,6 +1566,26 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.texts(self.root / "Studio/W.canvas"), {"a": "A in Git"})
         self.assertEqual(sorted(file.name for file in (self.root / "Studio").glob("*.*") if not file.name.startswith(".")), ["Last.md", "Silent.md", "W.canvas"])
 
+    async def test_a_note_with_the_former_name_of_another_one_is_not_that_one(self):
+        """Deleted in Odoo, and somebody goes on writing in it in Obsidian."""
+        self.push({"Inbox.md": "january\n\ncalm\n"})
+        await self.link()
+        await self.store.move("Studio/Inbox.md", "Studio/January.md", [])
+        await self.link()
+        self.pull()
+        self.push({"Inbox.md": "february\n\ncalm\n"})
+        await self.link()
+        # Odoo was told of it.
+        self.store.used_again("Studio/Inbox.md")
+        since = {"Studio/Inbox.md": time.time() + 1}
+        with self.failing("push"), self.assertLogs("usl.knowledge.live", "WARNING"):
+            self.assertTrue((await self.link(deleted=[*since], since=since))["problem"])
+        self.pull()
+        self.push({"Inbox.md": "february\n\ncalm\n\nwritten in Obsidian\n"})
+        self.assertIsNone((await self.link(deleted=[*since], since=since))["problem"])
+        self.assertEqual(self.in_git("January.md"), "january\n\ncalm\n")
+        self.assertEqual(self.in_git("Inbox.md"), "february\n\ncalm\n\nwritten in Obsidian\n")
+
     async def test_a_note_moves_to_a_project_with_its_own_repository(self):
         self.push({"README.md": "hello\n"})
         await self.link()

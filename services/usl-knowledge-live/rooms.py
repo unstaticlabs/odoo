@@ -619,6 +619,8 @@ class Store:
         self.leaves = lambda folder: False
         # Told which file says something new.
         self.wrote = lambda path: None
+        # Told which file Odoo gave another name.
+        self.moved = lambda source, target: None
 
     def resolve(self, path: str, suffixes=tuple(KINDS)) -> Path:
         pure = PurePosixPath(path)
@@ -659,12 +661,21 @@ class Store:
         write_atomic(self._moves_file, json.dumps(self.moves, ensure_ascii=False).encode())
 
     def moved_to(self, path: str) -> str | None:
-        """Where the file that had this name went, unless there is another one now."""
+        """Where the file that had this name last went, unless there is another one now."""
         place = None
         for move in self.moves:
-            if move["from"] in (path, place):
+            if move["to"] == path:
+                place = None
+            elif move["from"] == place or (move["from"] == path and not move.get("over")):
                 place = move["to"]
         return None if place and (path in self.rooms or self._named(path)) else place
+
+    def used_again(self, path: str) -> None:
+        """Another file has the name that one left: what happens to it says nothing of the former one."""
+        if over := [move for move in self.moves if move["from"] == path and not move.get("over")]:
+            for move in over:
+                move["over"] = True
+            self._keep_moves()
 
     def not_told(self, source: str, target: str) -> None:
         """Odoo does not know of a move: it did not wait for its end, or Git asked for it. The reports tell it."""
@@ -674,6 +685,10 @@ class Store:
         self._keep_moves()
         self.wrote(source)
         self.wrote(target)
+
+    def untold(self) -> set[str]:
+        """The names before and after each move that Odoo does not know of."""
+        return {name for move in self.moves if move.get("untold") for name in (move["from"], move["to"])}
 
     def is_untold(self, path: str) -> bool:
         return any(move["from"] == path and move.get("untold") for move in self.moves)
@@ -734,6 +749,7 @@ class Store:
                     room.save()
                 edits = [*edits, *await asyncio.to_thread(self._keep_files, source, target)]
                 move = await self._new_move(source, target, edits, apart=[*apart])
+            self.moved(source, target)
             for folder in list(move["uncommitted"]):
                 try:
                     await self._commit_moves(folder)

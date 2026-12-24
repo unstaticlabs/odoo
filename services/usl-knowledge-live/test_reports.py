@@ -197,6 +197,71 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         await self.store.prepare()
         self.assertEqual(await self.told(after=4), {"Studio/Thought.md": None, "Studio/Last.md": "one"})
 
+    async def test_moves_in_git_that_odoo_does_not_know_go_together(self):
+        for name in ("Plan", "Draft", "Other"):
+            self.write(f"Studio/{name}.md", name)
+        self.reports.renew("key")
+        await self.told()
+        self.answer = OSError("away")
+        await self.store.take_name("Studio/Plan.md", "Studio/Year.md")
+        await self.store.take_name("Studio/Draft.md", "Studio/Plan.md")
+        page = Page(self.store.room("Studio/Year.md"))
+        with self.assertLogs(reports._logger, "WARNING"):
+            await self.told(after=4)
+        # Odoo is back. One of them changes all the time, and only one file goes at a time.
+        self.answer = {"known": True}
+        self.write("Studio/Other.md", "more")
+        page.type("still writing ")
+        page.room.save()
+        self.reports.size, self.reports.retry_at = 1, float("-inf")
+        self.reports.waiting = {"Studio/Plan.md": (float("-inf"),) * 2, "Studio/Year.md": (time.monotonic(),) * 2}
+        await self.told(look=False)
+        self.assertEqual({note["path"]: note.get("was") for note in self.calls[0][1]}, {
+            "Studio/Draft.md": None, "Studio/Plan.md": ["Studio/Draft.md"], "Studio/Year.md": ["Studio/Plan.md"],
+        })
+        self.assertFalse(self.store.untold())
+
+    async def test_a_note_that_leaves_after_a_move_that_odoo_does_not_know(self):
+        """Its former name is free again, and a note that has its first name again may leave too."""
+        self.write("Studio/Idea.md", "one")
+        self.reports.renew("key")
+        await self.told()
+        await self.store.take_name("Studio/Idea.md", "Studio/Thought.md")
+        (self.root / "Studio/Thought.md").unlink()
+        self.reports = reports.Reports(self.store, self.call)
+        self.reports.load()
+        self.assertEqual(await self.told(), {"Studio/Idea.md": None, "Studio/Thought.md": None})
+        self.assertFalse(self.store.untold())
+        for rename in (self.store.take_name, lambda source, target: self.store.move(source, target, [])):
+            self.write("Studio/Sea.md", "two")
+            await self.told()
+            await rename("Studio/Sea.md", "Studio/Lake.md")
+            await rename("Studio/Lake.md", "Studio/Sea.md")
+            await self.told(after=4)
+            self.assertFalse(self.store.untold())
+            (self.root / "Studio/Sea.md").unlink()
+            self.assertEqual(await self.told(), {"Studio/Sea.md": None})
+
+    async def test_another_note_with_the_former_name_of_one_that_moved(self):
+        self.write("Studio/Inbox.md", "january")
+        self.reports.renew("key")
+        await self.told()
+        await self.store.move("Studio/Inbox.md", "Studio/January.md", [])
+        self.assertEqual(await self.told(after=4), {"Studio/January.md": "january"})
+        self.write("Studio/Inbox.md", "february")
+        self.assertEqual(await self.told(), {"Studio/Inbox.md": "february"})
+        (self.root / "Studio/Inbox.md").rename(self.root / "Studio/February.md")
+        self.assertEqual(await self.told(), {"Studio/Inbox.md": None, "Studio/February.md": "february"})
+
+    async def test_a_note_that_leaves_just_after_its_move(self):
+        self.write("Studio/Idea.md", "one")
+        self.reports.renew("key")
+        await self.told()
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        (self.root / "Studio/Thought.md").unlink()
+        await self.start()
+        self.assertEqual(await self.told(), {"Studio/Thought.md": None})
+
     async def test_a_large_folder_renamed_in_git(self):
         for number in range(300):
             self.write(f"Studio/Old/{number}.md", f"note {number}")

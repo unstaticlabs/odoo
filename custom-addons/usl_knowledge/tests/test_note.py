@@ -287,6 +287,42 @@ class TestNote(NoteCase):
         self.report(**{shelf.path: None, "Demo studio/Week 2.md": "Of oak"})
         self.assertEqual((shelf.path, shelf.active, self.week.active), ("Demo studio/Week 2.md", True, False))
 
+    def test_notes_take_in_git_the_names_of_each_other(self):
+        """All of it happened before Odoo was told."""
+        kiln, week, start = self.kiln, self.week, "Demo studio/"
+        self.report(**{kiln.path: "Heat", week.path: "Days"})
+
+        def report(**files):
+            said = [{"path": f"{start}{name}.md", "text": text, "at": 0, "was": [f"{start}{name}.md" for name in was]} for name, (text, *was) in files.items()]
+            for _time in range(2):
+                answer = self.Files._take_report(said)["new"]
+                said = [{**file, "new": True} for file in said if file["path"] in answer]
+            return {file.path.removeprefix(start).removesuffix(".md"): file for file in self.Files.search([("path", "in", [f"{start}{name}.md" for name in files])])}
+
+        # Another file took the name.
+        found = report(Kiln=("Cold",), Oven=("Heat", "Kiln"))
+        self.assertEqual((found["Oven"], found["Kiln"].text, found["Oven"].text, kiln.name), (kiln, "Cold", "Heat", "Oven"))
+        cold = found["Kiln"]
+        # One takes the name that another one leaves, whichever comes first.
+        found = report(Kiln=(None,), Oven=("Cold", "Kiln"), Week=("Heat", "Oven"), Year=("Days", "Week"))
+        self.assertEqual(found, {"Oven": cold, "Week": kiln, "Year": week})
+        found = report(Year=("Heat", "Week"), Week=("Days", "Year"))
+        self.assertEqual(found, {"Year": kiln, "Week": week})
+        self.assertEqual((kiln.text, week.text, cold.text), ("Heat", "Days", "Cold"))
+        # One takes the name of another one that is gone.
+        found = report(Year=(None,), Week=("Heat", "Year"))
+        self.assertEqual((found, week.active, week.project_id), ({"Week": kiln}, False, self.env["project.project"]))
+        # The answer was lost, and somebody made a note with the former name.
+        new = self.Files.with_user(self.member).create({"name": "Year", "kind": "note", "project_id": self.project.id})
+        found = report(Year=(None,), Week=("Heat", "Year"))
+        self.assertEqual((found["Week"], new.path, kiln.active), (kiln, "Demo studio/Year.md", True))
+
+    def test_a_new_note_with_the_name_of_one_from_git(self):
+        self.report(**{self.kiln.path: "Heat"})
+        new = self.Files.with_user(self.member).create({"name": "Oven", "kind": "note", "project_id": self.project.id})
+        self.Files._take_report([{"path": self.kiln.path, "text": None, "at": 0}, {"path": new.path, "text": "Heat", "at": 0, "was": [self.kiln.path]}])
+        self.assertEqual((self.kiln.name, self.kiln.text, new.name, new.active), ("Oven", "Heat", "Oven 2", True))
+
     def test_a_note_that_outlived_its_deletion_is_back(self):
         """Somebody changed it in Git before the deletion, and sent that after it."""
         self.report(**{self.kiln.path: "Heat"})
