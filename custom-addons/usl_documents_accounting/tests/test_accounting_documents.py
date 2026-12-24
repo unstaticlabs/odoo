@@ -973,6 +973,51 @@ class TestAccountingDocumentContexts(TransactionCase):
                             calls["update_document_metadata"].assert_not_called()
                     savepoint.rollback()
 
+    def test_the_first_send_during_an_outage_ends_after_the_retries(self):
+        """Nothing is in Paperless yet, so a retry sends the file."""
+        statement, source_file, _content = self._bank_evidence_fixture()
+        plain = self._plain_accountant()
+        down = PaperlessUnavailable("Secret name is offline")
+        for person, retries in product((plain, None), (1, 2)):
+            with (
+                self.subTest(asked=bool(person), retries=retries),
+                self.cr.savepoint() as savepoint,
+            ):
+                asker = person or self.env.ref("base.user_root")
+                source_file.paperless_requested_by_id = asker
+                source_file.ingestion_id.config_id.responsible_user_id = asker
+                for _attempt in range(retries):
+                    with self._paperless(source_file, upload_multipart=down):
+                        source_file._process_bank_evidence_archive()
+                        self._assert_neutral_failure(source_file)
+                with self._paperless(source_file) as calls:
+                    source_file._process_bank_evidence_archive()
+                    self._run_queues()
+                calls["upload_multipart"].assert_called_once()
+                self.assertEqual(source_file.paperless_archive_state, "archived")
+                savepoint.rollback()
+
+    def test_the_first_send_without_a_person_leaves_each_document(self):
+        _statement, source_file, _content = self._bank_evidence_fixture()
+        root = self.env.ref("base.user_root")
+        source_file.paperless_requested_by_id = root
+        source_file.ingestion_id.config_id.responsible_user_id = root
+        document = self._other_document(
+            source_file,
+            confidentiality="accounting",
+            accounting_evidence=True,
+            metadata_hash=self._statement_metadata_hash(source_file),
+        )
+        before = self._policy(document)
+        with self._paperless(source_file) as calls:
+            self._run_queues()
+            for _retry in range(2):
+                source_file._process_bank_evidence_archive()
+        calls["upload_multipart"].assert_not_called()
+        calls["set_document_permissions"].assert_not_called()
+        self._assert_neutral_failure(source_file)
+        self.assertEqual(self._policy(document), before)
+
     def test_an_own_document_that_became_restricted_needs_a_decision(self):
         statement, source_file, _content = self._bank_evidence_fixture()
         plain = self._plain_accountant()
