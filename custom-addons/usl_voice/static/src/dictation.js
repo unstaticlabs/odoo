@@ -239,7 +239,7 @@ export class FieldDictation extends Component {
     /**
      * Sit just above the insertion point, where the eyes already are, without taking any
      * room from the field: nothing in the form moves when the controls appear or grow.
-     * In a search box, sit at its end instead: other controls are right above it.
+     * In a search box, sit at its end instead, in room that is always free.
      */
     position() {
         if (this.state.mode === "idle" && !this.target?.isConnected) {
@@ -260,18 +260,13 @@ export class FieldDictation extends Component {
             this.state.above = caret.top - size - 4 >= 4;
             this.state.x = Math.max(4, Math.min(innerWidth - width - 4, caret.left + 6));
             this.state.y = this.state.above ? caret.top - 4 : Math.min(innerHeight - size - 4, caret.top + caret.height + 4);
-            const search = target?.closest(".o_searchview")?.getBoundingClientRect();
-            this.state.inside = false;
-            if (search) {
-                // Above a search box are the buttons of the control panel or the navigation bar.
-                // At rest the microphone sits at the free end of the box itself; the wider
-                // controls, or a query that reaches that end, put it just below the box.
+            // The buttons of the page are right above a search box and its suggestions right below:
+            // there, sit inside, at the end, in the room that voice.scss keeps free of text.
+            this.state.inside = Boolean(target?.matches(".o_searchview_input"));
+            if (this.state.inside) {
                 this.state.above = false;
-                // The end of the query counts, not the insertion point: Home or a click moves that one.
-                const end = caretRect(target, target.value?.length).left;
-                this.state.inside = this.state.mode === "idle" && box.right - width >= end + 4;
-                this.state.x = this.state.inside ? box.right : Math.max(4, search.right - width);
-                this.state.y = this.state.inside ? box.top + box.height / 2 : Math.min(innerHeight - size - 4, search.bottom + 4);
+                this.state.x = box.right;
+                this.state.y = box.top + box.height / 2;
             }
         }
         if (this.state.mode !== "idle") {

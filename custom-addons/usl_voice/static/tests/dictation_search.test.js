@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { edit, press, queryAll, queryOne } from "@odoo/hoot-dom";
+import { edit, queryAll, queryOne } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { contains, defineModels, fields, models, mountView, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
@@ -44,10 +44,10 @@ async function mountList() {
     return dictation;
 }
 
-/** The buttons of the control panel that these controls overlap, even by one pixel. */
+/** The buttons and the search suggestions that these controls overlap, even by one pixel. */
 function coveredButtons() {
     const box = queryOne(".o-usl-dictation-controls").getBoundingClientRect();
-    return queryAll(".o_control_panel button")
+    return queryAll(".o_control_panel button, .o_searchview_autocomplete .o-dropdown-item")
         .filter((button) => {
             const rect = button.getBoundingClientRect();
             return rect.width && rect.height && rect.left < box.right - 0.5 && rect.right > box.left + 0.5 &&
@@ -67,40 +67,46 @@ test("the microphone of a search box stays in the box and covers no button", asy
     expect(hit?.closest(".o-usl-dictation-mic")).toBe(queryOne(".o-usl-dictation-mic"));
 });
 
-test("a recording started in a search box shows its controls below the box", async () => {
-    const dictation = await mountList();
-    dictation.setMode("starting");
-    await settle();
-    const search = queryOne(".o_searchview").getBoundingClientRect();
-    expect(queryOne(".o-usl-dictation-pill").getBoundingClientRect().top).not.toBeLessThan(search.bottom);
-    expect(coveredButtons()).toEqual([]);
-});
-
-test("a query that fills the search box is not hidden by the microphone", async () => {
-    const dictation = await mountList();
-    await edit("copper kettle with a long wooden handle ".repeat(8), { confirm: false });
-    dictation.state.typing = false; // the pause after which the microphone comes back
-    dictation.position();
-    await settle();
-    const search = queryOne(".o_searchview").getBoundingClientRect();
-    const micTop = () => queryOne(".o-usl-dictation-mic").getBoundingClientRect().top;
-    expect(micTop()).not.toBeLessThan(search.bottom);
-    expect(coveredButtons()).toEqual([]);
-
-    // Home shows the start of the query: its text still fills the box.
+/** The controls are in the box, in the room that it keeps free of text, and cover nothing. */
+function expectInTheFreeRoom(selector) {
     const input = queryOne(".o_searchview_input");
-    await press("Home");
-    input.setSelectionRange(0, 0); // what the browser does for a real key press
-    input.scrollLeft = 0;
-    dictation.position();
-    await settle();
-    expect(input.selectionEnd).toBe(0);
-    expect(micTop()).not.toBeLessThan(search.bottom);
+    const box = input.getBoundingClientRect();
+    const rect = queryOne(selector).getBoundingClientRect();
+    const room = parseFloat(getComputedStyle(input).paddingRight);
+    expect(rect.left).not.toBeLessThan(box.right - room);
+    expect(rect.right).not.toBeGreaterThan(box.right + 0.5);
+    expect(Math.abs((rect.top + rect.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThan(2);
+    expect(coveredButtons()).toEqual([]);
+}
 
-    // A short query leaves room again.
-    await edit("kettle", { confirm: false });
-    dictation.state.typing = false;
-    dictation.position();
-    await settle();
-    expect(micTop()).toBeLessThan(search.bottom);
-});
+const LONG = "copper kettle with a long wooden handle and a matching lid and spout ".repeat(4);
+
+for (const query of ["kettle", LONG]) {
+    const size = query === LONG ? "long" : "short";
+    test(`with a ${size} query, the microphone covers no text and no suggestion`, async () => {
+        const dictation = await mountList();
+        await edit(query, { confirm: false });
+        await settle();
+        expect(queryAll(".o_searchview_autocomplete .o-dropdown-item").length).toBeGreaterThan(0);
+        dictation.state.typing = false; // the pause after which the microphone comes back
+        const input = queryOne(".o_searchview_input");
+        for (const caret of [query.length, 0, 3]) {
+            input.setSelectionRange(caret, caret); // the End and Home keys, and a click in the text
+            dictation.position();
+            await settle();
+            expectInTheFreeRoom(".o-usl-dictation-mic");
+        }
+    });
+
+    test(`with a ${size} query, the recording controls cover no text and no suggestion`, async () => {
+        const dictation = await mountList();
+        await edit(query, { confirm: false });
+        await settle();
+        for (const mode of ["starting", "processing"]) {
+            dictation.setMode(mode);
+            await settle();
+            expect(queryAll(".o_searchview_autocomplete .o-dropdown-item").length).toBeGreaterThan(0);
+            expectInTheFreeRoom(".o-usl-dictation-pill");
+        }
+    });
+}

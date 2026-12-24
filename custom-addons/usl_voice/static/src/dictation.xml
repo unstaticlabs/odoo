@@ -38,8 +38,11 @@
                 </t>
                 <span t-else="" class="ps-2 pe-1 small text-muted text-nowrap" role="status">
                     <i class="fa fa-circle-o-notch fa-spin me-1" aria-hidden="true"/>
-                    <t t-if="this.state.mode === 'starting'">Starting…</t>
-                    <t t-else="">Transcribing…</t>
+                    <!-- In a search box the spinner says it: the words can be longer than the box. -->
+                    <span t-att-class="{ 'visually-hidden': this.state.inside }">
+                        <t t-if="this.state.mode === 'starting'">Starting…</t>
+                        <t t-else="">Transcribing…</t>
+                    </span>
                 </span>
                 <!-- While transcribing, the cross only stops the wait: the recording is never dropped. -->
                 <button t-if="this.state.mode === 'processing'" class="btn btn-link btn-sm text-muted rounded-circle" title="Stop waiting. The recording is kept." aria-label="Stop waiting" data-usl-action="stopWaiting"><i class="oi oi-close" aria-hidden="true"/></button>
