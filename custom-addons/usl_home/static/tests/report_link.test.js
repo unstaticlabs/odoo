@@ -331,6 +331,62 @@ test(`a later choice in a graph wins over the settings of its link`, async () =>
     expect(viewContext()).toEqual({ graph_measure: "score" });
 });
 
+for (const [label, settings, choose, expected] of [
+    ["Bar", { graph_mode: "line" }, () => chooseMode("bar"), { graph_measure: "score" }],
+    [
+        "no sort order",
+        { graph_order: "DESC" },
+        () => contains(".fa-sort-amount-desc").click(),
+        { graph_measure: "score" },
+    ],
+]) {
+    test(`${label} chosen after a link stays when another measure is chosen`, async () => {
+        await openLink(11, settings);
+        expect(viewContext()).toEqual(settings);
+        await choose();
+        await animationFrame();
+        await contains(".o_report_measures").click();
+        await toggleMenuItem("Score");
+        await animationFrame();
+        expect(mode()).toBe("bar");
+        expect(viewContext()).toEqual(expected);
+    });
+}
+
+test(`columns chosen after a link stay when another measure is chosen`, async () => {
+    await openLink(12, { pivot_column_groupby: ["foo"] });
+    await chooseColumns("Parent");
+    await contains(".o_report_measures").click();
+    await toggleMenuItem("Score");
+    await animationFrame();
+    expect(columns()).not.toInclude("blip");
+    expect(viewContext()).toEqual({
+        pivot_column_groupby: ["parent_id"],
+        pivot_measures: ["__count", "score"],
+    });
+});
+
+test(`a link keeps a measure that its view declares and that is not a number`, async () => {
+    Kettle._views.pivot = `<pivot><field name="parent_id" type="measure"/><field name="score" type="measure"/></pivot>`;
+    await openAction(12);
+    await contains(".o_report_measures").click();
+    await toggleMenuItem("Score");
+    await animationFrame();
+    expect(viewContext()).toEqual({ pivot_measures: ["parent_id"] });
+    await reopenURL();
+    expect(".o_notification").toHaveCount(0);
+    expect(viewContext()).toEqual({ pivot_measures: ["parent_id"] });
+    expect(columns()).toEqual(["", "Total", "Parent"]);
+});
+
+test(`a link keeps a measure that its graph declares and that is not a number`, async () => {
+    Kettle._views.graph = `<graph><field name="parent_id" type="measure"/><field name="score" type="measure"/></graph>`;
+    await openLink(11, { graph_measure: "parent_id" });
+    expect(".o_notification").toHaveCount(0);
+    expect(reads.at(-1).aggregates).toInclude("parent_id:count_distinct");
+    expect(viewContext()).toEqual({ graph_measure: "parent_id" });
+});
+
 test(`a later choice in a pivot wins over the settings of its link`, async () => {
     await openLink(12, { pivot_column_groupby: ["foo"] });
     expect(columns()).toInclude("blip");

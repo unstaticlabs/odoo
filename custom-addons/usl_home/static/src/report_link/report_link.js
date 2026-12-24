@@ -53,10 +53,20 @@ function isGroupBy(spec, fields) {
 }
 
 const isBoolean = (value) => typeof value === "boolean";
-const isMeasure = (value, fields) =>
-    typeof value === "string" && Object.hasOwn(computeReportMeasures(fields, {}, []), processMeasure(value));
-const listOf = (check) => (value, fields) =>
-    Array.isArray(value) && value.every((item) => check(item, fields));
+const isMeasure = (value, fields, declared) =>
+    typeof value === "string" &&
+    Object.hasOwn(computeReportMeasures(fields, {}, declared), processMeasure(value));
+const listOf = (check) => (value, ...args) =>
+    Array.isArray(value) && value.every((item) => check(item, ...args));
+
+/** A view or its action can count the values of a field that is not a number, like an order. */
+function declaredMeasures({ viewArch }, context, fields) {
+    const nodes = viewArch?.querySelectorAll("field[type='measure'], field[operator]") || [];
+    return [
+        ...[...nodes].map((node) => node.getAttribute("name")),
+        ...[context.graph_measure, context.pivot_measures].flat().filter(Boolean).map(processMeasure),
+    ].filter((name) => Object.hasOwn(fields, name));
+}
 
 /** `fields` holds only the fields that this user can read. */
 const SETTINGS = {
@@ -76,15 +86,17 @@ const SETTINGS = {
 };
 
 /** The settings of an address that this view can apply, and whether some were left out. */
-function readSettings(viewContext, viewType, fields) {
+function readSettings(viewContext, config, globalContext, fields) {
+    const { viewType } = config;
     const checks = SETTINGS[viewType];
     const settings = {};
     let anyErrors = false;
     if (viewContext && checks) {
+        const declared = declaredMeasures(config, globalContext, fields);
         const values = parseJSON(viewContext, null);
         anyErrors = typeof values !== "object" || !values;
         for (const [key, value] of Object.entries(anyErrors ? {} : values)) {
-            if (Object.hasOwn(checks, key) && checks[key](value, fields)) {
+            if (Object.hasOwn(checks, key) && checks[key](value, fields, declared)) {
                 settings[key] = value;
             } else {
                 anyErrors = true;
@@ -105,7 +117,8 @@ patch(SearchModel.prototype, {
         super._createUrlFilter(...arguments);
         const { settings, anyErrors } = readSettings(
             this.pendingViewContext,
-            this.env.config.viewType,
+            this.env.config,
+            this.globalContext,
             this.searchViewFields
         );
         this.pendingViewContext = undefined;
@@ -179,7 +192,12 @@ function useReportLink(viewType, controller) {
     const { linkDefaults } = model.metaData;
 
     const { viewContext, groupBy: urlGroupBy } = props.urlState || {};
-    const { settings } = readSettings(viewContext, viewType, fields);
+    const { settings } = readSettings(
+        viewContext,
+        controller.env.config,
+        searchModel.globalContext,
+        fields
+    );
     const urlRows = parseJSON(urlGroupBy, []);
     if (viewType === "pivot" && urlRows.length && listOf(isGroupBy)(urlRows, fields)) {
         settings[rowsKey] = urlRows; // else the default rows of the action win at the first load
@@ -212,8 +230,13 @@ function useReportLink(viewType, controller) {
             firstContexts.set(searchParams, withSettings(searchParams));
         }
         loading = searchParams;
-        const context = firstContexts.get(searchParams) || searchParams.context;
-        const result = await load.call(this, { ...searchParams, context });
+        const context = firstContexts.get(searchParams);
+        const params = context ? { ...searchParams, context } : searchParams;
+        const result = await load.call(this, params);
+        if (this.searchParams === params) {
+            // The graph reads this context again at each new measure: a choice made since must win.
+            this.searchParams = searchParams;
+        }
         loaded = searchParams;
         return result;
     };
