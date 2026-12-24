@@ -1793900,7 +1793900,7 @@
       "manifest_sha256": "6eee52430f0a6b68281490985695b20aa21668fbb46ec18c14a04dfea922efd1",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "530254b626db83235ffd6b0b799ba375594ec24647269987e7a309add05f46b2",
+      "source_sha256": "cd2d34670719c237bfc026f67b34bbeea8e0c239b7962079e71cee43d00a762b",
       "version": "saas~19.3.0.7.0"
     },
     {

@@ -41,7 +41,8 @@ export const callOdoo = async (env, method, args, context = {}) => {
         return result;
     } catch (reason) {
         const error = readable(reason);
-        error.expired && expired(true);
+        // A refusal comes from Odoo too: the session works.
+        (error.expired || error.refused) && expired(error.expired);
         throw error;
     }
 };
