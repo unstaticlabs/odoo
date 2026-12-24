@@ -557,7 +557,10 @@ class UslPaperlessCorrespondent(models.Model):
             raise ValidationError(_("Unsupported mapped Contact filter."))
         values = list(value) if operator in ("in", "not in") else [value]
         requested = [int(item) for item in values if item]
-        visible = self.env["res.partner"].search([("id", "in", requested)])
+        # An archived Contact keeps its documents.
+        visible = self.env["res.partner"].with_context(active_test=False).search(
+            [("id", "in", requested)],
+        )
         correspondents = self.sudo().with_context(active_test=False)
         domain = [
             (

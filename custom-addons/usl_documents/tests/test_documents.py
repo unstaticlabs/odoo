@@ -3318,6 +3318,29 @@ class TestDocuments(TransactionCase):
                 workspace="all", mapped_partner_id=self.partner_b.id,
             )
 
+    def test_archived_contact_keeps_its_mapped_documents(self):
+        correspondent = self._correspondent(
+            94, "Former supplier", partner_id=self.partner_a.id,
+        )
+        mapped = self._document(345, correspondent_id=correspondent.id)
+        self.partner_a.active = False
+        for reader in (self.user, self.manager):
+            with self.subTest(reader=reader.login):
+                result = (
+                    self.env["usl.document"]
+                    .with_user(reader)
+                    .workspace_data(
+                        workspace="all",
+                        linked_model="res.partner",
+                        linked_id=self.partner_a.id,
+                        mapped_partner_id=self.partner_a.id,
+                    )
+                )
+                self.assertFalse(result.get("error"))
+                self.assertEqual(
+                    [item["id"] for item in result["documents"]], mapped.ids,
+                )
+
     def test_workspace_from_a_record_keeps_company_and_record_checks(self):
         foreign = self.env["res.partner"].create(
             {"name": "Company B only", "company_id": self.company_b.id},
