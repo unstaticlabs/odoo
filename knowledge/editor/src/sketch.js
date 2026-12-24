@@ -137,8 +137,6 @@ function read(shell) {
 }
 
 const NONE = "rgba(0, 0, 0, 0)";
-/** Or a pen: neither is over a card before it touches it. */
-const isFinger = (pointerType) => pointerType === "touch" || pointerType === "pen";
 
 export function paint(pen, card, zoom) {
     const { x, y, width, height, fill, stroke, thick } = card;
@@ -280,9 +278,11 @@ export function sketch(root, canvas, last) {
         reach(cards.filter((card) => x >= card.x && y >= card.y && x <= card.x + card.width && y <= card.y + card.height).map((card) => card.shell));
     };
     let tap;
-    const follow = ({ type, pointerType, clientX: x, clientY: y }) => {
+    const follow = ({ type, pointerType, buttons, clientX: x, clientY: y }) => {
         root.removeAttribute("data-keys");
-        if (!isFinger(pointerType)) {
+        // Some pens are over a card before they touch it, as a mouse is; the others are like a finger.
+        const over = pointerType === "pen" ? pointer || (type === "pointermove" && !buttons) : pointerType !== "touch";
+        if (over) {
             pointer = { x, y };
             point(pointer);
         } else if (type === "pointerdown") {
@@ -292,10 +292,8 @@ export function sketch(root, canvas, last) {
             point({ x, y });
         }
     };
-    const lift = ({ pointerType }) => {
-        if (isFinger(pointerType)) {
-            tap = setTimeout(reach, 300, []);
-        }
+    const lift = () => {
+        pointer || (tap = setTimeout(reach, 300, []));
     };
     // Whoever goes from card to card with the keyboard finds them all.
     const press = ({ key }) => key === "Tab" && root.setAttribute("data-keys", "");
