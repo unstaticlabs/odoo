@@ -62,7 +62,7 @@ class ObsidianLink(http.Controller):
         return {
             "user": request.env.user.name,
             "uid": request.env.uid,
-            "write": Files._can_write(),
+            "write": Files._may_change(),
             # The addresses that links to this Odoo may have.
             "sites": Files._sites(),
             "canvases": [

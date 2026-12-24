@@ -261,7 +261,7 @@ class KnowledgeCanvas(models.Model):
             self._enter()
             self.project_id.check_access("read")
         # Its name too: somebody may have changed it since the page was opened.
-        return {**live_service.session(self, write=self._can_write()), "name": self.name, "place": self.place}
+        return {**live_service.session(self, write=self._may_change()), "name": self.name, "place": self.place}
 
     def _deleted_from(self):
         """The project that a deleted note was in, with the rights of this person."""
@@ -269,7 +269,7 @@ class KnowledgeCanvas(models.Model):
         note = self.sudo()
         return note.exists() and note.kind == "note" and not note.project_id and note.deleted_from_id.with_env(self.env)
 
-    def _can_write(self):
+    def _may_change(self):
         return self.env.user.has_group("project.group_project_user")
 
     def open_info(self):
@@ -281,7 +281,7 @@ class KnowledgeCanvas(models.Model):
             "project": self.project_id.display_name,
             "uid": user.id,
             "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
-            "write": self._can_write(),
+            "write": self._may_change(),
         }
         if self.kind == "note":
             return {**info, "sites": self._sites(), "place": self.place, "text": self.text or "", "delete": self.has_access("unlink")}
