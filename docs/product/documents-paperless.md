@@ -381,7 +381,10 @@ preview/download actions are unavailable, and offers one concise retry action.
 
 Company access is explicit. Accountants see approved accounting evidence, not
 unrelated internal, HR, or private material. HR files require the HR archive
-role, also when they are linked to a record that the person can read. Search results and direct routes apply Odoo authorization before
+role (**HR Document Reader**), also when they are linked to a record that the
+person can read. That role does not replace access to the record: without the
+right to read the linked employee or payslip, the person does not see its
+documents either. Search results and direct routes apply Odoo authorization before
 returning a title, tag, thumbnail, preview, version, or byte.
 
 Direct Paperless work uses an individually mapped Paperless identity backed by
