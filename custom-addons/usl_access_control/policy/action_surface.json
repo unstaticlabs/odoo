@@ -1791248,7 +1791248,7 @@
       "manifest_sha256": "884d054923e446ae8664d840ac3519d4677934b7b907fbd5ab9039c58a5a4b65",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "ad58f33945307296700b173fdc7537a37d65d47bf12b1419fd3c9e74aee599bf",
+      "source_sha256": "f72c8e5e5e53b0eb8d5b23b764cef82d0abadad22ec5c05fe3e70fb419f15867",
       "version": "saas~19.3.1.0.20"
     },
     {
@@ -1791325,7 +1791325,7 @@
       "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "9d56dab5db41e92ca44122f0361d96a604ecddfbdad0dcf79b7101292195fc23",
+      "source_sha256": "ee7362c068f5dc1bdf93e69de13469201becffd5718cbc4e70f0c809a8dada0e",
       "version": "saas~19.3.1.0.1"
     },
     {
