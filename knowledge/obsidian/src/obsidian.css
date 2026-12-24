@@ -1,7 +1,7 @@
 /* The editor takes the colors of the Obsidian theme. */
 .usl-canvas-live { width: 100%; height: 100%; }
 .workspace-leaf-content[data-type="usl-canvas-live"] .view-content { padding: 0; overflow: hidden; }
-.usl-canvas-live .uk-canvas { --uk-paper: var(--background-primary); --uk-ink: var(--text-normal); --uk-ground: var(--background-secondary); --uk-line: var(--text-faint); --uk-minimap: var(--background-modifier-border-hover); --uk-accent: var(--interactive-accent); --uk-frame: var(--background-modifier-border-hover); --xy-minimap-background-color: var(--background-primary); --xy-attribution-background-color: transparent; --xy-background-pattern-color: var(--background-modifier-border); --xy-minimap-mask-background-color: color-mix(in srgb, var(--background-secondary) 70%, transparent); font-family: var(--font-interface); }
+.usl-canvas-live .uk-canvas, .usl-record { --uk-paper: var(--background-primary); --uk-ink: var(--text-normal); --uk-ground: var(--background-secondary); --uk-line: var(--text-faint); --uk-minimap: var(--background-modifier-border-hover); --uk-accent: var(--interactive-accent); --uk-frame: var(--background-modifier-border-hover); --xy-minimap-background-color: var(--background-primary); --xy-attribution-background-color: transparent; --xy-background-pattern-color: var(--background-modifier-border); --xy-minimap-mask-background-color: color-mix(in srgb, var(--background-secondary) 70%, transparent); font-family: var(--font-interface); }
 .usl-canvas-live .uk-wikilink { cursor: pointer; }
 .usl-canvas-live .uk-mismatch button { color: #4d3b00; }
 /* Obsidian styles every button and field; the editor brings its own. */
@@ -15,3 +15,22 @@
 .usl-canvas-message { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
 .usl-canvas-message p { max-width: 420px; }
 .usl-canvas-elsewhere { color: var(--text-muted); }
+/* A record in a note: it takes the room and the letters of the text around it. */
+.usl-record.uk-page { --uk-link: var(--link-external-color); container-type: normal; min-height: 0; background: none; font: inherit; text-indent: 0; white-space: normal; }
+.usl-record.un-chip { display: inline-block; max-width: 100%; vertical-align: bottom; }
+.usl-record.uk-page .uk-chip > a, .usl-record.uk-page .uk-live > a { color: var(--link-external-color); }
+.usl-record.uk-page button { height: auto; box-shadow: none; white-space: normal; }
+.usl-record.uk-page .uk-chip { cursor: var(--cursor-link); }
+.usl-record.uk-page .uk-title { justify-content: flex-start; width: auto; padding-left: 0; background: none; font-size: inherit; cursor: var(--cursor-link); }
+.usl-record.uk-page .uk-stage { background: color-mix(in srgb, var(--text-normal) 9%, transparent); }
+.usl-record.uk-page .is-late { color: var(--text-error); }
+.usl-record.uk-page :is(.uk-meta, .uk-fields) { font-size: var(--font-ui-medium); }
+.usl-record.uk-page dl, .usl-record.uk-page dd { margin-block-end: 0; }
+.usl-record.uk-page .uk-menu > button { padding: 0; background: none; color: var(--text-muted); }
+.usl-record.uk-page .uk-menu-list { background: var(--background-primary); font-size: var(--font-ui-medium); }
+.usl-record.uk-page .uk-menu-list > button { background: none; }
+.usl-record.uk-page .uk-menu > button:hover, .usl-record.uk-page .uk-menu-list > button:hover { background: var(--background-modifier-hover); }
+/* CodeMirror puts an empty image on each side of a card: in the line, they would each take a row. */
+.cm-line .cm-widgetBuffer:has(+ .usl-record:not(.un-chip)), .cm-line .usl-record:not(.un-chip) ~ .cm-widgetBuffer { position: absolute; }
+/* The arrow that Obsidian puts after a link to a site. */
+.usl-record + .cm-widgetBuffer + .external-link:empty { display: none; }

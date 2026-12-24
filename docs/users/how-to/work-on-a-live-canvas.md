@@ -22,8 +22,8 @@ shows on the other.
 
 ## Open a canvas
 
-Open **Knowledge**, or a project and its **Shared canvases** tab. Click a canvas to
-open it, or **New** to start one. An empty canvas offers starting points: the stages or
+Open **Knowledge**, or a project and its **Notes and canvases** tab. Click a canvas to
+open it, or **New canvas** to start one. An empty canvas offers starting points: the stages or
 the milestones of the project, a brainstorm, an impact and effort matrix, a
 retrospective.
 The same canvas opens from Obsidian once your vault is
@@ -45,7 +45,8 @@ Pick a tool at the bottom, or press its key, then click or drag on the canvas.
 | Image | I | Or drop files, or paste them |
 | Comment | C | On a card, it follows the card |
 
-You can also paste text, a link, or the address of an Odoo record. A link shows a
+You can also paste text, a link, the address of an Odoo record, or a link to a
+[note](write-notes-together.md) such as `[[Meeting]]`. A link shows a
 preview; a record shows its card.
 
 To go faster:
@@ -83,7 +84,7 @@ Press **?** for every shortcut.
   stage or this milestone, and a task that gets another one in Odoo moves to its zone.
 - Zones of stages may cross zones of milestones: a task dropped where two of them cross
   takes both.
-- A task shows where it appears: the **Shared canvases** button on its form opens the
+- A task shows where it appears: the **Notes and canvases** button on its form opens the
   canvas at its place.
 
 ## Talk and decide

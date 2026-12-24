@@ -581,6 +581,7 @@ msgstr "Cette propriété de tâche est indisponible."
 
 #. module: usl_project
 #: model:ir.ui.view,arch_db:usl_project.project_task_search_content
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_search_content
 msgid "Personal Stage"
 msgstr "Étape personnelle"
 
@@ -849,3 +850,23 @@ msgstr ""
 #: code:addons/usl_project/models/task_reactivation.py:0
 msgid "Return reasons are recorded by the task reminders."
 msgstr "Les motifs de retour sont enregistrés par les rappels de tâches."
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_project__usl_show_company_on_card
+msgid "Usl Show Company On Card"
+msgstr "Afficher la société sur la carte"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_form_waiting_reason
+msgid "<i class=\"fa fa-hourglass-o text-muted align-self-center\" title=\"Waiting reason\"/>"
+msgstr "<i class=\"fa fa-hourglass-o text-muted align-self-center\" title=\"Motif de l’attente\"/>"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_kanban_waiting_reason
+msgid "<i class=\"fa fa-hourglass-o me-1\" title=\"Task is waiting\"/>"
+msgstr "<i class=\"fa fa-hourglass-o me-1\" title=\"Tâche en attente\"/>"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.view_project_kanban_company_label
+msgid "<span class=\"fa fa-building-o me-2\" aria-label=\"Company\" title=\"Company\"/>"
+msgstr "<span class=\"fa fa-building-o me-2\" aria-label=\"Société\" title=\"Société\"/>"

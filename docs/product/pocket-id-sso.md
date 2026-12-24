@@ -174,6 +174,16 @@ make authentication tests pass.
   remove the access token or disable the identity.
   The release that introduces this rule changes how the binding is computed, so
   each Pocket ID user signs in one more time after it.
+- Own security change: a person who changes their own password, passkeys, or
+  second factor stays signed in on that device. Odoo first checks that the
+  session is still valid. A session that ended stays ended.
+- Portal password page: `/my/security` changes a local password. A person who
+  signs in only with Pocket ID gets a message that sends them to Pocket ID.
+  That person also cannot confirm the deletion of their portal account with a
+  password, so the page sends them to an administrator. With the SSO-only policy,
+  the page can also say that passwords are disabled.
+- Account security actions: Odoo asks a person to confirm their identity before
+  they add a passkey or change a password. The action then continues.
 - Pocket ID outage: existing Odoo sessions continue until normal expiry or
   revocation and new SSO login fails closed. Emergency access requires an
   incident-approved deployment flag and an expiry of at most one hour; the

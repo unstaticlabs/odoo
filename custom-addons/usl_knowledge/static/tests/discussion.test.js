@@ -11,7 +11,7 @@ import { expect, test } from "@odoo/hoot";
 import { Deferred, press, tick } from "@odoo/hoot-dom";
 import { defineModels, fields, makeServerError, models, mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
 
-import { COMMENT, Discussion, useDiscussion } from "@usl_knowledge/canvas_action/discussion";
+import { COMMENT, Discussion, useDiscussion } from "@usl_knowledge/file/discussion";
 
 class Comment extends models.Model {
     _name = COMMENT;

@@ -249,7 +249,7 @@ export function TaskBody({ record, t, onOpen }) {
             ) : (
                 <div className="uk-meta">
                     {record.stage && <span className="uk-stage">{record.stage.name}</span>}
-                    {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
+                    {record.deadline && <span className={record.late ? "is-late" : ""}>{new Date(record.deadline).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" })}</span>}
                     <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
                 </div>
             )}
