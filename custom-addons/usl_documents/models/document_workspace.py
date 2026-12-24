@@ -473,17 +473,7 @@ class UslDocument(models.Model):
             "active_operation": self.env[
                 "usl.document.operation"
             ].current_workspace_operation(),
-            "failed_operations": (
-                self.env["usl.document.operation"].workspace_failures(
-                    linked_model, linked_id,
-                )
-                if (linked_model and linked_id)
-                or (
-                    selected_view
-                    and selected_view.system_rule in ("attention", "home")
-                )
-                else []
-            ),
+            **self._workspace_failure_values(selected_view, linked_model, linked_id),
         }
         if not include_workspace_metadata:
             return result
@@ -491,6 +481,26 @@ class UslDocument(models.Model):
             self._workspace_catalog_values(custom_fields, smart_views, link_facets),
         )
         return result
+
+    @api.model
+    def _workspace_failure_values(self, selected_view, linked_model, linked_id):
+        """Return the uploads that need a decision, and how many there are."""
+        record = (linked_model, linked_id) if linked_model and linked_id else ()
+        if not record and (
+            not selected_view
+            or selected_view.system_rule not in ("attention", "home")
+        ):
+            return {"failed_operations": [], "failed_operations_count": 0}
+        operation = self.env["usl.document.operation"]
+        failures = operation.workspace_failures(*record)
+        return {
+            "failed_operations": failures,
+            "failed_operations_count": failures
+            and operation.search_count(
+                operation._workspace_failures_domain(*record),
+            )
+            or 0,
+        }
 
     @api.model
     def _workspace_degraded(self, error):

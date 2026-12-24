@@ -707,6 +707,7 @@ class TestSingleCopy(SingleCopyCommon):
             on_task = self._upload(record=self.task)
             alone = self._upload(self.colleague)
             message = self._assert_trash_waits_for(document, self.user, "Copy Task")
+            self.assertIn("“Needs attention” on the Documents home page", message)
             self.assertIn("other uploads that you cannot see", message)
             self.assertNotIn("statement.pdf", message)
             self._assert_trash_waits_for(
@@ -1380,6 +1381,36 @@ class TestHeldAttachmentRemoval(SingleCopyCommon, HttpCase):
                 with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
                     self._delete(attachment, self.user)
                 self.assertTrue(attachment.exists())
+
+    def test_a_held_file_waits_for_the_restore_of_its_document(self):
+        if "usl_access_control" not in self.env.registry._init_modules:
+            self.skipTest("The rule comes with usl_access_control")
+        document = self._document()
+        attachment, _operation = self._held_attachment()
+        self._set_state(document, "trashed")
+        with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
+            self._delete(attachment, self.user)
+        # The page shows this message.
+        with self.assertRaisesRegex(UserError, "must restore that document first"):
+            attachment.with_user(self.user).action_remove_archived_from_record()
+        self.assertTrue(attachment.exists())
+        self._set_state(document, "available")
+        self._delete(attachment, self.user)
+        self.assertFalse(attachment.exists())
+
+    def test_a_document_in_trash_is_not_named_to_other_people(self):
+        if "usl_access_control" not in self.env.registry._init_modules:
+            self.skipTest("The rule comes with usl_access_control")
+        document = self._restricted_document("private", self.manager)
+        attachment, _operation = self._held_attachment(self.colleague)
+        self._set_state(document, "trashed")
+        with mute_logger("odoo.http"), self.assertRaises(JsonRpcException):
+            self._delete(attachment, self.colleague)
+        with self.assertRaises(AccessError) as refusal:
+            attachment.with_user(self.colleague).action_remove_archived_from_record()
+        self.assertNotIn("Restricted", str(refusal.exception))
+        self.assertNotIn("Trash", str(refusal.exception))
+        self.assertTrue(attachment.exists())
 
     def test_the_last_copy_keeps_the_rule_for_a_permanent_deletion(self):
         if "usl_access_control" not in self.env.registry._init_modules:

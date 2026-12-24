@@ -1964,12 +1964,6 @@ msgstr "Masquer"
 #. module: usl_documents
 #. odoo-javascript
 #: code:addons/usl_documents/static/src/documents_app.xml:0
-msgid "Hide this failed operation. The document is unchanged."
-msgstr "Masque cette opération en échec. Le document reste inchangé."
-
-#. module: usl_documents
-#. odoo-javascript
-#: code:addons/usl_documents/static/src/documents_app.xml:0
 msgid ""
 "Hide this relationship from My library without deleting the file or business "
 "link."
@@ -7283,8 +7277,8 @@ msgstr "d’autres imports que vous ne pouvez pas voir"
 #. module: usl_documents
 #. odoo-python
 #: code:addons/usl_documents/models/document_lifecycle.py:0
-msgid "“%(document)s” cannot be deleted now: the same file waits for a decision in “Needs attention”, for: %(uploads)s. The person who uploaded it, or a Documents administrator, must attach it or dismiss it first."
-msgstr "« %(document)s » ne peut pas être supprimé maintenant : le même fichier attend une décision dans « Attention requise », pour : %(uploads)s. La personne qui l’a importé, ou un administrateur de Documents, doit d’abord le rattacher ou l’ignorer."
+msgid "“%(document)s” cannot be deleted now: the same file waits for a decision under “Needs attention” on the Documents home page, for: %(uploads)s. The person who uploaded it, or a Documents administrator, must attach it or dismiss it first."
+msgstr "« %(document)s » ne peut pas être supprimé maintenant : le même fichier attend une décision sous « Attention requise », sur la page d’accueil de Documents, pour : %(uploads)s. La personne qui l’a importé, ou un administrateur de Documents, doit d’abord le rattacher ou l’ignorer."
 
 #. module: usl_documents
 #. odoo-python
@@ -7300,6 +7294,18 @@ msgstr "« %(attachment)s » a été retiré de cet enregistrement. Rien n’a
 
 #. module: usl_documents
 #. odoo-javascript
-#: code:addons/usl_documents/static/src/documents_app.js:0
-msgid "Show all uploads that need attention (%s)"
-msgstr "Afficher tous les imports qui demandent votre attention (%s)"
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Show more"
+msgstr "Afficher plus"
+
+#. module: usl_documents
+#. odoo-javascript
+#: code:addons/usl_documents/static/src/documents_app.xml:0
+msgid "Show less"
+msgstr "Afficher moins"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "“%(document)s” contains the archived copy of this file, and is in Trash. A Documents administrator must restore that document first. Then you can remove this file from the record."
+msgstr "« %(document)s » contient la copie archivée de ce fichier et se trouve dans la corbeille. Un administrateur de Documents doit d’abord restaurer ce document. Vous pourrez ensuite retirer ce fichier de l’enregistrement."

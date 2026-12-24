@@ -1305,9 +1305,9 @@ class UslDocument(models.Model):
             names.append(_("other uploads that you cannot see"))
         return _(
             "“%(document)s” cannot be deleted now: the same file waits for a "
-            "decision in “Needs attention”, for: %(uploads)s. The person who "
-            "uploaded it, or a Documents administrator, must attach it or dismiss "
-            "it first.",
+            "decision under “Needs attention” on the Documents home page, for: "
+            "%(uploads)s. The person who uploaded it, or a Documents "
+            "administrator, must attach it or dismiss it first.",
             document=self.name,
             uploads=", ".join(names),
         )

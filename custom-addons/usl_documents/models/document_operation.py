@@ -398,16 +398,26 @@ class UslDocumentOperation(models.Model):
         return operation._workspace_values() if operation else False
 
     @api.model
-    def workspace_failures(self, res_model=None, res_id=None):
-        """List the uploads that need a decision, for one record if given."""
-        if not self.env.user.has_group("usl_documents.group_documents_user"):
-            return []
+    def _workspace_failures_domain(self, res_model=None, res_id=None):
         domain = [
             ("state", "in", ("failed", "duplicate")),
             ("acknowledged", "=", False),
         ]
         if res_model and res_id:
             domain += [("res_model", "=", res_model), ("res_id", "=", int(res_id))]
+        return domain
+
+    @api.model
+    def workspace_failures(self, res_model=None, res_id=None, exclude_ids=None):
+        """List the newest uploads that need a decision, for one record if given.
+
+        ``exclude_ids`` are the uploads that the caller already shows.
+        """
+        if not self.env.user.has_group("usl_documents.group_documents_user"):
+            return []
+        domain = self._workspace_failures_domain(res_model, res_id)
+        if exclude_ids:
+            domain.append(("id", "not in", [int(item) for item in exclude_ids]))
         return [
             operation._workspace_values()
             for operation in self.search(

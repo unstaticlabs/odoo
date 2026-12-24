@@ -151,8 +151,10 @@ views are retained only as inactive compatibility identities so saved URLs and
 API clients do not break.
 
 **Home** starts with the uploads that need attention: the ones of the person, or
-all of them for a Documents administrator, in the selected companies. It shows
-the two newest, and a button shows up to 20. **Dismiss** hides one of them.
+all of them for a Documents administrator, in the selected companies. The title
+**Needs attention** gives their number. Home shows the two newest: **Show more**
+opens the list, 20 uploads at a time, and **Show less** closes it. The list
+scrolls with the documents. **Dismiss** hides one upload.
 
 **Home** is a working set, not an archive dump. It contains only prominent
 library/evidence relationships that are starred, recently opened, need review,
@@ -329,7 +331,8 @@ itself, and its menu offers **Keep in Documents**. An upload that has no
 attachment is marked **Failed** and asks for the file again.
 
 A person who can edit the record can remove a held attachment from it. This
-does not change the existing document, and closes the held upload. If no
+does not change the existing document, and closes the held upload. If the document
+is in Trash, a Documents administrator restores it first. If no
 document contains the file any more, the attachment is the last copy, and only a
 person with the right to delete permanently can remove it.
 

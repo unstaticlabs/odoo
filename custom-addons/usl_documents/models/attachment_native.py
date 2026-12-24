@@ -575,10 +575,24 @@ class IrAttachment(models.Model):
         if not self.env["usl.document"]._find_same_content(
             operation.checksum, operation.company_id,
         ) and hasattr(attachment, "_usl_require_irreversible_action"):
-            attachment._usl_require_irreversible_action(
-                "evidence.attachment.delete",
-                "permanently delete attachment evidence from a business record",
-            )
+            try:
+                attachment._usl_require_irreversible_action(
+                    "evidence.attachment.delete",
+                    "permanently delete attachment evidence from a business record",
+                )
+            except AccessError as error:
+                document = operation.with_user(self.env.user)._held_document()
+                if not document:
+                    raise
+                raise UserError(
+                    _(
+                        "“%(document)s” contains the archived copy of this file, "
+                        "and is in Trash. A Documents administrator must restore "
+                        "that document first. Then you can remove this file from "
+                        "the record.",
+                        document=document.name,
+                    ),
+                ) from error
         message = self.env["mail.message"].sudo().search(
             [("attachment_ids", "in", self.ids)], limit=1,
         )

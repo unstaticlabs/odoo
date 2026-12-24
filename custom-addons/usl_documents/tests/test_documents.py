@@ -5753,6 +5753,29 @@ class TestDocuments(TransactionCase):
         self.assertFalse(on_home(self.accountant))
         failed.with_user(self.user).acknowledge()
         self.assertNotIn(failed.id, on_home(self.user))
+        more = self.env["usl.document.operation"].sudo().create(
+            [
+                {
+                    "name": f"unreadable-{index}.pdf",
+                    "state": "failed",
+                    "checksum": f"{index:064d}",
+                    "company_id": self.company_a.id,
+                    "user_id": self.user.id,
+                }
+                for index in range(28)
+            ],
+        )
+        home = self.env["usl.document"].with_user(self.user).workspace_data(
+            workspace="home",
+        )
+        self.assertEqual(home["failed_operations_count"], 28)
+        first = [item["id"] for item in home["failed_operations"]]
+        self.assertEqual(len(first), 20)
+        others = self.env["usl.document.operation"].with_user(
+            self.user,
+        ).workspace_failures(exclude_ids=first)
+        self.assertEqual({*first, *(item["id"] for item in others)}, set(more.ids))
+        more.with_user(self.user).acknowledge()
         self.assertFalse(
             self.env["usl.document.operation"]
             .with_user(self.user)

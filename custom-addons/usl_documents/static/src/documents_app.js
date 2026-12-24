@@ -62,6 +62,7 @@ const FILTER_DEFAULTS = {
 };
 const DEFAULT_PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 500;
+const COLLAPSED_REVIEWS = 2;
 
 for (const key of [
     "uslDocumentsWorkspace",
@@ -423,7 +424,9 @@ export class DocumentsWorkspaceView extends Component {
             operation: null,
             attaching: false,
             failedOperations: [],
-            showAllReviews: false,
+            failedOperationsCount: 0,
+            reviewsExpanded: null,
+            loadingReviews: false,
             canUpload: false,
             canEditMetadata: false,
             truncated: false,
@@ -1878,6 +1881,8 @@ export class DocumentsWorkspaceView extends Component {
         this.state.canUpload = Boolean(result.can_upload);
         this.state.canEditMetadata = Boolean(result.can_edit_metadata);
         this.state.failedOperations = result.failed_operations || [];
+        this.state.failedOperationsCount =
+            result.failed_operations_count || this.state.failedOperations.length;
         if (!this.state.operation && result.active_operation) {
             this.state.operation = result.active_operation;
             this.pollOperation(result.active_operation.id);
@@ -3840,18 +3845,66 @@ export class DocumentsWorkspaceView extends Component {
         return this.state.failedOperations.filter((item) => item.id !== shown);
     }
 
-    /** Home shows the newest uploads to review, and keeps room for documents. */
-    get shownReviewOperations() {
-        const operations = this.reviewOperations;
-        return this.state.workspace === "home" &&
-            !this.recordContext &&
-            !this.state.showAllReviews
-            ? operations.slice(0, 2)
-            : operations;
+    /** All the uploads to review, also the ones that are not loaded yet. */
+    get reviewCount() {
+        const explained = this.state.failedOperations.length - this.reviewOperations.length;
+        return Math.max(
+            this.state.failedOperationsCount - explained,
+            this.reviewOperations.length
+        );
     }
 
-    get showAllReviewsLabel() {
-        return _t("Show all uploads that need attention (%s)", this.reviewOperations.length);
+    /** Home keeps room for the documents until the person asks for the list. */
+    get reviewsExpanded() {
+        return (
+            this.state.reviewsExpanded ??
+            (this.state.workspace !== "home" || Boolean(this.recordContext))
+        );
+    }
+
+    get shownReviewOperations() {
+        return this.reviewsExpanded
+            ? this.reviewOperations
+            : this.reviewOperations.slice(0, COLLAPSED_REVIEWS);
+    }
+
+    get canToggleReviews() {
+        return this.reviewCount > COLLAPSED_REVIEWS;
+    }
+
+    toggleReviews() {
+        this.state.reviewsExpanded = !this.reviewsExpanded;
+        if (!this.state.reviewsExpanded && this.listScroller.el) {
+            this.listScroller.el.scrollTop = 0;
+        }
+    }
+
+    /** Load the next uploads to review, after the ones on screen. */
+    async loadMoreReviews() {
+        if (this.state.loadingReviews) {
+            return;
+        }
+        this.state.loadingReviews = true;
+        try {
+            const scope = this.workspaceKwargs();
+            const known = this.state.failedOperations.map((item) => item.id);
+            const next = await this.orm.call(
+                "usl.document.operation",
+                "workspace_failures",
+                [scope.linked_model, scope.linked_id, known]
+            );
+            this.state.failedOperations = [
+                ...this.state.failedOperations,
+                ...next.filter(
+                    (item) => !this.state.failedOperations.some(({ id }) => id === item.id)
+                ),
+            ];
+            if (!next.length) {
+                this.state.failedOperationsCount = this.state.failedOperations.length;
+            }
+        } finally {
+            this.state.loadingReviews = false;
+        }
     }
 
     attachLabel(operation) {
@@ -3902,9 +3955,18 @@ export class DocumentsWorkspaceView extends Component {
         if (this.state.operation?.id === operation.id) {
             this.state.operation = null;
         }
-        this.state.failedOperations = this.state.failedOperations.filter(
+        const remaining = this.state.failedOperations.filter(
             (item) => item.id !== operation.id
         );
+        this.state.failedOperationsCount -=
+            this.state.failedOperations.length - remaining.length;
+        this.state.failedOperations = remaining;
+        if (
+            remaining.length < COLLAPSED_REVIEWS &&
+            this.state.failedOperationsCount > remaining.length
+        ) {
+            await this.loadMoreReviews();
+        }
     }
 }
 

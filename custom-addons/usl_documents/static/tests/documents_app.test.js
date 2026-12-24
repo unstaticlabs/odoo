@@ -1,5 +1,5 @@
 import { beforeEach, expect, mockUserAgent, press, test, waitFor } from "@odoo/hoot";
-import { setInputFiles } from "@odoo/hoot-dom";
+import { queryAll, queryFirst, setInputFiles } from "@odoo/hoot-dom";
 import { animationFrame, runAllTimers, tick } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 
@@ -482,13 +482,76 @@ test("failed ingestion remains actionable in Needs attention", async () => {
     expect(".alert-warning").toHaveText(/Dismiss/);
 });
 
-test("Home shows the newest failed uploads and can show them all", async () => {
-    const failure = (id) => ({ id, name: `file-${id}.pdf`, state: "failed", error: "Unreadable." });
+const failure = (id) => ({
+    id,
+    name: `file-${id}.pdf`,
+    state: "failed",
+    error: "Unreadable.",
+});
+const failures = (from, to) =>
+    Array.from({ length: from - to + 1 }, (_, index) => failure(from - index));
+const demoDocument = {
+    id: 78,
+    name: "Demo statement",
+    availability_state: "available",
+    tags: [],
+    link_count: 0,
+    primary_link: false,
+};
+
+for (const view of ["home", "attention"]) {
+    test(`every upload and every document can be reached in ${view}`, async () => {
+        onRpc("usl.document", "workspace_data", () => ({
+            ...emptyWorkspace,
+            selected_workspace: view,
+            documents: [demoDocument],
+            count: 1,
+            failed_operations: failures(40, 21),
+            failed_operations_count: 20,
+        }));
+
+        await mountWithCleanup(DocumentsWorkspace, {
+            props: { action: action() },
+        });
+        const toggle = () => queryFirst(".o_usl_toggle_reviews");
+        if (view === "home") {
+            expect(".alert-warning").toHaveCount(2);
+            await contains(toggle()).click();
+        }
+        expect(".alert-warning").toHaveCount(20);
+        const list = queryFirst(".o_usl_document_list");
+        const room = list.getBoundingClientRect();
+        // One area scrolls, and it holds the uploads and the documents.
+        expect(room.height).toBeGreaterThan(150);
+        expect(room.bottom).not.toBeGreaterThan(window.innerHeight + 1);
+        for (const target of [
+            queryAll(".alert-warning").at(-1),
+            queryFirst(".o_usl_document_card"),
+        ]) {
+            list.scrollTop = target.offsetTop - list.offsetTop;
+            const box = target.getBoundingClientRect();
+            expect(list.contains(target)).toBe(true);
+            expect(box.top).toBeLessThan(room.bottom);
+            expect(box.bottom).toBeGreaterThan(room.top);
+        }
+        await contains(toggle()).click();
+        expect(".alert-warning").toHaveCount(2);
+        expect(list.scrollTop).toBe(0);
+    });
+}
+
+test("the title counts every upload, and the others can be loaded", async () => {
     onRpc("usl.document", "workspace_data", () => ({
         ...emptyWorkspace,
         selected_workspace: "home",
-        failed_operations: [failure(23), failure(22), failure(21)],
+        failed_operations: failures(28, 9),
+        failed_operations_count: 28,
     }));
+    onRpc("usl.document.operation", "workspace_failures", ({ args }) => {
+        expect(args[2]).toHaveLength(20);
+        expect.step("next uploads");
+        return failures(8, 1);
+    });
     onRpc("usl.document.operation", "acknowledge", ({ args }) => {
         expect.step(`dismiss ${args[0]}`);
         return true;
@@ -498,14 +561,55 @@ test("Home shows the newest failed uploads and can show them all", async () => {
         props: { action: action() },
     });
 
-    expect(".alert-warning").toHaveCount(2);
-    expect(".o_usl_show_all_reviews").toHaveText("Show all uploads that need attention (3)");
-    await contains(".o_usl_show_all_reviews").click();
-    expect(".alert-warning").toHaveCount(3);
-    expect(".o_usl_show_all_reviews").toHaveCount(0);
+    expect(".o_usl_reviews_title").toHaveText(/Needs attention\s*28/);
+    await contains(".o_usl_toggle_reviews").click();
+    expect(".alert-warning").toHaveCount(20);
+    await contains(".o_usl_more_reviews").click();
+    expect(".alert-warning").toHaveCount(28);
+    expect(".o_usl_more_reviews").toHaveCount(0);
     await contains(".alert-warning:eq(0) button:contains(Dismiss)").click();
-    expect(".alert-warning").toHaveCount(2);
-    expect.verifySteps(["dismiss 23"]);
+    expect(".alert-warning").toHaveCount(27);
+    expect(".o_usl_reviews_title").toHaveText(/27/);
+    expect.verifySteps(["next uploads", "dismiss 28"]);
+});
+
+test("an upload that fails on screen can be retried or dismissed at once", async () => {
+    let loads = 0;
+    onRpc("usl.document", "workspace_data", () => {
+        expect.step("load");
+        return loads++
+            ? {
+                  ...emptyWorkspace,
+                  selected_workspace: "home",
+                  failed_operations: [failure(19)],
+                  failed_operations_count: 1,
+              }
+            : {
+                  ...emptyWorkspace,
+                  selected_workspace: "home",
+                  active_operation: { id: 19, name: "file-19.pdf", state: "processing" },
+              };
+    });
+    onRpc("usl.document.operation", "poll", () => ({ 19: failure(19) }));
+    onRpc("usl.document.operation", "acknowledge", ({ args }) => {
+        expect.step(`dismiss ${args[0]}`);
+        return true;
+    });
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await animationFrame();
+
+    // The banner explains it once, with the two choices.
+    const banner = ".o_usl_documents_operation";
+    expect(`${banner} .alert-danger`).toHaveText(/file-19\.pdf/);
+    expect(".alert-warning").toHaveCount(0);
+    expect(`${banner} label:contains(Choose file to retry) input[type=file]`).toHaveCount(1);
+    await contains(`${banner} button:contains(Dismiss)`).click();
+    expect(`${banner} .alert`).toHaveCount(0);
+    expect(".o_usl_reviews_title").toHaveCount(0);
+    expect.verifySteps(["load", "load", "dismiss 19"]);
 });
 
 const heldDuplicateMessage =
