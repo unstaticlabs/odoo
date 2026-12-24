@@ -226387,6 +226387,7 @@
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_sees_the_people_of_their_projects",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_talks_on_the_canvases_of_their_projects",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_the_next_recurring_task_keeps_its_order_line",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_the_other_groups_of_the_person_do_not_count",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_what_odoo_proposes_does_not_block_a_task",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_what_others_linked_does_not_give_a_name",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_works_in_their_project",
