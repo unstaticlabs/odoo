@@ -47,12 +47,13 @@ class TestSearch(NoteCase):
 
     def test_accents_and_capitals(self):
         """In any database: the one of production has neither unaccent nor pg_trgm."""
-        self.note("Émaillage", "Les pièces de Noël, à la main d'œuvre près. 12 m² (environ).")
+        self.note("Émaillage", "Les pièces de Noël, à la main d’œuvre près. Lætitia en veut nº 12, soit 12 m² (environ).")
+        self.note("Pied", "Un pied, puis ce bol.")
         self.note("E\u0301tage", "Accents written apart.")
         with patch.object(self.env.registry, "has_trigram", False):
             for query in (
                 "emaillage", "ÉMAILLAGE", "Email", "noel", "NOËL", "pieces de noel", "oeuvre", "ŒUVRE", "main d'oeuvre",
-                "m²", "a la main", "(environ)", "noe\u0308l",
+                "main d’œuvre", "laetitia", "nº 12", "m²", "a la main", "(environ)", "noe\u0308l", "pie\u0300ces",
             ):
                 self.assertEqual(self.names(self.find(query)), ["Émaillage"], query)
             for query in ("etage", "Étage"):
@@ -75,8 +76,9 @@ class TestSearch(NoteCase):
         self.assertFalse(self.find("mzil"))
 
     def test_a_long_search(self):
-        self.note("Glaze", "Blue takes three weeks to arrive.")
-        self.assertFalse(self.find("une très longue phrase collée ici " * 60))
+        pasted = "Une très longue phrase collée ici. " * 60
+        self.note("Glaze", f"Blue takes three weeks to arrive.\n\n{pasted}")
+        self.assertEqual([(one["name"], one["relevance"]) for one in self.find(pasted)], [("Glaze", 0.75)])
 
     def test_the_excerpt_shows_what_was_found(self):
         self.note("Long", "Nothing here. " * 80 + "The purple glaze is in the blue box. " + "Nothing more. " * 80)

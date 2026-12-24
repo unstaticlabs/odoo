@@ -46,16 +46,23 @@ def pattern(query):
     def one(sign):
         letter = remove_accents(sign).lower()
         if letter in ACCENTED:
-            return f"[{letter}{ACCENTED[letter]}][{MARKS[0]}-{MARKS[-1]}]*"
+            return f"[{letter}{ACCENTED[letter]}{sign}][{MARKS[0]}-{MARKS[-1]}]*"
+        if sign in "'’":
+            return "['’]"
         return f"\\{sign}" if sign in punctuation else sign
 
-    either = f"(?:{one('o')}{one('e')}|œ)"
-    parts = re.split("(oe|œ)", normalize("NFC", query), flags=re.I)
-    return either.join("".join(map(one, part)) for part in parts[::2])
+    def one_or_two(found):
+        signs = found[0].lower()
+        for joined, (first, second) in (("œ", "oe"), ("æ", "ae")):
+            if signs in (joined, first + second):
+                return f"(?:{one(first)}{one(second)}|{joined})"
+        return one(found[0])
+
+    return re.sub("oe|œ|ae|æ|.", one_or_two, normalize("NFC", query), flags=re.I | re.S)
 
 
 def words(query):
-    return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", query)
+    return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", normalize("NFC", query))
 
 
 def pieces(paragraph):
