@@ -23,6 +23,7 @@ CODE = re.compile(r"^(?P<fence>`{3,}|~{3,}).*?(?:^(?P=fence)[`~]*[ \t]*$|\Z)|(?P
 # [[Target#Heading|Text]] and [Text](Target.md#Heading "Title").
 WIKI = re.compile(r"(?P<before>\[\[)(?P<target>[^\[\]|#^\\\n]+)(?P<after>[^\[\]\n]*\]\])")
 MARKDOWN = re.compile(r"(?P<before>\]\()(?P<target><[^<>\n]+>|(?:[^()\s<>]|\([^()\s<>]*\))+)(?P<after>(?:[ \t]+\"[^\"\n]*\")?\))")
+ADDRESS = re.compile(r"https?://[^\s<>()\[\]\"]+")
 # The live service keeps the state of a file under its path, on disks that take names of 255 bytes.
 PATH_BYTES = 220
 # What a card and a mention show of a note.
@@ -77,7 +78,7 @@ def plain(text):
     text = re.sub(r"\A---\n.*?\n---\n", "", text or "", flags=re.S)
     text = re.sub(r"^#{1,6}[ \t]+.*\n?", "", text.lstrip(), count=1) if text.lstrip().startswith("# ") else text
     text = re.sub(r"!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)|^(?:`{3,}|~{3,})[^\n]*$|<!--.*?-->|%%.*?%%", "", text, flags=re.M | re.S)
-    text = re.sub(r"\[\[(?:[^\]|\n]*\|)?([^\]\n]*)\]\]", r"\1", text)
+    text = re.sub(r"\[\[(?:[^\]|\n]*\||[^\]|\n]*/)?([^\]\n]*?)(?:\.md)?\]\]", r"\1", text)
     text = re.sub(r"\[([^\]\n]*)\]\([^)\n]*\)", r"\1", text)
     text = re.sub(r"^[ \t]*(?:#{1,6}|>|[-*+](?:[ \t]\[.\])?|\d+[.)])[ \t]+(?:\[![\w-]+\][+-]?)?|^[ \t|:-]+$|[*_`~=]{2,}|(?<!\w)[*_`](?=\S)|(?<=\S)[*_`](?!\w)", "", text, flags=re.M)
     lines = (re.sub(r"[ \t|]+", " ", line).strip() for line in text.split("\n"))
@@ -170,10 +171,55 @@ class KnowledgeNote(models.Model):
     def _link_card(self, file):
         return bool(file) and {"id": file.id, "name": file.name, "kind": file.kind, "project": file.project_id.display_name}
 
+    def suggest(self, query):
+        """The notes and canvases a person may mean after `[[`, with the link to write for each."""
+        self._enter()
+        asked = Domain("search_text", "ilike", query) if query.strip() else Domain.TRUE
+        found = self.search(asked & Domain("id", "!=", self.id), order="changed_at desc, id desc", limit=100)
+        names = self._read_group([("link_key", "in", found.mapped("link_key"))], ["link_key"], ["__count"])
+        alone = {key for key, count in names if count == 1}
+
+        def rank(file):
+            name, wanted = file.name.lower(), query.strip().lower()
+            return file.project_id != self.project_id, not name.startswith(wanted), wanted not in name
+
+        return [
+            {"name": file.name, "link": target.split("/")[-1] if file.link_key in alone else target}
+            for file in found.sorted(rank)[:8]
+            for target in [file.path.removesuffix(ENDS["note"])]
+        ]
+
+    def read_places(self):
+        """The folders of this project that hold something."""
+        self._enter()
+        files = self.search([("project_id", "=", self.project_id.id)])
+        # `a/b` is in `a`, which may hold nothing else.
+        return sorted({"/".join(parts[:count]) for place in set(files.mapped("place")) if place for parts in [place.split("/")] for count in range(1, len(parts) + 1)}, key=str.lower)
+
+    def rename(self, name=None, place=None):
+        """Give a note another name or folder. Return the ones it has now: some signs cannot be in a file name."""
+        self._enter()
+        self.write({key: value for key, value in {"name": name, "place": place}.items() if value is not None})
+        return {"name": self.name, "place": self.place}
+
+    def new_note(self, target=""):
+        """Make the note that a link leads to, next to this one, or an empty one."""
+        self._enter()
+        *place, name = self._places(target.removesuffix(ENDS["note"])) or [""]
+        folder = self.path.split("/")[0].lower()
+        if place and place[0].lower() == folder:
+            place = place[1:]
+        elif not place and self.place:
+            place = [self.place]
+        return self._link_card(self.create({"name": name, "kind": "note", "place": "/".join(place), "project_id": self.project_id.id}))
+
     def read_mentions(self):
         """The notes and canvases this person can open that have a link to this one, and where."""
         self._enter()
-        return [{**self._link_card(file), "excerpt": plain(found[0].line)[:EXCERPT]} for file, found in self._linking()]
+        return [
+            {**self._link_card(file), "excerpt": "" if said == self.name else said[:EXCERPT]}
+            for file, found in self._linking() for said in [plain(found[0].line)]
+        ]
 
     # -- name and folder ------------------------------------------------------
 
@@ -238,6 +284,18 @@ class KnowledgeNote(models.Model):
         # With the folders above the shared one, if the link names them.
         return target[: -len(old)] + shown if target.lower().endswith(old.lower()) else shown
 
+    # -- records --------------------------------------------------------------
+
+    def _list_records(self):
+        """Keep the list of records these notes link to: a page shows them as they are in Odoo."""
+        Record = self.env["usl.knowledge.record"].sudo()
+        for note in self.sudo().filtered(lambda file: file.kind == "note"):
+            refs = [note._linked_record(url) for url in set(ADDRESS.findall(note.text or "")) if note._is_ours(url)]
+            wanted = {(ref["model"], ref["id"]) for ref in refs if ref and ref["model"] in self.env}
+            known = {(link.res_model, link.res_id): link for link in note.record_ids}
+            Record.browse([link.id for key, link in known.items() if key not in wanted]).unlink()
+            Record.create([{"canvas_id": note.id, "res_model": model, "res_id": res_id} for model, res_id in wanted if (model, res_id) not in known])
+
     # -- what the live service reports ----------------------------------------
 
     @api.model
@@ -267,15 +325,17 @@ class KnowledgeNote(models.Model):
             if here and here.project_id:
                 if here.text != file["text"]:
                     here.write(values)
+                    here._list_records()
                 continue
             project = Files._folder_project(path.split("/")[0])
             if not project:
                 later.append(path)
             elif here:
                 here.write({**values, "active": True, "project_id": project.id})
+                here._list_records()
             else:
                 new.append({"name": path.split("/")[-1].removesuffix(ENDS["canvas"]), "project_id": project.id, "path": path, **values})
         for note in gone:
             note.write({"active": False, "project_id": False})
-        Files.create(new)
+        Files.create(new)._list_records()
         return later

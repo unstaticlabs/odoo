@@ -11,6 +11,7 @@ from psycopg2 import DataError, IntegrityError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Domain
 from odoo.http import request
 from odoo.http.session import SessionExpiredException
 from odoo.tools import (
@@ -62,7 +63,7 @@ class KnowledgeCanvas(models.Model):
         readonly=False, required=True,
     )
     folder = fields.Char(
-        copy=False, readonly=True,
+        "Project folder", copy=False, readonly=True,
         help="Set on the first file of a folder, so that two projects never take the same one at the same moment.",
     )
     record_ids = fields.One2many("usl.knowledge.record", "canvas_id")
@@ -204,7 +205,7 @@ class KnowledgeCanvas(models.Model):
 
     def action_open(self):
         self.ensure_one()
-        action = self.env["ir.actions.actions"]._for_xml_id("usl_knowledge.action_canvas")
+        action = self.env["ir.actions.actions"]._for_xml_id(f"usl_knowledge.action_{self.kind}")
         return {**action, "name": self.name, "display_name": self.name, "context": {"active_id": self.id}}
 
     def _open_or_list(self, project=None):
@@ -238,17 +239,27 @@ class KnowledgeCanvas(models.Model):
         """Check access and return what the editor needs to join the canvas."""
         self._enter()
         self.project_id.check_access("read")
-        write = self.env.user.has_group("project.group_project_user")
-        return live_service.session(self, write=write)
+        # Its name too: somebody may have changed it since the page was opened.
+        return {**live_service.session(self, write=self._can_write()), "name": self.name, "place": self.place}
+
+    def _can_write(self):
+        return self.env.user.has_group("project.group_project_user")
 
     def open_info(self):
         self._enter()
         user = self.env.user
-        return {
+        info = {
             "name": self.name,
+            "kind": self.kind,
             "project": self.project_id.display_name,
             "uid": user.id,
             "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
+            "write": self._can_write(),
+        }
+        if self.kind == "note":
+            return {**info, "sites": self._sites(), "place": self.place, "text": self.text or "", "delete": self.has_access("unlink")}
+        return {
+            **info,
             "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
             "milestones": self.project_id.milestone_ids.sorted().read(["name", "is_reached"], load=False) if self.project_id.allow_milestones else [],
         }
@@ -256,6 +267,11 @@ class KnowledgeCanvas(models.Model):
     def get_base_url(self):
         # The address this person uses: a copy of a database keeps the address of the original in its settings.
         return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
+
+    @api.model
+    def _sites(self):
+        """The addresses of this Odoo: the one this person uses, and the one in its settings."""
+        return sorted({self.get_base_url(), super().get_base_url()})
 
     @api.model
     def _known_to_readers(self, task, project):
@@ -384,6 +400,23 @@ class KnowledgeCanvas(models.Model):
         A record the reader cannot open is only reported as hidden.
         """
         self._enter()
+        found = self._read_cards(refs)
+        if complete:
+            tasks = self.env["project.task"].browse([record_id for model, record_id in found if model == "project.task"])
+            self._remember(tasks, {ref["id"] for ref in refs if ref["model"] == "project.task"})
+        return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
+
+    @api.model
+    def read_links(self, urls):
+        """What the record behind each address says, or nothing when it leads to no record."""
+        self._check_person()
+        refs = [self._is_ours(url) and self._linked_record(url) or None for url in urls]
+        found = self._read_cards(filter(None, refs))
+        return [ref and (found.get((ref["model"], ref["id"])) or {**ref, "hidden": True}) for ref in refs]
+
+    @api.model
+    def _read_cards(self, refs):
+        """The cards of the records this person can open."""
         wanted = defaultdict(set)
         for ref in refs:
             wanted[ref["model"]].add(ref["id"])
@@ -391,31 +424,30 @@ class KnowledgeCanvas(models.Model):
         companies = self.env.companies | self.env.user.company_ids
         reader = self.with_context(active_test=False, allowed_company_ids=companies.ids)
         found = {}
-        tasks = self.env["project.task"]
         for name, ids in wanted.items():
             model = reader.env.get(name)
             if model is None or model._abstract or model._transient or not model.has_access("read"):
                 continue
             records = model.search([("id", "in", list(ids))])
-            if name == "project.task":
-                tasks = records
             for card in reader._task_cards(records) if name == "project.task" else reader._record_cards(records):
                 found[name, card["id"]] = card
-        if complete:
-            self._remember(tasks, wanted["project.task"])
-        return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
+        return found
 
     def preview_link(self, url):
         """Tell what a pasted link leads to: an Odoo record, or a site."""
         self._enter()
-        link = urlsplit(url)
-        if link.netloc in (urlsplit(self.get_base_url()).netloc, urlsplit(super().get_base_url()).netloc):
-            ref = self._linked_record(link)
+        if self._is_ours(url):
+            ref = self._linked_record(url)
             return {"record": self.read_records([ref])[0]} if ref else {}
         return {"site": self._site_preview(url)}
 
     @api.model
-    def _linked_record(self, link):
+    def _is_ours(self, url):
+        return urlsplit(url).netloc in {urlsplit(site).netloc for site in self._sites()}
+
+    @api.model
+    def _linked_record(self, url):
+        link = urlsplit(url)
         # Links in notifications, and those copied from older versions of Odoo.
         query = parse_qs(link.query) | parse_qs(link.fragment)
         model, res_id = query.get("model", [""])[0], (query.get("res_id") or query.get("id") or [""])[0]
@@ -465,13 +497,20 @@ class KnowledgeCanvas(models.Model):
             self.sudo().invalidate_recordset(["record_ids"])
 
     def search_records(self, query=""):
+        """The records to choose from: the tasks of the project, then all that the search of Odoo finds."""
         self._enter()
-        domain = [("project_id", "=", self.project_id.id)]
+        query = query.strip()
+        asked = Domain("name", "ilike", query) if query else Domain("is_closed", "=", False)
+        tasks = self.env["project.task"].search(asked & Domain("project_id", "=", self.project_id.id), limit=10 if query else 30, order="priority desc, write_date desc")
+        cards = self._task_cards(tasks)
         if query:
-            domain.append(("name", "ilike", query))
-        else:
-            domain.append(("is_closed", "=", False))
-        return self._task_cards(self.env["project.task"].search(domain, limit=30, order="priority desc, write_date desc"))
+            for group in self.env["usl.home.service"].with_context(usl_title_suggestions=True).search_records(query)["groups"]:
+                for found in group["records"]:
+                    record = self.env[found["model"]].browse(found["id"])
+                    if record._name != tasks._name or record not in tasks:
+                        kind = self.env["ir.model"]._get(record._name).name
+                        cards.append({**self._card(record), "hint": found.get("context_label") or kind})
+        return cards
 
     def _check_zone(self, field, value):
         kept = value in self.project_id[ZONE_FIELDS[field]].ids

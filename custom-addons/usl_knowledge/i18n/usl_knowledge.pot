@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~19.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 20:15+0000\n"
-"PO-Revision-Date: 2026-12-22 20:15+0000\n"
+"POT-Creation-Date: 2026-12-24 01:37+0000\n"
+"PO-Revision-Date: 2026-12-24 01:37+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -27,10 +27,10 @@ msgid "A canvas cannot change this in Odoo."
 msgstr ""
 
 #. module: usl_knowledge
-#. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+#: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
 msgid ""
-"A canvas stays in its project: its images are in the folder of this project."
+"A note is a Markdown file. A canvas is a board for ideas, images and tasks. "
+"Everyone in the project writes in them at once, here or in Obsidian."
 msgstr ""
 
 #. module: usl_knowledge
@@ -92,8 +92,8 @@ msgstr ""
 #. module: usl_knowledge
 #. odoo-javascript
 #. odoo-python
-#: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
+#: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid "All projects"
 msgstr ""
@@ -126,11 +126,21 @@ msgid ""
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__by_meaning
+msgid "By Meaning"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
 #: model:ir.actions.client,name:usl_knowledge.action_canvas
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__canvas_id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__canvas_id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__canvas_id
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_actions_act_window_view__view_mode__canvas
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__canvas
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_canvas__kind__canvas
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_kanban
 msgid "Canvas"
 msgstr ""
 
@@ -140,8 +150,7 @@ msgid "Canvas View of Projects and Tasks"
 msgstr ""
 
 #. module: usl_knowledge
-#: model:ir.actions.act_window,name:usl_knowledge.action_canvases
-#: model:ir.ui.menu,name:usl_knowledge.menu_canvases
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_search
 msgid "Canvases"
 msgstr ""
 
@@ -152,7 +161,8 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/discussion.xml:0
+#: code:addons/usl_knowledge/static/src/file/discussion.xml:0
+#: code:addons/usl_knowledge/static/src/file/file_sheet.xml:0
 msgid "Close"
 msgstr ""
 
@@ -184,13 +194,21 @@ msgid ""
 msgstr ""
 
 #. module: usl_knowledge
-#: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
-msgid "Create the first canvas"
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Create the note"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Create this note?"
 msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__create_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__create_uid
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__create_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__create_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__create_uid
 msgid "Created by"
@@ -199,6 +217,7 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__create_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__create_date
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__create_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__create_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__create_date
 msgid "Created on"
@@ -206,8 +225,26 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Delete"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Delete the note"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/live_files.js:0
 msgid "Delete them"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Delete “%s”?"
 msgstr ""
 
 #. module: usl_knowledge
@@ -230,6 +267,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_map__display_name
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__display_name
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__display_name
 msgid "Display Name"
@@ -237,8 +275,13 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+#: code:addons/usl_knowledge/static/src/file/live_files.js:0
 msgid "Download my changes"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__excerpt
+msgid "Excerpt"
 msgstr ""
 
 #. module: usl_knowledge
@@ -252,9 +295,15 @@ msgid "File left out"
 msgstr ""
 
 #. module: usl_knowledge
-#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__folder
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__place
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__folder
 msgid "Folder"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_actions_act_window_view__view_mode__usl_folders
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__usl_folders
+msgid "Folders"
 msgstr ""
 
 #. module: usl_knowledge
@@ -294,6 +343,16 @@ msgid "Has Message"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__heading
+msgid "Heading"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__relevance
+msgid "How well this answers the search, from 0 to 1."
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_actions_act_window_view__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_http__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_ir_ui_view__id
@@ -302,6 +361,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_map__id
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__id
 msgid "ID"
@@ -337,6 +397,19 @@ msgid ""
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid ""
+"It leaves the project for everyone. The Git repository keeps its earlier "
+"versions."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__by_meaning
+msgid "Its words do not have what was searched, its meaning is near."
+msgstr ""
+
+#. module: usl_knowledge
 #: model_terms:ir.actions.act_window,help:usl_knowledge.action_repositories
 msgid "Keep the canvases in a Git repository"
 msgstr ""
@@ -362,6 +435,11 @@ msgid "Keys of this repository"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__kind
+msgid "Kind"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.ui.menu,name:usl_knowledge.menu_root
 msgid "Knowledge"
 msgstr ""
@@ -377,8 +455,14 @@ msgid "Knowledge: canvases that came from Git"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.actions.server,name:usl_knowledge.cron_meaning_ir_actions_server
+msgid "Knowledge: search by meaning"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__write_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__write_uid
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__write_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__write_uid
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__write_uid
 msgid "Last Updated by"
@@ -387,9 +471,15 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__write_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__write_date
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__write_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_record__write_date
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__write_date
 msgid "Last Updated on"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__changed_at
+msgid "Last change"
 msgstr ""
 
 #. module: usl_knowledge
@@ -398,21 +488,21 @@ msgid "Last synchronisation"
 msgstr ""
 
 #. module: usl_knowledge
-#: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
-msgid "Lay out ideas, images and tasks on one board, and edit it together."
-msgstr ""
-
-#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"Left out: %s. Repair the file or give it a shorter name, then push it "
-"again. The rest is up to date."
+"Left out: %s. Repair the file or give it a shorter name, then push it again."
+" The rest is up to date."
 msgstr ""
 
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid "Let Knowledge open the repository"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__link_key
+msgid "Link Key"
 msgstr ""
 
 #. module: usl_knowledge
@@ -447,6 +537,27 @@ msgid "Name"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_kanban
+msgid "Near by subject,"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/new_file.js:0
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+msgid "New canvas"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/new_file.js:0
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+msgid "New note"
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/canvas_view.py:0
 msgid "No"
@@ -459,6 +570,12 @@ msgid "No milestone"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+msgid "No note yet"
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/canvas_view.py:0
 msgid "No stage"
@@ -468,6 +585,40 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/canvas_view.py:0
 msgid "None"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.actions.client,name:usl_knowledge.action_note
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__usl_knowledge_canvas__kind__note
+msgid "Note"
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_search
+msgid "Notes"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+#: model:ir.actions.act_window,name:usl_knowledge.action_canvases
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__search_text
+#: model:ir.ui.menu,name:usl_knowledge.menu_canvases
+msgid "Notes and canvases"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid ""
+"Notes and canvases stay in their project: their images are in the folder of "
+"this project."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+msgid "Nothing found"
 msgstr ""
 
 #. module: usl_knowledge
@@ -497,6 +648,12 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "Odoo chooses the file of a note or of a canvas."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
 #: code:addons/usl_knowledge/models/canvas_view.py:0
 msgid "Only project users can create a canvas."
 msgstr ""
@@ -507,8 +664,20 @@ msgid "Open Obsidian"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+#: code:addons/usl_knowledge/static/src/file/file_sheet.xml:0
+msgid "Open as a page"
+msgstr ""
+
+#. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid "Open it in your Obsidian vault"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model,name:usl_knowledge.model_usl_knowledge_passage
+msgid "Part of a Note, Searched by Meaning"
 msgstr ""
 
 #. module: usl_knowledge
@@ -525,8 +694,14 @@ msgstr ""
 #: model:ir.model,name:usl_knowledge.model_project_project
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__project_id
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_repository__project_id
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.canvas_view_search
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_list
 msgid "Project"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__folder
+msgid "Project folder"
 msgstr ""
 
 #. module: usl_knowledge
@@ -555,8 +730,13 @@ msgid "Refused"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__relevance
+msgid "Relevance"
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/discussion.xml:0
+#: code:addons/usl_knowledge/static/src/file/discussion.xml:0
 msgid "Reopen"
 msgstr ""
 
@@ -572,7 +752,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/discussion.xml:0
+#: code:addons/usl_knowledge/static/src/file/discussion.xml:0
 msgid "Resolve"
 msgstr ""
 
@@ -599,19 +779,39 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__folder
 msgid ""
-"Set on the first canvas of a folder, so that two projects never take the "
-"same one at the same moment."
+"Set on the first file of a folder, so that two projects never take the same "
+"one at the same moment."
 msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model,name:usl_knowledge.model_usl_knowledge_canvas
-msgid "Shared Canvas"
+msgid "Shared Note or Canvas"
 msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.embedded.actions,name:usl_knowledge.embedded_action_canvases
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.view_task_form
 msgid "Shared canvases"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/notes_view/notes_view.xml:0
+msgid "Show more"
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_actions_act_window_view__view_mode__usl_columns
+#: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__usl_columns
+msgid "Side by side"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid ""
+"Somebody just moved or deleted this note, or made another one with this "
+"name. Reload the page and try again."
 msgstr ""
 
 #. module: usl_knowledge
@@ -634,6 +834,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/canvas_view.py:0
 msgid "Tasks cannot be grouped by “%s”."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__text
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__text
+msgid "Text"
 msgstr ""
 
 #. module: usl_knowledge
@@ -668,12 +874,6 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid "The file of a canvas cannot be changed."
-msgstr ""
-
-#. module: usl_knowledge
-#. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid "The first synchronisation goes on. Look again in a moment."
 msgstr ""
@@ -687,9 +887,30 @@ msgid ""
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__place
+msgid "The folder of the file, inside the one of its project."
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid "The key may only read. Give it the right to write on the Git server."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid ""
+"The notes service could not do this, so nothing changed. Try again in a "
+"moment."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid ""
+"The notes service does not answer, so nothing changed. Try again in a "
+"moment."
 msgstr ""
 
 #. module: usl_knowledge
@@ -697,6 +918,12 @@ msgstr ""
 msgid ""
 "The project it was in until somebody deleted it here: the folder stays the "
 "one of this project."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "The project no longer has the milestone of this zone."
 msgstr ""
 
 #. module: usl_knowledge
@@ -711,8 +938,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"The repository takes too long to copy. Take its large files out, for "
-"example videos. Then synchronise."
+"The repository takes too long to copy. Take its large files out, for example"
+" videos. Then synchronise."
 msgstr ""
 
 #. module: usl_knowledge
@@ -751,6 +978,12 @@ msgid ""
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "This file was deleted, or you no longer have access to it."
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_repository_folder_unique
 msgid "This folder already has a repository."
 msgstr ""
@@ -764,6 +997,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/controllers/obsidian.py:0
 msgid "This link has expired. Start again from Obsidian."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_note.py:0
+msgid "This name is too long for a file. Choose a shorter one."
 msgstr ""
 
 #. module: usl_knowledge
@@ -792,14 +1031,12 @@ msgstr ""
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid ""
-"The project no longer has the milestone of this zone."
+msgid "This zone is linked to a stage that no longer exists in the project."
 msgstr ""
 
 #. module: usl_knowledge
-#. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid "This zone is linked to a stage that no longer exists in the project."
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__to_read
+msgid "To Read"
 msgstr ""
 
 #. module: usl_knowledge
@@ -813,6 +1050,13 @@ msgid "Too large"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+#: code:addons/usl_knowledge/models/knowledge_note.py:0
+msgid "Untitled"
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_project_task__display_name
 msgid ""
 "Use these keywords in the title to set new tasks:\n"
@@ -823,8 +1067,7 @@ msgid ""
 "            !! Set the task a high priority\n"
 "            !!! Set the task a urgent priority\n"
 "\n"
-"            Make sure to use the right format and order e.g. Improve the "
-"configuration screen #feature #v16 @Mitchell !"
+"            Make sure to use the right format and order e.g. Improve the configuration screen #feature #v16 @Mitchell !"
 msgstr ""
 
 #. module: usl_knowledge
@@ -864,6 +1107,11 @@ msgid "Website communication history"
 msgstr ""
 
 #. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__text
+msgid "What the file says, for searches. The file is the truth."
+msgstr ""
+
+#. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_repository__folder
 msgid ""
 "Where Knowledge keeps this repository. Give the submodule the same name in "
@@ -877,7 +1125,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__project_id
-msgid "Whoever can open the project can open its canvases."
+msgid "Whoever can open the project can open its notes and its canvases."
 msgstr ""
 
 #. module: usl_knowledge
@@ -890,6 +1138,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "Write a title first."
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
+msgid "Write the first note"
 msgstr ""
 
 #. module: usl_knowledge
@@ -915,13 +1168,15 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
-msgid "You can no longer change a canvas. What you wrote there was not sent."
+#: code:addons/usl_knowledge/static/src/file/live_files.js:0
+msgid ""
+"You can no longer change a note or a canvas. What you wrote there was not "
+"sent."
 msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_action/canvas_action.js:0
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
 msgid ""
 "Your changes to “%s” are kept on this device. They are sent as soon as Odoo "
 "answers."
@@ -944,9 +1199,15 @@ msgid "“%(task)s” belongs to another project, so this zone cannot change it.
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "“%s” is in none of the notes and canvases you can open."
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
-msgid "“%s” is not a usable canvas file path."
+msgid "“%s” is not a usable file path."
 msgstr ""
 
 #. module: usl_knowledge
@@ -961,4 +1222,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid "“%s” is not the name of a branch."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_note.py:0
+msgid ""
+"“%s” is the name of another note in this folder, or of one that was deleted."
+" Choose another name."
 msgstr ""

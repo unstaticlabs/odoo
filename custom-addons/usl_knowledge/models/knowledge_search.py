@@ -70,6 +70,7 @@ class KnowledgeSearch(models.Model):
 
     search_text = fields.Char("Notes and canvases", store=False, search="_search_search_text")
     relevance = fields.Float(compute="_compute_relevance", help="How well this answers the search, from 0 to 1.")
+    by_meaning = fields.Boolean(compute="_compute_relevance", help="Its words do not have what was searched, its meaning is near.")
     # Its passages are from an earlier text.
     to_read = fields.Boolean(default=True, copy=False)
 
@@ -108,7 +109,7 @@ class KnowledgeSearch(models.Model):
             """CASE WHEN %(name)s = %(whole)s THEN 1 WHEN starts_with(%(name)s, %(whole)s) THEN 0.95
                     WHEN strpos(%(name)s, %(whole)s) > 0 THEN 0.9 WHEN %(all_in_name)s THEN 0.85
                     WHEN strpos(%(text)s, %(whole)s) > 0 THEN 0.75 WHEN %(all_in_text)s THEN 0.65
-                    ELSE 0.6 * %(near)s END""",
+                    ELSE 0.3 + 0.4 * %(near)s END""",
             name=name, text=text, whole=whole, near=near,
             all_in_name=SQL(" AND ").join(SQL("strpos(%s, %s) > 0", name, word) for word in every),
             all_in_text=SQL(" AND ").join(SQL("strpos(%s || ' ' || %s, %s) > 0", name, text, word) for word in every),
@@ -126,7 +127,8 @@ class KnowledgeSearch(models.Model):
             asked = self.sudo().with_context(active_test=False)._search([("id", "in", saved.ids)])
             scores = dict(self.env.execute_query(asked.select(asked.table.id, self._relevance(asked.table, query))))
         for file in self:
-            file.relevance = related[file.id][0] if file.id in related else scores.get(file.id, 0)
+            file.by_meaning = file.id in related
+            file.relevance = related[file.id][0] if file.by_meaning else scores.get(file.id, 0)
 
     @api.depends_context("usl_knowledge_query", "usl_knowledge_related")
     def _compute_excerpt(self):

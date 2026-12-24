@@ -193,6 +193,54 @@ class TestNote(NoteCase):
         self.assertFalse(self.kiln.active)
         self.assertEqual(self.Files.search([("path", "=", "Private/Oven.md")]).project_id, self.private)
 
+    def test_a_page_of_a_note(self):
+        kiln = self.kiln.with_user(self.member)
+        self.assertEqual({key: kiln.open_info()[key] for key in ("name", "kind", "place", "text", "write", "delete")}, {
+            "name": "Kiln", "kind": "note", "place": "", "text": "# Kiln\n\nIt heats to 1240 degrees.", "write": True, "delete": False,
+        })
+        self.assertEqual(kiln.rename(name="Oven: big"), {"name": "Oven big", "place": ""})
+        self.assertEqual(kiln.rename(place="Rooms/ Back "), {"name": "Oven big", "place": "Rooms/Back"})
+        self.assertEqual(kiln.read_places(), ["Rooms", "Rooms/Back"])
+        # The page of somebody else learns it with its next pass.
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live"}):
+            session = self.kiln.with_user(self.outsider).open_session()
+        self.assertEqual((session["name"], session["place"]), ("Oven big", "Rooms/Back"))
+        # Next to the note that leads to it, or where the link says.
+        self.assertEqual(self.Files.browse(kiln.new_note("Shelf")["id"]).path, "Demo studio/Rooms/Back/Shelf.md")
+        self.assertEqual(self.Files.browse(kiln.new_note("Demo studio/Ideas/Lamp.md")["id"]).path, "Demo studio/Ideas/Lamp.md")
+
+    def test_names_to_link_to(self):
+        self.note("Kiln", place="Rooms")
+        said = {one["link"]: one["name"] for one in self.week.with_user(self.outsider).suggest("kil")}
+        self.assertEqual(said, {"Demo studio/Kiln": "Kiln", "Demo studio/Rooms/Kiln": "Kiln"}, "two of the same name say where they are")
+        self.assertEqual(self.week.with_user(self.outsider).suggest("visi"), [{"name": "Vision", "link": "Vision.canvas"}], "nothing says that a hidden one has this name")
+        self.assertFalse(self.week.with_user(self.outsider).suggest("Secret"))
+        self.assertEqual(self.kiln.suggest("Week"), [{"name": "Week", "link": "Week"}])
+
+    def test_records_of_a_note(self):
+        site = self.kiln.get_base_url()
+        contact = self.env["res.partner"].create({"name": "Glass maker", "email": "glass@example.com"})
+        links = [f"{site}/odoo/project.task/{self.task.id}", f"{site}/odoo/project.task/{self.hidden.id}", f"{site}/odoo/res.partner/{contact.id}"]
+        task, hidden, maker, *others = self.Files.with_user(self.outsider).read_links([*links, f"{site}/odoo/settings", f"https://example.com/odoo/project.task/{self.task.id}"])
+        self.assertEqual((task["name"], task["stage"]["name"], maker["name"], maker["label"]), ("Plan the week", "Ideas", "Glass maker", f"Contact #{contact.id}"))
+        self.assertEqual(hidden, {"model": "project.task", "id": self.hidden.id, "hidden": True})
+        self.assertEqual(others, [None, None])
+        # A page that shows a task hears of its changes, and of nothing else.
+        self.report(**{self.week.path: f"[Task]({links[0]}) [Maker]({links[2]}) https://example.com/odoo/project.task/{self.hidden.id}"})
+        self.assertEqual({(one.res_model, one.res_id) for one in self.week.record_ids}, {("project.task", self.task.id), ("res.partner", contact.id)})
+        [event] = self.announced(lambda: self.task.write({"stage_id": self.stages[1].id}))
+        self.assertEqual((event["id"], event["paths"], event["still"]), (self.task.id, [self.week.path], [self.week.path]))
+        self.report(**{self.week.path: "Nothing any more"})
+        self.assertFalse(self.week.record_ids)
+        self.assertFalse(self.announced(lambda: self.task.write({"stage_id": self.stages[0].id})))
+
+    def test_any_record_can_be_chosen(self):
+        self.env["res.partner"].create({"name": "Weekly paper"})
+        found = {(one["model"], one["name"]) for one in self.week.with_user(self.outsider).search_records("week")}
+        self.assertLessEqual({("project.task", "Plan the week"), ("res.partner", "Weekly paper")}, found)
+        self.assertEqual([one["name"] for one in self.week.search_records()], ["Plan the week"])
+        self.assertFalse([one for one in self.week.with_user(self.outsider).search_records("Not for everyone") if one["model"] == "project.task"])
+
     def test_a_card_shows_words(self):
         text = "---\ntags: [a]\n---\n# Title\n\n> [!note] **Bold** and _soft_ words\n- [x] See [[Folder/Kiln|the kiln]] or [this](a.md)\n\n```js\ncode()\n```\n![[image.png]]\n| a | b |\n|---|---|\n| snake_case | 2 * 3 |"
         self.assertEqual(plain(text), "Bold and soft words\nSee the kiln or this\ncode()\na b\nsnake_case 2 * 3")

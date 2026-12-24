@@ -1,0 +1,130 @@
+.o_usl_notes.o_content {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.o_usl_files {
+    flex: 0 0 300px;
+    padding: 8px 6px;
+    overflow-y: auto;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 1 100%;
+    }
+}
+
+.o_usl_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    min-height: 34px;
+    padding: 5px 10px 5px calc(10px + 20px * var(--level));
+    border: 0;
+    border-radius: $border-radius;
+    background: none;
+    color: inherit;
+    text-align: start;
+
+    &:not(:has(.o_usl_found)) {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    &:hover {
+        background: rgba(var(--emphasis-color-rgb), .05);
+    }
+
+    &.o_usl_open {
+        background: rgba($o-action, .12);
+    }
+
+    // The names of the files are in line with the one of their folder.
+    .o_usl_turn {
+        width: 12px;
+        margin-inline-start: -4px;
+        font-size: 11px;
+        transition: transform .1s;
+    }
+
+    &[aria-expanded="true"] .o_usl_turn {
+        transform: rotate(90deg);
+    }
+
+    @include media-breakpoint-down(md) {
+        min-height: 44px;
+    }
+}
+
+.o_usl_found {
+    flex: 0 0 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    &:not(.d-flex) {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+    }
+}
+
+.o_usl_sheets {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+
+    @include media-breakpoint-down(md) {
+        flex-direction: column;
+
+        &:not(:has(.o_usl_sheet)) {
+            display: none;
+        }
+    }
+}
+
+.o_usl_sheet {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    background: $o-view-background-color;
+    border-inline-start: 1px solid $border-color;
+}
+
+.o_usl_spine {
+    flex: 0 0 44px;
+    padding: 20px 0;
+    border: 0;
+    border-inline-start: 1px solid $border-color;
+    background: $o-view-background-color;
+    color: inherit;
+    writing-mode: vertical-rl;
+    text-align: start;
+
+    > span {
+        display: block;
+        max-height: 100%;
+        margin-inline: auto;
+    }
+}
+
+.o_usl_cards {
+    @include media-breakpoint-up(md) {
+        .o_kanban_record {
+            min-height: 190px;
+        }
+    }
+
+    .o_usl_excerpt {
+        display: -webkit-box;
+        margin-top: 4px;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 6;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+}

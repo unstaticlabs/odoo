@@ -46,10 +46,10 @@ class ProjectTask(models.Model):
         for task in self.sudo():
             if task.id not in canvases:
                 continue
-            # Where the card stays in place: it was just dropped there, or the
-            # canvas has readers who may not know where this task stands.
+            # Where the card stays in place: a note has no zones, it was just dropped
+            # there, or the canvas has readers who may not know where this task stands.
             still = canvases[task.id].filtered(
-                lambda canvas, task=task: (canvas.path, task.id) == (origin, dropped) or not canvas._known_to_readers(task, canvas.project_id)
+                lambda canvas, task=task: canvas.kind == "note" or (canvas.path, task.id) == (origin, dropped) or not canvas._known_to_readers(task, canvas.project_id)
             )
             event = {"model": "project.task", "id": task.id, "paths": canvases[task.id].mapped("path"), "still": still.mapped("path")}
             known = {name for number, name in events if number == task.id}

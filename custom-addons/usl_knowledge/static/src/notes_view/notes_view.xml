@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="usl_knowledge.NewFile">
+        <t t-if="this.canCreate">
+            <button class="btn btn-primary" accesskey="c" t-on-click="() => this.create('note')">New note</button>
+            <button class="btn btn-secondary" t-on-click="() => this.create('canvas')">New canvas</button>
+        </t>
+    </t>
+
+    <t t-name="usl_knowledge.CardsButtons">
+        <NewFile project="() => this.newIn" open="this.openPage"/>
+    </t>
+
+    <t t-name="usl_knowledge.NotesView">
+        <div class="o_action h-100 d-flex flex-column" t-att-class="this.props.className">
+            <Layout display="this.props.display" className="'o_usl_notes'">
+                <t t-set-slot="control-panel-buttons">
+                    <NewFile project="() => this.newIn" open.bind="this.open"/>
+                </t>
+                <t t-set-slot="control-panel-additional-actions">
+                    <CogMenu/>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <SearchBar toggler="this.searchBarToggler" autofocus="false"/>
+                </t>
+                <t t-set-slot="control-panel-navigation-additional">
+                    <t t-component="this.searchBarToggler.component" t-props="this.searchBarToggler.props"/>
+                </t>
+                <nav t-if="!this.ui.isSmall or !this.state.stack.length" class="o_usl_files" aria-label="Notes and canvases">
+                    <t t-foreach="this.rows" t-as="row" t-key="row.folder ? row.folder.key : row.file.id">
+                        <button t-if="row.folder" class="o_usl_row fw-bold" t-attf-style="--level: {{row.level}}" t-att-aria-expanded="row.closed ? 'false' : 'true'" t-on-click="() => this.toggle(row.folder.key)">
+                            <i class="o_usl_turn oi oi-chevron-right" aria-hidden="true"/>
+                            <span class="text-truncate" t-out="row.folder.name"/>
+                        </button>
+                        <button t-else="" class="o_usl_row" t-attf-style="--level: {{row.level}}" t-att-class="{ o_usl_open: this.isOpen(row.file.id) }" t-att-aria-current="this.isOpen(row.file.id) ? 'true' : undefined" t-on-click="(event) => this.onPick(event, row.file)">
+                            <span class="flex-grow-1" t-att-class="{ 'text-truncate': !this.searching }" t-out="row.file.name"/>
+                            <i t-if="row.file.kind === 'canvas'" class="fa fa-object-group text-muted" role="img" aria-label="Canvas" title="Canvas"/>
+                            <t t-if="this.searching">
+                                <span class="o_usl_found text-muted" t-out="row.file.excerpt"/>
+                                <span class="o_usl_found d-flex gap-2 text-muted">
+                                    <span t-if="!this.props.context.default_project_id" class="text-truncate" t-out="row.file.project_id.display_name"/>
+                                    <span class="ms-auto text-nowrap"><t t-if="row.file.by_meaning">Near by subject, </t><t t-out="this.percent(row.file.relevance)"/></span>
+                                </span>
+                            </t>
+                        </button>
+                    </t>
+                    <p t-if="!this.model.root.records.length" class="px-3 py-2 text-muted"><t t-if="this.searching">Nothing found</t><t t-else="">No note yet</t></p>
+                    <button t-if="this.hasMore" class="btn btn-link" t-on-click="() => this.showMore()">Show more</button>
+                </nav>
+                <div t-ref="sheets" class="o_usl_sheets">
+                    <button t-if="this.ui.isSmall and this.state.stack.length" class="btn btn-link d-flex align-items-center gap-1 text-start" t-on-click="() => this.back()">
+                        <i class="oi oi-chevron-left" aria-hidden="true"/><span class="text-truncate" t-out="this.backName"/>
+                    </button>
+                    <t t-foreach="this.shown" t-as="sheet" t-key="sheet.id + '/' + (sheet.turn || 0)">
+                        <button t-if="!sheet.isShown and !this.ui.isSmall" class="o_usl_spine" t-on-click="() => this.show(sheet.at)"><span class="text-truncate" t-out="this.nameOf(sheet.id)"/></button>
+                        <!-- Still there when only its name shows: what is written in it goes on. -->
+                        <section class="o_usl_sheet" t-att-class="{ 'd-none': !sheet.isShown }" t-att-aria-label="this.nameOf(sheet.id)">
+                            <FileSheet
+                                id="sheet.id" heading="sheet.heading" isNew="sheet.isNew" openPage="this.openPage"
+                                close="this.stacks and !this.ui.isSmall ? () => this.close(sheet.id) : undefined"
+                                openFile="(file, how) => this.open(file, how, sheet.at)"
+                                onChange="(given) => this.onChange(sheet.id, given)"
+                                onGone="(message = '') => this.close(sheet.id, message)"
+                            />
+                        </section>
+                    </t>
+                </div>
+            </Layout>
+        </div>
+    </t>
+</templates>

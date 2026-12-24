@@ -7,18 +7,70 @@
         <field name="res_model">usl.knowledge.canvas</field>
     </record>
 
+    <record id="action_note" model="ir.actions.client">
+        <field name="name">Note</field>
+        <field name="tag">usl_knowledge.note</field>
+        <field name="path">note</field>
+        <field name="res_model">usl.knowledge.canvas</field>
+    </record>
+
+    <record id="canvas_view_search" model="ir.ui.view">
+        <field name="name">usl.knowledge.canvas.search</field>
+        <field name="model">usl.knowledge.canvas</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="search_text"/>
+                <field name="project_id"/>
+                <filter name="notes" string="Notes" domain="[('kind', '=', 'note')]"/>
+                <filter name="canvases" string="Canvases" domain="[('kind', '=', 'canvas')]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="canvas_view_kanban" model="ir.ui.view">
         <field name="name">usl.knowledge.canvas.kanban</field>
         <field name="model">usl.knowledge.canvas</field>
         <field name="arch" type="xml">
-            <kanban action="action_open" type="object" on_create="quick_create" quick_create_view="usl_knowledge.canvas_view_form" sample="0">
+            <kanban js_class="usl_knowledge_cards" action="action_open" type="object" default_order="changed_at desc, id desc" quick_create="0" group_create="0" records_draggable="0" class="o_usl_cards" sample="0">
+                <field name="kind"/>
+                <field name="by_meaning"/>
                 <templates>
                     <t t-name="card">
-                        <field name="name" class="fw-bold fs-5"/>
-                        <field name="project_id" class="text-muted"/>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <field name="name" class="flex-grow-1 fw-bold fs-5"/>
+                            <i t-if="record.kind.raw_value === 'canvas'" class="fa fa-object-group text-muted" role="img" aria-label="Canvas" title="Canvas"/>
+                        </div>
+                        <field name="excerpt" class="o_usl_excerpt text-muted"/>
+                        <footer class="mt-auto pt-2">
+                            <field name="project_id" class="text-truncate" invisible="context.get('default_project_id')"/>
+                            <span t-if="record.relevance.raw_value" class="ms-auto text-nowrap text-muted">
+                                <t t-if="record.by_meaning.raw_value">Near by subject, </t><field name="relevance" widget="percentage"/>
+                            </span>
+                        </footer>
                     </t>
                 </templates>
             </kanban>
+        </field>
+    </record>
+
+    <record id="canvas_view_folders" model="ir.ui.view">
+        <field name="name">usl.knowledge.canvas.folders</field>
+        <field name="model">usl.knowledge.canvas</field>
+        <field name="type">usl_folders</field>
+        <field name="arch" type="xml">
+            <usl_folders/>
+        </field>
+    </record>
+
+    <record id="canvas_view_columns" model="ir.ui.view">
+        <field name="name">usl.knowledge.canvas.columns</field>
+        <field name="model">usl.knowledge.canvas</field>
+        <field name="type">usl_columns</field>
+        <field name="arch" type="xml">
+            <usl_columns/>
         </field>
     </record>
 
@@ -29,6 +81,7 @@
             <list action="action_open" type="object">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
+                <field name="kind" optional="show"/>
                 <field name="project_id"/>
                 <field name="path"/>
             </list>
@@ -43,6 +96,7 @@
                 <sheet>
                     <group>
                         <field name="name" placeholder="Vision"/>
+                        <field name="kind" invisible="1"/>
                         <field name="project_id" required="1" readonly="id"/>
                         <field name="path" invisible="not id"/>
                     </group>
@@ -52,12 +106,13 @@
     </record>
 
     <record id="action_canvases" model="ir.actions.act_window">
-        <field name="name">Canvases</field>
+        <field name="name">Notes and canvases</field>
         <field name="res_model">usl.knowledge.canvas</field>
-        <field name="view_mode">kanban,list,form</field>
+        <field name="path">knowledge</field>
+        <field name="view_mode">kanban,usl_folders,usl_columns,list,form</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create the first canvas</p>
-            <p>Lay out ideas, images and tasks on one board, and edit it together.</p>
+            <p class="o_view_nocontent_smiling_face">Write the first note</p>
+            <p>A note is a Markdown file. A canvas is a board for ideas, images and tasks. Everyone in the project writes in them at once, here or in Obsidian.</p>
         </field>
     </record>
 
