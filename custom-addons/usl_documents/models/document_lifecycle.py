@@ -1499,7 +1499,11 @@ class UslDocument(models.Model):
         checksum = hashlib.sha256(content).hexdigest()
         operation = self.env["usl.document.operation"].sudo().create(
             {
-                "name": filename,
+                # The uploader did not send this file: its name is a detail of
+                # the document, and that person can lose access to it.
+                "name": _("Earlier version of a document")
+                if restored_from
+                else filename,
                 "state": "uploading",
                 "checksum": checksum,
                 "mime_type": content_type,

@@ -11,3 +11,4 @@ from . import test_document_form_note
 from . import test_single_copy
 from . import test_posted_expense_evidence
 from . import test_unsupported_file
+from . import test_upload_follow_up

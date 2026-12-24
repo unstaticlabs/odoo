@@ -19,6 +19,11 @@ CONFIDENTIALITIES = [
     ("hr", "HR restricted"),
     ("private", "Creator private"),
 ]
+# Odoo shows the name of a related record without a check of its rules. These
+# fields describe a document that the uploader can lose access to, so only the
+# people who read every document get them. The others use _workspace_values().
+DOCUMENT_DETAIL_GROUPS = "usl_documents.group_documents_manager"
+
 # From the widest audience to the narrowest one.
 CONFIDENTIALITY_ORDER = {"internal": 0, "accounting": 1, "hr": 2, "private": 3}
 

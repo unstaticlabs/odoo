@@ -226,7 +226,8 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertEqual(attached["confidentiality"], "accounting")
         operation = self._operation(result)
         self.assertEqual(
-            (operation.state, operation.document_id), ("archived", document),
+            (operation.state, operation.sudo().document_id.sudo(False)),
+            ("archived", document),
         )
         with self.assertRaises(UserError):
             operation.action_attach_existing()
@@ -291,7 +292,7 @@ class TestSingleCopy(SingleCopyCommon):
             self.assertNotIn("Secret name", str(result))
             self.assertFalse(result["existing_document_id"])
             self.assertIn("administrator", result["message"])
-            self.assertFalse(self._operation(result).document_id)
+            self.assertFalse(self._operation(result).sudo().document_id)
             with self.assertRaises(UserError):
                 self._operation(result).action_attach_existing()
             seen = self._operation(result, self.manager)._workspace_values()
@@ -445,7 +446,7 @@ class TestSingleCopy(SingleCopyCommon):
         self.env.invalidate_all()
         self.env.transaction.invalidate_access_cache()
         return operation.with_user(user).read(
-            ["state", "document_id", "target_document_id", "error_message"],
+            ["state", "display_name", "error_message"],
         )[0]
 
     def _assert_settled_without_a_name(self, document, *held):
@@ -455,11 +456,13 @@ class TestSingleCopy(SingleCopyCommon):
         for operation in held:
             stored = self._stored(operation, self.colleague)
             self.assertEqual(stored["state"], "archived")
-            self.assertFalse(stored["document_id"])
+            for name in ("document_id", "target_document_id"):
+                with self.assertRaises(AccessError):
+                    operation.with_user(self.colleague).read([name])
             values = operation.with_user(self.colleague)._workspace_values()
             self.assertNotIn("Restricted", str(stored) + str(values))
             self.assertFalse(values["document_id"])
-            self.assertEqual(values["confidentiality"], "internal")
+            self.assertFalse(values["confidentiality"])
 
     def _settle_by_hand(self, level):
         if level == "hr":

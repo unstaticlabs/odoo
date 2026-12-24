@@ -1936,7 +1936,7 @@ class TestDocuments(TransactionCase):
         operations = self.env["usl.document.operation"].with_user(self.user)
         held = operations.browse(retry["operation_id"])
         self.assertEqual(held.retry_of_id.id, result["operation_id"])
-        self.assertFalse(held.document_id)
+        self.assertFalse(held.sudo().document_id)
         self.assertEqual(
             [
                 (item["id"], item["name"], item["error"])

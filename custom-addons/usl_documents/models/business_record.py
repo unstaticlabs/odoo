@@ -309,7 +309,7 @@ class DocumentLinkMixin(models.AbstractModel):
         return {
             "state": operation.state,
             "operation_id": operation.id,
-            "document_id": operation.document_id.id or False,
+            "document_id": operation._document_for_reader().id,
         }
 
 

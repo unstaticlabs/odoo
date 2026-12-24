@@ -316,6 +316,11 @@ cannot read the linked document, their upload closes without its name or its
 level. The accounting entry of a posted expense gets the receipt that Documents
 already links to that expense, without another decision.
 
+A document can become restricted after its upload. The person who sent the file
+then reads the state of the upload and the name of the file, but not the title
+or the level of the document. The history of an upload gives the document, its
+level, and the archive context only to a Documents administrator.
+
 When two people send the same file at the same time, one upload goes to
 Paperless and the other waits in **Needs attention**. If the first upload fails,
 the second one is marked **Failed** and asks for the file again. An upload that

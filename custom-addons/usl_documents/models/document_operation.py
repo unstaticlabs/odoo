@@ -12,7 +12,7 @@ from odoo import (
 )
 from odoo.exceptions import AccessError, UserError
 
-from .document import CONFIDENTIALITIES
+from .document import CONFIDENTIALITIES, DOCUMENT_DETAIL_GROUPS
 from .paperless_client import (
     PaperlessError,
     PaperlessNotFound,
@@ -54,6 +54,7 @@ class UslDocumentOperation(models.Model):
         required=True,
         default="internal",
         readonly=True,
+        groups=DOCUMENT_DETAIL_GROUPS,
         help="Odoo access policy captured when the ingestion request was created.",
     )
     user_id = fields.Many2one(
@@ -61,12 +62,18 @@ class UslDocumentOperation(models.Model):
     )
     paperless_task_id = fields.Char(index=True, readonly=True)
     processing_started_at = fields.Datetime(readonly=True, index=True)
-    document_id = fields.Many2one("usl.document", readonly=True, ondelete="restrict")
+    document_id = fields.Many2one(
+        "usl.document",
+        readonly=True,
+        ondelete="restrict",
+        groups=DOCUMENT_DETAIL_GROUPS,
+    )
     target_document_id = fields.Many2one(
         "usl.document",
         string="Replacement root document",
         readonly=True,
         ondelete="restrict",
+        groups=DOCUMENT_DETAIL_GROUPS,
     )
     res_model = fields.Char(readonly=True)
     res_id = fields.Integer(readonly=True)
@@ -143,23 +150,53 @@ class UslDocumentOperation(models.Model):
             },
         )
 
+    @api.model
+    def _has_field_access(self, field, operation):
+        """Let the upload workflow use the fields that people cannot read.
+
+        A managed Agent keeps the field limits of its owner, in `sudo` too. The
+        workflow would then refuse the files that this Agent may attach.
+        """
+        if self.env.su and field.groups == DOCUMENT_DETAIL_GROUPS:
+            return True
+        return super()._has_field_access(field, operation)
+
+    def _document_for_reader(self):
+        """Return the document of this upload, if the current person can read it."""
+        self.ensure_one()
+        operation = self.sudo()
+        return (
+            (operation.document_id or operation.target_document_id)
+            .with_env(self.env)
+            ._filtered_access("read")
+        )
+
     def _confidentiality_values(self):
         """Give the level read back from the archive, or the requested one.
 
-        The level of a document belongs to those who can read the document.
+        The level of a document belongs to those who can read the document. When
+        this upload has a document that the person cannot read, give no level:
+        the requested one can be out of date, and says nothing to them.
         """
         self.ensure_one()
-        document = self.document_id._filtered_access("read").sudo()
-        if self.state == "archived" and document:
+        operation = self.sudo()
+        document = self._document_for_reader().sudo()
+        if operation.state == "archived" and document:
             return document.with_context(
                 lang=self.env.lang,
             )._confidentiality_values()
+        if not document and (
+            operation.state == "archived"
+            or operation.document_id
+            or operation.target_document_id
+        ):
+            return {"confidentiality": False, "confidentiality_label": False}
         labels = dict(
             self._fields["confidentiality"]._description_selection(self.env),
         )
         return {
-            "confidentiality": self.confidentiality,
-            "confidentiality_label": labels[self.confidentiality],
+            "confidentiality": operation.confidentiality,
+            "confidentiality_label": labels[operation.confidentiality],
         }
 
     def _held_document(self):
@@ -292,7 +329,7 @@ class UslDocumentOperation(models.Model):
                 with self.env.cr.savepoint():
                     values = as_uploader._waiting_outcome()
                     if values:
-                        context = dict(operation.context_json)
+                        context = dict(operation.sudo().context_json)
                         context.pop("waits_for_upload")
                         operation.sudo().write({**values, "context_json": context})
             except Exception:  # noqa: BLE001 - isolate independent queue items
@@ -336,12 +373,12 @@ class UslDocumentOperation(models.Model):
         record = self._held_source_record() if held else False
         # An administrator can settle an upload with a document that the
         # uploader cannot read: do not name it.
-        archived = self.document_id._filtered_access("read")
-        document = (
-            existing
-            if held
-            else archived or self.target_document_id._filtered_access("read")
-        )
+        operation = self.sudo()
+        archived = operation.document_id.with_env(self.env)._filtered_access("read")
+        target = operation.target_document_id.with_env(
+            self.env,
+        )._filtered_access("read")
+        document = existing if held else archived or target
         return {
             "id": self.id,
             "name": self.name,
@@ -363,7 +400,7 @@ class UslDocumentOperation(models.Model):
             "waiting": bool(
                 held
                 and not outcome
-                and (self.sudo().context_json or {}).get("waits_for_upload"),
+                and (operation.context_json or {}).get("waits_for_upload"),
             ),
             # A held file is in no document of its own: callers read
             # document_id as "archived there".
@@ -374,13 +411,13 @@ class UslDocumentOperation(models.Model):
             "can_attach": bool(
                 record
                 and existing.availability_state in ("available", "permission_error")
-                and not existing._level_conflicts_with(self.confidentiality)
+                and not existing._level_conflicts_with(operation.confidentiality)
                 and existing.has_access("write"),
             ),
             "record_name": record.display_name if record else False,
             "res_model": self.res_model,
             "res_id": self.res_id,
-            "target_document_id": self.target_document_id.id,
+            "target_document_id": target.id,
             "created_at": self.create_date,
             "retry_count": self.retry_count,
             **self._confidentiality_values(),
@@ -446,8 +483,9 @@ class UslDocumentOperation(models.Model):
             raise UserError(
                 _("The record of this upload no longer exists, or you cannot open it."),
             )
-        if document._level_conflicts_with(self.confidentiality):
-            raise UserError(document._held_message(record_level=self.confidentiality))
+        level = self.sudo().confidentiality
+        if document._level_conflicts_with(level):
+            raise UserError(document._held_message(record_level=level))
         version = document.sudo()._version_with_checksum(self.checksum)
         # The link settles this upload, with the related records that it names.
         document.link_to_record(
@@ -560,16 +598,17 @@ class UslDocumentOperation(models.Model):
         )
         if isinstance(paperless_id, str) and paperless_id.isdigit():
             paperless_id = int(paperless_id)
-        if not paperless_id and self.target_document_id:
-            paperless_id = self.target_document_id.paperless_id
+        target = self.sudo().target_document_id
+        if not paperless_id and target:
+            paperless_id = target.paperless_id
         if not paperless_id:
             return None
-        if self.target_document_id:
+        if target:
             # The supported update-version task returns the newly
             # consumed child document ID. Child versions are not exposed
             # as root resources by /api/documents/{id}/, so refresh the
             # root from the endpoint that created this task.
-            paperless_id = self.target_document_id.paperless_id
+            paperless_id = target.paperless_id
         return paperless_id
 
     def _poll_succeeded_task(self, task):
@@ -579,7 +618,7 @@ class UslDocumentOperation(models.Model):
         paperless_id = operation._poll_task_paperless_id(task)
         if not paperless_id:
             return
-        archive_context = getattr(operation, "context_json", False) or {}
+        archive_context = operation.sudo().context_json or {}
         missing = operation._missing_related_record(archive_context)
         client = self.env["usl.document"]._paperless()
         try:
@@ -654,10 +693,10 @@ class UslDocumentOperation(models.Model):
             metadata_catalog=metadata_catalog,
         )
         document_cache = self.env["usl.document"].sudo()
-        document = operation.target_document_id.sudo() or document_cache.search(
+        document = operation.sudo().target_document_id or document_cache.search(
             [("paperless_id", "=", paperless_id)], limit=1,
         )
-        if document and not operation.target_document_id:
+        if document and not operation.sudo().target_document_id:
             known_metadata_hashes = set(
                 document.version_ids.filtered(
                     lambda item: (
@@ -676,7 +715,7 @@ class UslDocumentOperation(models.Model):
                 or not self.env["usl.document"]._upload_can_reuse(
                     document,
                     operation,
-                    operation.context_json or {},
+                    operation.sudo().context_json or {},
                     operation._source_record_reference(),
                 )
             ):
@@ -688,7 +727,7 @@ class UslDocumentOperation(models.Model):
             # version. The cache follows Paperless's current version;
             # every historical checksum, including the received
             # original, remains on usl.document.version.
-            if not operation.target_document_id:
+            if not operation.sudo().target_document_id:
                 values["checksum"] = operation.checksum
             values["metadata_hash"] = operation.metadata_hash
             document.with_context(usl_documents_cache_write=True).write(values)
@@ -702,7 +741,7 @@ class UslDocumentOperation(models.Model):
         values.update(
             {
                 "company_id": operation.company_id.id,
-                "confidentiality": operation.confidentiality,
+                "confidentiality": operation.sudo().confidentiality,
                 "accounting_evidence": bool(
                     getattr(operation, "accounting_evidence", False),
                 ),
@@ -815,7 +854,7 @@ class UslDocumentOperation(models.Model):
                 company=operation.company_id,
                 availability_state="available",
             )
-            archive_context = operation.context_json or {}
+            archive_context = operation.sudo().context_json or {}
             if existing and not self.env["usl.document"]._upload_can_reuse(
                 existing,
                 operation,
@@ -864,19 +903,21 @@ class UslDocumentOperation(models.Model):
         if file_type and operation.source_attachment_id:
             operation._keep_unsupported_file_on_record(file_type)
             return
+        message = (
+            (
+                result_data.get("message")
+                or result_data.get("error_message")
+            )
+            if isinstance(result_data, dict)
+            else result_data
+        ) or task.get("result") or task.get("message")
+        if "duplicate of" in str(message or "").lower():
+            # Paperless names the other document, which the uploader may not
+            # be allowed to see.
+            message = self.env["usl.document"]._held_stored_message()
         operation.sudo().write({
             "state": "failed",
-            "error_message": (
-                (
-                    result_data.get("message")
-                    or result_data.get("error_message")
-                )
-                if isinstance(result_data, dict)
-                else result_data
-            )
-            or task.get("result")
-            or task.get("message")
-            or _("Paperless processing failed."),
+            "error_message": message or _("Paperless processing failed."),
         })
 
     @api.model
@@ -891,7 +932,7 @@ class UslDocumentOperation(models.Model):
             [("state", "=", "duplicate"), ("acknowledged", "=", False)],
             order="create_date, id",
         ).filtered(
-            lambda item: (item.context_json or {}).get("waits_for_upload"),
+            lambda item: (item.sudo().context_json or {}).get("waits_for_upload"),
         )._follow_first_upload()
         operations = self.search(
             [("state", "=", "processing")],

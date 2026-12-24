@@ -11,6 +11,7 @@ from .document import (
     ARCHIVE_MODES,
     ATTACHMENT_ORIGINS,
     CONFIDENTIALITY_ORDER,
+    DOCUMENT_DETAIL_GROUPS,
     DOCUMENT_ROLES,
 )
 from .paperless_client import (
@@ -564,7 +565,7 @@ class UslDocumentOperation(models.Model):
         index=True,
     )
     metadata_hash = fields.Char(readonly=True, index=True)
-    context_json = fields.Json(readonly=True)
+    context_json = fields.Json(readonly=True, groups=DOCUMENT_DETAIL_GROUPS)
     accounting_evidence = fields.Boolean(readonly=True)
     access_scope = fields.Selection(
         [("company", "Company policy"), ("linked_record", "Linked record access")],
