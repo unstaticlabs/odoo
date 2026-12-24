@@ -106,6 +106,9 @@ async function openChatterAttachment({
             if (message.includes("The original stays attached here")) {
                 expect(options).toEqual({ type: "success" });
                 expect.step("notified");
+            } else if (message.includes("cannot read this type")) {
+                expect(options).toEqual({ type: "info" });
+                expect.step("explained");
             } else if (message.includes("was unlinked")) {
                 expect(options).toEqual({ type: "success" });
                 expect.step("removal-notified");
@@ -180,6 +183,32 @@ test("native chatter attachment shows its real Documents processing phase", asyn
     await contains(
         ".o_usl_archiving_document[title='Documents is indexing this file']"
     );
+});
+
+const unsupportedDetail = {
+    state: "unsupported",
+    status_label: "This file stays on its record only",
+    operation_id: 41,
+    document_id: false,
+    error: "Documents cannot read this type of file (text/html), so it was not archived.",
+};
+
+test.tags("desktop");
+test("a file that Documents cannot read is explained without an alarm", async () => {
+    await openChatterAttachment({ initialDetail: unsupportedDetail });
+
+    await contains(".o_usl_document_failed", { count: 0 });
+    await click(".o_usl_document_unsupported");
+    await expect.waitForSteps(["explained"]);
+});
+
+test.tags("mobile");
+test("a file that Documents cannot read is explained in mobile Actions", async () => {
+    await openChatterAttachment({ mobile: true, initialDetail: unsupportedDetail });
+
+    await click(".o-mail-AttachmentList button[aria-label='Actions']");
+    await click(".dropdown-item", { text: "This file stays on its record only" });
+    await expect.waitForSteps(["explained"]);
 });
 
 test.tags("desktop");

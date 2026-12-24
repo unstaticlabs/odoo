@@ -7047,3 +7047,26 @@ msgstr "Exiger un score du modèle"
 #: model:ir.model.fields,field_description:usl_documents.field_usl_document_tag_rule_wizard__minimum_score
 msgid "Minimum score out of 100"
 msgstr "Score minimum sur 100"
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/paperless_client.py:0
+msgid "Documents cannot read this type of file (%(type)s), so it was not archived."
+msgstr "Documents ne sait pas lire ce type de fichier (%(type)s) : il n’a pas été archivé."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_bridge.py:0
+msgid "%(reason)s The original stays attached to its record."
+msgstr "%(reason)s L’original reste attaché à sa fiche."
+
+#. module: usl_documents
+#. odoo-python
+#: code:addons/usl_documents/models/attachment_native.py:0
+msgid "This file stays on its record only"
+msgstr "Ce fichier reste seulement sur sa fiche"
+
+#. module: usl_documents
+#: model:ir.model.fields.selection,name:usl_documents.selection__usl_document_operation__review_reason__unsupported_file
+msgid "Documents cannot read this type of file"
+msgstr "Documents ne sait pas lire ce type de fichier"

@@ -3345,6 +3345,189 @@ class TestDocuments(TransactionCase):
         self.assertEqual(action["params"]["res_model"], "res.partner")
         self.assertEqual(action["params"]["res_id"], partner.id)
 
+    def test_documents_user_opens_the_workspace_from_a_record(self):
+        """Opening Documents needs no right on the client action itself."""
+        self.assertFalse(self.user.has_group("base.group_system"))
+        document = self._document(339)
+        document.link_to_record("res.partner", self.partner_a.id)
+
+        action = self.partner_a.with_user(
+            self.user,
+        ).action_open_documents_workspace()
+
+        self.assertEqual(action["type"], "ir.actions.client")
+        self.assertEqual(action["tag"], "usl_documents.workspace")
+        self.assertEqual(action["params"]["res_model"], "res.partner")
+        self.assertEqual(action["params"]["res_id"], self.partner_a.id)
+        self.assertEqual(
+            action["context"]["allowed_company_ids"], self.company_a.ids,
+        )
+
+    def test_documents_user_lists_the_documents_of_a_contact(self):
+        """The contact mapping filters the list without a right on the mapping."""
+        mapped_correspondent = self._correspondent(
+            91, "Mapped supplier", partner_id=self.partner_a.id,
+        )
+        other_correspondent = self._correspondent(
+            92, "Other supplier", partner_id=self.partner_b.id,
+        )
+        unmapped_correspondent = self._correspondent(93, "Unmapped supplier")
+        mapped = self._document(341, correspondent_id=mapped_correspondent.id)
+        linked = self._document(342)
+        linked.link_to_record("res.partner", self.partner_a.id)
+        other = self._document(343, correspondent_id=other_correspondent.id)
+        unmapped = self._document(344, correspondent_id=unmapped_correspondent.id)
+        every = mapped | linked | other | unmapped
+        documents = self.env["usl.document"].with_user(self.user)
+        scope = ("id", "in", every.ids)
+
+        # The two forms the Documents app sends from a contact.
+        for filters in (
+            {
+                "linked_model": "res.partner",
+                "linked_id": self.partner_a.id,
+                "mapped_partner_id": self.partner_a.id,
+            },
+            {
+                "search_domain": [
+                    "|",
+                    ("mapped_contact_id", "=", self.partner_a.id),
+                    ("linked_record_ref", "=", f"res.partner:{self.partner_a.id}"),
+                ],
+            },
+        ):
+            with self.subTest(filters=sorted(filters)):
+                result = documents.workspace_data(workspace="all", **filters)
+                self.assertFalse(result.get("error"))
+                self.assertEqual(
+                    {item["id"] for item in result["documents"]},
+                    {mapped.id, linked.id},
+                )
+
+        for linked_state, expected in (
+            ("linked", {linked.id}),
+            ("unlinked", {mapped.id, other.id, unmapped.id}),
+        ):
+            with self.subTest(linked_state=linked_state):
+                result = documents.workspace_data(
+                    workspace="all", linked_state=linked_state, search_domain=[scope],
+                )
+                self.assertEqual(
+                    {item["id"] for item in result["documents"]}, expected,
+                )
+
+        for operator, value, expected in (
+            ("=", self.partner_a.id, mapped),
+            ("in", [self.partner_a.id, self.partner_b.id], mapped | other),
+            ("!=", self.partner_a.id, linked | other | unmapped),
+            ("=", False, linked | unmapped),
+            ("!=", False, mapped | other),
+        ):
+            with self.subTest(operator=operator, value=value):
+                for reader in (self.user, self.manager):
+                    found = documents.with_user(reader).search(
+                        [scope, ("mapped_contact_id", operator, value)],
+                    )
+                    self.assertEqual(set(found.ids), set(expected.ids))
+        self.assertEqual(
+            self.env["usl.paperless.correspondent"]
+            .with_user(self.user)
+            .search([("partner_visible_id", "=", self.partner_a.id)]),
+            mapped_correspondent,
+        )
+
+        # A contact the user cannot read finds nothing, and says nothing.
+        self.partner_b.company_id = self.company_b
+        self.assertFalse(
+            documents.search([("mapped_contact_id", "=", self.partner_b.id)]),
+        )
+        with self.assertRaises(AccessError):
+            documents.workspace_data(
+                workspace="all", mapped_partner_id=self.partner_b.id,
+            )
+
+    def test_archived_contact_keeps_its_mapped_documents(self):
+        correspondent = self._correspondent(
+            94, "Former supplier", partner_id=self.partner_a.id,
+        )
+        mapped = self._document(345, correspondent_id=correspondent.id)
+        self.partner_a.active = False
+        for reader in (self.user, self.manager):
+            with self.subTest(reader=reader.login):
+                result = (
+                    self.env["usl.document"]
+                    .with_user(reader)
+                    .workspace_data(
+                        workspace="all",
+                        linked_model="res.partner",
+                        linked_id=self.partner_a.id,
+                        mapped_partner_id=self.partner_a.id,
+                    )
+                )
+                self.assertFalse(result.get("error"))
+                self.assertEqual(
+                    [item["id"] for item in result["documents"]], mapped.ids,
+                )
+
+    def test_workspace_from_a_record_keeps_company_and_record_checks(self):
+        foreign = self.env["res.partner"].create(
+            {"name": "Company B only", "company_id": self.company_b.id},
+        )
+        with self.assertRaisesRegex(AccessError, "for this company"):
+            foreign.with_user(self.user).action_open_documents_workspace()
+
+        project = self.env["project.project"].create(
+            {
+                "name": "Followers only",
+                "company_id": self.company_a.id,
+                "privacy_visibility": "followers",
+            },
+        )
+        self.assertFalse(project.with_user(self.user).has_access("read"))
+        with self.assertRaises(AccessError):
+            project.with_user(self.user).action_open_documents_workspace()
+
+    def test_documents_user_opens_an_archived_attachment(self):
+        """The attachment and its document stay the only access conditions."""
+        self.assertFalse(self.user.has_group("base.group_system"))
+        attachment = (
+            self.env["ir.attachment"]
+            .with_context(usl_documents_skip_attachment_queue=True)
+            .create(
+                {
+                    "name": "archived-evidence.pdf",
+                    "raw": b"%PDF-1.4 archived evidence",
+                    "mimetype": "application/pdf",
+                    "res_model": "res.partner",
+                    "res_id": self.partner_a.id,
+                },
+            )
+        )
+        document = self._document(340)
+        self.env["usl.document.operation"].sudo().create(
+            {
+                "name": attachment.name,
+                "state": "archived",
+                "checksum": "a" * 64,
+                "company_id": self.company_a.id,
+                "source_attachment_id": attachment.id,
+                "source_attachment_checksum": attachment.checksum,
+                "document_id": document.id,
+            },
+        )
+
+        action = attachment.with_user(self.user).action_open_in_documents()
+
+        self.assertEqual(action["tag"], "usl_documents.workspace")
+        self.assertEqual(action["params"]["initial_document_id"], document.id)
+        self.assertEqual(action["params"]["res_id"], self.partner_a.id)
+
+        document.sudo().with_context(usl_documents_policy_write=True).write(
+            {"confidentiality": "hr"},
+        )
+        with self.assertRaises(AccessError):
+            attachment.with_user(self.user).action_open_in_documents()
+
     def test_company_smart_button_and_linked_workspace_include_trash(self):
         available = self._document(337, name="Available company evidence")
         trashed = self._document(338, name="Company evidence in Trash")

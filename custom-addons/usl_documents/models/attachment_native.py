@@ -133,6 +133,19 @@ class IrAttachment(models.Model):
             # Keep other authoritative evidence on the native business record and
             # classify it explicitly instead of feeding a permanent retry loop.
             return "unsupported_archive_format"
+        if (
+            self.usl_documents_policy_reason == "unsupported_archive_format"
+            and self.env["usl.document.operation"].sudo().search_count(
+                [
+                    ("source_attachment_id", "=", self.id),
+                    ("source_attachment_checksum", "=", self.checksum),
+                    ("review_reason", "=", "unsupported_file"),
+                ],
+                limit=1,
+            )
+        ):
+            # The name does not show it, but Paperless refused this content.
+            return "unsupported_archive_format"
         if self._usl_documents_inline_image_name.fullmatch(name):
             return "inline_message_image"
         if (
@@ -389,7 +402,11 @@ class IrAttachment(models.Model):
                     visible_document = document.with_user(
                         self.env.user,
                     )._filtered_access("read")
-                state = operation.state
+                state = (
+                    "unsupported"
+                    if operation.review_reason == "unsupported_file"
+                    else operation.state
+                )
                 status_label = {
                     "pending": _("Queued for Documents"),
                     "uploading": _("Sending to Documents"),
@@ -397,6 +414,7 @@ class IrAttachment(models.Model):
                     "archived": _("Open in Documents"),
                     "duplicate": _("Review the matching document"),
                     "failed": _("Documents archiving needs review"),
+                    "unsupported": _("This file stays on its record only"),
                 }[state]
                 details[str(attachment.id)] = {
                     "state": state,
@@ -461,7 +479,9 @@ class IrAttachment(models.Model):
             raise UserError(_("This attachment is not yet available in Documents."))
         document = document.with_user(self.env.user)
         document.check_access("read")
-        action = self.env.ref("usl_documents.action_documents_workspace").read()[0]
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "usl_documents.action_documents_workspace",
+        )
         record_name = self.res_name or self.name
         action["params"] = {
             "initial_document_id": document.id,

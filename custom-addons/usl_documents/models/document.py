@@ -593,17 +593,9 @@ class UslDocument(models.Model):
 
     @api.model
     def _search_mapped_contact(self, operator, value):
-        if operator not in ("=", "!=", "in", "not in"):
-            raise ValidationError(_("Unsupported mapped Contact filter."))
-        values = value if operator in ("in", "not in") else [value]
-        requested = [int(item) for item in values if item]
-        visible = self.env["res.partner"].search([("id", "in", requested)])
-        if operator in ("=", "in") and requested and not visible:
-            return [("id", "=", 0)]
-        normalized = visible.ids if operator in ("in", "not in") else (
-            visible.id if visible else False
+        return self.env["usl.paperless.correspondent"]._visible_mapping_domain(
+            "correspondent_id", operator, value,
         )
-        return [("correspondent_id.partner_id", operator, normalized)]
 
     def _compute_search_helpers(self):
         visible_by_document = self._accessible_active_links_by_document()
