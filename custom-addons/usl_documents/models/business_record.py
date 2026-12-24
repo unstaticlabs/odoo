@@ -137,7 +137,9 @@ class DocumentLinkMixin(models.AbstractModel):
             active_company_ids.append(company.id)
         record = self.with_context(allowed_company_ids=active_company_ids)
         record.check_access("read")
-        action = self.env.ref("usl_documents.action_documents_workspace").read()[0]
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "usl_documents.action_documents_workspace",
+        )
         action["context"] = {"allowed_company_ids": active_company_ids}
         action["params"] = {
             "res_model": record._name,

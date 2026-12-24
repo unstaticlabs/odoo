@@ -543,17 +543,33 @@ class UslPaperlessCorrespondent(models.Model):
 
     @api.model
     def _search_partner_visible(self, operator, value):
+        return self._visible_mapping_domain("id", operator, value)
+
+    @api.model
+    def _visible_mapping_domain(self, field_name, operator, value):
+        """Filter ``field_name``, a correspondent, on its mapped Contact.
+
+        Only Documents administrators may read the mapping itself, so it is
+        resolved here with elevated rights, for the Contacts the current user
+        can read. The result names correspondents, never a hidden Contact.
+        """
         if operator not in ("=", "!=", "in", "not in"):
             raise ValidationError(_("Unsupported mapped Contact filter."))
-        values = value if operator in ("in", "not in") else [value]
+        values = list(value) if operator in ("in", "not in") else [value]
         requested = [int(item) for item in values if item]
         visible = self.env["res.partner"].search([("id", "in", requested)])
-        if operator in ("=", "in") and requested and not visible:
-            return [("id", "=", 0)]
-        normalized = visible.ids if operator in ("in", "not in") else (
-            visible.id if visible else False
-        )
-        return [("partner_id", operator, normalized)]
+        correspondents = self.sudo().with_context(active_test=False)
+        domain = [
+            (
+                field_name,
+                "in",
+                correspondents.search([("partner_id", "in", visible.ids)]).ids,
+            ),
+        ]
+        if len(requested) < len(values):
+            mapped = correspondents.search([("partner_id", "!=", False)])
+            domain = ["|", *domain, (field_name, "not in", mapped.ids)]
+        return ["!", *domain] if operator in ("!=", "not in") else domain
 
     @api.model
     def _check_visible_partner_value(self, value):
