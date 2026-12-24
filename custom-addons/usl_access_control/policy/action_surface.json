@@ -1095382,7 +1095382,7 @@
       "delegates": [
         "rpc:report.project.task.user.get_property_definition"
       ],
-      "digest": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+      "digest": "f37477c40ca7a5c5301a5ada4b9433cedac404dcac71eb8c5bbd823c74715278",
       "guards": [],
       "key": "rpc:report.project.task.user.formatted_read_grouping_sets",
       "kind": "rpc",
@@ -1095390,11 +1095390,12 @@
       "model": "report.project.task.user",
       "modules": [
         "base",
+        "usl_project",
         "web"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "a1a777e1dea172173a503fe308b5b857a127e825dc9152494d1614819d68834a",
+      "runtime_digest": "65f3dbd2bd4644c43ed723d08b4cf14224550f477c84dbea1c6778e2d3340533",
       "sinks": [
         "sudo"
       ],
@@ -1095402,6 +1095403,10 @@
         {
           "line": 1648,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 30,
+          "path": "custom-addons/usl_project/models/task_report_search.py"
         },
         {
           "line": 699,
@@ -1096136,23 +1096141,31 @@
     {
       "abstract": false,
       "archiveable": false,
-      "digest": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+      "digest": "acb1dccf0f87fb17e8a1d88bc05dd4f90c182e7ee21a728762ad0374d23e09aa",
       "guards": [],
       "key": "rpc:report.project.task.user.search_count",
       "kind": "rpc",
       "method": "search_count",
       "model": "report.project.task.user",
       "modules": [
-        "base"
+        "base",
+        "usl_project"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "123617ed36078cbf6b54e9ac2229a2f8905d7189d3d85f5e9be5765bc082d666",
+      "runtime_digest": "e86509115fdf82f325c8a25859e061f6d24c867cc9e34bd8496070752aa90a2e",
       "sinks": [],
       "sources": [
         {
           "line": 1387,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 20,
+          "path": "custom-addons/usl_project/models/task_report_search.py"
+        },
+        {
+          "path": "custom-addons/usl_project/models/task_report_search.py"
         },
         {
           "path": "odoo/orm/models.py"
@@ -1432159,7 +1432172,7 @@
     {
       "abstract": true,
       "archiveable": false,
-      "digest": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188",
+      "digest": "834ad2536cb3b4752349f5d0c1968bc3c7d9861ca158fa0516fe45a06486f3bc",
       "guards": [],
       "key": "rpc:usl.home.service.search_records",
       "kind": "rpc",
@@ -1432170,7 +1432183,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "72a2c1b6f393e769c792c310777c348dc698136af4a72dbb55489a833918e80d",
+      "runtime_digest": "0edc1cd0458c840faff6a2dd5e7fa5ad1686f73b6f7d6dfa241e97e049d5858e",
       "sinks": [],
       "sources": [
         {
@@ -1791334,7 +1791347,7 @@
       "manifest_sha256": "e3d8d0cdf6b146e77f173656b63dac451f447253cb3cad355ec2077fc27ea6ee",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "909e8742f639d1e1a11b1bf847e3b09d09a518e405069e935d61f7b2e3b29f24",
+      "source_sha256": "e0c85234bcc9608ed0dfdf273dc1e2ecb482749cff3755ee8cfa2f069b547a80",
       "version": "saas~19.3.1.0.21"
     },
     {
@@ -1791383,7 +1791396,7 @@
       "manifest_sha256": "3acb0158a66bda18293ac2a1b3d394ead1fa8a902515df29c9b84a1f9ae5389d",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "c87ee9a80cc67b303653b3b191377511b328aa9e12a64d0d844b01ec0a8205be",
+      "source_sha256": "8ccdb683c75e4f201af0af455211f16e1fead6485f45350b852773838d1eb6cf",
       "version": "saas~19.3.1.0.27"
     },
     {
@@ -1791411,7 +1791424,7 @@
       "manifest_sha256": "a97249e58d9240eaf2e9a837604aae87b4bddd082b56cc89e858b9f6ae08a820",
       "name": "usl_voice",
       "origin": "custom",
-      "source_sha256": "9d56dab5db41e92ca44122f0361d96a604ecddfbdad0dcf79b7101292195fc23",
+      "source_sha256": "7215e63c67d4231fc571550d900f2f8f7cc52f82442c80a336fec3f92c31ef23",
       "version": "saas~19.3.1.0.1"
     },
     {

@@ -44444,6 +44444,10 @@
           "evidence_id": "upstream-sync-20261125",
           "rationale": "The native hierarchy read bounds the record count while keeping the existing access-checked search, grouping and read operations."
         },
+        "rpc:report.project.task.user.search_count": {
+          "evidence_id": "live-content-search-20261014",
+          "rationale": "Reviewed 2026-12-24 in docs/operations/content-search-action-risk-review.md: the native Tasks Analysis count retains its complete domain, ACLs and exact count; a search on the content of its tasks disables PostgreSQL JIT with the same transaction-local planner setting as the Task count and restores the prior state. No business mutation, elevation, global configuration or external effect."
+        },
         "rpc:task.share.wizard.hierarchy_read": {
           "evidence_id": "upstream-sync-20261125",
           "rationale": "The native hierarchy read bounds the record count while keeping the existing access-checked search, grouping and read operations."
@@ -45117,7 +45121,7 @@
         "rpc:report.project.task.user.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
         "rpc:report.project.task.user.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
         "rpc:report.project.task.user.search": "72cd2aa7b6f194e929852ac4af13fc378736e443896c4d349cb7d923890bbce2",
-        "rpc:report.project.task.user.search_count": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+        "rpc:report.project.task.user.search_count": "acb1dccf0f87fb17e8a1d88bc05dd4f90c182e7ee21a728762ad0374d23e09aa",
         "rpc:report.project.task.user.search_panel_select_multi_range": "77bf0512f04440aa993a082b6e084fd8dfc1486df3ae0aa6865a135c1c8cbd5a",
         "rpc:report.project.task.user.search_panel_select_range": "23487bc4cdee6a3adc6d0fa47b5c3830fbc62d87b41303390053ef47ba4882f2",
         "rpc:report.project.task.user.search_read": "9035afb34d7c59ab7196870c16cf74830c5a08ed59a4e5020c1f798c5499f866",
@@ -71262,11 +71266,11 @@
       "domain": "work_management",
       "evidence_id": "live-content-search-20261014",
       "id": "read_only.work_management.live_content_search",
-      "rationale": "Internal and selected-company validation precedes native caller-scoped reads; native Properties metadata and public identities retain their existing authority. Document reads reuse the governed facade and native form access is rechecked. Validated category exclusion partitions the same authorized catalog for progressive batches; activity matches stay in a native authorized subquery and identical property predicates retain exact owner scopes. The opt-in title suggestion joins only readable own-title fragments into the authorized native query, after an empty exact set, and restores its transaction-local similarity threshold. Immediate parent/project description matches reuse current native source ACLs, readable fields and company scopes. Relation openings revalidate the exact current edge and matching readable source; no relation is granted access by the result. Task rows add only a direct parent description relation, run after every own match; tasks reached only through a project description are returned as one grouping row, computed from the same authorized native queries and company scope.",
+      "rationale": "Internal and selected-company validation precedes native caller-scoped reads; native Properties metadata and public identities retain their existing authority. Document reads reuse the governed facade and native form access is rechecked. Validated category exclusion partitions the same authorized catalog for progressive batches; activity matches stay in a native authorized subquery and identical property predicates retain exact owner scopes. The opt-in title suggestion joins only readable own-title fragments into the authorized native query, after an empty exact set, and restores its transaction-local similarity threshold. Immediate parent/project description matches reuse current native source ACLs, readable fields and company scopes. Relation openings revalidate the exact current edge and matching readable source; no relation is granted access by the result. Task rows add only a direct parent description relation, run after every own match; tasks reached only through a project description are returned as one grouping row, computed from the same authorized native queries and company scope. That grouping row excludes the rows already listed on the first page, and later the own and parent-description matches, through a search field that evaluates the same authorized parent query.",
       "reviewed_digests": {
         "rpc:usl.home.service.get_search_result_action": "9a293e637c8b55b15c34f402f9d0f9ac7deab46cc6aa3f11e6df38d80b1706b0",
         "rpc:usl.home.service.search_documents": "a49109300ed02ed6c7f4fc6fb03b88a6af4f2960b76a2ba8e3b72b86e8401797",
-        "rpc:usl.home.service.search_records": "c7d6ed398d49f014922acf8c87561300d3f6eefe41803f62c9c208a02590b188"
+        "rpc:usl.home.service.search_records": "834ad2536cb3b4752349f5d0c1968bc3c7d9861ca158fa0516fe45a06486f3bc"
       }
     },
     {
@@ -207386,7 +207390,7 @@
       "domain": "native-aggregation",
       "evidence_id": "native-grouping-sets-read",
       "id": "native-formatted-grouping-sets-read",
-      "rationale": "The exact 165-module composed registry inherits native BaseModel SELECT grouping. The installed project.task helper chain retains personal-stage remapping and scoped content search; the HR Skills public override only adjusts hierarchical naming context. Native web expansion, temporal filling and related-label/fold sudo reads remain read formatting. Source review found no other installed grouping helper or formatter override. The former orm_write evidence was the substring _set inside _read_grouping_sets, not a product write. Actual override effects and helper-chain drift remain qualified. The six newly composed Mattermost, reconciliation-review and purchase-grouping models inherit the identical reviewed native formatter with no custom override; they use the same read-only classification.",
+      "rationale": "The exact 165-module composed registry inherits native BaseModel SELECT grouping. The installed project.task helper chain retains personal-stage remapping and scoped content search; Tasks Analysis (report.project.task.user) uses the same scoped content search and nothing else; the HR Skills public override only adjusts hierarchical naming context. Native web expansion, temporal filling and related-label/fold sudo reads remain read formatting. Source review found no other installed grouping helper or formatter override. The former orm_write evidence was the substring _set inside _read_grouping_sets, not a product write. Actual override effects and helper-chain drift remain qualified. The six newly composed Mattermost, reconciliation-review and purchase-grouping models inherit the identical reviewed native formatter with no custom override; they use the same read-only classification.",
       "reviewed_digests": {
         "rpc:_unknown.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:account.account.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
@@ -207946,7 +207950,7 @@
         "rpc:report.product.report_producttemplatelabel4x7.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:report.product.report_producttemplatelabel_dymo.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:report.product.report_producttemplatelabel_zpl.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
-        "rpc:report.project.task.user.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+        "rpc:report.project.task.user.formatted_read_grouping_sets": "f37477c40ca7a5c5301a5ada4b9433cedac404dcac71eb8c5bbd823c74715278",
         "rpc:report.report_xlsx.abstract.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:report.report_xlsx.partner_xlsx.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
         "rpc:report.report_xlsx_helper.test_partner_xlsx.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
@@ -225658,7 +225662,9 @@
         "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_native_pivot_content_execution_and_nested_schema_scope",
         "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_content_execution_transaction_and_exception_boundaries",
         "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_content_execution_preserves_pending_orm_write",
-        "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_content_execution_readonly_and_ended_transaction"
+        "custom-addons/usl_project/tests/test_task_content_search.py::TestTaskContentSearch.test_content_execution_readonly_and_ended_transaction",
+        "custom-addons/usl_project/tests/test_task_report_search.py::TestTaskReportSearch.test_a_text_search_in_tasks_analysis_runs_without_jit",
+        "custom-addons/usl_project/tests/test_task_report_search.py::TestTaskReportSearch.test_a_task_without_access_stays_out_of_the_report_search"
       ]
     },
     "mattermost-module-20261020": {
