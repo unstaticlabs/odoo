@@ -884,7 +884,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         epoch = room.epoch
         page.type(" two", "one")
         before = await self.store.git("rev-parse", "HEAD")
-        skipped = await self.store.move(source, target, [
+        await self.store.move(source, target, [
             {"path": "Studio/Open.md", "old": "[[Idea]]", "new": "[[Thought]]"},
             {"path": "Shop/Closed.md", "old": "(Idea.md)", "new": "(../Studio/Archive/Thought.md)"},
             {"path": "Studio/Board.canvas", "old": "[[Idea]]", "new": "[[Thought]]"},
@@ -893,7 +893,6 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             {"path": "Studio/Missing.md", "old": "x", "new": "y"},
             {"path": "../out.md", "old": "x", "new": "y"},
         ])
-        self.assertEqual(skipped, ["Studio/Open.md", "Studio/Missing.md", "../out.md"])
         self.assertEqual((self.raw(target), (self.root / source).exists()), ("one three\r\n", False))
         self.assertEqual(str(reader), "See [[Thought]] and [[Thought]].\n[[Ideal]]\n")
         self.assertEqual(self.raw("Studio/Open.md"), "See [[Thought]] and [[Thought]].\r\n[[Ideal]]\n")
@@ -944,7 +943,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.prepare()
         asked = ("Studio/Idea.md", "Studio/Idea 2.md", [{"path": "Studio/Other.md", "old": "Idea", "new": "Idea 2"}, {"path": "Studio/Idea 2.md", "old": "no", "new": "x"}])
         for start in range(3):
-            self.assertEqual(await self.store.move(*asked), ["Studio/Idea 2.md"])
+            await self.store.move(*asked)
             self.assertEqual(self.raw("Studio/Other.md"), "[[Idea 2]]\n")
             if start == 1:
                 self.store = rooms.Store(self.root, self.state)
@@ -1066,7 +1065,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         page.room.save()
         with patch.object(rooms, "write_atomic", fills), self.assertLogs("usl.knowledge.live"):
             moves = True
-            self.assertEqual(await self.store.move(*asked), [])
+            await self.store.move(*asked)
         for room in self.store.rooms.values():
             room.save()
         self.assertEqual((self.raw("Studio/New/Thought.md"), self.raw("Studio/Other.md")), ("one two three\n", "[[Thought]]\n"))
@@ -1078,7 +1077,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             with patch.object(rooms, "LOCKED", 0.05), self.assertRaises(TimeoutError):
                 await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
         self.assertEqual(self.raw(), "one\n")
-        self.assertEqual(await self.store.move("Studio/Idea.md", "Studio/Thought.md", []), [])
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
 
     async def test_a_page_that_was_sent_away_writes_in_no_other_note(self):
         await self.store.prepare()
@@ -1138,6 +1137,12 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         # Back again, at once.
         await self.store.move("Studio/Thought.md", "Studio/Idea.md", [])
         self.assertEqual([left("Studio/Idea.md", now + wait) for wait in (-600, 5)], [True, False])
+        # Renamed in Git: Odoo gives passes for the former name until it knows.
+        await self.store.take_name("Studio/Idea.md", "Studio/Thought.md")
+        self.assertTrue(left("Studio/Idea.md", now + 3600))
+        self.store.told("Studio/Thought.md", ["Studio/Idea.md"])
+        self.assertEqual([left("Studio/Idea.md", now + wait) for wait in (5, 60)], [True, False])
+        self.assertEqual(self.store.names_before("Studio/Thought.md"), [])
 
     def test_paths_stay_inside_the_checkout(self):
         for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", ".obsidian/x.md", "note.txt"):

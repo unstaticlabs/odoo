@@ -684,6 +684,13 @@ class Store:
                 names.append(move["from"])
         return names[1:]
 
+    def told(self, path: str, names: list[str]) -> None:
+        """Odoo has the new name of a file. Until then it gives passes for the former ones."""
+        for move in self.moves:
+            if move["to"] in (path, *names) and move["from"] in names and move.get("untold"):
+                move |= {"untold": False, "told": time.time()}
+        self._keep_moves()
+
     async def take_name(self, source: str, target: str) -> None:
         """Give a note the name it has in Git; the caller holds the lock."""
         await self._new_move(source, target, [], untold=True)
@@ -693,18 +700,19 @@ class Store:
     def left(self, path: str, signed: float) -> bool:
         """Whether a pass is for the file that this place had before a move."""
         last = next((move for move in reversed(self.moves) if path in (move["from"], move["to"])), None)
-        return bool(last) and signed < (last["at"] + MOVING if last["from"] == path else last["at"] - 1)
+        if last and last["from"] == path:
+            return bool(last.get("untold")) or signed < last.get("told", last["at"]) + MOVING
+        return bool(last) and signed < last["at"] - 1
 
-    async def move(self, source: str, target: str, edits: list[dict], apart: list[str] = (), new: bool = False) -> list[str]:
+    async def move(self, source: str, target: str, edits: list[dict], apart: list[str] = (), new: bool = False) -> None:
         """Give a canvas or a note another path, with its history, and change what other files say of it.
 
         The canvases of the folders `apart` keep its former name: their readers may not know
-        the new one. A `new` note may have no file yet. Return the files where one of the
-        `edits` had nothing to replace. Safe to ask twice.
+        the new one. A `new` note may have no file yet. Safe to ask twice.
         """
         self.resolve(source), self.resolve(target)
         if source == target:
-            return []
+            return
         async with asyncio.timeout(LOCKED):
             await self.git_lock.acquire()
         try:
@@ -728,7 +736,6 @@ class Store:
                     _logger.exception("The move of %s to %s is not committed yet", source, target)
                     now = time.monotonic()
                     self.pending.setdefault(target, {"since": now, "last": now, "authors": {}, "paths": {target}})
-            return move["skipped"]
         finally:
             self.git_lock.release()
 
@@ -745,7 +752,7 @@ class Store:
             room.save()
         self._check_move(source, target)
         self._set_aside(source, target)
-        move = {"from": source, "to": target, "at": time.time(), "edits": edits, "skipped": [], "uncommitted": {}, **said}
+        move = {"from": source, "to": target, "at": time.time(), "edits": edits, "uncommitted": {}, **said}
         self.moves = [*self.moves[1 - MOVES:], move]
         try:
             self._keep_moves()
@@ -805,7 +812,7 @@ class Store:
             room.move(target)
         self.wrote(target)
 
-        changed, skipped = {target}, []
+        changed = {target}
         showing = {*await asyncio.to_thread(self._showing, source), *(path for path, room in self.rooms.items() if room.kind is canvas_doc)}
         for path in showing:
             if path.split("/")[0] not in move.get("apart", []) and canvas_doc.move_file(self.room(path).doc, source, target):
@@ -813,8 +820,6 @@ class Store:
         for edit in move["edits"]:
             if self._replace(edit["path"], edit["old"], edit["new"]):
                 changed.add(edit["path"])
-            elif edit["path"] not in skipped:
-                skipped.append(edit["path"])
         for path in changed:
             if room := self.rooms.get(path):
                 try:
@@ -823,7 +828,7 @@ class Store:
                     _logger.exception("%s cannot be saved yet", path)
         for path in {source, *changed}:
             move["uncommitted"].setdefault(self.folder_of(path), []).append(path)
-        move["edits"], move["skipped"] = None, skipped
+        move["edits"] = None
         try:
             self._keep_moves()
         except OSError:

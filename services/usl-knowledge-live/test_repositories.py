@@ -1446,6 +1446,17 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone((await self.link(deleted=[*since], since={"Studio/Idea.md": time.time()}))["problem"])
         self.assertEqual((self.in_git(), page.problem(), (self.root / "Studio/Idea.md").exists()), ([], "deleted", False))
 
+    async def test_a_note_changed_in_git_before_its_deletion_and_sent_after_it(self):
+        self.push({"Idea.md": "one\n"})
+        await self.link()
+        since = {"Studio/Idea.md": time.time()}
+        self.push({"Idea.md": "one, from the train\n"})
+        self.assertIsNone(self.links.stays("Studio/Idea.md"))
+        await self.link(deleted=[*since], since=since)
+        self.assertEqual((self.in_git(), self.note()), (["Idea.md"], "one, from the train\n"))
+        # Odoo learns it from here: the time of the change is no answer.
+        self.assertEqual((self.links.stays("Studio/Idea.md"), self.links.leaving("Studio/Idea.md")), (since["Studio/Idea.md"], False))
+
     async def test_only_the_notes_written_here_go_to_another_address(self):
         self.push({"Theirs.md": "secret\n", "Edited.md": "one\n"})
         await self.link()
@@ -1516,7 +1527,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.push({"Idea.md": "one\n\ntwo\n", "Other.md": "[[Idea]]\n"})
         await self.link()
         edits = [{"path": "Studio/Other.md", "old": "[[Idea]]", "new": "[[Thought]]"}]
-        self.assertEqual(await self.store.move("Studio/Idea.md", "Studio/Deep/Thought.md", edits), [])
+        await self.store.move("Studio/Idea.md", "Studio/Deep/Thought.md", edits)
         self.assertIsNone((await self.link())["problem"])
         self.assertEqual(self.in_git(), ["Deep/Thought.md", "Other.md"])
         self.assertEqual(self.git("log", "-1", "--format=%s", "main", at=self.team).strip(), "docs: move Studio/Idea.md to Studio/Deep/Thought.md")

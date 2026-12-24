@@ -184,6 +184,10 @@ class Repositories:
         """Whether Odoo deleted this file, which is still here."""
         return any(path in self._to_delete(folder) for folder in self.links)
 
+    def stays(self, path: str) -> float | None:
+        """When Odoo deleted this file, if that is settled: when it is here, somebody made it again or went on in it."""
+        return next((link.get("since", {}).get(path) for link in self.links.values() if path in link.get("done", [])), None)
+
     async def report(self, folder: str) -> dict:
         waiting = self._to_delete(folder)
         found = (str(file.relative_to(self.store.root)) for file in (self.store.root / folder).rglob("*.canvas") if file.is_file())

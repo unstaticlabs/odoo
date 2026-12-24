@@ -245,10 +245,10 @@ async def move(request) -> Response:
     try:
         claims = await read_pass((await request.body()).decode(), "move")
         source, target = claims["from"], claims["to"]
-        skipped = await store.move(source, target, claims.get("edits", []), claims.get("apart", []), claims.get("new", False))
+        await store.move(source, target, claims.get("edits", []), claims.get("apart", []), claims.get("new", False))
         if await request.is_disconnected():
             store.not_told(source, target)
-        return JSONResponse({"moved": True, "skipped": skipped})
+        return JSONResponse({"moved": True})
     except Conflict as error:
         return JSONResponse({"error": str(error)}, status_code=409)
     except (PermissionError, ValueError):
@@ -277,7 +277,7 @@ async def lifespan(app):
 
 store = Store(Path(os.environ["USL_KNOWLEDGE_ROOT"]), Path(os.environ["USL_KNOWLEDGE_STATE"]))
 repositories = Repositories(store)
-reports = Reports(store, _tell_odoo, repositories.leaving)
+reports = Reports(store, _tell_odoo, repositories.leaving, repositories.stays)
 app = Starlette(
     routes=[
         WebSocketRoute("/live", live),

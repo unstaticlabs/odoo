@@ -103,24 +103,23 @@ that a canvas shows, or that a note names, in the folder of its project.
 ## A file that moves
 
 Odoo sends `POST /move`, with a signed `{"aud": "move", "from", "to", "edits": [{"path",
-"old", "new"}], "apart": [folders], "new"}` as its body, to give a canvas or a note another path. The answer is
-`{"moved": true, "skipped": [paths]}`: the files where one of the `edits` had nothing to
-replace.
+"old", "new"}], "apart": [folders], "new"}` as its body, to give a canvas or a note another path.
 
 - The document goes on, with its history, journal and versions. The pages that show it
   are closed with 4401. They ask Odoo for a pass, find the same document at the new
   place, and send what was not confirmed.
-- `edits` replace exact words, wherever they are, in notes and in the text cards of
+- `edits` replace a link, wherever it is except in code, in notes and in the text cards of
   canvases. A card that shows the file shows it at its new place; Odoo sends no edit
   for it. All this is live too, and one commit.
 - The canvases of the folders `apart` keep its former name: their readers may not know the
-  new one. `new` says that nobody opened this note yet, so that it may have no file.
+  new one. `new` says that Odoo never heard of the file of this note: it may have none.
 - 409 refuses a target that exists, also in other capitals (`exists`), a source that is not
   there (`unknown`), and a name that cannot be shared (`name`). 503 says that nothing
   moved: the disk is full, or a synchronisation takes more than 10 seconds.
 - Asked twice, it is done once. After a stop in the middle, the next start finishes it.
 - A pass that Odoo gave for the old path before the move, or in the 15 seconds after it, is
-  refused: it would make an empty file there. After that, the old path is free for another
+  refused: it would make an empty file there. When the new name comes from Git, that is
+  until 15 seconds after Odoo has it. After that, the old path is free for another
   file, which has its own versions.
 - What Git still changes under the old name goes to the new one. `moves.json`, in
   `USL_KNOWLEDGE_STATE`, holds the last 5,000 moves.
@@ -137,8 +136,12 @@ after 15. It finds what another program changed within a minute.
   zones, and a link for each card that shows a canvas or a note. `null` tells that a note is
   gone. `at` is when the file changed, in seconds. `was` holds the names that a note had
   before Git gave it another one.
-- Odoo answers `{"known": true, "later": [paths]}`. The files of a folder that has no
-  project yet go again with the next list of repositories. After `{"known": false}`, this
+- Odoo answers `{"known": true, "later": [paths], "new": [paths]}`. The files of a folder that
+  has no project yet go again with the next list of repositories. For a `new` name, Odoo made
+  nothing: it may have renamed that note while the report was on its way. This service, which
+  knows by then, reads it again and sends it with `"new": true` if there is such a file.
+- `stays` is the time of the deletion in Odoo that this file outlived, because somebody wrote
+  in it after that or made it again. Odoo shows it again. After `{"known": false}`, this
   service waits for the next key.
 - What Odoo did not take goes again, after a minute at most. The key and the notes that
   Odoo knows are in `USL_KNOWLEDGE_STATE/reports.json`.

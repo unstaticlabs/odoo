@@ -27,9 +27,10 @@ PAUSE = 60.0
 
 
 class Reports:
-    def __init__(self, store: Store, call, leaving=lambda path: False) -> None:
+    def __init__(self, store: Store, call, leaving=lambda path: False, stays=lambda path: None) -> None:
         # `call` gives the files to Odoo and returns its answer. `leaving`: Odoo deleted this one.
-        self.store, self.call, self.leaving = store, call, leaving
+        # `stays`: when it did, for one that is here after all.
+        self.store, self.call, self.leaving, self.stays = store, call, leaving, stays
         self.file = store.state_root / "reports.json"
         self.key: str | None = None
         # Odoo said that the key is too old: the next list of repositories has another one.
@@ -39,6 +40,8 @@ class Reports:
         self.seen: dict[str, tuple] = {}
         # When each file that Odoo does not have yet changed first, and last.
         self.waiting: dict[str, tuple[float, float]] = {}
+        # Files whose name Odoo does not know. It may have changed that name while it was told of them.
+        self.new: set[str] = set()
         # Files of a folder that has no project yet.
         self.later: set[str] = set()
         self.looked = self.retry_at = float("-inf")
@@ -150,7 +153,8 @@ class Reports:
             if said and size > BYTES:
                 break
             stamps[path] = stamp
-            said.append({"path": path, "text": text, **({"was": was} if stamp and (was := self.store.names_before(path)) else {})})
+            more = {"was": self.store.names_before(path), "new": path in self.new, "stays": self.stays(path)} if stamp else {}
+            said.append({"path": path, "text": text, **{key: value for key, value in more.items() if value}})
         return said, stamps, silent
 
     async def _send(self, due: dict[str, tuple[float, float]]) -> None:
@@ -161,6 +165,7 @@ class Reports:
         for path in {*silent, *(due.keys() - {*wanted})}:
             self.waiting.pop(path, None)
         self.known -= {*silent}
+        self.new -= {*silent}
         if not said:
             return
         for note in said:
@@ -182,9 +187,16 @@ class Reports:
             self.refused = True
             return
         self.pause, self.size = 0.0, min(FILES, 2 * self.size)
-        known = set(self.known)
+        known, new, later = set(self.known), {*answer.get("new", [])}, {*answer.get("later", [])}
+        self.new = self.new - stamps.keys() | new & stamps.keys()
         for note in said:
             path = note["path"]
+            if path in self.new:
+                # Read once more: if Odoo gave it another name meanwhile, that is known here by now.
+                self.waiting[path] = (float("-inf"),) * 2
+                continue
+            if note.get("was") and path not in later:
+                self.store.told(path, note["was"])
             if self.waiting.get(path) == due[path]:
                 del self.waiting[path]
             if stamps[path]:
@@ -193,7 +205,7 @@ class Reports:
             else:
                 self.seen.pop(path, None)
                 known.discard(path)
-        self.later |= {*answer.get("later", [])} & stamps.keys()
+        self.later |= later & stamps.keys()
         if known != self.known:
             self.known = known
             self._keep()

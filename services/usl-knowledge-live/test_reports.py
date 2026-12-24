@@ -161,6 +161,21 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         # The key is still here, and the old name of a note that moved is not a note that is gone.
         self.assertEqual(await self.told(), {"Studio/Stays.md": "Stays", "Studio/Goes.md": None, "Studio/Moved.md": "Moves"})
 
+    async def test_a_note_that_odoo_renames_while_it_hears_of_it(self):
+        self.answer = lambda notes: {"known": True, "new": [note["path"] for note in notes if not note.get("new")]}
+        self.write("Studio/Idea.md", "one")
+        self.write("Studio/Other.md", "two")
+        self.reports.renew("key")
+        self.reports.looked = float("-inf")
+        await self.reports.step()
+        self.assertEqual([(note["path"], note.get("new")) for note in self.calls[0][1]], [("Studio/Idea.md", None), ("Studio/Other.md", None)])
+        await self.store.move("Studio/Idea.md", "Studio/Thought.md", [])
+        # Odoo has the new name, and makes nothing for the old one.
+        self.answer = {"known": True}
+        self.assertEqual(await self.told(after=4), {"Studio/Other.md": "two", "Studio/Thought.md": "one"})
+        self.assertEqual({note["path"]: note.get("new") for _key, notes in self.calls for note in notes}, {"Studio/Other.md": True, "Studio/Thought.md": None})
+        self.assertEqual((self.reports.new, self.reports.waiting), (set(), {}))
+
     async def test_a_move_that_odoo_did_not_wait_for(self):
         self.write("Studio/Idea.md", "one")
         self.reports.renew("key")
@@ -171,6 +186,8 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         # Both in one call: that is how Odoo knows that it is the same note.
         self.assertEqual(len(self.calls), 1)
         self.assertEqual({note["path"]: note.get("was") for note in self.calls[0][1]}, {"Studio/Idea.md": None, "Studio/Thought.md": ["Studio/Idea.md"]})
+        # Once is enough.
+        self.assertFalse(self.store.is_untold("Studio/Idea.md"))
         # Stopped in the middle.
         with patch.object(self.store, "_showing", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             await self.store.move("Studio/Thought.md", "Studio/Last.md", [])

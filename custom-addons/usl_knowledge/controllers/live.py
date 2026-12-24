@@ -16,4 +16,4 @@ class LivePass(http.Controller):
         env = request.env(user=SUPERUSER_ID, su=True)
         if (live_service.read_pass(env, token) or {}).get("aud") != "report":
             return {"known": False}
-        return {"known": True, "later": env["usl.knowledge.canvas"]._take_report(notes)}
+        return {"known": True, **env["usl.knowledge.canvas"]._take_report(notes)}

@@ -43,7 +43,11 @@ class NoteCase(CanvasCase):
         self.addCleanup(mover.stop)
 
     def report(self, at=1798000000, **files):
-        return self.Files._take_report([{"path": path, "text": text, "at": at} for path, text in files.items()])
+        said = [{"path": path, "text": text, "at": at} for path, text in files.items()]
+        answer = self.Files._take_report(said)
+        # As the live service does.
+        self.Files._take_report([{**file, "new": True} for file in said if file["path"] in answer["new"]])
+        return answer["later"]
 
 
 @tagged("post_install", "-at_install")
@@ -153,6 +157,10 @@ class TestNote(NoteCase):
         shelf.place = ""
         self.assertEqual(shelf.text.split(" ")[0], "[up](Heat/Big/Kiln.md)")
         self.assertEqual(self.moved[-1][:2], ("Demo studio/Rooms/Shelf.md", "Demo studio/Shelf.md"))
+        # Nor does a link say that a note its readers cannot open has the new name.
+        self.note("Hearth", project=self.private)
+        self.kiln.name = "Hearth"
+        self.assertIn("[[Hearth]]", self.week.text)
         # The new name is not enough any more when another note has it.
         self.note("Oven")
         self.kiln.name = "Oven"
@@ -257,6 +265,50 @@ class TestNote(NoteCase):
         self.assertFalse(self.kiln.active)
         self.assertEqual(self.Files.search([("path", "=", "Private/Oven.md")]).project_id, self.private)
 
+    def test_a_note_renamed_here_while_its_report_is_on_its_way(self):
+        old = self.kiln.path
+        self.kiln.name = "Oven"
+        said = {"path": old, "text": "It heats", "at": 0}
+        self.assertEqual(self.Files._take_report([said]), {"later": [], "new": [old]})
+        self.assertFalse(self.Files.search([("path", "=", old)]))
+        # The live service read it again: there is another file with this name.
+        self.assertEqual(self.Files._take_report([{**said, "new": True}]), {"later": [], "new": []})
+        self.assertEqual(self.Files.search([("path", "=", old)]).text, "It heats")
+
+    def test_a_note_takes_in_git_the_name_of_a_deleted_one(self):
+        self.week.unlink()
+        self.report(**{self.kiln.path: "Heat"})
+        old = self.kiln.path
+        self.Files._take_report([{"path": old, "text": None, "at": 0}, {"path": "Demo studio/Week.md", "text": "Heat, and more", "at": 0, "was": [old]}])
+        self.assertEqual((self.kiln.path, self.kiln.text, self.kiln.active), ("Demo studio/Week.md", "Heat, and more", True))
+        self.assertEqual((self.week.path, self.week.active), ("Demo studio/Week 2.md", False))
+        # Nobody had it open: only its text tells.
+        shelf = self.note("Shelf", "Of oak")
+        self.report(**{shelf.path: None, "Demo studio/Week 2.md": "Of oak"})
+        self.assertEqual((shelf.path, shelf.active, self.week.active), ("Demo studio/Week 2.md", True, False))
+
+    def test_a_note_that_outlived_its_deletion_is_back(self):
+        """Somebody changed it in Git before the deletion, and sent that after it."""
+        self.report(**{self.kiln.path: "Heat"})
+        self.kiln.unlink()
+        since = self.kiln._deleted_since()
+        said = {"path": self.kiln.path, "text": "Heat, from the train", "at": since - 300}
+        for more in ({}, {"stays": since - 60}):
+            self.Files._take_report([{**said, **more}])
+            self.assertFalse(self.kiln.active)
+        self.Files._take_report([{**said, "stays": since}])
+        self.assertEqual((self.kiln.active, self.kiln.text), (True, "Heat, from the train"))
+
+    def test_a_note_nobody_opened_has_no_file_yet(self):
+        new = self.Files.with_user(self.member).create({"name": "Idea", "kind": "note", "project_id": self.project.id})
+        new.name = "Thought"
+        self.assertTrue(self.said.pop()["new"])
+        self.report(**{new.path: ""})
+        new.name = "Idea"
+        self.assertFalse(self.said.pop()["new"])
+        new.rename(name="")
+        self.assertEqual((new.name, new.path), ("Idea", "Demo studio/Idea.md"))
+
     def test_a_page_of_a_note(self):
         kiln = self.kiln.with_user(self.member)
         self.assertEqual({key: kiln.open_info()[key] for key in ("name", "kind", "place", "text", "write", "delete")}, {
@@ -342,6 +394,12 @@ class TestNote(NoteCase):
     def test_a_card_shows_words(self):
         text = "---\ntags: [a]\n---\n# Title\n\n> [!note] **Bold** and _soft_ words\n- [x] See [[Folder/Kiln|the kiln]] or [this](a.md)\n\n```js\ncode()\n```\n![[image.png]]\n| a | b |\n|---|---|\n| snake_case | 2 * 3 |"
         self.assertEqual(plain(text), "Bold and soft words\nSee the kiln or this\ncode()\na b\nsnake_case 2 * 3")
+        # Signs that nothing closes take no longer than words.
+        start = time.monotonic()
+        for odd in ("[", "[[a", "![", "[](", "![](", "<!--", "a/", "%%", "`", "](", "<"):
+            plain(f"[[{odd * 30000}")
+            list(links(f"[[{odd * 30000}"))
+        self.assertLess(time.monotonic() - start, 20)
 
 
 @tagged("post_install", "-at_install")
@@ -354,6 +412,6 @@ class TestReport(HttpCase, NoteCase):
         for token in ("", "wrong", live_service._sign(self.env, {"aud": "canvas"}, 60)):
             self.assertEqual(send(token), {"known": False})
         self.assertNotEqual(self.kiln.text, "Changed")
-        self.assertEqual(send(live_service._sign(self.env, {"aud": "report"}, 60)), {"known": True, "later": []})
+        self.assertEqual(send(live_service._sign(self.env, {"aud": "report"}, 60)), {"known": True, "later": [], "new": []})
         self.kiln.invalidate_recordset()
         self.assertEqual(self.kiln.text, "Changed")

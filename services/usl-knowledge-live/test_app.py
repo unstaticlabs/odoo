@@ -236,7 +236,7 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.request("POST", "/move", b"old"))[0], 403)
             for _ in range(2):
                 status, body = await self.request("POST", "/move", b"move")
-                self.assertEqual((status, json.loads(body)), (200, {"moved": True, "skipped": ["Moves/Other.md"]}))
+                self.assertEqual((status, json.loads(body)), (200, {"moved": True}))
             for token, status, error in (("unknown", 409, b"unknown"), ("exists", 409, b"exists"), ("outside", 403, b"")):
                 said_status, body = await self.request("POST", "/move", token.encode())
                 self.assertEqual(said_status, status)

@@ -191,7 +191,7 @@ class KnowledgeCanvas(models.Model):
                 raise UserError(_("Rename or move one note at a time."))
             for note in moving:
                 note._move(name or note.name, note.place if place is None else place)
-            if name and (notes := self.filtered(lambda file: file.kind == "note")):
+            if "name" in vals and (notes := self.filtered(lambda file: file.kind == "note")):
                 vals.pop("name")
                 super(KnowledgeCanvas, self - notes).write({"name": name})
         vals.pop("kind", None)
