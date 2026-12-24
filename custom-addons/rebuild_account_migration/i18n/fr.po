@@ -13756,6 +13756,16 @@ msgstr "Écritures comptabilisées sur la période : %(count)s."
 #. module: rebuild_account_migration
 #. odoo-python
 #: code:addons/rebuild_account_migration/models/closing_evaluators.py:0
+msgid ""
+"Enter the code of the Current Year Earnings account for this company, then "
+"refresh the controls."
+msgstr ""
+"Renseignez le code du compte Bénéfices de l’exercice en cours de cette "
+"société, puis actualisez les contrôles."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/closing_evaluators.py:0
 msgid "The FEC export tool is unavailable."
 msgstr "L’assistant d’export FEC est indisponible."
 
