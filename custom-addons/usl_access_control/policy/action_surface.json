@@ -3580,7 +3580,7 @@
       ],
       "sources": [
         {
-          "line": 629,
+          "line": 623,
           "path": "addons/web/static/src/search/search_model.js"
         }
       ]
@@ -1791245,11 +1791245,11 @@
       "version": "saas~19.3.2.0.21"
     },
     {
-      "manifest_sha256": "884d054923e446ae8664d840ac3519d4677934b7b907fbd5ab9039c58a5a4b65",
+      "manifest_sha256": "e3d8d0cdf6b146e77f173656b63dac451f447253cb3cad355ec2077fc27ea6ee",
       "name": "usl_home",
       "origin": "custom",
-      "source_sha256": "ad58f33945307296700b173fdc7537a37d65d47bf12b1419fd3c9e74aee599bf",
-      "version": "saas~19.3.1.0.20"
+      "source_sha256": "bfca75f8bf18008d1819f63f10e87f55b91b6b4b981de21432de368b30192a90",
+      "version": "saas~19.3.1.0.21"
     },
     {
       "manifest_sha256": "e7c266babaf67f7ce2bfacfb2564b864f930651a0e3aec6d08ec8d28a74eac93",
@@ -1791339,7 +1791339,7 @@
       "manifest_sha256": "b3db8f4d1acfff6b387bef1d2375195acae92abc3f0541845615d45670d0da17",
       "name": "web",
       "origin": "native",
-      "source_sha256": "3d5f8ae31179e2c5db0c3b4d87ba74e7582de771dc13ac03476e4becbc283aea",
+      "source_sha256": "cf8bc586157d006332766a1c47e4cd4dd62f77d7a0139769ec37e6e3392b697e",
       "version": ""
     },
     {

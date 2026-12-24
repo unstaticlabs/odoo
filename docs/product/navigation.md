@@ -39,7 +39,7 @@ afterwards wins, also after a new search. A setting is ignored when the view
 does not know it, or when its field does not exist or is not readable for this
 person: the view opens with its default and shows the same message as for a
 shared filter that cannot be applied. An action that sets its own measures or
-columns, such as **Analytic Reporting**, still applies them again at each new
+columns, such as **Analyse analytique**, still applies them again at each new
 search; the URL then shows them.
 
 Route offsets are accepted only from 0 through 10,000. A larger or malformed
