@@ -1,0 +1,79 @@
+/* The note, on the page's own font. Colours come from the page: it owns the dark mode. */
+.un-note.cm-editor { font-size: 16px; color: var(--un-ink, #22262b); outline: none; }
+.un-note.cm-editor .cm-scroller { overflow: visible; font-family: inherit; line-height: 1.6; }
+.un-note.cm-editor .cm-content { padding: 0; min-width: 0; caret-color: var(--un-ink, #22262b); outline: none; }
+.un-note.cm-editor .cm-line { padding: 0; }
+.un-note.cm-editor .cm-placeholder { color: var(--un-muted, #5f6b7a); }
+
+.un-note .un-h { font-weight: 700; line-height: 1.35; }
+.un-note.cm-editor .un-h1 { padding-top: .35em; font-size: 24px; }
+.un-note.cm-editor .un-h2 { padding-top: .35em; font-size: 20px; }
+.un-note.cm-editor .un-h3 { padding-top: .25em; font-size: 17px; }
+.un-note strong { font-weight: 700; }
+.un-note mark { padding: 0; background: var(--un-mark, #ffd00047); color: inherit; }
+.un-note code, .un-note .un-codeblock, .un-note .un-source { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+.un-note code { padding: 2px 4px; border-radius: 4px; background: color-mix(in srgb, var(--un-ink, #22262b) 7%, transparent); color: inherit; }
+.un-note .un-quiet { color: var(--un-muted, #5f6b7a); }
+.un-note .un-source { color: var(--un-muted, #5f6b7a); }
+
+/* The marker hangs in the margin of its item, so the text keeps its place when the source shows. */
+.un-note .un-item { text-indent: calc(var(--un-level) * -1.6em); }
+.un-note.cm-editor .cm-line[style*="--un-level"] { padding-left: calc(var(--un-in, 0px) + var(--un-level) * 1.6em); }
+.un-note .un-indent, .un-note .un-bullet { display: inline-block; text-indent: 0; }
+.un-note .un-indent { overflow: hidden; height: 1.2em; vertical-align: text-bottom; }
+.un-note .un-bullet { min-width: 1.3em; color: var(--un-muted, #5f6b7a); }
+.un-note .un-check { width: 16px; height: 16px; margin: 0 calc(1.3em - 16px) 0 0; font-size: inherit; vertical-align: -2px; accent-color: var(--un-link, #71639e); cursor: pointer; }
+.un-note .un-check:disabled { cursor: default; }
+
+/* Grounds, without a border: a quote, a callout, code. */
+.un-note.cm-editor .un-quote, .un-note.cm-editor .un-codeblock { --un-in: 14px; padding: 0 14px; background: var(--un-ground, #f3f4f6); }
+.un-note.cm-editor .un-first { padding-top: 10px; border-radius: 4px 4px 0 0; }
+.un-note.cm-editor .un-last { padding-bottom: 10px; border-radius: 0 0 4px 4px; }
+.un-note.cm-editor .un-first.un-last { border-radius: 4px; }
+/* The lines of the fences are the room above and below the code, whether they show or not. */
+.un-note.cm-editor .un-fence { padding-top: 0; padding-bottom: 0; font-size: 12px; line-height: 16px; }
+.un-note .un-title { font-weight: 700; }
+.un-note .un-fold { width: 24px; height: 24px; margin: 0 0 0 4px; padding: 0; border: 0; border-radius: 4px; background: none; vertical-align: -6px; cursor: pointer; }
+.un-note .un-fold::before { content: ""; display: block; width: 7px; height: 7px; margin: auto; border: solid var(--un-muted, #5f6b7a); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.un-note .un-fold[aria-expanded="true"]::before { transform: translateY(-2px) rotate(45deg); }
+.un-note .un-properties { display: block; padding: 0 0 8px; border: 0; background: none; color: var(--un-muted, #5f6b7a); font: inherit; font-size: 14px; cursor: pointer; }
+.un-note .un-properties:hover, .un-note .un-properties[aria-expanded="true"] { color: var(--un-ink, #22262b); }
+.un-note .un-rule { position: relative; }
+.un-note .un-rule::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid var(--un-line, #e1e4e8); }
+
+.un-note a.un-link { color: var(--un-link, #71639e); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--un-link, #71639e) 45%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.un-note a.un-link:hover { text-decoration-color: currentColor; }
+.un-note span.un-link { color: var(--un-link, #71639e); }
+.un-note a.un-missing, .un-note span.un-missing { color: var(--un-muted, #5f6b7a); text-decoration-style: dashed; }
+.un-note .un-image { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+
+.un-note .un-table { overflow-x: auto; padding: 4px 0; white-space: normal; word-break: normal; overflow-wrap: normal; }
+.un-note.cm-editor .un-table.un-quote { padding: 4px 14px; }
+.un-note.cm-editor .un-table.un-last { padding-bottom: 14px; }
+.un-note .un-table table { width: 100%; border-collapse: collapse; }
+.un-note .un-table th, .un-note .un-table td { padding: 6px 10px; border: 0; border-bottom: 1px solid var(--un-line, #e1e4e8); text-align: left; vertical-align: top; }
+.un-note .un-table th { font-weight: 700; }
+
+/* Other people: their name stays readable above their cursor. */
+.un-note.cm-editor .cm-ySelectionInfo { top: -18px; opacity: 1; padding: 1px 6px; border-radius: 3px 3px 3px 0; font: 600 12px/16px system-ui, sans-serif; text-indent: 0; color: #fff; pointer-events: none; }
+.un-note.cm-editor .cm-ySelectionCaretDot { display: none; }
+
+.un-note.cm-editor .cm-tooltip { max-width: min(420px, 90vw); padding: 4px; border: 1px solid var(--un-line, #e1e4e8); border-radius: 6px; background: var(--un-ground, #f3f4f6); color: var(--un-ink, #22262b); }
+.un-note.cm-editor .cm-tooltip-autocomplete > ul { max-height: 288px; font-family: inherit; }
+.un-note.cm-editor .cm-tooltip-autocomplete > ul > li { padding: 6px 10px; border-radius: 4px; line-height: 1.4; }
+.un-note.cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: color-mix(in srgb, var(--un-link, #71639e) 16%, var(--un-ground, #f3f4f6)); color: inherit; }
+.un-note.cm-editor .cm-completionDetail { margin-left: 8px; color: var(--un-muted, #5f6b7a); font-style: normal; font-size: 14px; }
+.un-note.cm-editor .cm-completionMatchedText { text-decoration: none; }
+
+.un-note.cm-editor .cm-panels { border: 0; background: var(--un-ground, #f3f4f6); color: inherit; }
+.un-note.cm-editor .cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 40px 8px 10px; font-size: 14px; }
+.un-note.cm-editor .cm-search br { flex-basis: 100%; }
+.un-note.cm-editor .cm-search .cm-textfield { flex: 1 1 140px; margin: 0; padding: 6px 8px; border: 1px solid var(--un-line, #e1e4e8); border-radius: 4px; background: transparent; color: inherit; font: inherit; }
+.un-note.cm-editor .cm-search .cm-button { margin: 0; padding: 6px 10px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.un-note.cm-editor .cm-search .cm-button:hover { background: color-mix(in srgb, var(--un-ink, #22262b) 7%, transparent); }
+.un-note.cm-editor .cm-search label { display: flex; align-items: center; gap: 6px; margin: 0 6px; font-size: 14px; }
+/* Several cursors, expressions and whole words are for code. */
+.un-note.cm-editor .cm-search [name="select"], .un-note.cm-editor .cm-search label:has([name="re"]), .un-note.cm-editor .cm-search label:has([name="word"]) { display: none; }
+.un-note.cm-editor .cm-search [name="close"] { top: 8px; right: 10px; width: 28px; height: 28px; font-size: 20px; color: inherit; cursor: pointer; }
+.un-note.cm-editor .cm-searchMatch { background: var(--un-mark, #ffd00047); }
+.un-note.cm-editor .cm-searchMatch-selected { background: color-mix(in srgb, var(--un-link, #71639e) 35%, transparent); }
