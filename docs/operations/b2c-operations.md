@@ -3,9 +3,12 @@
 ## Personas
 
 - **B2C reviewer** can inspect orders, source coverage, events, fulfilments,
-  mappings, sessions, and native drill-downs but cannot write anything.
-- **B2C operator** can verify or reject mappings and evidence links, refresh and
-  review sessions, and lock a reviewed session.
+  mappings, sessions, and native drill-downs but cannot write anything. On an
+  order, the customer's name, email, shipping address and linked contacts stay
+  hidden.
+- **B2C operator** can also read those contact details to prepare shipments,
+  verify or reject mappings and evidence links, refresh and review sessions, and
+  lock a reviewed session.
 - **B2C manager** can also configure channels, unlock sessions, and grant the
   restricted provider-evidence role.
 
