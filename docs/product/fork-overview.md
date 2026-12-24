@@ -126,6 +126,44 @@ check the Werkzeug and Gevent formatters and run
 the native `test_http` RPC logging tests. Both servers must retain the status
 and timing needed to diagnose a slow or failed request.
 
+### HTTP session store — `odoo/http/session.py`
+
+A session changes its id every three hours, and the old id stays valid for two
+minutes. Upstream cleans up by deleting every file of the session and then
+writing one back, so a parallel request can find no session, or can delete the
+id that the browser just received. The patch changes `SessionStore` and its
+callers in the same file:
+
+- `delete_old_sessions` deletes only the files that are older than the session
+  that cleans up;
+- `save` does not write over a session that a parallel request already rotated,
+  and `save_session` then sends the id of the new session;
+- `rotate` stores the key of the next id in the session, so parallel requests
+  agree on one new session;
+- `logout` deletes every file of the session;
+- a session that ended stays ended: `save` and `rotate` write a session that was
+  loaded from a file only if that file is still there, and otherwise the response
+  carries no cookie. A new session is still created;
+- `rotate` reads the user values once, checks the session with them, and
+  calculates the token of the new id from the same values.
+
+The check and the write hold one lock on the session directory (`flock`), and so
+does each deletion. The lock works between the threads and the processes of one
+host. The file system must support `flock`: if it does not, saves fail and nobody
+can sign in. Use a local file system. The lock does not cover workers on two
+hosts that share the session directory, or a file that an operator deletes by
+hand at the moment of the write.
+
+`usl_pocketid` also refreshes the session token in `_change_password`, so a
+person who changes their own password stays signed in on that device.
+
+`saas-19.3`, `saas-19.4` and `master` had the upstream behaviour on 2026-12-24.
+Upgrade cost: `master` adds `SessionStore.refresh`, which calls
+`delete_old_sessions` and does not conflict in substance. If a catch-up rewrites
+one of these methods, take the upstream version and run
+`custom-addons/usl_pocketid/tests/test_session_store.py`: remove the patch if the
+tests pass without it.
+
 ### Accounting sequences — `account`
 
 - `addons/account/models/account_move.py` and
@@ -286,8 +324,8 @@ tests named with their patches above.
 ### Retired
 
 - The `USL-TRACE` sign-out instrumentation in `odoo/http/session.py`
-  (`87e0110b`, 2026-09-10) was retired on 2026-11-08 by decision of Valentin;
-  the file is identical to upstream again. The record is
+  (`87e0110b`, 2026-09-10) was retired on 2026-11-08 by decision of Valentin.
+  The record is
   [`docs/archive/operations/session-signout-investigation-20260910.md`](../archive/operations/session-signout-investigation-20260910.md).
 
 Each patch should be removed when upstream provides an equivalent extension

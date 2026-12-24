@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import functools
 import glob
 import ipaddress
@@ -92,18 +93,22 @@ class Session(MutableMapping):
     __slots__ = (
         '_Session__data',
         'can_save',
+        'delete_all_sids',
         'is_dirty',
         'is_new',
+        'saved_time',
         'should_rotate',
         'sid',
     )
 
     def __init__(self, data, sid, /, new: bool = False):
         self.can_save: bool = True
+        self.delete_all_sids: bool = False
         self.__data = {}
         self.update(data)
         self.is_dirty: bool = False
         self.is_new = new
+        self.saved_time: float | None = None  # create_time of the file, None without a file
         self.should_rotate: bool = False
         self.sid = sid
 
@@ -266,17 +271,25 @@ def finalize(session: Session, env: Environment) -> None:
     env = env(user=uid)
     user_context = dict(env['res.users'].context_get())
 
+    # Not _compute_session_token: its cache knows the sid but not the user, and
+    # this sid can belong to a session of another user.
+    session_token = env.user._session_token_hash_compute(
+        session.sid, env.user._session_token_get_values())
+
     session.should_rotate = True
     session.update({
         'db': env.registry.db_name,
         'login': login,
         'uid': uid,
         'context': user_context,
-        'session_token': env.user._compute_session_token(session.sid),
+        'session_token': session_token,
     })
 
 
 def logout(session: Session, *, keep_db: bool = False) -> None:
+    if session.uid is not None:
+        # The next rotation deletes every file of this session, not only this sid.
+        session.delete_all_sids = True
     db = session.db if keep_db else get_default_session()['db']  # None
     debug = session.debug
     session.clear()
@@ -394,6 +407,26 @@ def update_session_token(session: Session, env: Environment) -> None:
     session['session_token'] = user._compute_session_token(session.sid)
 
 
+def get_valid_user_values(session: Session, env: Environment) -> tuple | None:
+    """
+    Read the user values that the session token depends on.
+
+    It does not use the cache of ``_compute_session_token``: another process can
+    have changed the user since the start of the request.
+
+    :return: ``None`` when the session is not valid with these values.
+    """
+    user = env['res.users'].browse(session.uid)
+    values = user._session_token_get_values()
+    token = session.session_token or ''
+    if values and (
+        consteq(user._session_token_hash_compute(session.sid, values), token)
+        or consteq(user._legacy_session_token_hash_compute(session.sid) or '', token)
+    ):
+        return values
+    return None
+
+
 def check(session: Session, request_or_env: Request | Environment) -> None:
     """
     Verify that the session is not expired, and that the token saved
@@ -420,6 +453,7 @@ def check(session: Session, request_or_env: Request | Environment) -> None:
     # Make sure we don't use a deleted session that can be saved again
     if session.get('deletion_time', float('+inf')) <= time.time():
         logout(session, keep_db=True)
+        session.delete_all_sids = False  # the successor is still valid
         e = "session is too old"
         raise SessionExpiredException(e)
     user = env['res.users'].browse(session['uid'])
@@ -439,6 +473,7 @@ def check(session: Session, request_or_env: Request | Environment) -> None:
                 env['res.device.log']._update_device(request)
             return
     logout(session, keep_db=True)
+    session.delete_all_sids = False  # another sid can have the new token
     e = "session token mismatch; likely because the user credentials changed"
     raise SessionExpiredException(e)
 
@@ -484,8 +519,51 @@ class SessionStore:
             raise ValueError(f'Invalid session id {sid!r}')
         return os.path.join(self.path, sid[:2], sid)
 
+    @contextlib.contextmanager
+    def _lock(self, directory: str):
+        """
+        Let one thread of one process write or delete in a session directory.
+
+        The lock is not reentrant. Do not use the database while holding it.
+        """
+        os.makedirs(directory, mode=0o755, exist_ok=True)
+        fd = os.open(directory, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            # A child process forked in the meantime has a copy of the fd, so
+            # to close it is not enough.
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+
+    def _get_stored(self, session: Session) -> Session | None:
+        """
+        Read the file of a session again, under :meth:`_lock`.
+
+        :return: ``None`` when the session ended after it was loaded. It must
+            not be written anymore, and its response carries no cookie.
+        """
+        stored = self.get(session.sid, keep_sid=True)
+        if session.saved_time is None:
+            if stored.saved_time is not None:
+                # Two requests created the same session, it is still only one.
+                session['create_time'] = stored.saved_time
+        elif session.saved_time != stored.saved_time:
+            session.can_save = False
+            return None
+        return stored
+
     def save(self, session: Session) -> None:
-        """ Save a session. """
+        """ Save a session, unless it ended after it was loaded. """
+        with self._lock(os.path.dirname(self.get_session_path(session.sid))):
+            stored = self._get_stored(session)
+            # A concurrent request can have rotated this session after it was
+            # loaded. Do not erase its successor and its deletion time.
+            if stored is not None and ('next_sid' in session or 'next_sid' not in stored):
+                self._write(session)
+
+    def _write(self, session: Session) -> None:
         # Perform an atomic save
         session_path = self.get_session_path(session.sid)
         # Create session in a transaction file in the
@@ -500,14 +578,15 @@ class SessionStore:
             except FileNotFoundError:
                 # Ensure directory then retry
                 session_dir = os.path.dirname(session_path)
-                os.mkdir(session_dir, mode=0o755)
+                os.makedirs(session_dir, mode=0o755, exist_ok=True)
                 os.replace(tmp, session_path)
             os.chmod(session_path, 0o644)
+        session.saved_time = session.get('create_time', 0)
 
     def delete(self, session: Session) -> None:
         """ Delete a session. """
         session_path = self.get_session_path(session.sid)
-        with suppress(OSError):
+        with suppress(OSError), self._lock(os.path.dirname(session_path)):
             os.unlink(session_path)
 
     def get(self, sid: str, *, keep_sid: bool = False) -> Session:
@@ -529,11 +608,13 @@ class SessionStore:
             with open(self.get_session_path(sid), encoding='utf-8') as f:
                 try:
                     data = json.load(f)
-                    return self.session_cls(data, sid, new=False)
                 except ValueError:
                     _logger.debug("Could not load session data. Use empty session.", exc_info=True)
                     # The session file exists on the filesystem (the sid must be retained)
-                    return self.session_cls({}, sid, new=False)
+                    data = {}
+                session = self.session_cls(data, sid, new=False)
+                session.saved_time = data.get('create_time', 0)
+                return session
 
         except OSError:
             if keep_sid:
@@ -553,34 +634,62 @@ class SessionStore:
         Meanwhile with a hard rotation the entire session id is changed, which
         is useful in cases such as logging the user out.
         """
-        if soft:
-            # Multiple network requests can occur at the same time, all using the old session.
-            # We don't want to create a new session for each request, it's better to reference the one already made.
-            static = session.sid[:STORED_SESSION_BYTES]
-            recent_session = self.get(session.sid)
-            if 'next_sid' in recent_session:
-                # A new session has already been saved on disk by a concurrent request,
-                # the save_session is going to simply use session.sid to set a new cookie.
-                session.sid = recent_session['next_sid']
-                return
-            next_sid = static + self.generate_key()[STORED_SESSION_BYTES:]
-            session['next_sid'] = next_sid
-            session['deletion_time'] = time.time() + SESSION_DELETION_TIMER
-            self.save(session)
-            # Now prepare the new session
-            session['gc_previous_sessions'] = True
-            session.sid = next_sid
-            del session['deletion_time']
-            del session['next_sid']
-        else:
-            self.delete(session)
-            session.sid = self.generate_key()
+        values = None
         if session.uid:
             assert env, "saving this session requires an environment"
-            update_session_token(session, env)
+            values = get_valid_user_values(session, env)
+            if values is None:
+                # The user changed during this request: the session ended.
+                session.can_save = False
+                if not soft:
+                    self.delete(session)
+                return
+
+        def set_sid(sid):
+            session.sid = sid
+            if session.uid:
+                user = env['res.users'].browse(session.uid)
+                session.session_token = user._session_token_hash_compute(sid, values)
+
+        if not soft:
+            if session.delete_all_sids:
+                self.delete_from_identifiers([session.sid[:STORED_SESSION_BYTES]])
+                session.delete_all_sids = False
+            else:
+                self.delete(session)
+            set_sid(self.generate_key())
+            self._write_rotated(session)
+            return
+
+        # Parallel requests loaded the same key, so they get the same successor.
+        next_key = session.pop('_next_key', None) or self.generate_key()[STORED_SESSION_BYTES:]
+        next_sid = session.sid[:STORED_SESSION_BYTES] + next_key
+        with self._lock(os.path.dirname(self.get_session_path(session.sid))):
+            # Multiple network requests can occur at the same time, all using the old session.
+            # We don't want to create a new session for each request, it's better to reference the one already made.
+            stored = self._get_stored(session)
+            if stored is None:
+                return
+            if 'next_sid' in stored:
+                # A new session has already been saved on disk by a concurrent request,
+                # the save_session is going to simply use session.sid to set a new cookie.
+                session.sid = stored['next_sid']
+                return
+            session['next_sid'] = next_sid
+            session['deletion_time'] = time.time() + SESSION_DELETION_TIMER
+            self._write(session)
+            # Now prepare the new session
+            session['gc_previous_sessions'] = True
+            del session['deletion_time']
+            del session['next_sid']
+            set_sid(next_sid)
+            self._write_rotated(session)
+
+    def _write_rotated(self, session: Session) -> None:
         session.should_rotate = False
         session['create_time'] = time.time()
-        self.save(session)
+        session['_next_key'] = self.generate_key()[STORED_SESSION_BYTES:]
+        self._write(session)
 
     def vacuum(self, max_lifetime=SESSION_LIFETIME):
         """ Remove expired session files older than the given lifetime. """
@@ -589,7 +698,9 @@ class SessionStore:
             path = os.path.join(self.path, fname)
             with suppress(OSError):
                 if os.path.getmtime(path) < threshold:
-                    os.unlink(path)
+                    with self._lock(os.path.dirname(path)):
+                        if os.path.getmtime(path) < threshold:
+                            os.unlink(path)
 
     def get_missing_session_identifiers(self, identifiers: Iterable[str]) -> set[str]:
         """
@@ -615,7 +726,6 @@ class SessionStore:
 
     def delete_from_identifiers(self, identifiers: Iterable[str]) -> None:
         """ Delete session files matching identifiers within the session store. """
-        files_to_unlink = []
         for identifier in identifiers:
             # Avoid to remove a session if it does not match an identifier.
             # This prevent malicious user to delete sessions from a different
@@ -624,16 +734,25 @@ class SessionStore:
                 continue
             normalized_path = os.path.normpath(os.path.join(self.path, identifier[:2], identifier + '*'))
             if normalized_path.startswith(self.path):
-                files_to_unlink.extend(glob.glob(normalized_path))
-        for fn in files_to_unlink:
-            with suppress(OSError):
-                os.unlink(fn)
+                with suppress(OSError), self._lock(os.path.dirname(normalized_path)):
+                    for fn in glob.glob(normalized_path):
+                        with suppress(OSError):
+                            os.unlink(fn)
 
     def delete_old_sessions(self, session: Session) -> None:
         """ Delete old sessions based on expiration and cleanup flag value. """
         if 'gc_previous_sessions' in session:
             if session['create_time'] + SESSION_DELETION_TIMER < time.time():
-                self.delete_from_identifiers([session.sid[:STORED_SESSION_BYTES]])
+                # A concurrent request can read this session, or can have rotated
+                # it already: delete only the older files, never this one or a
+                # more recent one.
+                directory, sid = os.path.split(self.get_session_path(session.sid))
+                for old_sid in glob.glob(sid[:STORED_SESSION_BYTES] + '*', root_dir=directory):
+                    if old_sid == sid or not self.is_valid_session_id(old_sid):
+                        continue
+                    old_session = self.get(old_sid, keep_sid=True)
+                    if old_session.get('create_time', 0) < session['create_time']:
+                        self.delete(old_session)
                 del session['gc_previous_sessions']
                 self.save(session)
 
@@ -670,6 +789,11 @@ def save_session(request: Request, env: Environment | None = None) -> None:
         session_store().rotate(sess, env, soft=True)
     elif sess.is_dirty:
         session_store().save(sess)
+        # A parallel request can have rotated the session: send its new cookie.
+        sess.sid = session_store().get(sess.sid, keep_sid=True).get('next_sid', sess.sid)
+
+    if not sess.can_save:
+        return  # the session ended during this request
 
     cookie_sid = request.cookies.get('session_id')
     if sess.is_dirty or cookie_sid != sess.sid:
