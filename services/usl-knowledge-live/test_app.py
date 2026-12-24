@@ -184,6 +184,24 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                 now = await self.request("GET", "/image?path=Deep/images/sea.png", token="x")
         self.assertEqual((then, now), ((200, b"Moved/Deep/images/sea.png"), (200, b"another one")))
 
+    async def test_a_version_shows_an_image_that_is_gone_since(self):
+        """Another one has its name elsewhere in the project."""
+        for name in ("Gone/Deep/images/sea.png", "Gone/images/sea.png", "Gone/.trash/late.png"):
+            rooms.write_atomic(app.store.root / name, name.encode())
+        rooms.write_atomic(app.store.root / "Gone/Deep/Idea.md", b"![[images/sea.png]]\n")
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Gone/Deep/Idea.md", "exp": time.time() + app.PASS}):
+            async with app.lifespan(app.app):
+                await app.store.commit("")
+                version = (await app.store.git("rev-parse", "HEAD")).strip()
+                (app.store.root / "Gone/Deep/images/sea.png").unlink()
+                await app.store.git("add", "-A")
+                await app.store.git("commit", "--quiet", "-m", "gone")
+                rooms.write_atomic(app.store.root / "Gone/images/late.png", b"late")
+                then = [await self.request("GET", f"/image?path={name}.png&version={version}", token="x") for name in ("images/sea", "late", "none")]
+                now = await self.request("GET", "/image?path=images/sea.png", token="x")
+        self.assertEqual([*then[:2], now], [(200, b"Gone/Deep/images/sea.png"), (200, b"late"), (200, b"Gone/images/sea.png")])
+        self.assertEqual(then[2][0], 404)
+
     async def test_a_page_asks_for_a_smaller_image(self):
         drawn = io.BytesIO()
         Image.new("RGB", (900, 300)).save(drawn, "PNG")

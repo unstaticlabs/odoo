@@ -1030,8 +1030,8 @@ class Store:
         # A link of a note may write a space as %20.
         return {name for name in images if (short := PurePosixPath(name).name) in texts or quote(short) in texts}
 
-    def find_file(self, path: str, wanted: str) -> str | None:
-        """The image, or another file, that a note names in the folder of its project.
+    def find_file(self, path: str, wanted: str, files: set[str] | None = None) -> str | None:
+        """The image, or another file, that a note names in the folder of its project, on the disk or among `files`.
 
         As Obsidian does: from the folder of the note, from the top, or by the end of
         its path wherever it is. A note that moved still shows its images. One that is not
@@ -1042,9 +1042,12 @@ class Store:
             return None
         names = [os.path.normpath(place / end) for place in (PurePosixPath(path).parent, PurePosixPath())]
         names = [name for name in names if name.startswith(f"{project}/") and "/." not in name]
-        if here := next((name for name in names if (self.root / name).is_file()), None):
+        if here := next((name for name in names if (name in files if files is not None else (self.root / name).is_file())), None):
             return here
         parts, found = tuple(part for part in end.parts if part not in ("..", "/")), []
+        if files is not None:
+            found = [name for name in files if name.startswith(f"{project}/") and "/." not in name and PurePosixPath(name).parts[-len(parts):] == parts]
+            return min(found, key=lambda name: (name.count("/"), name), default=None)
         for folder, folders, files in os.walk(self.root / project):
             folders[:] = [name for name in folders if not name.startswith(".")]
             name = PurePosixPath(Path(folder).relative_to(self.root), parts[-1])
@@ -1176,13 +1179,19 @@ class Store:
 
     async def then(self, path: str, version: str) -> bytes | None:
         """What an earlier version had in a file, or None when it did not have that file."""
-        return (await self._then(path, version))[1]
+        return (await self._then(path, version))[2]
 
-    async def name_then(self, path: str, version: str) -> str:
-        """The path that a file had in an earlier version."""
-        return (await self._then(path, version))[0]
+    async def find_then(self, path: str, version: str, wanted: str) -> str | None:
+        """The image that an earlier version of a note shows. It may have come after the version, or be gone since."""
+        folder, name, text = await self._then(path, version)
+        path = str(PurePosixPath(folder, name))
+        if text is not None:
+            files = (await self.git("ls-tree", "-r", "-z", "--name-only", version, at=folder)).split("\0")
+            if found := self.find_file(path, wanted, {str(PurePosixPath(folder, file)) for file in files if file}):
+                return found
+        return await asyncio.to_thread(self.find_file, path, wanted)
 
-    async def _then(self, path: str, version: str) -> tuple[str, bytes | None]:
+    async def _then(self, path: str, version: str) -> tuple[str, str, bytes | None]:
         if not re.fullmatch(r"[0-9a-f]{40,64}", version):
             raise ValueError("Unexpected version")
         for folder, name, *_when in self._homes(path):
@@ -1190,8 +1199,8 @@ class Store:
             asked = f"{version}:{name}\0".encode(errors="surrogateescape")
             said = await self.git("cat-file", "--batch", "-z", at=folder, stdin=asked, raw=True)
             if found := re.match(rb"[0-9a-f]+ blob (\d+)\n", said):
-                return str(PurePosixPath(folder, name)), said[found.end():found.end() + int(found[1])]
-        return path, None
+                return folder, name, said[found.end():found.end() + int(found[1])]
+        return "", path, None
 
     def _homes(self, path: str) -> list[tuple[str, str, int, int | None]]:
         """Where Git may know a file, as (repository, name in it, since when, until when), the latest first.
