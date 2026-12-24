@@ -10,7 +10,7 @@ import { readable } from "./fit.js";
 export const AFAR = 0.15;
 
 /** The browser paints these cards itself, as the style sheet says: where somebody writes, and what somebody moves. */
-const PAINTED = ".uk-shell-group, :has(.uk-editor), :focus-within:not(:focus), .uk-canvas:not([data-sketched=all]) .dragging";
+const PAINTED = ".uk-shell-group, :has(.uk-editor, .uk-textarea), :focus-within:not(:focus), .uk-canvas:not([data-sketched=all]) .dragging";
 /** What changes with each step of a zoom. */
 const APART = ".uk-handle, .react-flow__resize-control";
 /** The texts that become lines when they are too far to read, as the style sheet says. */
