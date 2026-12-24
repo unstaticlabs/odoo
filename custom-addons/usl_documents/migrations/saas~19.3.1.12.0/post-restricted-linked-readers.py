@@ -24,9 +24,10 @@ DOMAIN = """[
 def migrate(cr, version):
     """Apply the HR archive role to linked documents in existing databases.
 
-    The security file is not updated after the first installation. Paperless
-    keeps its own copy of the readers, so the documents concerned are marked
-    for the permission retry that runs with the next synchronization.
+    An upgrade loads these rules from the security file, which has no
+    noupdate flag, and this script writes the same rules. Paperless keeps its
+    own copy of the readers, so the documents concerned are marked for the
+    permission retry that runs with the next synchronization.
     """
     del version
     env = api.Environment(cr, SUPERUSER_ID, {})
