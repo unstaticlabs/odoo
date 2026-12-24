@@ -24,7 +24,7 @@
             <button class="btn btn-link btn-sm text-muted" data-usl-action="discard">Discard</button>
         </div>
         <div t-elif="(this.state.visible and this.state.wanted and !this.state.typing) or this.state.mode !== 'idle'" class="o-usl-dictation o-usl-dictation-controls d-flex align-items-start" t-custom-ref="controls"
-             t-att-class="{ 'o-usl-dictation-above flex-column-reverse': this.state.above, 'flex-column': !this.state.above }"
+             t-att-class="{ 'o-usl-dictation-above flex-column-reverse': this.state.above, 'flex-column': !this.state.above, 'o-usl-dictation-inside': this.state.inside }"
              t-att-style="'left:' + this.state.x + 'px;top:' + this.state.y + 'px'">
             <button t-if="this.state.mode === 'idle'" class="o-usl-dictation-mic btn btn-light border rounded-circle shadow-sm" title="Dictate (Alt+Shift+D)" aria-label="Dictate text" aria-keyshortcuts="Alt+Shift+D" data-usl-action="record">
                 <i class="fa fa-microphone" aria-hidden="true"/>
@@ -38,8 +38,11 @@
                 </t>
                 <span t-else="" class="ps-2 pe-1 small text-muted text-nowrap" role="status">
                     <i class="fa fa-circle-o-notch fa-spin me-1" aria-hidden="true"/>
-                    <t t-if="this.state.mode === 'starting'">Starting…</t>
-                    <t t-else="">Transcribing…</t>
+                    <!-- In a search box the spinner says it: the words can be longer than the box. -->
+                    <span t-att-class="{ 'visually-hidden': this.state.inside }">
+                        <t t-if="this.state.mode === 'starting'">Starting…</t>
+                        <t t-else="">Transcribing…</t>
+                    </span>
                 </span>
                 <!-- While transcribing, the cross only stops the wait: the recording is never dropped. -->
                 <button t-if="this.state.mode === 'processing'" class="btn btn-link btn-sm text-muted rounded-circle" title="Stop waiting. The recording is kept." aria-label="Stop waiting" data-usl-action="stopWaiting"><i class="oi oi-close" aria-hidden="true"/></button>

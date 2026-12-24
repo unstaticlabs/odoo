@@ -1,13 +1,13 @@
-# USL Paperless 3.5.1 distribution overlay
+# USL Paperless 3.6.3 distribution overlay
 
 This directory contains the only Paperless source overlay in the USL
-distribution. It applies to upstream Paperless-ngx `v3.5.1`, source commit
-`35b0439195bbdb87a6d519152e6782abe0720c3b`, image index digest
-`sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9`.
+distribution. It applies to upstream Paperless-ngx `v3.6.3`, source commit
+`53e5bf00b0c128b4b97abf112851c0448d22293c`, image index digest
+`sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517`.
 The backend and frontend patchers verify the SHA-256 of every changed upstream
 file and reject any source drift before changing the image. The exact source
 archive is pinned at
-`sha256:8416949e59c86befe73b8ac761ca5056a50972ebe9ef7db1d66990745ac7a49a`;
+`sha256:e73ce99c81357cfff080ddd86ea6db816de2fe5ec3b133b35951612a2d3d823c`;
 the frontend builder is pinned at
 `node@sha256:996f094d0487f4f9cbc9227a4ebba56e011d3653679909b04a9fa6dc7ab54aa4`.
 
@@ -32,7 +32,7 @@ Tika 3/4 server and client pair fails text extraction.
 
 ## Patch inventory
 
-Patch level `scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v1+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
+Patch level `scoped-lexical-search-v1+permission-vector-invariance-v3+deferred-bulk-index-v1+semantic-search-api-v2+personal-gemini-v2+ollama-batch-v1+preview-contract-v1+byte-range-download-v1+workflow-ai-disabled-v1+tag-scores-v1+atomic-index-v1+reviewed-tags-v1+gotenberg-9-archive-pdfa-v1` has thirteen bounded feature groups:
 
 1. `paperless_ai/semantic_api.py` adds the authenticated, read-only
    `POST /api/documents/scoped_search/` endpoint. One request carries the
@@ -50,6 +50,11 @@ Patch level `scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-b
    content edit retains the upstream vector refresh. Since Paperless 3.5, a bulk
    edit runs as one queued task that refreshes the documents itself
    (`documents/bulk_operations.py`), so the patch applies the same rule there.
+   Since Paperless 3.6, every bulk edit also updates the documents' `modified`
+   time, and the incremental vector update re-embeds any document whose
+   `modified` time moved. A permission-only edit therefore keeps its `modified`
+   time, as it did before 3.6; otherwise the next index update would recompute
+   the vectors the edit skipped.
 3. Controlled one-shot archive reconstruction may set
    `PAPERLESS_USL_DEFER_SEMANTIC_INDEX=true` while OCR, metadata, and
    permission truth are materialized. Incremental embedding tasks are then
@@ -68,7 +73,24 @@ Patch level `scoped-lexical-search-v1+permission-vector-invariance-v2+deferred-b
    chat through the initiating user's configuration. The exact-source Angular
    patch adds those settings to **My profile**, gates the two existing
    generative entry points independently, removes the native global LLM
-   settings, and compiles the normal localized frontend.
+   settings, and compiles the normal localized frontend. Since Paperless 3.6,
+   chat streams natively async: the person's access is checked before
+   retrieval, before the provider call and before each streamed chunk, and each
+   check returns its database connection to the pool. The image then collects
+   and compresses the static files again: the base image compressed its own
+   frontend, and WhiteNoise serves those gzip and Brotli copies to every
+   browser. `tests/test_served_frontend.py` proves that each encoding serves
+   the USL frontend.
+   The personal Gemini screens show the server's English `detail` messages only
+   through `$localize` strings (`knownErrors` in the component, French in the
+   patched `messages.fr_FR.xlf`); a message the table does not know shows the
+   component's own French text. Adding a message to `service.py` or `views.py`
+   means adding it to that table.
+   The Gemini section sits inside the form of **My profile**, so Enter and the
+   dialog's **Save** button save it as well. The Gemini change goes first, and
+   only the changed values are sent. If it fails, the dialog stays open, keeps
+   the input, and does not save the profile. The order matters: a new password
+   ends the session, so a Gemini request sent after it would be refused.
 6. The exact-source embedding/settings patch exposes the LlamaIndex Ollama
    client batch size as `PAPERLESS_AI_LLM_EMBEDDING_BATCH_SIZE`. The qualified
    value is 32: measured native-Metal throughput has already plateaued there,
@@ -124,9 +146,10 @@ mandatory service scope, indistinguishable source-document denial, source
 exclusion, empty-scope fail-closed behavior, configured lexical fields,
 facets, request limits, and embedding outage behavior.
 
-No OCR, Tantivy, local embedding, vector-index, version, ingestion, workflow,
-or MCP path can resolve a Gemini credential. The only external generation paths are the
-two explicitly enabled personal features. There is no Odoo chat UI.
+No OCR (OCR templates and zone OCR included), Tantivy, local embedding,
+vector-index, version, ingestion, workflow, or MCP path can resolve a Gemini
+credential. The only external generation paths are the two explicitly enabled
+personal features. There is no Odoo chat UI.
 
 ## Scoped lexical API contract
 

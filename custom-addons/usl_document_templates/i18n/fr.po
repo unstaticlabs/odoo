@@ -1471,3 +1471,39 @@ msgstr "Seuls les noms de fichiers figurent dans le PDF de la lettre. Les fichie
 #: model_terms:ir.ui.view,arch_db:usl_document_templates.view_document_letter_form
 msgid "Cancel this draft."
 msgstr "Annuler ce brouillon."
+
+#. module: usl_document_templates
+#. odoo-python
+#: code:addons/usl_document_templates/models/document_template.py:0
+msgid "The schema version does not match the governed template."
+msgstr "La version du schéma ne correspond pas au modèle gouverné."
+
+#. module: usl_document_templates
+#. odoo-python
+#: code:addons/usl_document_templates/models/res_company.py:0
+msgid "RCS %(city)s %(siren)s"
+msgstr "RCS %(city)s %(siren)s"
+
+#. module: usl_document_templates
+#. odoo-python
+#: code:addons/usl_document_templates/models/res_company.py:0
+msgid "%(identity)s · SIRET %(siret)s"
+msgstr "%(identity)s · SIRET %(siret)s"
+
+#. module: usl_document_templates
+#. odoo-python
+#: code:addons/usl_document_templates/models/res_company.py:0
+msgid "TVA intracommunautaire %(vat)s"
+msgstr "TVA intracommunautaire %(vat)s"
+
+#. module: usl_document_templates
+#. odoo-python
+#: code:addons/usl_document_templates/models/res_company.py:0
+msgid "Siège social : %(address)s"
+msgstr "Siège social : %(address)s"
+
+#. module: usl_document_templates
+#. odoo-python
+#: code:addons/usl_document_templates/models/res_config_settings.py:0
+msgid "Label"
+msgstr "Libellé"

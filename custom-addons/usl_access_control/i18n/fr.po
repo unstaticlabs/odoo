@@ -44,6 +44,8 @@ msgid "Inspect attributable Agent mutations and protected actions without changi
 msgstr "Consulter les modifications attribuables aux agents et les actions protégées sans modifier l’historique d’audit."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "Irreversible Actions"
 msgstr "Actions irréversibles"
 
@@ -52,6 +54,8 @@ msgid "Permit permanent deletion, lock changes, authorization changes, destructi
 msgstr "Autoriser la suppression définitive, les changements de verrou, les changements d’autorisation, la maintenance technique destructive et les autres actions protégées."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "AI Agent"
 msgstr "Agent IA"
 
@@ -60,6 +64,8 @@ msgid "Marks an autonomous identity. Combine with application groups; irreversib
 msgstr "Identifie un compte autonome. À combiner avec les groupes des applications ; les actions irréversibles restent explicitement interdites."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "Accounting Reviewer"
 msgstr "Réviseur comptable"
 
@@ -68,6 +74,8 @@ msgid "Annual-review Accounting work in unlocked periods, including draft adjust
 msgstr "Travaux de révision annuelle en Comptabilité dans les périodes non verrouillées, notamment ajustements de brouillons, comptabilisation, remise en brouillon et lettrage ; hors verrous et suppression définitive."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "Technical Administrator"
 msgstr "Administrateur technique"
 
@@ -76,6 +84,8 @@ msgid "Operate B2C, Projects and Documents and inspect technical configuration; 
 msgstr "Exploiter le B2C, les Projets et les Documents et consulter la configuration technique ; la sécurité, les verrous, la suppression de l’audit et la maintenance irréversible restent protégés."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "Full Product Administrator"
 msgstr "Administrateur complet du produit"
 
@@ -88,34 +98,48 @@ msgid "Effective Distribution access"
 msgstr "Accès effectif à la Distribution"
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "Application groups only"
 msgstr "Groupes des applications uniquement"
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
 msgid "AI Agent and Irreversible Actions are incompatible. Remove the destructive capability or the Agent identity."
 msgstr "Agent IA et Actions irréversibles sont incompatibles. Retirez la capacité destructive ou le type de compte Agent."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
 msgid "AI Agents cannot perform irreversible actions. Use a recoverable workflow or ask an authorized human."
 msgstr "Les agents IA ne peuvent pas effectuer d’actions irréversibles. Utilisez un processus réversible ou demandez l’intervention d’une personne autorisée."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
 msgid "This action requires the Irreversible Actions permission."
 msgstr "Cette action exige l’autorisation Actions irréversibles."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
 msgid "The protected-action policy is invalid. Contact a product administrator before retrying this action."
 msgstr "La politique des actions protégées est invalide. Contactez un administrateur du produit avant de réessayer cette action."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/audit_event.py:0
 msgid "New protected-action audit events require an action key and policy digest."
 msgstr "Les nouveaux événements d’audit d’actions protégées exigent une clé d’action et une empreinte de politique."
 
 #. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_users_form_distribution_access
 msgid "Distribution access"
 msgstr "Accès à la Distribution"
 
 #. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_users_form_distribution_access
 msgid "Application access is separate from irreversible actions. AI Agent identities are always denied irreversible actions by the server."
 msgstr "L’accès aux applications est distinct des actions irréversibles. Le serveur interdit toujours les actions irréversibles aux comptes Agent IA."
 
@@ -152,10 +176,14 @@ msgid "Action"
 msgstr "Action"
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/audit_event.py:0
 msgid "Distribution audit events are immutable."
 msgstr "Les événements d’audit de la Distribution sont immuables."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/audit_event.py:0
 msgid "Distribution audit events cannot be deleted."
 msgstr "Les événements d’audit de la Distribution ne peuvent pas être supprimés."
 
@@ -164,6 +192,7 @@ msgid "Distribution Audit"
 msgstr "Audit de la Distribution"
 
 #. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_audit_event_form
 msgid "Change evidence"
 msgstr "Preuve des modifications"
 
@@ -250,6 +279,8 @@ msgid "The read-only profile uses only qualified reader roles. Applications with
 msgstr "Le profil de lecture seule utilise uniquement des rôles de lecteur qualifiés. Les applications sans rôle de lecture seule sûr restent sur Non, car leur rôle Utilisateur standard autoriserait des modifications."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
 msgid "Read-only profile applied"
 msgstr "Profil de lecture seule appliqué"
 
@@ -258,18 +289,28 @@ msgid "%(count)s qualified reader roles granted. Applications without a safe rea
 msgstr "%(count)s rôles de lecteur qualifiés accordés. Les applications sans rôle de lecture seule sûr restent sur Non."
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
 msgid "Read/write profile applied"
 msgstr "Profil de lecture/écriture appliqué"
 
 #. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
 msgid "%(count)s owner-approved application roles granted."
 msgstr "%(count)s rôles d’application approuvés par le propriétaire accordés."
 
 #. module: usl_access_control
+#. odoo-javascript
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+#: code:addons/usl_access_control/static/src/xml/agent_access_field.xml:0
 msgid "No access"
 msgstr "Aucun accès"
 
 #. module: usl_access_control
+#. odoo-javascript
+#: code:addons/usl_access_control/static/src/xml/agent_access_field.xml:0
 msgid "Read-only"
 msgstr "Lecture seule"
 
@@ -278,23 +319,31 @@ msgid "Mixed"
 msgstr "Mixte"
 
 #. module: usl_access_control
+#. odoo-javascript
+#: code:addons/usl_access_control/static/src/xml/agent_access_field.xml:0
 msgid "Set all to read-only"
 msgstr "Tout définir en lecture seule"
 
 #. module: usl_access_control
+#. odoo-javascript
+#: code:addons/usl_access_control/static/src/xml/agent_access_field.xml:0
 msgid "Set all to highest access"
 msgstr "Tout définir au niveau maximal"
 
 #. module: usl_access_control
+#. odoo-javascript
+#: code:addons/usl_access_control/static/src/xml/agent_access_field.xml:0
 msgid "Irreversible actions are always blocked."
 msgstr "Les actions irréversibles sont toujours bloquées."
 
 #. module: usl_access_control
+#. odoo-python
 #: code:addons/usl_access_control/models/agent_collaboration.py:0
 msgid "Only the activity deadline, summary, note and assignee can be changed."
 msgstr "Seuls la date limite, le résumé, la note et le responsable de l’activité peuvent être modifiés."
 
 #. module: usl_access_control
+#. odoo-python
 #: code:addons/usl_access_control/models/agent_collaboration.py:0
 msgid ""
 "An Agent cannot change %(field)s of an activity; linked records are changed "
@@ -304,11 +353,13 @@ msgstr ""
 "liés se modifient depuis leur propre modèle."
 
 #. module: usl_access_control
+#. odoo-python
 #: code:addons/usl_access_control/models/agent_collaboration.py:0
 msgid "That activity does not belong to this task."
 msgstr "Cette activité n’appartient pas à cette tâche."
 
 #. module: usl_access_control
+#. odoo-python
 #: code:addons/usl_access_control/models/agent.py:0
 msgid ""
 "The Agent picture must be a PNG, JPEG, GIF or WebP image. SVG and other "
@@ -319,15 +370,19 @@ msgstr ""
 
 #. module: usl_access_control
 #: model:ir.model.fields,field_description:usl_access_control.field_usl_agent_connect_grant__agent_id
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
 msgid "Agent"
 msgstr "Agent"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_key_wizard_form
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_transfer_wizard_form
 msgid "Cancel"
 msgstr "Annuler"
 
 #. module: usl_access_control
+#. odoo-python
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
 #: code:addons/usl_access_control/controllers/agent_connect.py:0
 msgid "Connect"
@@ -408,6 +463,8 @@ msgstr "Se connecter à Odoo"
 
 #. module: usl_access_control
 #: model_terms:ir.ui.view,arch_db:usl_access_control.agent_connect
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
 msgid "Suspended"
 msgstr "Suspendu"
 
@@ -523,3 +580,735 @@ msgstr "- %(count)s de plus"
 #: code:addons/usl_access_control/models/agent_company_refusal.py:0
 msgid "You can also select a person or a contact who belongs to: %(companies)s."
 msgstr "Vous pouvez aussi sélectionner une personne ou un contact qui appartient à : %(companies)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/json2.py:0
+msgid "Agent credentials and secrets are not exposed through the API."
+msgstr "Les identifiants de connexion et les secrets des agents ne sont pas accessibles par l’API."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/json2.py:0
+msgid "Secret fields are not available to Agents."
+msgstr "Les agents n’ont pas accès aux champs secrets."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/controllers/json2.py:0
+msgid "This Agent has no approved application access for %(model)s.%(method)s."
+msgstr "Cet agent n’a pas d’accès applicatif approuvé pour %(model)s.%(method)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "%(mode)s · %(apps)s access groups · %(companies)s companies"
+msgstr "%(mode)s · %(apps)s groupes d’accès · %(companies)s sociétés"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Suspend an Agent instead of deleting its identity and audit history."
+msgstr "Suspendez l’agent au lieu de supprimer son identité et son historique d’audit."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_key_wizard_form
+msgid "New Agent API Key"
+msgstr "Nouvelle clé API d’agent"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_transfer_wizard_form
+msgid "Transfer Agent ownership"
+msgstr "Transférer la propriété de l’agent"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "An Agent requires one active internal human owner."
+msgstr "Un agent doit avoir un seul propriétaire : une personne interne active."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Agent companies must remain within the owner's companies."
+msgstr "Les sociétés de l’agent doivent faire partie de celles de son propriétaire."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "The default company must be one of the Agent's companies."
+msgstr "La société par défaut doit être l’une des sociétés de l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Agents can never receive Irreversible Actions access."
+msgstr "Un agent ne peut jamais recevoir l’accès Actions irréversibles."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Agent access cannot exceed the owner's effective access."
+msgstr "Les accès de l’agent ne peuvent pas dépasser les accès effectifs de son propriétaire."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Read-only access must be part of the Agent's delegated access."
+msgstr "L’accès en lecture seule doit faire partie des accès délégués à l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Use Transfer ownership to change an Agent owner."
+msgstr "Utilisez Transférer la propriété pour changer le propriétaire d’un agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Use an access-profile action to change the Agent access mode."
+msgstr "Utilisez une action de profil d’accès pour changer le mode d’accès de l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Suspended by %(name)s"
+msgstr "Suspendu par %(name)s"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "%(count)s owner-scoped access roles are now visible in read-only mode."
+msgstr "%(count)s rôles d’accès limités à ceux du propriétaire sont maintenant visibles en lecture seule."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Reactivate this Agent before creating an API key."
+msgstr "Réactivez cet agent avant de créer une clé API."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "The Agent API key was created but could not be registered safely."
+msgstr "La clé API de l’agent a été créée, mais elle n’a pas pu être enregistrée de manière sûre."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Only an administrator can transfer Agent ownership."
+msgstr "Seul un administrateur peut transférer la propriété d’un agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Only internal human users can manage Agents."
+msgstr "Seules les personnes ayant un compte interne peuvent gérer les agents."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "This API key belongs to a human user. Create an Agent key from My Agents."
+msgstr "Cette clé API appartient à une personne. Créez une clé d’agent depuis Mes agents."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "This Agent is suspended."
+msgstr "Cet agent est suspendu."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Ordinary product configuration; identities and secrets stay blocked."
+msgstr "Configuration courante du produit ; les identités et les secrets restent bloqués."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "You can manage only Agents you own."
+msgstr "Vous ne pouvez gérer que les agents dont vous êtes propriétaire."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Give %s write access to Expenses before allowing it to record receipt decisions."
+msgstr "Donnez à %s l’accès en écriture aux notes de frais avant de l’autoriser à enregistrer des décisions sur les justificatifs."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "You cannot create an Agent for this owner."
+msgstr "Vous ne pouvez pas créer d’agent pour ce propriétaire."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Administration"
+msgstr "Administration"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Owner authority was reduced; review Agent access."
+msgstr "Les droits du propriétaire ont été réduits ; vérifiez les accès de l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Owner company access was reduced; review Agent access."
+msgstr "Les sociétés accessibles au propriétaire ont été réduites ; vérifiez les accès de l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "The owner is inactive or no permitted company remains."
+msgstr "Le propriétaire est inactif ou il ne reste aucune société autorisée."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent.py:0
+msgid "Expense access was reduced; the Agent can no longer record receipt decisions."
+msgstr "L’accès aux notes de frais a été réduit ; l’agent ne peut plus enregistrer de décisions sur les justificatifs."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "This Agent has no approved application access for %(model)s.%(operation)s."
+msgstr "Cet agent n’a pas d’accès applicatif approuvé pour %(model)s.%(operation)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "A revised message body cannot be empty."
+msgstr "Le texte d’un message modifié ne peut pas être vide."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "A revised message body is too long."
+msgstr "Le texte du message modifié est trop long."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "That message does not belong to this record."
+msgstr "Ce message n’appartient pas à cet enregistrement."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "You may revise only a message you posted yourself."
+msgstr "Vous ne pouvez modifier qu’un message que vous avez publié vous-même."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "Only a Chatter comment or note can be revised."
+msgstr "Seul un commentaire ou une note du fil de discussion peut être modifié."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "This message is older than %(hours)s hours and can no longer be revised. Post a follow-up message instead."
+msgstr "Ce message date de plus de %(hours)s heures et ne peut plus être modifié. Publiez plutôt un message de suivi."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "This Agent has no approved application access for %(model)s.read."
+msgstr "Cet agent n’a pas d’accès applicatif approuvé pour %(model)s.read."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "A read-only Agent may post only Chatter comments and notes."
+msgstr "Un agent en lecture seule ne peut publier que des commentaires et des notes dans le fil de discussion."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "A read-only Agent may follow only itself."
+msgstr "Un agent en lecture seule ne peut abonner que lui-même."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "A read-only Agent may unfollow only itself."
+msgstr "Un agent en lecture seule ne peut désabonner que lui-même."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "This Agent has no approved application access for %(model)s.write."
+msgstr "Cet agent n’a pas d’accès applicatif approuvé pour %(model)s.write."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "This activity has no accessible business record."
+msgstr "Cette activité n’est liée à aucun enregistrement métier accessible."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "An activity business record is unavailable."
+msgstr "Un enregistrement métier lié à l’activité est indisponible."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_collaboration.py:0
+msgid "A read-only Agent may revoke only its own download grants."
+msgstr "Un agent en lecture seule ne peut révoquer que ses propres autorisations de téléchargement."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_connect.py:0
+msgid "%(client)s (OAuth, %(date)s)"
+msgstr "%(client)s (OAuth, %(date)s)"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_connect.py:0
+msgid "Agent connection grants are created only by the connection page."
+msgstr "Seule la page de connexion peut créer les autorisations de connexion d’un agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_connect.py:0
+msgid "Agent connection grants are managed by the security service."
+msgstr "Le service de sécurité gère les autorisations de connexion des agents."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Create replacement API key"
+msgstr "Créer une clé API de remplacement"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Revoke Agent credentials instead of deleting their audit history."
+msgstr "Révoquez les identifiants de connexion de l’agent au lieu de supprimer leur historique d’audit."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agent API Key Ready"
+msgstr "Clé API d’agent prête"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "%(groups)s access groups and %(companies)s companies will remain."
+msgstr "%(groups)s groupes d’accès et %(companies)s sociétés seront conservés."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Replacement for %(name)s"
+msgstr "Remplacement de %(name)s"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agent credentials can be created only through the protected key action."
+msgstr "Seule l’action protégée de création de clé peut créer les identifiants de connexion d’un agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agent credential metadata is managed by the security service."
+msgstr "Le service de sécurité gère les métadonnées des identifiants de connexion des agents."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "MCP integration"
+msgstr "Intégration MCP"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Select an active internal human owner."
+msgstr "Sélectionnez un propriétaire : une personne interne active."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agents cannot create or rotate their own credentials."
+msgstr "Un agent ne peut ni créer ni renouveler ses propres identifiants de connexion."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agents cannot revoke their own credentials."
+msgstr "Un agent ne peut pas révoquer ses propres identifiants de connexion."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agent API keys must expire within five years."
+msgstr "Une clé API d’agent doit expirer dans un délai de cinq ans."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "This Agent identity is not governed."
+msgstr "Cette identité d’agent n’est pas gouvernée."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "This Agent credential is not active."
+msgstr "Cet identifiant de connexion d’agent n’est pas actif."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_credential.py:0
+msgid "Agent API keys may be used only with JSON-2 and API documentation."
+msgstr "Une clé API d’agent ne peut être utilisée qu’avec JSON-2 et la documentation de l’API."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_expense_decisions.py:0
+msgid "%(note)s Recorded by the Agent %(agent)s on the receipt-decision authority granted by %(owner)s, who remains accountable for it."
+msgstr "%(note)s Enregistré par l’agent %(agent)s en vertu du droit de décision sur les justificatifs accordé par %(owner)s, qui en reste responsable."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_expense_decisions.py:0
+msgid "Nothing has been recorded. Continuing without a receipt is a documented decision: the expense is submitted, approved and posted with no evidence behind it, and the reason below is what a reviewer or an auditor will read instead."
+msgstr "Rien n’a été enregistré. Continuer sans justificatif est une décision documentée : la dépense est soumise, approuvée et comptabilisée sans aucune preuve, et le motif ci-dessous est ce que lira un vérificateur ou un auditeur à la place."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_expense_decisions.py:0
+msgid "Show this to the employee or an Expense Manager and get their agreement before confirming. The decision is recorded in the name of %(agent)s on the authority %(owner)s granted it."
+msgstr "Montrez ceci à l’employé ou à un responsable des notes de frais et obtenez son accord avant de confirmer. La décision est enregistrée au nom de %(agent)s, en vertu du droit accordé par %(owner)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_expense_decisions.py:0
+msgid "Continuing without a receipt is a documented decision that a person must record. Ask the employee or an Expense Manager to confirm it, or ask %(owner)s to allow this Agent to record receipt decisions on its Agent record."
+msgstr "Continuer sans justificatif est une décision documentée qu’une personne doit enregistrer. Demandez à l’employé ou à un responsable des notes de frais de la confirmer, ou demandez à %(owner)s d’autoriser cet agent à enregistrer des décisions sur les justificatifs depuis la fiche de l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Feedback field %(field)s must be text."
+msgstr "Le champ de retour %(field)s doit être du texte."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Feedback field %(field)s is required."
+msgstr "Le champ de retour %(field)s est obligatoire."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Feedback field %(field)s is too long."
+msgstr "Le champ de retour %(field)s est trop long."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Only an active governed Agent may submit MCP feedback."
+msgstr "Seul un agent gouverné actif peut envoyer un retour MCP."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Feedback and release metadata must be objects."
+msgstr "Les métadonnées du retour et de la version doivent être des objets."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Feedback or release metadata contains unknown fields."
+msgstr "Les métadonnées du retour ou de la version contiennent des champs inconnus."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Feedback category or impact is invalid."
+msgstr "La catégorie ou l’impact du retour n’est pas valide."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Reproduction steps must be a list of at most 20 items."
+msgstr "Les étapes de reproduction doivent être une liste de 20 éléments au maximum."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Bug feedback requires expected behavior, actual behavior, and reproduction steps."
+msgstr "Le signalement d’une anomalie doit indiquer le comportement attendu, le comportement constaté et les étapes de reproduction."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "The configured MCP feedback project is unavailable."
+msgstr "Le projet configuré pour les retours MCP est indisponible."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "The configured MCP feedback stage is unavailable."
+msgstr "L’étape configurée pour les retours MCP est indisponible."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "The configured MCP feedback stage does not belong to the project."
+msgstr "L’étape configurée pour les retours MCP n’appartient pas au projet."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "The configured MCP feedback project is a feedback board, but not the Product Feedback board."
+msgstr "Le projet configuré pour les retours MCP est un tableau de retours, mais ce n’est pas le tableau Product Feedback."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "The MCP feedback destination is not configured."
+msgstr "La destination des retours MCP n’est pas configurée."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/agent_feedback.py:0
+msgid "Each reproduction step must be 1-2000 characters."
+msgstr "Chaque étape de reproduction doit contenir de 1 à 2000 caractères."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
+msgid "create"
+msgstr "créer"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
+msgid "modify"
+msgstr "modifier"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
+msgid "delete"
+msgstr "supprimer"
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
+msgid "This Agent has no read/write access for %(model)s and cannot %(operation)s records."
+msgstr "Cet agent n’a pas d’accès en lecture/écriture pour %(model)s. Opération refusée sur les enregistrements : %(operation)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/base.py:0
+msgid "Agents cannot %(operation)s identities, access rights, Agents, or credentials."
+msgstr "Opération refusée aux agents sur les identités, les droits d’accès, les agents et les identifiants de connexion : %(operation)s."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/mail_message_retraction.py:0
+msgid "This Chatter message is unavailable for retraction."
+msgstr "Ce message du fil de discussion ne peut pas être retiré."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/mail_message_retraction.py:0
+msgid "Use the poll action to remove a poll."
+msgstr "Utilisez l’action de sondage pour supprimer un sondage."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
+msgid "You can view only your own Agents."
+msgstr "Vous ne pouvez consulter que vos propres agents."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
+msgid "Agent identities use governed API keys and cannot receive invitations or passwords."
+msgstr "Les identités d’agent utilisent des clés API gouvernées et ne peuvent recevoir ni invitation ni mot de passe."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
+msgid "Agent identities must be created from My Agents."
+msgstr "Les identités d’agent doivent être créées depuis Mes agents."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
+msgid "Manage Agent identities from the Agent record."
+msgstr "Gérez les identités d’agent depuis la fiche de l’agent."
+
+#. module: usl_access_control
+#. odoo-python
+#: code:addons/usl_access_control/models/res_users.py:0
+msgid "Suspend Agent identities instead of deleting them."
+msgstr "Suspendez les identités d’agent au lieu de les supprimer."
+
+#. module: usl_access_control
+#. odoo-javascript
+#: code:addons/usl_access_control/static/src/js/agent_access_field.js:0
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_list
+msgid "Access"
+msgstr "Accès"
+
+#. module: usl_access_control
+#. odoo-javascript
+#: code:addons/usl_access_control/static/src/js/agent_user_menu.js:0
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
+msgid "My Agents"
+msgstr "Mes agents"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_list
+msgid "Keys"
+msgstr "Clés"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_users_form_distribution_access
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_list
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
+msgid "Agents"
+msgstr "Agents"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
+msgid "Active"
+msgstr "Actif"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_search
+msgid "Needs attention"
+msgstr "Attention requise"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Suspend"
+msgstr "Suspendre"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Immediately block this Agent and all of its API keys."
+msgstr "Bloque immédiatement cet agent et toutes ses clés API."
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Reactivate"
+msgstr "Réactiver"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Transfer ownership"
+msgstr "Transférer la propriété"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Active keys"
+msgstr "Clés actives"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "<strong>Access was reduced.</strong>"
+msgstr "<strong>Les accès ont été réduits.</strong>"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Review complete"
+msgstr "Vérification terminée"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "e.g. ChatGPT – USL Agent"
+msgstr "ex. : ChatGPT – Agent USL"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Created"
+msgstr "Créé"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "What this Agent is responsible for and which integration uses it."
+msgstr "La mission de cet agent et l’intégration qui l’utilise."
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Some steps are decisions a person is accountable for rather than data entry. An Agent is refused them unless you accept that responsibility here. It still has to show you what it would record and confirm it in a second call."
+msgstr "Certaines étapes ne sont pas de la simple saisie : ce sont des décisions dont une personne est responsable. Un agent ne peut pas les prendre, sauf si vous acceptez cette responsabilité ici. Il doit toujours vous montrer ce qu’il va enregistrer, puis le confirmer par un second appel."
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Decisions this Agent may record on your behalf"
+msgstr "Décisions que cet agent peut enregistrer en votre nom"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "New API Key"
+msgstr "Nouvelle clé API"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Create replacement"
+msgstr "Créer un remplacement"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Create another key before revoking this one, so integrations can rotate credentials without interruption."
+msgstr "Créez une autre clé avant de révoquer celle-ci, afin que les intégrations changent de clé sans interruption."
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Revoke"
+msgstr "Révoquer"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Credentials"
+msgstr "Identifiants de connexion"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_form
+msgid "Activity"
+msgstr "Activité"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_key_wizard_form
+msgid "Generate"
+msgstr "Générer"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_key_wizard_form
+msgid "Create the API key and display its secret once."
+msgstr "Crée la clé API et affiche son secret une seule fois."
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_usl_agent_transfer_wizard_form
+msgid "Transfer and restrict"
+msgstr "Transférer et restreindre"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_users_form_simple_agents
+msgid "<span class=\"o_form_label\">Agents</span>\n                        <span class=\"text-muted\">Manage autonomous identities that act on your behalf.</span>"
+msgstr "<span class=\"o_form_label\">Agents</span>\n                        <span class=\"text-muted\">Gérez les identités autonomes qui agissent en votre nom.</span>"
+
+#. module: usl_access_control
+#: model_terms:ir.ui.view,arch_db:usl_access_control.view_users_form_simple_agents
+msgid "Manage Agents"
+msgstr "Gérer les agents"

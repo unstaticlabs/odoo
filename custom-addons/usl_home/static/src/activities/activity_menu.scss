@@ -1,0 +1,6 @@
+// The item the keyboard is on. The dropdown sets `focus` on the item under the pointer too,
+// so the ring follows the real keyboard focus only.
+.o-mail-ActivityMenu .o-navigable:focus-visible {
+    outline: 2px solid $o-action;
+    outline-offset: -2px;
+}
