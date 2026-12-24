@@ -1,4 +1,5 @@
 import asyncio
+import http.client
 import io
 import json
 import os
@@ -49,6 +50,53 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.1)
         with patch.object(app, "_ask_odoo", return_value=None), self.assertRaises(PermissionError):
             await app.read_pass("token")
+
+    async def test_odoo_is_asked_again_while_a_pass_lasts(self):
+        with patch.object(app, "ASK_AGAIN", 0.05), patch.object(app, "_ask_odoo", return_value=self.said) as ask:
+            await app.read_pass("token")
+            await asyncio.sleep(0.06)
+            await asyncio.gather(*(app.read_pass("token") for _ in range(20)))
+            self.assertEqual(ask.call_count, 2)
+            # Odoo restarts: nobody is sent away.
+            for error in (urllib.error.URLError("down"), OSError("no answer"), ValueError("a page of maintenance")):
+                ask.side_effect = error
+                await asyncio.sleep(0.06)
+                self.assertEqual(await app.read_pass("token"), self.said)
+            ask.side_effect, ask.return_value = None, None
+            await asyncio.sleep(0.06)
+            for _ in range(2):
+                with self.assertRaises(PermissionError):
+                    await app.read_pass("token")
+
+    def test_an_answer_cut_short_is_no_answer(self):
+        with patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"")), self.assertRaises(OSError):
+            app._ask_odoo("token")
+
+    async def test_who_loses_access_leaves_an_open_page(self):
+        sent, told = [], asyncio.Queue()
+        told.put_nowait({"type": "websocket.connect"})
+
+        async def send(message):
+            sent.append(message)
+
+        scope = {"type": "websocket", "path": "/live", "raw_path": b"/live", "query_string": b"", "headers": [], "subprotocols": [app.PROTOCOL, "x"]}
+        with patch.object(app, "ASK_AGAIN", 0.05), patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Lost.canvas"}) as ask:
+            page = asyncio.create_task(app.app(scope, told.get, send))
+            async with asyncio.timeout(10):
+                while ask.call_count < 3:
+                    await asyncio.sleep(0.01)
+            self.assertEqual((len(app.store.room("Lost.canvas").clients), page.done()), (1, False))
+            # An image was refused first, then Odoo restarts.
+            app.passes.clear()
+            ask.side_effect, asked = urllib.error.URLError("down"), ask.call_count
+            async with asyncio.timeout(10):
+                while ask.call_count < asked + 2:
+                    await asyncio.sleep(0.01)
+            self.assertFalse(page.done())
+            ask.side_effect, ask.return_value = None, None
+            await asyncio.wait_for(page, 10)
+        self.assertEqual([message["code"] for message in sent if message["type"] == "websocket.close"], [app.CLOSE_EXPIRED])
+        self.assertFalse(app.store.room("Lost.canvas").clients)
 
     async def test_a_new_server_starts_with_an_empty_git_folder(self):
         async with app.lifespan(app.app):

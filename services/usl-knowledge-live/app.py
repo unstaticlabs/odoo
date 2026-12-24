@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import http.client
 import json
 import logging
 import os
@@ -35,8 +36,10 @@ ORIGINS = [origin for origin in os.environ.get("USL_KNOWLEDGE_ALLOWED_ORIGINS", 
 PROTOCOL = "usl-knowledge"
 IMAGE_LIMIT = 20 * 1024 * 1024
 
-# Passes Odoo has confirmed. Odoo is asked once per pass, not once per image.
-passes: dict[str, dict] = {}
+# What Odoo said of each pass, and when. It is asked again after this many seconds, not for every
+# image: a person who loses access stops reading and writing within a minute.
+ASK_AGAIN = 30
+passes: dict[str, tuple[dict, float]] = {}
 shown_files: dict[tuple[str, str], set[str]] = {}
 reading_versions = asyncio.Lock()
 
@@ -44,8 +47,14 @@ reading_versions = asyncio.Lock()
 def _call_odoo(name: str, params: dict, timeout: int):
     call = json.dumps({"jsonrpc": "2.0", "method": "call", "params": params}, ensure_ascii=False).encode()
     request = urllib.request.Request(f"{ODOO}/usl_knowledge/{name}", call, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=timeout) as answer:
-        return json.load(answer).get("result")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as answer:
+            said = json.load(answer)
+    except http.client.HTTPException as error:
+        raise OSError("Odoo stopped in the middle of its answer") from error
+    if "error" in said:
+        raise OSError("Odoo could not answer")
+    return said.get("result")
 
 
 def _ask_odoo(token: str) -> dict | None:
@@ -57,13 +66,21 @@ def _tell_odoo(key: str, notes: list[dict]) -> dict | None:
 
 
 async def read_pass(token: str, audience: str = "canvas") -> dict:
-    claims = passes.get(token)
-    if claims is None and token:
-        claims = await asyncio.to_thread(_ask_odoo, token)
+    claims, asked = passes.get(token, (None, 0))
+    if token and time.time() - asked >= ASK_AGAIN:
         if claims:
-            for old in [known for known, said in passes.items() if said["exp"] <= time.time()]:
-                del passes[old]
-            passes[token] = claims
+            # The images that a page wants meanwhile do not ask as well.
+            passes[token] = (claims, time.time())
+        try:
+            claims = await asyncio.to_thread(_ask_odoo, token)
+        except (OSError, ValueError):
+            # Odoo restarts, for instance: what it said holds until the pass expires.
+            if not claims:
+                raise
+        for old in [known for known, (said, _) in passes.items() if said["exp"] <= time.time() or known == token]:
+            del passes[old]
+        if claims:
+            passes[token] = (claims, time.time())
     if not claims or claims.get("aud") != audience or claims["exp"] <= time.time():
         raise PermissionError("Invalid or expired pass")
     return claims
@@ -83,8 +100,9 @@ async def _bearer(request) -> dict:
 
 async def live(websocket) -> None:
     offered = websocket.scope.get("subprotocols", [])
+    token = offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else ""
     try:
-        claims = await file_pass(offered[1] if len(offered) == 2 and offered[0] == PROTOCOL else "")
+        claims = await file_pass(token)
         room = store.room(claims["path"])
     except (OSError, ValueError, KeyError):
         # Also when Odoo does not answer: the editor asks for a new pass and retries.
@@ -99,9 +117,21 @@ async def live(websocket) -> None:
             await websocket.send_bytes(message)
         await websocket.close(code=message or CLOSE_AGAIN)
 
-    sender = asyncio.create_task(push())
+    async def ask_again(life):
+        while True:
+            await asyncio.sleep(ASK_AGAIN)
+            try:
+                await read_pass(token)
+            except PermissionError:
+                return life.reschedule(0)
+            except (OSError, ValueError):
+                # Odoo does not answer: it is asked again later.
+                continue
+
+    sender, asker = asyncio.create_task(push()), None
     try:
-        async with asyncio.timeout(claims["exp"] - time.time()):
+        async with asyncio.timeout(claims["exp"] - time.time()) as life:
+            asker = asyncio.create_task(ask_again(life))
             while True:
                 message = await websocket.receive_bytes()
                 if message:
@@ -113,6 +143,7 @@ async def live(websocket) -> None:
         pass
     finally:
         sender.cancel()
+        asker and asker.cancel()
         room.leave(client)
 
 

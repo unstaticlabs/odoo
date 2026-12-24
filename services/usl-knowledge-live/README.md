@@ -2,8 +2,9 @@
 
 Shares `.canvas` and `.md` files between several people and writes them back to a Git
 folder that Obsidian opens as it is. Odoo decides who may open a file and signs
-a 15-minute pass; this service asks Odoo once whether the pass is genuine, so the
-two share no key.
+a 15-minute pass; this service asks Odoo whether the pass is genuine, and asks again every
+30 seconds while a page is open, so a person who loses access is out within a minute. The
+two share no key. When Odoo does not answer, a pass it confirmed before stays good until it ends.
 
 | Variable | Meaning |
 |---|---|
@@ -95,7 +96,7 @@ A message that starts with the byte 100 holds JSON:
 | page | `deleting` | What the person read on the cards that the next change deletes (canvases) |
 | page | `merge` | `was`, `now`: what a person wrote on an older history of a note. The service merges it, once, and counts it in `got` |
 
-It closes with 4403 when the pass is refused, 4401 when it is too old, and 4409 to have
+It closes with 4403 when the pass is refused, 4401 when it is too old or no longer holds, and 4409 to have
 the page connect again. `/history` lists the versions of a file, and `?version=` returns
 one: the JSON of a canvas, or `{"text": …}` for a note. `/image?path=` returns an image
 that a canvas shows, or that a note names, in the folder of its project.

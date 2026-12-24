@@ -732,6 +732,25 @@ test("without access any more, everything is given back", { skip }, async () => 
     assert.match(path, /^Kept\/photo-[0-9a-f]{16}\.png$/);
 });
 
+test("who loses access while writing leaves the open canvas with what was not sent", { skip }, async () => {
+    const [eve, anna] = await Promise.all(["eve", "anna"].map((name) => new Tab(name, "leaving").ready()));
+    eve.note("a", "A");
+    await eve.saved();
+    const given = new Promise((done) => {
+        eve.host.openSession = async () => Promise.reject(Object.assign(new Error("no"), { denied: true }));
+        eve.host.onEnd = (live) => done(live.waitingFiles("mine"));
+    });
+    eve.live.socket.send = () => {};
+    eve.note("b", "typed as it closed");
+    await writeFile(join(files(), "../state/without-eve"), "");
+    await eve.until((state) => state.link === "denied", "not told");
+    eve.live.close();
+    const [[, canvas]] = await given;
+    assert.deepEqual(JSON.parse(canvas).nodes.map(({ text }) => text), ["typed as it closed"]);
+    assert.deepEqual([anna.live.getState().link, Object.keys(anna.nodes)], ["live", ["a"]]);
+    anna.live.end();
+});
+
 test("with the access back, what waited is sent as soon as the person comes back", { skip }, async () => {
     const tab = await new Tab("anna", "back").ready();
     const { openSession } = tab.live.host;
