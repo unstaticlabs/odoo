@@ -1308,12 +1308,16 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         page, still = Page(self.store.room("Studio/Idea.md")), Page(self.store.room("Studio/Gone.md"))
         page.type(" from Odoo", "one")
         self.push({"Idea.md": None, "Deep/Thought.md": "one\n\ntwo\n", "Quiet.md": None, "Silent.md": "quiet\n", "Gone.md": None})
+        renamed = []
+        self.store.renamed = renamed.append
         self.assertIsNone((await self.link())["problem"])
         self.assertEqual(self.in_git(), ["Deep/Thought.md", "Silent.md"])
         self.assertEqual((self.note("Deep/Thought.md"), self.sent_as("Deep/Thought.md")), ("one from Odoo\n\ntwo\n",) * 2)
         # The same document, with what this person wrote: the page asks for the new place.
         self.assertEqual((str(self.store.rooms["Studio/Deep/Thought.md"].doc["text"]), still.problem()), ("one from Odoo\n\ntwo\n", "deleted"))
         self.assertNotIn("Studio/Idea.md", self.store.rooms)
+        # Nobody had this one open: it has no history here to move, and Odoo learns its new name too.
+        self.assertEqual((renamed, self.store.moved_to("Studio/Quiet.md")), ([{"Studio/Quiet.md": "Studio/Silent.md"}], None))
         self.assertEqual((self.store.moved_to("Studio/Idea.md"), self.store.names_before("Studio/Deep/Thought.md")), ("Studio/Deep/Thought.md", ["Studio/Idea.md"]))
         await self.link()
         self.assertEqual(self.in_git(), ["Deep/Thought.md", "Silent.md"])

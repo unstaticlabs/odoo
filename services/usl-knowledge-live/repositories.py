@@ -278,7 +278,9 @@ class Repositories:
                 if not same_place(link, self.links.get(folder)):
                     return
                 await self.store.commit_folder(folder)
-                ours = await self._merge(folder, link, theirs, await self._follow_names(folder, theirs))
+                names, alone = await self._follow_names(folder, theirs)
+                ours = await self._merge(folder, link, theirs, names)
+                self.store.renamed({path_of(folder, old): path_of(folder, new) for old, new in alone.items() if self._is_here(folder, new) and not self._is_here(folder, old)})
             if not same_place(link, self.links.get(folder)):
                 return
             try:
@@ -381,18 +383,19 @@ class Repositories:
         """A canvas or a note as it was in some version, or nothing."""
         return await self.store.git("cat-file", "blob", file[1], at=folder) if file else ""
 
-    async def _follow_names(self, folder: str, theirs: str | None) -> dict[str, str]:
+    async def _follow_names(self, folder: str, theirs: str | None) -> tuple[dict[str, str], dict[str, str]]:
         """Give notes the name that they have in Git now: {former name: new name}.
 
         One that somebody has open or changed here moves with its history, so that they go on
-        in it. The merge gives all the others their new place. A note keeps its name while
+        in it. The merge gives all the others, returned apart, their new place. A note keeps its name while
         there is a file with it, unless that one is another note from here: Git cannot tell a
         note renamed before a new one took its name from one that was copied, then rewritten.
         """
         names: dict[str, str] = {}
+        alone: dict[str, str] = {}
         both = await self._ask(folder, "rev-parse", "--verify", "--quiet", BOTH)
         if not theirs or not both or both == theirs:
-            return names
+            return names, alone
         # Git says that a note was copied when its former name has something else now.
         said = await self.store.git("diff-tree", "-r", "-z", *RENAMED, "--diff-filter=RC", "--name-status", both, theirs, at=folder)
         _states, olds, news = (said.split("\0")[start::3] for start in range(3))
@@ -425,7 +428,9 @@ class Repositories:
             elif new in here and (self.store.moved_to(source) == target or tied and self.store.came_from(target) == source):
                 # Before a stop.
                 names[old] = new
-        return names
+            elif old in here and new not in here:
+                alone[old] = new
+        return names, alone
 
     async def _merge(self, folder: str, link: dict, theirs: str | None, names: dict[str, str]) -> str | None:
         """Put together what the Git server has and what people did here, and return that version.

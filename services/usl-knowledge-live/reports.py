@@ -42,23 +42,25 @@ class Reports:
         self.waiting: dict[str, tuple[float, float]] = {}
         # Files whose name Odoo does not know. It may have changed that name while it was told of them.
         self.new: set[str] = set()
+        # The former names of notes renamed in Git while nobody had them open, until Odoo has the new one.
+        self.names: dict[str, list[str]] = {}
         # Files of a folder that has no project yet.
         self.later: set[str] = set()
         self.looked = self.retry_at = float("-inf")
         self.pause, self.size = 0.0, FILES
         # The last commit of each repository that was read, and when each of its files changed.
         self.dates: dict[str, tuple[str, dict[str, int]]] = {}
-        store.wrote, store.moved = self.soon, self.moved
+        store.wrote, store.moved, store.renamed = self.soon, self.moved, self.renamed
 
     def load(self) -> None:
         try:
             saved = json.loads(self.file.read_text("utf-8"))
         except (FileNotFoundError, ValueError):
             return
-        self.key, self.known = saved["key"], {*saved["notes"]}
+        self.key, self.known, self.names = saved["key"], {*saved["notes"]}, saved.get("names", {})
 
     def _keep(self) -> None:
-        write_atomic(self.file, json.dumps({"key": self.key, "notes": sorted(self.known)}, ensure_ascii=False).encode())
+        write_atomic(self.file, json.dumps({"key": self.key, "notes": sorted(self.known), "names": self.names}, ensure_ascii=False).encode())
 
     def renew(self, key: str | None) -> None:
         """Take the key that came with a list of repositories."""
@@ -77,11 +79,22 @@ class Reports:
     def moved(self, source: str, target: str) -> None:
         """Odoo gave a file another name. It has this one now, also if the file leaves before it is sent."""
         self.known = self.known - {source} | ({target} if is_note(target) else set())
+        self._keep_names()
+
+    def renamed(self, names: dict[str, str]) -> None:
+        """Git gave notes other names: {former name: new name}. They may reach Odoo in several calls."""
+        for source, target in names.items():
+            had = [source, *self.names.pop(source, ())]
+            self.names[target] = [name for name in had if name != target]
+        if names:
+            self._keep_names()
+
+    def _keep_names(self) -> None:
         try:
             self._keep()
         except OSError:
-            # A full disk. The file has moved: what is written here later says it.
-            _logger.exception("The move of %s to %s is not written in the reports yet", source, target)
+            # A full disk. The files have moved: what is written here later says it.
+            _logger.exception("New names of files are not written in the reports yet")
 
     async def run(self) -> None:
         while True:
@@ -162,7 +175,9 @@ class Reports:
             if said and size > BYTES and path not in together:
                 break
             stamps[path] = stamp
-            more = {"was": self.store.names_before(path), "new": bool(stamp) and path in self.new, "stays": self.stays(path) if stamp else None}
+            was = self.store.names_before(path)
+            was += self.names.get(was[-1] if was else path, ())
+            more = {"was": was, "new": bool(stamp) and path in self.new, "stays": self.stays(path) if stamp else None}
             said.append({"path": path, "text": text, **{key: value for key, value in more.items() if value}})
         return said, stamps, silent
 
@@ -171,9 +186,13 @@ class Reports:
         together = self.store.untold()
         if together & due.keys():
             due |= dict.fromkeys(together - due.keys(), (float("-inf"),) * 2)
-        # A note renamed in Git is one that is gone and a new one, which Odoo recognises when
-        # they come together. After a failure, those that were not sent yet go first.
-        wanted = [path for path in (due if self.pause else sorted(due, key=lambda path: PurePosixPath(path).name)) if not self.leaving(path)]
+        # A note takes its new name before anything else is said of the former one.
+        turns = {name: [new, *had] for new, had in self.names.items() for name in (new, *had)}
+        due |= dict.fromkeys({name for path in due for name in turns.get(path, ())} - due.keys(), (float("-inf"),) * 2)
+        # One that another program renamed is a file that is gone and a new one, which Odoo recognises
+        # when they come together. After a failure, those that were not sent yet go first.
+        order = due if self.pause else sorted(due, key=lambda path: PurePosixPath(path).name)
+        wanted = [path for path in dict.fromkeys(name for path in order for name in turns.get(path, (path,))) if not self.leaving(path)]
         batch = wanted[: self.size]
         if together & {*batch}:
             batch = [*(path for path in wanted if path in together), *(path for path in batch if path not in together)]
@@ -203,7 +222,7 @@ class Reports:
             self.refused = True
             return
         self.pause, self.size = 0.0, min(FILES, 2 * self.size)
-        known, new, later = set(self.known), {*answer.get("new", [])}, {*answer.get("later", [])}
+        known, names, new, later = set(self.known), len(self.names), {*answer.get("new", [])}, {*answer.get("later", [])}
         self.new = self.new - stamps.keys() | new & stamps.keys()
         for note in said:
             path = note["path"]
@@ -211,8 +230,11 @@ class Reports:
                 # Read once more: if Odoo gave it another name meanwhile, that is known here by now.
                 self.waiting[path] = (float("-inf"),) * 2
                 continue
-            if note.get("was") and path not in later:
-                self.store.told(path, note["was"])
+            if path not in later:
+                if self.store.names_before(path):
+                    self.store.told(path, note["was"])
+                for name in (path, *note.get("was", ())):
+                    self.names.pop(name, None)
             if self.waiting.get(path) == due[path]:
                 del self.waiting[path]
             if stamps[path]:
@@ -223,7 +245,7 @@ class Reports:
                 self.seen.pop(path, None)
                 known.discard(path)
         self.later |= later & stamps.keys()
-        if known != self.known:
+        if known != self.known or names != len(self.names):
             self.known = known
             self._keep()
 

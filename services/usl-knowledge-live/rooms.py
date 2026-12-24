@@ -621,6 +621,8 @@ class Store:
         self.wrote = lambda path: None
         # Told which file Odoo gave another name.
         self.moved = lambda source, target: None
+        # Called with the notes that Git renamed while nobody had them open.
+        self.renamed = lambda names: None
 
     def resolve(self, path: str, suffixes=tuple(KINDS)) -> Path:
         pure = PurePosixPath(path)

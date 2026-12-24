@@ -304,6 +304,38 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         await self.store.move("Studio/Plan.md", "Studio/Goals.md", [])
         self.assertEqual((self.root / "Studio/Goals.md").read_text(), "Draft")
 
+    async def test_notes_renamed_in_git_while_odoo_is_away(self):
+        for name in ("Ash", "Bay", "Cob"):
+            self.write(f"Studio/{name}.md", name)
+        self.reports.renew("key")
+        await self.told()
+        self.answer = OSError("away")
+        for source, target in (("Ash", "Yew"), ("Bay", "Oak"), ("Oak", "Zinnia"), ("Cob", "Pine"), ("Pine", "Cob")):
+            (self.root / f"Studio/{source}.md").rename(self.root / f"Studio/{target}.md")
+            self.reports.renamed({f"Studio/{source}.md": f"Studio/{target}.md"})
+        # Another note has the name that one of them left.
+        self.write("Studio/Ash.md", "new")
+        with self.assertLogs(reports._logger, "WARNING"):
+            await self.told()
+        # The service stops. Odoo is back, and takes one file at a time.
+        await self.start()
+        self.answer, self.reports.size = {"known": True}, 1
+        with patch.object(reports, "FILES", 1):
+            await self.told()
+        said = [(note["path"].split("/")[1], note["text"], note.get("was")) for _key, notes in self.calls for note in notes]
+        self.assertEqual({len(notes) for _key, notes in self.calls}, {1})
+        self.assertCountEqual(said, [
+            ("Yew.md", "Ash", ["Studio/Ash.md"]), ("Ash.md", "new", None), ("Zinnia.md", "Bay", ["Studio/Oak.md", "Studio/Bay.md"]),
+            ("Bay.md", None, None), ("Cob.md", "Cob", ["Studio/Pine.md"]),
+        ])
+        # Odoo would give the note the text of the one that has its former name now.
+        names = [name for name, _text, _was in said]
+        self.assertLess(names.index("Yew.md"), names.index("Ash.md"))
+        # It is told once, also after another stop.
+        self.assertFalse(self.reports.names)
+        await self.start()
+        self.assertFalse(self.reports.names)
+
     async def test_a_large_folder_renamed_in_git(self):
         for number in range(300):
             self.write(f"Studio/Old/{number}.md", f"note {number}")
