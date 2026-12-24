@@ -3,6 +3,9 @@
 .un-note.cm-editor .cm-scroller { overflow: visible; font-family: inherit; line-height: 1.6; }
 .un-note.cm-editor .cm-content { padding: 0; min-width: 0; caret-color: var(--un-ink, #22262b); outline: none; }
 .un-note.cm-editor .cm-line { padding: 0; }
+/* CodeMirror puts an empty image on each side of a hidden mark, and a line may break beside an image: out of the
+   line, it leaves a full stop with the word before it. No cursor stands there, its line shows its marks. */
+.un-note .cm-line [contenteditable="false"]:empty + .cm-widgetBuffer, .un-note .cm-line .cm-widgetBuffer:has(+ [contenteditable="false"]:empty) { position: absolute; }
 .un-note.cm-editor .cm-placeholder { color: var(--un-muted, #5f6b7a); }
 
 .un-note .un-h { font-weight: 700; line-height: 1.35; }

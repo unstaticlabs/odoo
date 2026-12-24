@@ -183,7 +183,8 @@ async function notes(completion) {
         filter: false,
         options: found.map(({ name, link }) => ({
             label: name,
-            detail: link !== name ? link : undefined,
+            // The folders tell two files of the same name apart.
+            detail: link.includes("/") ? link : undefined,
             apply(view, option, from, to) {
                 const end = to + (view.state.sliceDoc(to, to + 2) === "]]" ? 2 : 0);
                 view.dispatch({ changes: { from, to: end, insert: `${link}]]` }, selection: { anchor: from + link.length + 2 }, userEvent: "input.complete" });
