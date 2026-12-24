@@ -395,7 +395,7 @@ test("a tab that stops leaves what it did not send to one still open", { skip },
     await wait(50);
     assert.ok(!other.nodes.n && !other.live.pending.length);
     await one.kill();
-    await other.until(() => other.nodes.n, "nobody sent it");
+    await other.until(() => other.nodes.n && one.device.empty, "nobody sent it");
     await other.saved();
     assert.equal((await written("heir")).nodes.n.text, "written in the tab that stops");
     assert.ok(one.device.empty);
