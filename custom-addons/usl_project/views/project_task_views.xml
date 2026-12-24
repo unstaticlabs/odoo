@@ -34,6 +34,20 @@
             </field>
         </field>
     </record>
+    <!-- The Tasks Analysis report reuses the search view of tasks, but it is another model:
+    it has no task content of its own and searches the one of its tasks, and it has no
+    personal stage. -->
+    <record id="report_project_task_search_content" model="ir.ui.view">
+        <field name="name">report.project.task.user.search.content</field>
+        <field name="model">report.project.task.user</field>
+        <field name="inherit_id" ref="project.view_task_project_user_search"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="filter_domain">[('task_id.usl_search_text', 'ilike', self)]</attribute>
+            </field>
+            <filter name="usl_personal_stage" position="replace"/>
+        </field>
+    </record>
     <record id="project_task_type_form_reactivation_role" model="ir.ui.view">
         <field name="name">project.task.type.form.reactivation.role</field>
         <field name="model">project.task.type</field>

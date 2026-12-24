@@ -6,6 +6,8 @@ from . import project_milestone
 
 from . import task_content_search
 
+from . import task_report_search
+
 from . import task_swimlane
 
 from . import task_github_reference

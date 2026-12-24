@@ -5,6 +5,7 @@ from . import test_task_reactivation
 
 from . import test_task_navigation
 from . import test_task_content_search
+from . import test_task_report_search
 
 from . import test_task_swimlane
 from . import test_task_github_reference
