@@ -48,6 +48,25 @@ After reconciliation, verify on each user form under **Access Rights**:
 - Prosper reaches Accounting and its evidence, but not unrelated applications;
 - allowed companies match the table above.
 
+## Project Contributor
+
+An employee who needs a few projects and nothing else gets the **Project
+Contributor** role. [The how-to](../users/how-to/give-access-to-chosen-projects.md)
+gives the steps. Its Pocket ID profile is `project_contributor`.
+
+The other roles add rights. This one takes them away, because every internal user
+can read orders, contacts, products and taxes, and each new module adds more:
+
+- `project_contributor.py` lists the models the role reads (`READ`) and changes
+  (`WORK`). A model absent from the lists is refused, whatever the other groups of
+  the user allow. A page that needs one more model fails with an access error: add
+  the model, and a rule when its rows are not all theirs.
+- The `rule_contributor_*` record rules keep each listed model to the projects the
+  person follows. They have no group, so they narrow every other rule. For another
+  user they are always true.
+
+An Agent keeps the limits of its owner. A Contributor cannot create one.
+
 ## Agent ownership and delegation
 
 Do not create an ordinary internal user and mark it as autonomous. An Agent is

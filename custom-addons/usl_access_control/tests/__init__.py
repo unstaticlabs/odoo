@@ -30,3 +30,4 @@ from . import test_native_structured_reads
 from . import test_agent_company_selection
 from . import test_agent_assignment_refusal
 from . import test_two_step_sign_in
+from . import test_project_contributor

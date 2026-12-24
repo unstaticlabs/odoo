@@ -67,6 +67,7 @@ class ResUsers(models.Model):
             ("usl_access_control.group_distribution_administrator", _("Full Product Administrator")),
             ("usl_access_control.group_technical_administrator", _("Technical Administrator")),
             ("usl_access_control.group_accounting_reviewer", _("Accounting Reviewer")),
+            ("usl_access_control.group_project_contributor", _("Project Contributor")),
         )
         agent_group = self.env.ref(
             "usl_access_control.group_ai_agent",
@@ -259,6 +260,12 @@ class ResUsers(models.Model):
             "classification": "active",
             "active": True,
             "groups": ("usl_access_control.group_technical_administrator",),
+            "pocketid": True,
+        }
+        definitions["project_contributor"] = {
+            "classification": "active",
+            "active": True,
+            "groups": ("usl_access_control.group_project_contributor",),
             "pocketid": True,
         }
         extend_groups(

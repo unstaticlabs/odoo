@@ -11,6 +11,7 @@ from . import (
     protected_models,
     queue_job,
     notification_delivery,
+    project_contributor,
     res_partner,
     res_users,
     readonly_accounting_report,
