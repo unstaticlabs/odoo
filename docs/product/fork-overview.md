@@ -165,6 +165,15 @@ and timing needed to diagnose a slow or failed request.
   - `getURLState()` puts back the search model's getter caches after describing
     the search as a favourite would, so graph and pivot favourites keep their
     own grouping (`search_model.js`).
+
+  `viewContext` is one more key of `URL_STATE_KEYS` (`action_service.js`),
+  for the settings of a graph or a pivot. This one word is the only core
+  change; `usl_home` reads and writes the value
+  (`static/src/report_link/report_link.js`, tests in
+  `static/tests/report_link.test.js`). It patches `SearchModel.load`,
+  `_createUrlFilter`, `_activateDefaultSearchItems` and `getURLState`, and the
+  setup of the graph and pivot controllers: check these names at an upgrade.
+  Remove both when upstream keeps these settings in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
   `addons/web/static/tests/webclient/actions/` (including `86f1d13b`).

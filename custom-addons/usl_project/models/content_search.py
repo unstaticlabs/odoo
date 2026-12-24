@@ -16,7 +16,8 @@ from odoo.fields import Domain
 _CREDENTIAL_FIELD = re.compile(
     r"(?:^|_)(?:password|passwd|secret|token|api_key|apikey|credential)(?:_|$)", re.IGNORECASE,
 )
-_EXCLUDED_FIELDS = {"display_name", "access_url", "access_warning", "usl_search_text", "activity_ids", "portal_user_names"}
+_EXCLUDED_FIELDS = {"display_name", "access_url", "access_warning", "usl_search_text", "usl_search_parent_description",
+                    "activity_ids", "portal_user_names"}
 _TEXT_TYPES = {"char", "text", "html"}
 _RELATION_TYPES = {"many2one", "many2many", "one2many"}
 
@@ -30,7 +31,8 @@ def task_content_execution(model, domain):
     scope instead. A failed SQL transaction must be rolled back by its caller;
     issuing cleanup SQL then would mask the original database exception.
     """
-    if not any(condition.field_expr == "usl_search_text" for condition in Domain(domain).iter_conditions()):
+    # A report on tasks reaches the same content through "task_id.usl_search_text".
+    if not any(condition.field_expr.split(".")[-1] == "usl_search_text" for condition in Domain(domain).iter_conditions()):
         yield
         return
     cr = model.env.cr

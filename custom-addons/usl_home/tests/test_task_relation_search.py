@@ -130,9 +130,42 @@ class TestTaskRelationSearch(TransactionCase):
             source_relation="project_tasks", source_record_id=self.project.id, source_query="indigo heliograph")
         opened = self._opened(action)
         self.assertEqual(len(opened), group["count"])
-        self.assertEqual(set(opened.ids), {*(task.id for task in plain), archived.id})
+        self.assertEqual(set(opened.ids), {*(task.id for task in plain), archived.id, title_child.id})
         self.assertNotIn(listed_child.id, opened.ids)
-        self.assertNotIn(title_child.id, opened.ids)
+
+    def test_a_child_stays_reachable_when_its_parent_matches_outside_its_description(self):
+        self.project.description = "<p>Fit the azure heliograph.</p>"
+        by_title = self._task("[QA] Azure heliograph plan", description="<p>Unrelated steps.</p>")
+        by_chatter = self._task("[QA] Workshop talk")
+        by_chatter.message_post(body="The azure heliograph arrived.", message_type="comment", subtype_xmlid="mail.mt_note")
+        by_description = self._task("[QA] Canopy", description="<p>Azure heliograph stand.</p>")
+        title_child, chatter_child, listed_child = (
+            self._task("[QA] Neutral step %s" % i, parent_id=parent.id)
+            for i, parent in enumerate((by_title, by_chatter, by_description)))
+        self._index()
+        self.env["mail.message"]._cron_usl_index_task_messages()
+        listed = {by_title.id, by_chatter.id, by_description.id, listed_child.id}
+        grouped = {title_child.id, chatter_child.id}
+        # One page, then small pages: the group is counted by two different paths.
+        self.assertEqual(set(self._home_ids("azure heliograph")), listed)
+        self.assertEqual([row["count"] for row in self._groups("azure heliograph")], [2])
+        paged = []
+        for offset in range(0, 6, 2):
+            paged += self._home("azure heliograph", limit=2, offset=offset)
+        self.assertEqual({row["id"] for row in paged if not row.get("kind")}, listed)
+        self.assertEqual({row["count"] for row in paged if row.get("kind")}, {2})
+        action = self.service.get_search_result_action("project.project", self.project.id,
+            source_relation="project_tasks", source_record_id=self.project.id, source_query="azure heliograph")
+        self.assertEqual(set(self._opened(action).ids), grouped)
+
+    def test_the_parent_description_filter_does_not_widen_a_tasks_own_text(self):
+        parent = self._task("[QA] Canopy", description="<p>Repair the copper sextant.</p>")
+        child = self._task("[QA] Neutral step", parent_id=parent.id)
+        self._index()
+        scope = [("project_id", "=", self.project.id)]
+        self.assertEqual(self.Task.search([*scope, ("usl_search_parent_description", "ilike", "sextant copper")]), child)
+        self.assertEqual(self.Task.search([*scope, ("usl_search_parent_description", "not ilike", "sextant copper")]), parent)
+        self.assertEqual(self.Task.search([*scope, ("usl_search_text", "ilike", "sextant copper")]), parent)
 
     def test_ordinary_reads_explain_archived_tasks_and_archived_sources(self):
         parent = self._task("[QA] Assemble the canopy", description="<p>Repair the copper sextant.</p>")

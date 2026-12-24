@@ -1309,3 +1309,19 @@ msgstr "Titres proches"
 #: code:addons/usl_home/static/src/project_search/project_search.xml:0
 msgid "Similar title"
 msgstr "Titre proche"
+
+#. module: usl_home
+#: model:ir.model.fields,field_description:usl_home.field_project_task__usl_search_parent_description
+msgid "Parent task description"
+msgstr "Description de la tâche parente"
+
+#. module: usl_home
+#: model:ir.model.fields,help:usl_home.field_project_task__usl_search_parent_description
+msgid "Use an ilike content domain. It matches tasks whose immediate parent description contains the text."
+msgstr "Utilisez un domaine de contenu ilike. Il trouve les tâches dont la description de la tâche parente directe contient le texte."
+
+#. module: usl_home
+#. odoo-python
+#: code:addons/usl_home/models/task_relation_search.py:0
+msgid "Use a text search for the parent task description."
+msgstr "Utilisez une recherche textuelle pour la description de la tâche parente."
