@@ -9208,7 +9208,7 @@ msgstr "La pièce jointe XML ne contient pas de document OFX."
 #. odoo-python
 #: code:addons/usl_accounting/models/bank_statement_ingestion_file.py:0
 msgid "The transaction candidate has no unambiguous statement period."
-msgstr "La période de relevé de la transaction candidate est ambiguë."
+msgstr "La transaction candidate n’a pas de période de relevé clairement établie."
 
 #. module: usl_accounting
 #. odoo-python

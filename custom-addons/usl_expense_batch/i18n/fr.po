@@ -1582,13 +1582,13 @@ msgstr "Ajouter des dépenses"
 #. odoo-javascript
 #: code:addons/usl_expense_batch/static/src/js/expense_batch_form.js:0
 msgid "%s expense(s) added to this Batch."
-msgstr "%s dépense(s) ajoutée(s) à cette note de frais."
+msgstr "%s dépense(s) ajoutée(s) à ce lot."
 
 #. module: usl_expense_batch
 #. odoo-javascript
 #: code:addons/usl_expense_batch/static/src/js/expense_batch_progress_field.js:0
 msgid "%s expenses: %s"
-msgstr "%s notes de frais : %s"
+msgstr "%s dépenses : %s"
 
 #. module: usl_expense_batch
 #. odoo-python
