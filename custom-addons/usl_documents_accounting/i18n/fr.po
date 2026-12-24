@@ -551,3 +551,8 @@ msgstr "Utiliser ce document"
 #: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
 msgid "This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. Continue?"
 msgstr "Ce document devient le justificatif du relevé bancaire. Il prend le niveau « Justificatif comptable » : les personnes qui peuvent lire les justificatifs comptables pourront l’ouvrir. Continuer ?"
+
+#. module: usl_documents_accounting
+#: model_terms:ir.ui.view,arch_db:usl_documents_accounting.view_bank_statement_review_documents
+msgid "Link this document to the bank statement as its official evidence."
+msgstr "Lier ce document au relevé bancaire comme justificatif officiel."

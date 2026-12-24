@@ -29,13 +29,23 @@
                     <div><field name="bank_evidence_archive_error" readonly="1" nolabel="1"/></div>
                     <div class="mt-2" groups="usl_documents.group_documents_manager" invisible="not bank_evidence_match_ids">
                         <p class="mb-1">These documents contain the official statement. Choose the one to use:</p>
-                        <field name="bank_evidence_match_ids" readonly="1" nolabel="1">
+                        <field name="bank_evidence_match_ids" readonly="1" nolabel="1" mode="list,kanban">
                             <list create="0" delete="0" edit="0">
                                 <field name="name"/>
                                 <field name="confidentiality"/>
                                 <field name="availability_state"/>
-                                <button name="action_use_for_bank_statement" type="object" string="Use this document" class="btn-secondary" invisible="availability_state == 'trashed'" context="{'bank_statement_id': parent.id}" confirm="This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. Continue?"/>
+                                <button name="action_use_for_bank_statement" type="object" title="Link this document to the bank statement as its official evidence." string="Use this document" class="btn-secondary" invisible="availability_state == 'trashed'" context="{'bank_statement_id': parent.id}" confirm="This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. Continue?"/>
                             </list>
+                            <kanban create="0" delete="0" edit="0">
+                                <templates>
+                                    <t t-name="card">
+                                        <field name="name" class="fw-bold"/>
+                                        <field name="confidentiality"/>
+                                        <field name="availability_state"/>
+                                        <button name="action_use_for_bank_statement" type="object" title="Link this document to the bank statement as its official evidence." class="btn-secondary mt-2" invisible="availability_state == 'trashed'" context="{'bank_statement_id': parent.id}" confirm="This document becomes the evidence of the bank statement. It gets the level Accounting evidence, so the people who can read accounting evidence can open it. Continue?">Use this document</button>
+                                    </t>
+                                </templates>
+                            </kanban>
                         </field>
                     </div>
                     <div class="mt-1">

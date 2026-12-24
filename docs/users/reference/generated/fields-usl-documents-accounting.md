@@ -51,6 +51,7 @@ false
 | **Documents status** (`bank_evidence_archive_state`) | selection |  | Values: **Not in Documents**, **Waiting for Documents**, **Filing in Documents**, **Available**, **Documents unavailable**, **Needs attention**. |
 | **Documents record** (`bank_evidence_document_id`) | many2one → `usl.document` |  |  |
 | **Official version** (`bank_evidence_document_version`) | char |  |  |
+| **Documents with this official statement** (`bank_evidence_match_ids`) | many2many → `usl.document` |  |  |
 | **Document archive issues** (`document_archive_failure_count`) | integer |  |  |
 | **Documents processing** (`document_archive_pending_count`) | integer |  |  |
 
