@@ -1860,39 +1860,6 @@ class UslDocument(models.Model):
             savepoint.rollback()
         return usable
 
-    def _forget_version_of_record(self, record, checksum, files):
-        """Stop naming a removed file; the record still has these other files."""
-        self.ensure_one()
-        on_record, former = files._usl_documents_files_on_record(
-            self, record._name, record.id,
-        )
-        kept = {on_record[file] for file in files}
-        if checksum in kept:
-            return
-        link = self.sudo().link_ids.filtered(
-            lambda item: item.active
-            and (item.res_model, item.res_id) == (record._name, record.id),
-        )
-        versions = self.sudo().version_ids
-        removed = versions.filtered(lambda version: version.checksum == checksum)
-        others = (
-            link.other_version_ids
-            | versions.filtered(lambda version: version.checksum in kept)
-        ).filtered(lambda version: version.checksum not in former) - removed
-        main = versions.filtered(
-            lambda version: version.paperless_version_id == link.version_id,
-        )
-        if main <= removed and others:
-            main = others[0]
-        others -= main
-        values = {}
-        if main and main.paperless_version_id != link.version_id:
-            values["version_id"] = main.paperless_version_id
-        if others != link.other_version_ids:
-            values["other_version_ids"] = [Command.set(others.ids)]
-        if values:
-            link.write(values)
-
     def unlink_from_record(self, res_model, res_id):
         self.ensure_one()
         self.check_access("write")

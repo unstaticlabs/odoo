@@ -8335,3 +8335,13 @@ msgstr "Ce fichier reste sur son enregistrement : seul cet enregistrement vous 
 #: code:addons/usl_documents/models/attachment_native.py:0
 msgid "“%(attachment)s” was removed. The document stays linked to this record, which has another of its files."
 msgstr "« %(attachment)s » a été retiré. Le document reste lié à cet enregistrement, qui contient un autre de ses fichiers."
+
+#. module: usl_documents
+#: model:ir.model.fields,field_description:usl_documents.field_usl_document_operation__created_document
+msgid "Created Document"
+msgstr "Document créé"
+
+#. module: usl_documents
+#: model:ir.model.fields,help:usl_documents.field_usl_document_operation__created_document
+msgid "The document of this upload did not exist before it."
+msgstr "Le document de cet envoi n’existait pas avant lui."

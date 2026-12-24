@@ -16,6 +16,7 @@ from .document import CONFIDENTIALITIES, DOCUMENT_DETAIL_GROUPS
 from .paperless_client import (
     PaperlessError,
     PaperlessNotFound,
+    PaperlessUnavailable,
     unsupported_file_type,
 )
 
@@ -74,6 +75,10 @@ class UslDocumentOperation(models.Model):
         readonly=True,
         ondelete="restrict",
         groups=DOCUMENT_DETAIL_GROUPS,
+    )
+    created_document = fields.Boolean(
+        readonly=True,
+        help="The document of this upload did not exist before it.",
     )
     res_model = fields.Char(readonly=True)
     res_id = fields.Integer(readonly=True)
@@ -577,7 +582,15 @@ class UslDocumentOperation(models.Model):
                 continue
             status = str(task.get("status") or "").lower()
             if status in ("success", "successful"):
-                operation._poll_succeeded_task(task)
+                try:
+                    with self.env.cr.savepoint():
+                        operation._poll_succeeded_task(task)
+                except PaperlessUnavailable as error:
+                    # The file is in Paperless: ask again, as for the task.
+                    if operation._processing_is_stale():
+                        operation._fail_stale_processing()
+                    else:
+                        operation.sudo().write({"error_message": str(error)})
             elif status in ("failure", "failed"):
                 operation._poll_failed_task(task)
             elif operation._processing_is_stale():
@@ -729,6 +742,8 @@ class UslDocumentOperation(models.Model):
             ):
                 self.env["usl.document"]._upload_hold(operation, {}, document)
                 return None
+            if not other:
+                operation.sudo().created_document = True
         if document:
             values.pop("source", None)
             # A replacement operation carries the checksum of the new
@@ -770,6 +785,7 @@ class UslDocumentOperation(models.Model):
                 "metadata_hash": operation.metadata_hash,
             },
         )
+        operation.sudo().created_document = True
         return document_cache.create(values)
 
     def _source_record_reference(self):

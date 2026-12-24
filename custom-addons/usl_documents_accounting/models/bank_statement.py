@@ -302,7 +302,9 @@ class AccountBankIngestionFile(models.Model):
             try:
                 with self.env.cr.savepoint():
                     source_file._archive_or_reconcile_bank_evidence()
-            except (PaperlessError, AccessError, UserError) as error:
+            except (PaperlessError, AccessError) as error:
+                source_file._fail_bank_evidence(error)
+            except UserError as error:
                 source_file.sudo().write(
                     {
                         "paperless_archive_state": "failed",
@@ -349,6 +351,15 @@ class AccountBankIngestionFile(models.Model):
                 )
             self._pin_paperless_version(exact_link.document_id)
             return None
+        upload = self._upload_to_follow()
+        if upload:
+            self.sudo().write(
+                {
+                    "paperless_archive_state": "processing",
+                    "paperless_operation_id": upload.id,
+                },
+            )
+            return self._reconcile_bank_evidence_operation()
         content_base64 = base64.b64encode(self._content()).decode()
         existing_link = (
             self.env["usl.document.link"]
@@ -371,13 +382,20 @@ class AccountBankIngestionFile(models.Model):
                 ),
             )
         matches = self._documents_with_same_file()
-        usable = matches.filtered(self._can_use_document)
-        if matches and not usable and not existing_link:
+        usable = matches.filtered(self._may_use_document)
+        linked = existing_link.document_id
+        if linked:
+            allowed = linked._version_with_checksum(
+                self.sha256,
+            ) or self._may_use_document(linked, change=True)
+        else:
+            allowed = usable or not matches
+        if not allowed:
             self._fail_bank_evidence()
             return None
         try:
             if existing_link:
-                result = existing_link.document_id.sudo().upload_new_version(
+                result = linked.upload_new_version(
                     self.filename,
                     content_base64,
                     self.mimetype or "application/pdf",
@@ -410,6 +428,12 @@ class AccountBankIngestionFile(models.Model):
             return None
         operation = (
             self.env["usl.document.operation"].sudo().browse(result.get("operation_id"))
+        )
+        operation.write(
+            {
+                "bank_evidence_file_id": self.id,
+                "bank_evidence_requested_by_id": self._person_who_asks().id,
+            },
         )
         document = self.env["usl.document"].sudo().browse(result.get("document_id"))
         if result.get("state") == "duplicate" and not document:
@@ -463,7 +487,7 @@ class AccountBankIngestionFile(models.Model):
         if operation and operation.state == "processing":
             operation.poll()
         if operation.state in ("failed", "duplicate"):
-            self._fail_bank_evidence_operation(operation)
+            self._fail_bank_evidence(f"see upload {operation.id}")
             return
         document = (
             operation.document_id
@@ -479,6 +503,11 @@ class AccountBankIngestionFile(models.Model):
                     ),
                 )
             return
+        if not self._may_use_document(
+            document, operation, change=bool(operation.target_document_id),
+        ):
+            self._fail_bank_evidence()
+            return
         self._pin_paperless_version(document)
 
     def _documents_with_same_file(self):
@@ -490,27 +519,100 @@ class AccountBankIngestionFile(models.Model):
             states=("available", "permission_error", "trashed"),
         )
 
-    def _can_use_document(self, document):
-        """Say if this document can support the statement without a decision.
+    def _upload_to_follow(self):
+        """Return the upload of this file that a retry goes on with.
 
-        The person who asks must read it already, and only a person who can
-        change it gives it the level of accounting evidence. That person is the
-        last one who sent the statement, or who follows the bank account. When
-        only the queue asked, an administrator decides.
+        Paperless can have the file already when an upload ends badly for the
+        statement, so a retry asks for that upload before it sends another one.
+        """
+        self.ensure_one()
+        uploads = self.env["usl.document.operation"].sudo().search(
+            [
+                ("bank_evidence_file_id", "=", self.id),
+                ("checksum", "=", self.sha256),
+            ],
+            order="id desc",
+        )
+        linked = self.env["usl.document.link"].sudo().search(
+            [
+                ("res_model", "=", self.statement_id._name),
+                ("res_id", "=", self.statement_id.id),
+                ("active", "=", True),
+            ],
+        ).document_id
+        last = uploads[:1]
+        if last.state == "failed" and last.paperless_task_id:
+            last.write(
+                {"state": "processing", "processing_started_at": last.create_date},
+            )
+            last.poll()
+            last.acknowledged = last.state in ("failed", "duplicate")
+        for upload in uploads.filtered(
+            lambda item: item.state in ("processing", "archived"),
+        ):
+            document = upload.document_id or upload.target_document_id
+            if linked and document != linked:
+                continue
+            if upload.state == "processing" or (
+                document.availability_state in ("available", "permission_error")
+                and document._version_with_checksum(self.sha256)
+                and self._may_use_document(
+                    document, upload, change=bool(upload.target_document_id),
+                )
+            ):
+                return upload
+        return uploads.browse()
+
+    def _person_who_asks(self):
+        """Return the person whose rights count for this file, if there is one.
+
+        That is the last one who sent the statement, or who follows the bank
+        account. The queue itself is not a person.
         """
         self.ensure_one()
         source = self.sudo()
-        person = (
+        return (
             source.paperless_requested_by_id
             | source.ingestion_id.config_id.responsible_user_id
         ).filtered(lambda user: user.active and user.id != SUPERUSER_ID)[:1]
-        if not person:
-            return False
+
+    def _may_use_document(self, document, upload=None, *, change=False):
+        """Say if this document can support the statement without a decision.
+
+        Each path asks this one question: the first send, the queues, the answer
+        of Paperless, a retry, and a new version (``change``).
+
+        The statement can use the document that one of its own uploads created,
+        while it is accounting evidence. For another document, the person who
+        asked must read it already, and must be able to change it when it gets a
+        new version or the level of accounting evidence. An ``upload`` keeps the
+        person who asked for it. Without a person, an administrator decides.
+        """
+        self.ensure_one()
+        document = document.sudo()
         evidence = (
             document.accounting_evidence and document.confidentiality == "accounting"
         )
+        if evidence and self.env["usl.document.operation"].sudo().search_count(
+            [
+                ("bank_evidence_file_id.statement_id", "=", self.statement_id.id),
+                ("created_document", "=", True),
+                ("document_id", "=", document.id),
+            ],
+            limit=1,
+        ):
+            return True
+        person = (
+            upload.sudo().bank_evidence_requested_by_id.filtered("active")
+            if upload
+            else self._person_who_asks()
+        )
+        if not person:
+            return False
         readable = document._readable_by(person, self.company_id)
-        return bool(readable) and (evidence or readable.has_access("write"))
+        return bool(readable) and (
+            bool(evidence and not change) or readable.has_access("write")
+        )
 
     @api.model
     def _ask_administrator_message(self):
@@ -530,17 +632,15 @@ class AccountBankIngestionFile(models.Model):
                 "paperless_archive_error": self._ask_administrator_message(),
             },
         )
-
-    def _fail_bank_evidence_operation(self, operation):
-        """End the wait for an upload that Documents did not archive."""
-        self.ensure_one()
-        self._fail_bank_evidence(f"see upload {operation.id}")
-        if operation.state == "duplicate" and not operation.acknowledged:
-            # The statement shows the problem and the way on. Without a record
-            # of its own, the held upload would wait for ever in Documents.
-            operation.write(
-                {"acknowledged": True, "acknowledged_at": fields.Datetime.now()},
-            )
+        # The statement shows the problem and the way on. Without a record of
+        # its own, a held upload would wait for ever in Documents.
+        self.env["usl.document.operation"].sudo().search(
+            [
+                ("bank_evidence_file_id", "=", self.id),
+                ("state", "=", "duplicate"),
+                ("acknowledged", "=", False),
+            ],
+        ).write({"acknowledged": True, "acknowledged_at": fields.Datetime.now()})
 
     def _paperless_version_record(self):
         self.ensure_one()
@@ -782,6 +882,36 @@ class AccountBankStatementCertification(models.Model):
     )
 
 
+class UslDocumentOperation(models.Model):
+    _inherit = "usl.document.operation"
+
+    # The statement can stop to follow an upload, and the queue of Documents goes
+    # on with it. So the upload itself keeps the file and the person.
+    bank_evidence_file_id = fields.Many2one(
+        "account.bank.ingestion.file",
+        string="Official statement file",
+        readonly=True,
+        index="btree_not_null",
+        ondelete="cascade",
+    )
+    bank_evidence_requested_by_id = fields.Many2one(
+        "res.users",
+        string="Official statement sent by",
+        readonly=True,
+    )
+
+    def _poll_cache_document(self, client, payload, paperless_id):
+        document = super()._poll_cache_document(client, payload, paperless_id)
+        operation = self.sudo()
+        if document and operation.bank_evidence_file_id and operation.created_document:
+            # The synchronization can see the new document first, and it gives
+            # another level than the one that this upload asked for.
+            document.sudo().with_context(usl_documents_policy_write=True).write(
+                {"confidentiality": "accounting", "accounting_evidence": True},
+            )
+        return document
+
+
 class UslDocument(models.Model):
     _inherit = "usl.document"
 
@@ -794,12 +924,10 @@ class UslDocument(models.Model):
         usable = super()._upload_can_reuse(
             document, operation, archive_context, source_record,
         )
-        if not usable or not operation:
+        source_file = operation.sudo().bank_evidence_file_id if operation else False
+        if not usable or not source_file:
             return usable
-        source_file = self.env["account.bank.ingestion.file"].sudo().search(
-            [("paperless_operation_id", "=", operation.id)], limit=1,
-        )
-        return not source_file or source_file._can_use_document(document)
+        return source_file._may_use_document(document, operation)
 
     def action_use_for_bank_statement(self):
         """Link this document to the failed statement that has the same file."""

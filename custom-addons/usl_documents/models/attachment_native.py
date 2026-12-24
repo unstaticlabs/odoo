@@ -716,10 +716,76 @@ class IrAttachment(models.Model):
         Scoped elevation only removes the redundant Odoo copy and notifies open
         clients; it never edits the system message that originally carried it.
         """
+        self._usl_documents_leave_former_documents()
         message = self.env["mail.message"].sudo().search(
             [("attachment_ids", "in", self.ids)], limit=1,
         )
         self.with_user(SUPERUSER_ID)._delete_and_notify(message)
+
+    def _usl_documents_named_links(self):
+        """Return {link: checksums} for the documents that had this file."""
+        self.ensure_one()
+        attachment = self.sudo()
+        operations = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "=", self.id), ("state", "=", "archived")],
+        )
+        if not operations or not attachment.res_id:
+            return {}
+        links = self.env["usl.document.link"].sudo().search(
+            [
+                (
+                    "document_id",
+                    "in",
+                    (operations.document_id | operations.target_document_id).ids,
+                ),
+                ("res_model", "=", attachment.res_model),
+                ("res_id", "=", attachment.res_id),
+                ("active", "=", True),
+            ],
+        )
+        return {
+            link: set(
+                operations.filtered(
+                    lambda item, link=link: link.document_id
+                    == (item.document_id or item.target_document_id),
+                ).mapped("checksum"),
+            )
+            for link in links
+        }
+
+    def _usl_documents_leave_former_documents(self):
+        """Remove the links that this removal leaves without any file.
+
+        A replaced file can be in another document now. The link of its former
+        document follows the rule of a normal removal: a person who can change
+        that document removes the link. For another person the link stays, and
+        names no version.
+        """
+        self.ensure_one()
+        for link, checksums in self._usl_documents_named_links().items():
+            document = link.document_id.with_user(self.env.user)
+            record = self.env[link.res_model].browse(link.res_id)
+            if not checksums or self._usl_documents_other_files(document, record):
+                continue
+            if document.has_access("write"):
+                document.unlink_from_record(link.res_model, link.res_id)
+            else:
+                link.write({"version_id": False, "other_version_ids": [Command.clear()]})
+
+    def unlink(self):
+        """Let the links of Documents name only files that the record still has."""
+        named = {}
+        archived = self.env["usl.document.operation"].sudo().search(
+            [("source_attachment_id", "in", self.ids), ("state", "=", "archived")],
+        ).source_attachment_id
+        for attachment in archived:
+            for link, checksums in attachment._usl_documents_named_links().items():
+                named.setdefault(link, set()).update(checksums)
+        result = super().unlink()
+        for link, checksums in named.items():
+            if link.exists():
+                link._forget_versions(checksums)
+        return result
 
     @api.model
     def _usl_documents_copy_result(self, name):
@@ -771,13 +837,7 @@ class IrAttachment(models.Model):
                 ).strip(),
             )
         kept = self._usl_documents_confirm_removal(operation)
-        if others:
-            document._forget_version_of_record(
-                record,
-                self._usl_documents_current_checksum(operation),
-                others,
-            )
-        elif current_links:
+        if current_links and not others:
             document.unlink_from_record(record._name, record.id)
         if removal == "trash":
             document.move_to_trash()
@@ -923,11 +983,7 @@ class IrAttachment(models.Model):
             self._usl_documents_delete_copy(operation)
             result = self._usl_documents_copy_result(name)
         else:
-            if others:
-                linked._forget_version_of_record(
-                    record, self._usl_documents_current_checksum(operation), others,
-                )
-            else:
+            if not others:
                 linked.unlink_from_record(record._name, record.id)
             self._usl_documents_delete_file()
             result = self._usl_documents_unlink_result(name, linked=bool(others))

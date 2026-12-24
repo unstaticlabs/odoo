@@ -350,6 +350,39 @@ class UslDocumentLink(models.Model):
             lambda item: item.checksum not in former,
         ) or main
 
+    def _forget_versions(self, checksums):
+        """Stop naming versions of a file that left the record.
+
+        A version stays when another file of the record has this content. The
+        main version stays too when the record has no other file here: the
+        removal of the link is a separate decision.
+        """
+        self.ensure_one()
+        link = self.sudo()
+        files, former = self.env["ir.attachment"]._usl_documents_files_on_record(
+            link.document_id, link.res_model, link.res_id,
+        )
+        kept = set(files.values())
+        gone = (checksums | former) - kept
+        versions = link.document_id.version_ids
+        main = versions.filtered(
+            lambda version: version.paperless_version_id == link.version_id,
+        )
+        others = (
+            link.other_version_ids
+            | versions.filtered(lambda version: version.checksum in kept)
+        ).filtered(lambda version: version.checksum not in gone)
+        if main.checksum in gone and others:
+            main = others[0]
+        others -= main
+        values = {}
+        if main and main.paperless_version_id != link.version_id:
+            values["version_id"] = main.paperless_version_id
+        if others != link.other_version_ids:
+            values["other_version_ids"] = [Command.set(others.ids)]
+        if values:
+            link.write(values)
+
     def action_open_record(self):
         self.ensure_one()
         return self._record_action()

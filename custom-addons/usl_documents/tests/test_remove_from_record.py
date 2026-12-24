@@ -2,9 +2,10 @@
 
 import hashlib
 import json
+from itertools import product
 from unittest.mock import patch
 
-from odoo import Command
+from odoo import SUPERUSER_ID, Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, JsonRpcException, tagged
 from odoo.tools import mute_logger
@@ -571,6 +572,104 @@ class TestRemoveFromRecord(SingleCopyCommon, HttpCase):
                     self.assertTrue(self._detail(first, self.manager)["can_move_to_trash"])
                 self.assertEqual(second.sudo().raw.content, moved_content)
                 savepoint.rollback()
+
+    def _move_file(self, attachment, content, paperless_id):
+        """Replace a file; its new content is in another document of the record."""
+        other = self._document(
+            checksum=hashlib.sha256(content).hexdigest(), paperless_id=paperless_id,
+        )
+        other.link_to_record(self.task._name, self.task.id)
+        self._replace_file(attachment, content, other)
+        return other
+
+    def _paperless_with(self, *contents):
+        return patch.object(
+            PaperlessClient, "get_document",
+            return_value={
+                "id": 1,
+                "versions": [
+                    {"checksum": hashlib.sha256(content).hexdigest()}
+                    for content in contents
+                ],
+            },
+        )
+
+    def test_a_removed_file_never_comes_back_in_its_former_document(self):
+        moved = CONTENT + b", then moved"
+        ways = {
+            "keep": lambda file: self._keep(file, self.user),
+            "remove": lambda file: self._remove(file, self.user),
+            "native": lambda file: file.with_user(SUPERUSER_ID).unlink(),
+        }
+        for (name, remove), order, old in product(
+            ways.items(), (1, -1), (False, True),
+        ):
+            with (
+                self.subTest(name, order=order, old=old),
+                self.cr.savepoint() as savepoint,
+                self._paperless_with(CONTENT, REPLACED, moved),
+            ):
+                document, *files = self._two_files_of_one_document()
+                if old:
+                    self._link_of_an_older_version(document)
+                gone, stays = files[::order]
+                number = stays.name.removesuffix(".pdf")
+                self._move_file(gone, moved, 7999)
+                remove(gone)
+                self.assertFalse(gone.exists())
+                self.assertEqual(
+                    self._links(document), {(self.task._name, self.task.id)},
+                )
+                self.assertEqual(self._shown_versions(document), [f"Version {number}"])
+                # A person can still name the removed version again.
+                document.link_to_record(
+                    self.task._name, self.task.id,
+                    version_id="7301" if number == "7302" else "7302",
+                )
+                [shown] = self._shown_versions(document)
+                self.assertIn("Version 7301", shown)
+                self.assertIn("Version 7302", shown)
+                savepoint.rollback()
+
+    def test_a_link_without_any_file_goes_as_in_a_normal_removal(self):
+        moved = [CONTENT + b", moved once", CONTENT + b", moved twice"]
+        for name, remove in (("keep", self._keep), ("remove", self._remove)):
+            for order in (1, -1):
+                with (
+                    self.subTest(name, order=order),
+                    self.cr.savepoint() as savepoint,
+                    self._paperless_with(CONTENT, REPLACED, *moved),
+                ):
+                    document, *files = self._two_files_of_one_document()
+                    others = [
+                        self._move_file(file, content, paperless_id)
+                        for file, content, paperless_id in zip(
+                            files, moved, (7998, 7999), strict=True,
+                        )
+                    ]
+                    for file in files[::order]:
+                        remove(file, self.user)
+                        self.assertFalse(file.exists())
+                    for item in (document, *others):
+                        self.assertFalse(self._links(item))
+                    savepoint.rollback()
+
+    def test_a_former_document_that_the_person_cannot_change_keeps_its_link(self):
+        moved = CONTENT + b", then moved"
+        with self._paperless_with(CONTENT, moved):
+            attachment, _operation, document = self._archived()
+            self._move_file(attachment, moved, 7999)
+            link = document.sudo().link_ids.filtered("active")
+            document.sudo().with_context(usl_documents_policy_write=True).write(
+                {"confidentiality": "private", "access_scope": "company"},
+            )
+            self.env.flush_all()
+            self.env.invalidate_all()
+            self.assertFalse(document.with_user(self.user).has_access("write"))
+            self._keep(attachment, self.user)
+        self.assertFalse(attachment.exists())
+        self.assertTrue(link.active)
+        self.assertFalse(link._named_versions())
 
     def test_a_file_whose_new_content_waits_still_counts(self):
         """Until the archive has the new content, the link and the document stay."""

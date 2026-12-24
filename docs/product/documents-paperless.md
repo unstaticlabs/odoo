@@ -366,6 +366,9 @@ not go to Trash with a removal while the record has another of its files.
 A file counts in the document that contains its present content. If its new
 content is not archived yet, the file still counts in its former document, so the
 link stays until the archive has the new content.
+When a file leaves the record, the link of its former document no longer names
+it. A link that has no file left goes, as in a normal removal, if the person can
+change that document. Otherwise the link stays and names no version.
 
 Each way to delete an attachment applies these rules, for each type of record.
 A file of a message that is not sent yet is not evidence, so its author can
