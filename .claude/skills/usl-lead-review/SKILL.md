@@ -131,11 +131,11 @@ loses an approval.
 
 | Moment | Stage | State | Also |
 |---|---|---|---|
-| allocated | Build | In Progress | `usl_feedback_branch`, assignee Elio |
+| allocated | Build | In Progress | score rewritten (×2), `usl_feedback_branch`, assignee Elio |
 | draft PR open | Build | In Progress | `github_url` (the pull request, or any external URL where the work is visible), chatter note |
-| you send it back | Build | **Changes Requested** | review notes on the PR, agent resumed or re-allocated, chatter note |
+| you send it back | Build | **Changes Requested** | tokens added or replaced (`partial`: none), score at ×2, review notes on the PR, agent resumed or re-allocated, chatter note |
 | the agent returns a revision | Build | In Progress | re-review from the top |
-| you accept | Review | In Progress | PR ready, reviewers assigned, chatter note mentioning the reporter, **Approval activity** for the reporter |
+| you accept | Review | In Progress | tokens added or replaced (`partial`: none), score rewritten (×3), PR ready, reviewers assigned, chatter note mentioning the reporter, **Approval activity** for the reporter |
 | Valentin approves | Review | **Approved** | *his step — the merge train's input* |
 | queued, deployed, released | Release | *see `usl-merge-train`* | the train owns the card from here |
 
@@ -149,10 +149,51 @@ Schedule the **Approval** activity (`mail.activity.type` id 11, scoped to
 `project.task`) on the reporter, so reviewing the pull request lands in their Odoo
 to-do rather than depending on them noticing a notification.
 
-Add the agent's token usage to `usl_feedback_tokens`, and append a row to
-`ledger.jsonl`. **Take the token count from the harness**, which reports it
-authoritatively when the agent finishes; the agent's own figure is a cross-check,
-not the source.
+**Score and tokens move with the card, at every transition** (card 3860). Real
+field names: `usl_feedback_score`, `usl_feedback_tokens`, `allocated_hours`,
+`github_url` (the "Link" field) and `usl_feedback_branch`. Leave
+`usl_feedback_pr_url` alone: it is kept for history only. Write the others in the
+same call as `stage_id` and `state`.
+
+Odoo accepts these writes only from a user in the Feedback Maintainer group
+(`usl_feedback.group_feedback_maintainer`). When it refuses yours, do not retry and do
+not look for another way in: put the exact values (stage, state, score with its
+components, tokens, link) in a chatter note on the card, for a maintainer to write.
+For the tokens, say "add" or "replace" and name any earlier note that nobody applied.
+Keep the ledger row in the same note and append it only after the maintainer wrote the
+field: a row that is already in the ledger makes the next measurement skip those tokens.
+
+- **Each time a delivery agent hands back, whether you accept the pass or send it
+  back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
+  cluster's cards, its slug and its pull request; the script adds the slugs that
+  earlier ledger rows record for those cards. It counts the workflow agents only
+  (labelled `<step>:<slug>` or `<step>:#<pr>`); an agent the conductor launched
+  itself is not seen, even when a `deliver:` line makes the figure `measured`, so
+  name those passes in the chatter note as not counted, with their output tokens, found in
+  `~/.claude/projects/-Users-valentin-Code-odoo/<conductor session>/subagents/agent-*.meta.json` (label) and the matching `.jsonl` (usage), outside `workflows/`. It adds only what each
+  agent spent since an earlier write measured it. **Add** the figure to
+  `usl_feedback_tokens`, or replace the field on the card's first measured write (see
+  [`tokens.md`](tokens.md)); a `partial` figure is not written to the card. The agent's own figure in its handoff is a cross-check,
+  never added; delivery agents do not write the field, so nothing is counted
+  twice. Rewrite `usl_feedback_score` from the BRICE components, including any
+  the agent reports as moved, with the multiplier of the stage the card lands in,
+  from `usl-feedback-triage`: **×3** in Review, **×2** in Build.
+- **Moving a card to Release or Done:** `usl_feedback_score` follows the
+  **Release/Done rule of `usl-feedback-triage`** (raw score, ×1, non-zero).
+- **Cards you pick up with neither field set** (moved by another session or tool):
+  score them per `usl-feedback-triage`, and measure their tokens like any other.
+
+Append a row to `ledger.jsonl` that names the cluster's cards in `cards`, keeps its
+slug in `cluster`, and carries the token fields `tokens.py` prints. The merge train
+knows only a card and its pull request: it finds the card's slugs in these rows.
+When no transcript can be measured, `usl_feedback_tokens` stays as it is, and the
+chatter note and the ledger row say "unmeasured". Never write an estimate into the
+field.
+
+This is a procedure, not a gate: an empty field does not block a move. Valentin
+decided against a rule on 2026-12-21 (card 3860, note 154152): Odoo does not refuse
+Review or Release when the score or the tokens are empty, and the skills keep both
+current by discipline.
 
 Cards that produced no pull request are documented too — the verdict, the evidence,
 and a move to Release or Icebox. Never silently. A false alarm still deserves a
