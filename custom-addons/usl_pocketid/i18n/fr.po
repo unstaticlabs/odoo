@@ -1358,6 +1358,7 @@ msgstr "Vérifiée"
 
 #. module: usl_pocketid
 #. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "This email address is already verified."
 msgstr "Cette adresse e-mail est déjà vérifiée."
 
@@ -1366,6 +1367,8 @@ msgid "Send verification"
 msgstr "Envoyer la vérification"
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "Verification email sent"
 msgstr "E-mail de vérification envoyé"
 
@@ -1375,14 +1378,20 @@ msgid "We sent a verification link to each new or changed address. Check your in
 msgstr "Nous avons envoyé un lien de vérification à chaque adresse nouvelle ou modifiée. Consultez votre boîte de réception dans les 24 heures."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "Verify your personal email address"
 msgstr "Vérifiez votre adresse e-mail personnelle"
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/controllers/sender_alias.py:0
 msgid "Email address verified"
 msgstr "Adresse e-mail vérifiée"
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/controllers/sender_alias.py:0
 msgid "Verification link unavailable"
 msgstr "Lien de vérification indisponible"
 
@@ -1419,30 +1428,44 @@ msgid "This personal email address is already registered."
 msgstr "Cette adresse e-mail personnelle est déjà enregistrée."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "Enter a valid email address."
 msgstr "Saisissez une adresse e-mail valide."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "This is already the contact's primary email address."
 msgstr "Il s’agit déjà de l’adresse e-mail principale du contact."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "An Odoo destination alias cannot be a personal sender address."
 msgstr "Un alias de destination Odoo ne peut pas servir d’adresse d’envoi personnelle."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "This address belongs to another Odoo user or employee."
 msgstr "Cette adresse appartient à un autre utilisateur ou employé Odoo."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "You can manage only your own personal email addresses."
 msgstr "Vous pouvez gérer uniquement vos propres adresses e-mail personnelles."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "Verification state is managed by Odoo."
 msgstr "L’état de vérification est géré par Odoo."
 
 #. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "The public Odoo URL is not configured safely."
 msgstr "L’URL publique d’Odoo n’est pas configurée de manière sûre."
 
@@ -1538,3 +1561,9 @@ msgstr "La société par défaut doit être désignée par un nom de société n
 #: code:addons/usl_pocketid/models/res_users.py:0
 msgid "The default company must be one of the allowed companies."
 msgstr "La société par défaut doit faire partie des sociétés autorisées."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/sender_alias.py:0
+msgid "Open the message sent to %(email)s within 24 hours."
+msgstr "Ouvrez le message envoyé à %(email)s dans les 24 heures."
