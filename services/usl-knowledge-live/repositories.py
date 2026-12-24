@@ -16,6 +16,7 @@ import logging
 import os
 import shlex
 import shutil
+import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
@@ -94,6 +95,7 @@ class Repositories:
         self.left: dict[str, set[str]] = {}
         # The folders whose synchronisation is talking to the Git server.
         self.talking: set[str] = set()
+        self.making_key = asyncio.Lock()
         store.committed = self.soon
         store.leaves = lambda folder: folder in self.links
 
@@ -198,13 +200,18 @@ class Repositories:
         """The key to accept on the Git server. The other half never leaves this service."""
         file = self.key_file(folder)
         public = file.with_name(f"{file.name}.pub")
-        if not public.exists():
-            file.parent.mkdir(parents=True, exist_ok=True)
-            file.unlink(missing_ok=True)
-            command = ("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "usl-knowledge", "-f", str(file))
-            made = await asyncio.create_subprocess_exec(*command, stdin=asyncio.subprocess.DEVNULL)
-            if await made.wait():
-                raise RuntimeError("No key could be made")
+        async with self.making_key:
+            if not public.exists():
+                file.parent.mkdir(parents=True, exist_ok=True)
+                # Apart: a synchronisation that is stopped here leaves nothing in the way of the next one.
+                with tempfile.TemporaryDirectory(dir=file.parent) as place:
+                    new = Path(place, "key")
+                    command = ("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "usl-knowledge", "-f", str(new))
+                    made = await asyncio.create_subprocess_exec(*command, stdin=asyncio.subprocess.DEVNULL)
+                    if await made.wait():
+                        raise RuntimeError("No key could be made")
+                    os.replace(new, file)
+                    os.replace(f"{new}.pub", public)
         return public.read_text("utf-8").strip()
 
     def ssh(self, folder: str) -> list[str]:

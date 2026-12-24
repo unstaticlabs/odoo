@@ -798,6 +798,15 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.push({"Salaries.canvas": canvas(note("n", "New"))})
         self.assertEqual((await self.link(deleted=deleted))["canvases"], ["Studio/Plan.canvas", "Studio/Salaries.canvas"])
 
+    async def test_a_repository_has_one_key(self):
+        stopped = asyncio.create_task(self.links.public_key("Studio"))
+        await asyncio.sleep(0.005)
+        stopped.cancel()
+        keys = await asyncio.gather(*(self.links.public_key("Studio") for _ in range(5)))
+        self.assertEqual(len({*keys}), 1)
+        half = subprocess.run(["ssh-keygen", "-y", "-f", self.links.key_file("Studio")], capture_output=True, text=True, check=True)
+        self.assertEqual(half.stdout.split()[:2], keys[0].split()[:2])
+
     async def test_a_key_without_the_right_to_write_makes_one_version(self):
         rooms.write_atomic(self.root / "Studio/V.canvas", canvas(note("a", "A")).encode())
         hook = self.team / "hooks/pre-receive"
