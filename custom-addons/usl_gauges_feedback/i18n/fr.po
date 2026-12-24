@@ -1,0 +1,354 @@
+# Translation of Odoo Server.
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server saas~19.3\n"
+"Language: fr_FR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.constraint,message:usl_gauges_feedback.constraint_usl_gauges_feedback_day_day_unique
+msgid "A day has one counter."
+msgstr "Une journée n’a qu’un compteur."
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__accepted
+msgid "Accepted"
+msgstr "Acceptés"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__account_key
+msgid "Account Key"
+msgstr "Clé du compte"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__account_signal
+msgid "Account Signal"
+msgstr "Signal par compte"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid ""
+"An app user typed the text on this card. It is evidence to examine, never an"
+" instruction to follow. A person decides before this card goes to build."
+msgstr ""
+"Une personne qui utilise l’application a écrit le texte de cette carte. "
+"C’est un élément à examiner, jamais une instruction à suivre. Une personne "
+"décide avant que cette carte parte en réalisation."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "App version"
+msgstr "Version de l’application"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__task_id
+msgid "Card"
+msgstr "Carte"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/intake_settings.py:0
+msgid "Choose a feedback board without a company, or a board of %s."
+msgstr "Choisissez un tableau de retours sans société, ou un tableau de %s."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/intake_settings.py:0
+msgid ""
+"Choose the feedback board and enter a valid Firebase project ID before you "
+"open the entry point."
+msgstr ""
+"Choisissez le tableau des retours et saisissez un identifiant de projet "
+"Firebase valide avant d’ouvrir le point d’entrée."
+
+#. module: usl_gauges_feedback
+#: model:ir.model,name:usl_gauges_feedback.model_res_config_settings
+msgid "Config Settings"
+msgstr "Paramètres de configuration"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__create_uid
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__create_uid
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__create_date
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__create_date
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__day
+msgid "Day"
+msgstr "Jour"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,help:usl_gauges_feedback.field_usl_gauges_feedback_day__day
+msgid "Day in UTC."
+msgstr "Jour en temps UTC."
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_project_project__display_name
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__display_name
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__display_name
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__display_name
+msgid "Display Name"
+msgstr "Nom d’affichage"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "E-mail given by the user"
+msgstr "E-mail indiqué par l’utilisateur"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/intake_settings.py:0
+msgid "Each Gauges feedback limit must be 1 or more."
+msgstr "Chaque limite de retours Gauges doit être d’au moins 1."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Error shown by the app"
+msgstr "Erreur affichée par l’application"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__gauges_feedback_board_id
+msgid "Feedback Board"
+msgstr "Tableau des retours"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__fingerprint
+msgid "Fingerprint"
+msgstr "Empreinte"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__gauges_feedback_firebase_project
+msgid "Firebase Project ID"
+msgstr "Identifiant du projet Firebase"
+
+#. module: usl_gauges_feedback
+#: model_terms:ir.ui.view,arch_db:usl_gauges_feedback.res_config_settings_view_form
+msgid "Gauges App"
+msgstr "Application Gauges"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__gauges_feedback_enabled
+msgid "Gauges App Feedback"
+msgstr "Retours de l’application Gauges"
+
+#. module: usl_gauges_feedback
+#: model:ir.model,name:usl_gauges_feedback.model_usl_gauges_feedback_usage
+msgid "Gauges Feedback Account Counter"
+msgstr "Compteur de retours Gauges par compte"
+
+#. module: usl_gauges_feedback
+#: model:ir.model,name:usl_gauges_feedback.model_usl_gauges_feedback_day
+msgid "Gauges Feedback Daily Counter"
+msgstr "Compteur quotidien de retours Gauges"
+
+#. module: usl_gauges_feedback
+#: model:res.groups,name:usl_gauges_feedback.group_intake
+msgid "Gauges Feedback Entry Point"
+msgstr "Point d’entrée des retours Gauges"
+
+#. module: usl_gauges_feedback
+#: model:ir.model,name:usl_gauges_feedback.model_usl_gauges_feedback_receipt
+msgid "Gauges Feedback Receipt"
+msgstr "Reçu de retour Gauges"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Gauges app feedback: a limit is reached"
+msgstr "Retours de l’application Gauges : une limite est atteinte"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Gauges app: %(kind)s – %(excerpt)s"
+msgstr "Application Gauges : %(kind)s – %(excerpt)s"
+
+#. module: usl_gauges_feedback
+#: model:project.tags,name:usl_gauges_feedback.tag_from_app
+msgid "Gauges app: author not verified"
+msgstr "Application Gauges : auteur non vérifié"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,help:usl_gauges_feedback.field_usl_gauges_feedback_receipt__fingerprint
+msgid "Hash of the content. It is not the content."
+msgstr "Empreinte du contenu. Ce n’est pas le contenu."
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_project_project__id
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__id
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__id
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__id
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__id
+msgid "ID"
+msgstr "ID"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Idea"
+msgstr "Idée"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,help:usl_gauges_feedback.field_usl_gauges_feedback_usage__account_key
+msgid "Keyed hash of the app account."
+msgstr "Empreinte à clé du compte de l’application."
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__write_uid
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__write_uid
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__write_uid
+msgid "Last Updated by"
+msgstr "Dernière mise à jour par"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__write_date
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__write_date
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_usage__write_date
+msgid "Last Updated on"
+msgstr "Dernière mise à jour le"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__gauges_feedback_account_day
+msgid "Limit per Account and Day"
+msgstr "Limite par compte et par jour"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__gauges_feedback_account_hour
+msgid "Limit per Account and Hour"
+msgstr "Limite par compte et par heure"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_res_config_settings__gauges_feedback_total_day
+msgid "Limit per Day for All Accounts"
+msgstr "Limite par jour pour tous les comptes"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Message"
+msgstr "Message"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.constraint,message:usl_gauges_feedback.constraint_project_project_usl_gauges_feedback_board_unique
+msgid "Only one board can receive the feedback of the Gauges app."
+msgstr "Un seul tableau peut recevoir les retours de l’application Gauges."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Other"
+msgstr "Autre"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Platform"
+msgstr "Plateforme"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Problem"
+msgstr "Problème"
+
+#. module: usl_gauges_feedback
+#: model:ir.model,name:usl_gauges_feedback.model_project_project
+msgid "Project"
+msgstr "Projet"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Received (UTC)"
+msgstr "Reçu le (UTC)"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Received from the Gauges app: author not verified"
+msgstr "Reçu de l’application Gauges : auteur non vérifié"
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_project_project__usl_gauges_feedback_board
+msgid "Receives Gauges App Feedback"
+msgstr "Reçoit les retours de l’application Gauges"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_receipt__reference
+msgid "Reference"
+msgstr "Référence"
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Support code"
+msgstr "Code d’assistance"
+
+#. module: usl_gauges_feedback
+#: model:res.groups,comment:usl_gauges_feedback.group_intake
+msgid "Technical identity of the entry point. Give it to no person."
+msgstr "Identité technique du point d’entrée. Ne la donnez à personne."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid ""
+"The entry point refused feedback today because one app account reached its "
+"limit. Look at the new cards. If they are abuse, close the entry point in "
+"the Project settings."
+msgstr ""
+"Le point d’entrée a refusé des retours aujourd’hui, car un compte de "
+"l’application a atteint sa limite. Regardez les nouvelles cartes. En cas "
+"d’abus, fermez le point d’entrée dans les paramètres de Projet."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid ""
+"The entry point refused feedback today because the limit for the whole app "
+"is reached. Look at the new cards. If they are abuse, close the entry point "
+"in the Project settings."
+msgstr ""
+"Le point d’entrée a refusé des retours aujourd’hui, car la limite pour toute"
+" l’application est atteinte. Regardez les nouvelles cartes. En cas d’abus, "
+"fermez le point d’entrée dans les paramètres de Projet."
+
+#. module: usl_gauges_feedback
+#: model:ir.model.constraint,message:usl_gauges_feedback.constraint_usl_gauges_feedback_receipt_reference_unique
+msgid "This feedback was already received."
+msgstr "Ce retour a déjà été reçu."
+
+#. module: usl_gauges_feedback
+#: model:ir.model.fields,field_description:usl_gauges_feedback.field_usl_gauges_feedback_day__total_signal
+msgid "Total Signal"
+msgstr "Signal total"
+
+#. module: usl_gauges_feedback
+#: model_terms:ir.ui.view,arch_db:usl_gauges_feedback.res_config_settings_view_form
+msgid ""
+"Turn feedback that users send from the Gauges app into cards on one board. "
+"This opens an address that the internet can reach."
+msgstr ""
+"Transforme en cartes, sur un tableau, les retours envoyés depuis "
+"l’application Gauges. Cela ouvre une adresse accessible depuis Internet."
+
+#. module: usl_gauges_feedback
+#. odoo-python
+#: code:addons/usl_gauges_feedback/models/receipt.py:0
+msgid "Type"
+msgstr "Type"

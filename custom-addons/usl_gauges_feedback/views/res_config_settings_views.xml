@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.gauges.feedback</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="project.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='project']" position="inside">
+                <block title="Gauges App" name="gauges_feedback" groups="base.group_system">
+                    <setting id="gauges_feedback" help="Turn feedback that users send from the Gauges app into cards on one board. This opens an address that the internet can reach.">
+                        <field name="gauges_feedback_enabled"/>
+                        <div class="content-group mt16">
+                            <div class="row">
+                                <label for="gauges_feedback_board_id" class="col-lg-5 o_light_label"/>
+                                <field name="gauges_feedback_board_id" required="gauges_feedback_enabled" options="{'no_create': True}"/>
+                            </div>
+                            <div class="row">
+                                <label for="gauges_feedback_firebase_project" class="col-lg-5 o_light_label"/>
+                                <field name="gauges_feedback_firebase_project" required="gauges_feedback_enabled"/>
+                            </div>
+                            <div class="row">
+                                <label for="gauges_feedback_account_hour" class="col-lg-5 o_light_label"/>
+                                <field name="gauges_feedback_account_hour"/>
+                            </div>
+                            <div class="row">
+                                <label for="gauges_feedback_account_day" class="col-lg-5 o_light_label"/>
+                                <field name="gauges_feedback_account_day"/>
+                            </div>
+                            <div class="row">
+                                <label for="gauges_feedback_total_day" class="col-lg-5 o_light_label"/>
+                                <field name="gauges_feedback_total_day"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

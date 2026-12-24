@@ -52,6 +52,7 @@ Only `custom-addons/` is part of the normal USL add-ons path.
 | `usl_documents_b2c` | Authorized B2C document links and smart buttons. |
 | `usl_expense_batch` | Optional expense grouping, shared context, review and native workflow integration. |
 | `usl_feedback` | Shared conversational product feedback, private local page previews, bounded assistant processing and reporter-confirmed Project workflow. |
+| `usl_gauges_feedback` | Entry point, closed by default, that turns feedback from the Gauges app into cards on one board. |
 | `usl_home` | Personal launcher, durable destinations and bounded attention summaries. |
 | `usl_locale` | European date conventions and company-aware presentation. |
 | `usl_mattermost` | Signed API for the Mattermost plugin, task-card refresh and project-channel links. Its source is pinned, not tracked; see below. |
