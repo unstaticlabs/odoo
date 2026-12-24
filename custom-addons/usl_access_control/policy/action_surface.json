@@ -1794490,7 +1794490,7 @@
       "manifest_sha256": "a0af9be732bcaf76938fb111cad0ead8011842e108183069bda5199d9d993e99",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "d30b5974b0324f70a8a97efbf612fe6010de12dd44667e8332e51c743f80e6ac",
+      "source_sha256": "e1efe2d621e2f2c77a7a58f41d45898f3fc8a9e5d50641af939c8c76bdfc28dc",
       "version": "saas~19.3.1.8.20"
     },
     {

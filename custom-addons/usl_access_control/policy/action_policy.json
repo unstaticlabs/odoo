@@ -226369,6 +226369,7 @@
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_answers_somebody_who_left_the_project",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_cannot_go_further",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_canvases_and_notes_follow_the_project",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_changes_the_repetition_of_their_own_tasks_only",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_goes_from_one_tab_of_a_project_to_another",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_hears_only_what_is_for_them",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_is_welcomed_by_the_bot",
