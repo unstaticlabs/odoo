@@ -206,14 +206,19 @@ class L10nFrFecExportWizard(models.TransientModel):
         ], order="code desc", limit=1)
         if account and not account.code:
             raise UserError(
-                self.env._(
-                    "The account \"%(account)s\" (Current Year Earnings) has "
-                    "no code for company %(company)s. Enter its code for this "
-                    "company before exporting the FEC.",
-                    account=account.name,
-                    company=company.display_name,
+                self._rebuild_unaffected_earnings_code_message(
+                    account.name, company.display_name,
                 ),
             )
+
+    def _rebuild_unaffected_earnings_code_message(self, account, company):
+        return self.env._(
+            "The account \"%(account)s\" (Current Year Earnings) has "
+            "no code for company %(company)s. Enter its code for this "
+            "company before exporting the FEC.",
+            account=account,
+            company=company,
+        )
 
     def _get_fec_stream(self):
         """Validate every row Odoo streams: 18 columns, a real account number."""

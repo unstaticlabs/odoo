@@ -27,3 +27,5 @@ from . import test_native_template_reset
 from . import test_agent_queue_job_acl
 from . import test_agent_connect
 from . import test_native_structured_reads
+from . import test_agent_company_selection
+from . import test_agent_assignment_refusal
