@@ -673,6 +673,22 @@ msgid "Pocket ID issuer"
 msgstr "Émetteur Pocket ID"
 
 #. module: usl_pocketid
+#: model:ir.model.fields,field_description:usl_pocketid.field_res_users__usl_oauth_session_key
+msgid "OAuth session key"
+msgstr "Clé de session OAuth"
+
+#. module: usl_pocketid
+#: model:ir.model.fields,help:usl_pocketid.field_res_users__usl_oauth_session_key
+msgid ""
+"Every session of the user depends on this value. It is empty until a security "
+"change, such as an archived user or a removed access token, and each such "
+"change sets a new value."
+msgstr ""
+"Chaque session de l'utilisateur dépend de cette valeur. Elle est vide "
+"jusqu'à un changement de sécurité, comme l'archivage de l'utilisateur ou la "
+"suppression du jeton d'accès, et chaque changement en définit une nouvelle."
+
+#. module: usl_pocketid
 #: model:ir.model.fields,field_description:usl_pocketid.field_res_users__usl_pocketid_access
 msgid "Pocket ID login enabled"
 msgstr "Connexion Pocket ID activée"
