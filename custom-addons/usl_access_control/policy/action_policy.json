@@ -3788,7 +3788,7 @@
           "action_name": "change user identity or authorization",
           "evidence_id": "notification-productivity-20261014",
           "guard_key": "guard:authorization.user.change",
-          "rationale": "A stable semantic guard or exact model-operation enforcement denies ordinary humans and Agents before side effects while allowing the Irreversible Actions capability with immutable evidence. usl_mattermost 0.2.0 adds an override after the native write: archiving a user or changing group_ids or share marks every Mattermost card for refresh. The authorization guard is unchanged. Reviewed in docs/operations/notification-productivity-action-risk-review.md: native fixed preference inverse has an exact self-only private marker exception; native assignment channels and verified personal todo alias change notification/implicit assignment behavior without broader business access or role authority. Upstream sync 2026-11-08 (saas-19.3 1edc802202a9): Invalidates the transaction access cache when group_ids change (16f5b199acd7); tighter. The USL protected guard still runs before the native write."
+          "rationale": "A stable semantic guard or exact model-operation enforcement denies ordinary humans and Agents before side effects while allowing the Irreversible Actions capability with immutable evidence. usl_mattermost 0.2.0 adds an override after the native write: archiving a user or changing group_ids or share marks every Mattermost card for refresh. The authorization guard is unchanged. Reviewed in docs/operations/notification-productivity-action-risk-review.md: native fixed preference inverse has an exact self-only private marker exception; native assignment channels and verified personal todo alias change notification/implicit assignment behavior without broader business access or role authority. Upstream sync 2026-11-08 (saas-19.3 1edc802202a9): Invalidates the transaction access cache when group_ids change (16f5b199acd7); tighter. The USL protected guard still runs before the native write. usl_pocketid 1.4.6 adds an override that, after the native write, gives a user a new random session key when a value that sessions depend on changes (active, login, password, two-factor secret, passkeys, linked OAuth subject, removed access token), so that their sessions end. It changes no other field and grants nothing. The authorization guard is unchanged."
         },
         "server_action:account_peppol_response.ir_cron_peppol_auto_register_services_ir_actions_server": {
           "action_name": "change registered Peppol services",
@@ -3843,7 +3843,7 @@
         "rpc:res.config.settings.button_peppol_reregister": "f3bfad36ebb81e00b28174212fa40786ec96fd36303732b2d1007473526b435b",
         "rpc:res.config.settings.button_reconnect_this_database": "8e85397db3f1633eaec17b735efaef554240f9fd00e08953dc729ce50281b024",
         "rpc:res.users.create": "82b0bb0bb239aaac489bd1c4e1467297d73cf7e7cad2bbbfc6e446eaed29a5df",
-        "rpc:res.users.write": "b0b160da31c21d53fa0073688e9e2e38831238eb5287300c5417f5d7e19e65cb",
+        "rpc:res.users.write": "93ef0a0516843edda582557d5ba7defa760d6a0788662173882453aad30c5538",
         "server_action:account_peppol_response.ir_cron_peppol_auto_register_services_ir_actions_server": "fc327488428a5b7e8e82eb936c77e6b281e6e21cfd216f28556ea964f8f57ae5"
       }
     },
@@ -183265,6 +183265,10 @@
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_validate_sso_only:sudo:2",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_validate_sso_only:sudo:3",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.action_create_passkey:sudo:1",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:1",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:2",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:3",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:sudo:1",
         "sink:web:addons/web/models/ir_model.py:ir.model._display_name_for:sudo:1",
         "sink:web:addons/web/models/res_users_settings.py:res.users.settings._format_settings:orm_write:1",
         "sink:web:addons/web/models/res_users_settings.py:res.users.settings._format_settings:orm_write:2",
@@ -184335,6 +184339,18 @@
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.action_create_passkey:sudo:1": {
           "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:res.users.action_create_passkey"
         },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:res.users.write"
+        },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:2": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:res.users.write"
+        },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:3": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:res.users.write"
+        },
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:sudo:1": {
+          "reachability_proof": "This AST sink is not an Odoo RPC/controller entry point; its exact reviewed parent action keys are: rpc:res.users.write"
+        },
         "sink:web:addons/web/models/ir_model.py:ir.model._display_name_for:sudo:1": {
           "reachability_proof": "This private/helper AST sink has no runtime RPC, controller, UI, client, server-action, or cron entry key."
         },
@@ -184715,6 +184731,10 @@
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_validate_sso_only:sudo:2": "742942226979eb1816ee67e4276cf821a35970820d1a54117dc2df14373bf3b7",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users._usl_pocketid_validate_sso_only:sudo:3": "dcf4ecab4b77ba8029309a2530f56211e85e2005ceb372dc4ff7a550aa13e917",
         "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.action_create_passkey:sudo:1": "9354bea45ce3c74626119a1889d74d010e71b385f42e0782de976af592e27e28",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:1": "2fd2fc982cf67b56ffd27521acb5f5b0d8b3f173bacc4d68060d00bf7dd69aa8",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:2": "10c4ceff79f2eb10b66b87f65a6a790b96137b91d2add46df03f7fcee5b152db",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:orm_write:3": "de576c42ad7db6e8080edf8ecffc83f86728967b47aa91cb03e52f672725c276",
+        "sink:usl_pocketid:custom-addons/usl_pocketid/models/res_users.py:res.users.write:sudo:1": "8b88a2b484470d284a5509fb8831aabaa4ea0db477426c43fafd7f8673133699",
         "sink:web:addons/web/models/ir_model.py:ir.model._display_name_for:sudo:1": "8d521e577c906d4886eb1a854f7c7325fb1b0b2234bbbe379fe4b70dd080fcf2",
         "sink:web:addons/web/models/res_users_settings.py:res.users.settings._format_settings:orm_write:1": "b1d7b99b0d06ffbc4d13ddf26b81455da3883b5825e0842dbde3223ccbfb5bb4",
         "sink:web:addons/web/models/res_users_settings.py:res.users.settings._format_settings:orm_write:2": "088820050aa9631d5718feedbe39c49ed215a232ada493710e531c70c8c4b0c8",

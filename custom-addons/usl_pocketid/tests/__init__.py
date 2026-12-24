@@ -3,4 +3,5 @@ from . import (
     test_identity_governance,
     test_oidc_security,
     test_sender_alias,
+    test_session_store,
 )

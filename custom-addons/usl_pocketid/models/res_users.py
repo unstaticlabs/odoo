@@ -4,6 +4,7 @@ import time
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
+from odoo.http.session import get_valid_user_values
 
 from ..exceptions import PocketIDAccessDenied, PocketIDReason
 from ..policy import (
@@ -164,6 +165,19 @@ class ResUsers(models.Model):
         string="Last Pocket ID sign-in",
         compute="_compute_usl_pocketid_security_summary",
         compute_sudo=True,
+    )
+
+    usl_oauth_session_key = fields.Char(
+        string="OAuth session key",
+        copy=False,
+        readonly=True,
+        prefetch=False,
+        groups=fields.NO_ACCESS,
+        help=(
+            "Every session of the user depends on this value. It is empty until "
+            "a security change, such as an archived user or a removed access "
+            "token, and each such change sets a new value."
+        ),
     )
 
     def _compute_usl_sso_only_login(self):
@@ -1004,6 +1018,50 @@ class ResUsers(models.Model):
             },
         )
         return self.env.cr.dbname, user.login, access_token, identity
+
+    def _get_session_token_fields(self):
+        # Each sign-in stores a new access token. With its value in the session
+        # token, a sign-in on one device signs out all the others.
+        return (super()._get_session_token_fields() - {"oauth_access_token"}) | {
+            "usl_oauth_session_key",
+        }
+
+    def write(self, vals):
+        # A sign-in changes only the access token, and it must not end the other
+        # sessions. Every other change of a value that a session depends on does,
+        # also when the value comes back later.
+        watched = self._get_session_token_fields() | {"oauth_access_token", "oauth_uid"}
+        watched = (watched - {"id", "usl_oauth_session_key"}) & set(vals)
+        if vals.get("oauth_access_token"):
+            watched.discard("oauth_access_token")
+        if not watched:
+            return super().write(vals)
+        users = self.sudo()
+        previous = {user: [user[name] for name in watched] for user in users}
+        result = super().write(vals)
+        for user, values in previous.items():
+            if values != [user[name] for name in watched]:
+                super(ResUsers, user).write(
+                    {"usl_oauth_session_key": secrets.token_urlsafe(32)},
+                )
+                user.flush_recordset(["usl_oauth_session_key"])
+        return result
+
+    def _change_password(self, new_passwd):
+        # A person who changes their own password stays signed in on this device.
+        session = request and request.session
+        keep = (
+            session
+            and session.uid == self.id
+            and get_valid_user_values(session, self.env) is not None
+        )
+        result = super()._change_password(new_passwd)
+        if keep:
+            self.env.flush_all()
+            session.session_token = self._session_token_hash_compute(
+                session.sid, self._session_token_get_values(),
+            )
+        return result
 
     def _check_credentials(self, credential, env):
         self.ensure_one()
