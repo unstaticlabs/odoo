@@ -1457,6 +1457,18 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         # Odoo learns it from here: the time of the change is no answer.
         self.assertEqual((self.links.stays("Studio/Idea.md"), self.links.leaving("Studio/Idea.md")), (since["Studio/Idea.md"], False))
 
+    async def test_odoo_hears_once_that_a_note_is_gone(self):
+        self.push({"Idea.md": "one\n", "Other.md": "two\n"})
+        await self.link()
+        since, told = {"Studio/Idea.md": time.time() + 60}, []
+        with patch.object(self.store, "wrote", told.append):
+            for text in ("two\n\nthree\n", "two\n\nfour\n"):
+                await self.link(deleted=[*since], since=since)
+                self.pull()
+                self.push({"Other.md": text})
+                await self.link(deleted=[*since], since=since)
+        self.assertEqual((told.count("Studio/Idea.md"), self.in_git()), (1, ["Other.md"]))
+
     async def test_only_the_notes_written_here_go_to_another_address(self):
         self.push({"Theirs.md": "secret\n", "Edited.md": "one\n"})
         await self.link()

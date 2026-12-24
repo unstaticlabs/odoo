@@ -642,8 +642,10 @@ class Store:
         """Take a note that was deleted off the disk."""
         if (self.state_root / f"{state_name(path)}.state").exists():
             self.gone_file(path).touch()
-        (self.root / path).unlink(missing_ok=True)
-        self.wrote(path)
+        # Asked for again with each merge: Odoo hears of it once.
+        with contextlib.suppress(FileNotFoundError):
+            (self.root / path).unlink()
+            self.wrote(path)
         if room := self.rooms.get(path):
             room.remove()
 
