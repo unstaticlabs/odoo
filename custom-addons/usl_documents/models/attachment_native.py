@@ -482,7 +482,7 @@ class IrAttachment(models.Model):
                                 can_remove
                                 and (
                                     archived
-                                    or attachment._usl_documents_may_delete_last_copy()
+                                    or attachment._usl_documents_has_last_copy_right()
                                 ),
                             ),
                             "last_copy": can_remove and not archived,
@@ -602,7 +602,7 @@ class IrAttachment(models.Model):
             self._usl_documents_current_checksum(operation), operation.company_id,
         )
 
-    def _usl_documents_may_delete_last_copy(self):
+    def _usl_documents_has_last_copy_right(self):
         """Say if this person can remove a file that no document holds."""
         may_delete = getattr(
             self, "_usl_actor_may_perform_irreversible_actions", None,
@@ -676,7 +676,7 @@ class IrAttachment(models.Model):
         return document
 
     @api.model
-    def _usl_documents_last_copy_removed(self, name):
+    def _usl_documents_last_copy_result(self, name):
         return {
             "removed": True,
             "message": _(
@@ -703,7 +703,7 @@ class IrAttachment(models.Model):
             )
         self.with_user(SUPERUSER_ID)._delete_and_notify(message)
         if not document:
-            return self._usl_documents_last_copy_removed(name)
+            return self._usl_documents_last_copy_result(name)
         return {
             "removed": True,
             "message": _(
@@ -782,7 +782,7 @@ class IrAttachment(models.Model):
         # system message that originally carried the attachment.
         self.with_user(SUPERUSER_ID)._delete_and_notify(message)
         if not kept:
-            return self._usl_documents_last_copy_removed(attachment_name)
+            return self._usl_documents_last_copy_result(attachment_name)
         if removal == "trash":
             return {
                 "removed": True,
