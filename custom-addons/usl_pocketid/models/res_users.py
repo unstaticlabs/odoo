@@ -4,7 +4,9 @@ import time
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
-from odoo.http.session import get_valid_user_values
+from odoo.http.session import SessionExpiredException, get_valid_user_values
+
+from odoo.addons.base.models.res_users import check_identity
 
 from ..exceptions import PocketIDAccessDenied, PocketIDReason
 from ..policy import (
@@ -1047,34 +1049,80 @@ class ResUsers(models.Model):
                 user.flush_recordset(["usl_oauth_session_key"])
         return result
 
+    def _usl_check_own_session(self):
+        """Allow an own security change only from a session that is still valid.
+
+        These changes calculate the session token again, to keep the person
+        signed in on this device.
+        """
+        session = request and request.session
+        if (
+            session
+            and session.get("uid") in self.ids
+            and get_valid_user_values(session, self.env) is None
+        ):
+            raise SessionExpiredException(_("Your session has ended. Sign in again."))
+
     def _change_password(self, new_passwd):
         # A person who changes their own password stays signed in on this device.
         session = request and request.session
-        keep = (
-            session
-            and session.uid == self.id
-            and get_valid_user_values(session, self.env) is not None
-        )
+        own = session and session.get("uid") == self.id
+        self._usl_check_own_session()
         result = super()._change_password(new_passwd)
-        if keep:
+        if own:
             self.env.flush_all()
             session.session_token = self._session_token_hash_compute(
                 session.sid, self._session_token_get_values(),
             )
         return result
 
+    def _totp_try_setting(self, secret, code):
+        self._usl_check_own_session()
+        return super()._totp_try_setting(secret, code)
+
+    @check_identity
+    def action_totp_disable(self):
+        self._usl_check_own_session()
+        return super().action_totp_disable()
+
+    @api.model
+    def change_password(self, old_passwd, new_passwd):
+        if self.env.user._usl_uses_only_pocketid():
+            raise UserError(
+                _(
+                    "You sign in with Pocket ID. Change your password, passkeys, "
+                    "and second factor in Pocket ID.",
+                ),
+            )
+        return super().change_password(old_passwd, new_passwd)
+
+    def _usl_is_pocketid_governed(self):
+        pocketid_provider = self.env.ref(
+            "usl_pocketid.provider_pocketid",
+            raise_if_not_found=False,
+        ).sudo()
+        return (
+            self.usl_pocketid_access
+            or self.usl_identity_classification == "active"
+            or self.oauth_provider_id == pocketid_provider
+        )
+
+    def _usl_uses_only_pocketid(self):
+        self.ensure_one()
+        return self._usl_is_pocketid_governed() or (
+            is_sso_only(self.env) and not self.usl_local_break_glass
+        )
+
     def _check_credentials(self, credential, env):
+        # Odoo calls this method on an empty recordset for the current user.
+        self = self or self.browse(self.env.uid)  # noqa: PLW0642
         self.ensure_one()
         pocketid_provider = self.env.ref(
             "usl_pocketid.provider_pocketid",
             raise_if_not_found=False,
         ).sudo()
         sso_only = is_sso_only(self.env)
-        is_pocketid_governed = (
-            self.usl_pocketid_access
-            or self.usl_identity_classification == "active"
-            or self.oauth_provider_id == pocketid_provider
-        )
+        is_pocketid_governed = self._usl_is_pocketid_governed()
         is_pocketid_oauth = (
             credential.get("type") == "oauth_token"
             and self.usl_pocketid_access
@@ -1132,7 +1180,17 @@ class ResUsers(models.Model):
             and not noninteractive_api_attempt
         ):
             raise AccessDenied()
+        session = request and request.session
+        ended_token = (
+            session
+            and session.get("uid") == self.id
+            and get_valid_user_values(session, self.env) is None
+            and session.get("session_token")
+        )
         result = super()._check_credentials(credential, env)
+        if ended_token:
+            # An update of the password hash calculates the session token again.
+            session["session_token"] = ended_token
         if sso_only and not env.get("interactive", True):
             if result.get("auth_method") != "apikey":
                 raise AccessDenied()
