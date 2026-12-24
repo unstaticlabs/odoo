@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+    <t t-name="usl_documents.HeldUploadActions">
+        <button t-if="held.existing_document_id" type="button"
+                class="btn btn-sm btn-secondary o_usl_open_existing"
+                t-on-click="() => this.openDocumentById(held.existing_document_id)">
+            <i class="fa fa-folder-open-o me-1" aria-hidden="true"/>Open existing document
+        </button>
+        <button t-if="held.can_attach" type="button"
+                class="btn btn-sm btn-primary o_usl_attach_existing"
+                t-att-disabled="state.attaching"
+                t-on-click="() => this.attachExisting(held)">
+            <i class="fa fa-link me-1" aria-hidden="true"/><t t-esc="this.attachLabel(held)"/>
+        </button>
+    </t>
+
     <t t-name="usl_documents.LinkedRecordPreview">
         <Dialog title="props.title" size="'md'" footer="false">
             <section t-if="preview.phase === 'ready'" class="o_usl_linked_record_summary">
@@ -473,6 +487,22 @@
                                 <strong t-esc="state.operation.name"/>
                                 <span t-esc="state.operation.status_label || state.operation.state"/>
                                 <span t-if="state.operation.error" t-esc="state.operation.error"/>
+                                <span t-if="state.operation.confidentiality_label"
+                                      class="badge text-bg-light border o_usl_operation_level"
+                                      title="Level of this file in Documents">
+                                    <i class="fa fa-lock me-1" aria-hidden="true"/><t t-esc="state.operation.confidentiality_label"/>
+                                </span>
+                            </div>
+                            <div t-if="state.operation.state === 'duplicate' and state.operation.id"
+                                 class="d-flex flex-wrap gap-2 mt-2">
+                                <t t-call="usl_documents.HeldUploadActions">
+                                    <t t-set="held" t-value="state.operation"/>
+                                </t>
+                                <button type="button" class="btn btn-sm btn-link"
+                                        title="Hide this message. Documents does not change."
+                                        t-on-click="() => this.dismissOperation(state.operation)">
+                                    Dismiss
+                                </button>
                             </div>
                             <div t-if="['pending', 'uploading', 'processing'].includes(state.operation.state)"
                                  class="small mt-1">
@@ -495,8 +525,8 @@
                         Semantic search is still refining these results.
                     </div>
                 </div>
-                <div t-if="state.failedOperations.length" class="px-3 pt-3">
-                    <div t-foreach="state.failedOperations" t-as="operation"
+                <div t-if="this.reviewOperations.length" class="px-3 pt-3">
+                    <div t-foreach="this.reviewOperations" t-as="operation"
                          t-key="operation.id"
                          class="alert alert-warning mb-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -505,8 +535,11 @@
                                 <strong t-esc="operation.name"/>
                                 <div class="small" t-esc="operation.error || 'Archive processing needs review.'"/>
                             </div>
-                            <!-- A file held as already archived needs an administrator,
-                                 not another upload. -->
+                            <!-- A file held as already archived needs a decision, not
+                                 another upload. -->
+                            <t t-call="usl_documents.HeldUploadActions">
+                                <t t-set="held" t-value="operation"/>
+                            </t>
                             <label t-if="state.canUpload and operation.state !== 'duplicate'"
                                    class="btn btn-sm btn-primary mb-0"
                                    title="Choose the same file to retry safely. Its checksum prevents a duplicate archive item.">
@@ -1340,7 +1373,7 @@
                                 <button t-if="state.selected.can_trash"
                                         type="button"
                                         class="dropdown-item text-danger"
-                                        title="Move this document to Trash without removing its Odoo links."
+                                        title="Move this document to Trash. Remove its Odoo links first."
                                         t-on-click="moveToTrash">
                                     <i class="fa fa-trash-o me-2"/>Move to Trash
                                 </button>

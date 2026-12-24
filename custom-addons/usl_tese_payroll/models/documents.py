@@ -144,7 +144,8 @@ class UslTesePayslip(models.Model):
         operation = operation_model.search(
             [
                 ("source_attachment_id", "=", payslip.attachment_id.id),
-                ("state", "in", ("archived", "duplicate")),
+                # A held upload is in no document yet: a person decides first.
+                ("state", "=", "archived"),
                 "|",
                 ("document_id", "!=", False),
                 ("target_document_id", "!=", False),
@@ -249,8 +250,12 @@ class UslTesePayslip(models.Model):
         "document_archive_pending_count",
         "document_archive_failure_count",
     )
+    @api.depends_context("uid")
     def _compute_document_status(self):
         super()._compute_document_status()
+        reads_hr_documents = self.env.user.has_group(
+            "usl_documents.group_documents_hr",
+        )
         for payslip in self.filtered("attachment_id"):
             if payslip.document_archive_failure_count:
                 payslip.document_status = "warning"
@@ -258,6 +263,14 @@ class UslTesePayslip(models.Model):
                     "The payroll PDF could not be archived. Next: open Documents "
                     "issues and retry it.",
                 )
+            elif not payslip.archived_document_count and not reads_hr_documents:
+                # This person never sees the archive, so do not guess its state.
+                if payslip.document_status == "ok":
+                    payslip.document_message = _(
+                        "The payroll PDF is attached to this payroll record. "
+                        "Payroll files in Documents need the role HR Document "
+                        "Reader.",
+                    )
             elif not payslip.archived_document_count:
                 payslip.document_status = "linked"
                 payslip.document_message = _(

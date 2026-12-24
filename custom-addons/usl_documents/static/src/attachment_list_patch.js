@@ -176,6 +176,13 @@ patch(AttachmentList.prototype, {
         return this.keepInDocumentsDetail(attachment)?.state === "failed";
     },
 
+    explainUnsupportedFile(attachment) {
+        this.uslDocumentsNotification.add(
+            this.keepInDocumentsDetail(attachment).error,
+            { type: "info" }
+        );
+    },
+
     scheduleKeepInDocumentsRefresh() {
         if (this.uslDocumentsRefreshTimer) {
             browser.clearTimeout(this.uslDocumentsRefreshTimer);
@@ -248,7 +255,13 @@ patch(AttachmentList.prototype, {
             await this.loadKeepInDocumentsStates();
         }
         const detail = this.keepInDocumentsDetail(attachment);
-        if (["archived", "duplicate"].includes(detail?.state)) {
+        // Documents keeps no link for a held file, or for one that was settled
+        // with a document that the uploader cannot read. It is removed like any
+        // other attachment, and the existing document does not change.
+        if (detail?.copy_only) {
+            return super.onClickUnlink(...arguments);
+        }
+        if (detail?.state === "archived") {
             if (!detail.can_remove_from_record) {
                 this.uslDocumentsNotification.add(
                     _t("You do not have permission to unlink this archived document."),
@@ -304,6 +317,12 @@ patch(AttachmentList.prototype, {
                 label: _t("Open in Documents"),
                 icon: "fa fa-folder-open-o",
                 onSelect: () => this.openInDocuments(attachment),
+            });
+        } else if (this.keepInDocumentsDetail(attachment)?.state === "unsupported") {
+            actions.unshift({
+                label: this.keepInDocumentsDetail(attachment).status_label,
+                icon: "fa fa-info-circle",
+                onSelect: () => this.explainUnsupportedFile(attachment),
             });
         }
         return actions;

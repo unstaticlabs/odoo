@@ -44635,6 +44635,7 @@
     "rpc:usl.document.onchange",
     "rpc:usl.document.onchange_batch",
     "rpc:usl.document.operation.acknowledge",
+    "rpc:usl.document.operation.action_attach_existing",
     "rpc:usl.document.operation.copy",
     "rpc:usl.document.operation.copy_data",
     "rpc:usl.document.operation.create",

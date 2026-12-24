@@ -96,6 +96,10 @@ class DocumentsAttachmentController(AttachmentController):
             and attachment_facts.usl_documents_archive_mode
             in {"mandatory", "automatic", "on_request"}
         ):
+            copy = attachment_facts._usl_documents_unarchived_copy()
+            if copy:
+                # Native ownership was checked above, as for a local file.
+                return attachment._usl_documents_remove_copy(copy)
             return attachment.action_remove_archived_from_record("unlink")
 
         # The standalone Documents add-on also runs without the distribution's

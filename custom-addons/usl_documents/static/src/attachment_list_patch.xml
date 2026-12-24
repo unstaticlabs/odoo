@@ -70,6 +70,15 @@
                    role="img"
                    aria-label="Documents archiving needs review"/>
             </button>
+            <button t-elif="this.keepInDocumentsDetail(attachment)?.state === 'unsupported'"
+                    class="o_usl_document_unsupported btn bg-500 w-100 h-100 o-p-1_5 d-flex justify-content-center align-items-center shadow-sm"
+                    type="button"
+                    t-on-click.stop="() => this.explainUnsupportedFile(attachment)"
+                    t-att-title="this.keepInDocumentsDetail(attachment).error">
+                <i class="fa fa-info-circle o-text-white"
+                   role="img"
+                   t-att-aria-label="this.keepInDocumentsDetail(attachment).status_label"/>
+            </button>
         </xpath>
     </t>
 </templates>

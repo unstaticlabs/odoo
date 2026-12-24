@@ -13,7 +13,7 @@ from odoo import (
 )
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from .document import CONFIDENTIALITIES
+from .document import CONFIDENTIALITIES, CONFIDENTIALITY_ORDER
 from .paperless_client import PaperlessError
 
 
@@ -155,7 +155,7 @@ class UslDocument(models.Model):
         res_model=None,
         res_id=None,
         company_id=None,
-        confidentiality="internal",
+        confidentiality=None,
         source="odoo_upload",
         document_date=None,
         document_type_id=None,
@@ -163,6 +163,12 @@ class UslDocument(models.Model):
         original_created_at=None,
         original_modified_at=None,
     ):
+        """Archive one file, or hold it when Documents already contains it.
+
+        ``confidentiality`` is the level the caller asks for. Without it, the
+        source record decides, or the file is internal. The result gives the
+        level that applies.
+        """
         content = self._upload_decode_content(filename, content_base64, confidentiality)
         source_record = self._upload_source_record(res_model, res_id)
         operation = self._upload_pending_operation()
@@ -180,7 +186,7 @@ class UslDocument(models.Model):
                 original_modified_at=original_modified_at,
             )
         )
-        confidentiality = archive_context.get("confidentiality") or confidentiality
+        confidentiality = archive_context["confidentiality"]
         checksum = hashlib.sha256(content).hexdigest()
         metadata_hash = (
             operation.metadata_hash
@@ -194,7 +200,9 @@ class UslDocument(models.Model):
             company=company,
             availability_state="available",
         )
-        if existing:
+        if existing and self._upload_can_reuse(
+            existing, operation, archive_context, source_record,
+        ):
             retry_operation.acknowledge()
             if source_record and self._paperless().configured:
                 archive_context = self._prepare_archive_context(
@@ -216,31 +224,21 @@ class UslDocument(models.Model):
             company=company,
             availability_state="trashed",
         )
-        if trashed:
+        if (
+            trashed
+            and not existing
+            and (
+                (self.env.su and not operation)
+                or trashed._readable_by(
+                    operation.user_id if operation else self.env.user, company,
+                )
+            )
+        ):
             raise UserError(
                 _(
                     "Identical content and classification are already in Trash. "
                     "Restore that document before linking or uploading it again.",
                 ),
-            )
-        if source_record:
-            archive_context = self._prepare_archive_context(
-                source_record,
-                operation.source_attachment_id if operation else None,
-                context=archive_context,
-            )
-        mirrored, mirrored_version, unknown_remote_matches = (
-            self._upload_remote_matches(checksum, metadata_hash, company)
-        )
-        if mirrored:
-            retry_operation.acknowledge()
-            return self._upload_reuse_document(
-                mirrored,
-                mirrored_version,
-                operation,
-                archive_context,
-                checksum,
-                metadata_hash,
             )
         operation_values = self._upload_operation_values(
             filename,
@@ -257,42 +255,86 @@ class UslDocument(models.Model):
             original_created_at,
             original_modified_at,
         )
+        same_content = self._upload_same_content(
+            checksum, company, source_record, operation, archive_context,
+        )
+        if same_content["reuse"]:
+            retry_operation.acknowledge()
+            if source_record and self._paperless().configured:
+                archive_context = self._prepare_archive_context(
+                    source_record,
+                    operation.source_attachment_id if operation else None,
+                    context=archive_context,
+                )
+            return self._upload_reuse_document(
+                same_content["reuse"],
+                same_content["reuse"]._version_with_checksum(checksum),
+                operation,
+                archive_context,
+                checksum,
+                metadata_hash,
+            )
+        if same_content["documents"]:
+            return self._upload_hold(
+                operation, operation_values, same_content["documents"],
+            )
+        if same_content["in_progress"]:
+            if operation:
+                return operation._wait_for_archive_sync()
+            operation_values["context_json"] = {
+                **archive_context, "waits_for_upload": True,
+            }
+            return self._upload_hold(
+                operation,
+                operation_values,
+                message=_(
+                    "This file was not archived again: an earlier upload of the "
+                    "same file is still in progress. Look here again in a few "
+                    "minutes.",
+                ),
+            )
+        if source_record:
+            archive_context = self._prepare_archive_context(
+                source_record,
+                operation.source_attachment_id if operation else None,
+                context=archive_context,
+            )
+            operation_values["context_json"] = archive_context
+        mirrored, mirrored_version, same_remote_content, unknown_remote_matches = (
+            self._upload_remote_matches(checksum, metadata_hash, company)
+        )
+        if mirrored and not self._upload_can_reuse(
+            mirrored, operation, archive_context, source_record,
+        ):
+            same_remote_content |= mirrored
+        elif mirrored:
+            retry_operation.acknowledge()
+            return self._upload_reuse_document(
+                mirrored,
+                mirrored_version,
+                operation,
+                archive_context,
+                checksum,
+                metadata_hash,
+            )
+        if same_remote_content:
+            return self._upload_hold(operation, operation_values, same_remote_content)
         if unknown_remote_matches:
             if operation:
                 return operation._wait_for_archive_sync()
-            operation_values.update(
-                {
-                    "state": "duplicate",
-                    # Elevated callers see every mirrored document, so for them
-                    # the copy is only missing until the next synchronization.
-                    "error_message": _(
-                        "This file is not archived yet: the archive already holds "
-                        "it, and Odoo has not synchronized that copy. Try again in "
-                        "a few minutes, after the next synchronization.",
-                    )
-                    if self.env.su
-                    else _(
-                        "This file was not archived: the archive already holds it, "
-                        "in a document you cannot see. Ask a Documents "
-                        "administrator to give you access to that document rather "
-                        "than uploading this file again.",
-                    ),
-                },
+            return self._upload_hold(
+                operation,
+                operation_values,
+                # Elevated callers see every mirrored document, so for them
+                # the copy is only missing until the next synchronization.
+                message=_(
+                    "This file is not archived yet: the archive already holds "
+                    "it, and Odoo has not synchronized that copy. Try again in "
+                    "a few minutes, after the next synchronization.",
+                )
+                if self.env.su
+                else False,
             )
-            operation = self._upload_store_operation(operation, operation_values)
-            # A retry held for the same reason replaces the earlier attempt in
-            # Needs attention; retry_of_id keeps the history.
-            retry_operation.acknowledge()
-            status = operation._workspace_values()
-            return {
-                "state": "duplicate",
-                "operation_id": operation.id,
-                "message": operation.error_message,
-                # The workspace keeps this outcome on screen: label and explain
-                # it the way Needs attention does.
-                "status_label": status["status_label"],
-                "error": status["error"],
-            }
         operation = self._upload_store_operation(operation, operation_values)
         try:
             task_id = self._paperless().upload_multipart(
@@ -325,14 +367,341 @@ class UslDocument(models.Model):
                 "“%(document)s” was accepted and is being processed.",
             )
             % {"document": filename},
+            **operation._confidentiality_values(),
         }
+
+    @api.model
+    def _upload_content_key(self, checksum, company):
+        """Name the lock that one upload of a file holds until it commits."""
+        return f"usl_documents:content:{company.id}:{checksum}"
+
+    @api.model
+    def _upload_in_progress(self, checksum, company, operation):
+        """Say if another upload sends this file, and reserve it if not.
+
+        Another transaction can send the file and not be visible here. The
+        lock covers it until it commits, and its operation covers it then.
+        """
+        self.env.cr.execute(
+            "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
+            [self._upload_content_key(checksum, company)],
+        )
+        if not self.env.cr.fetchone()[0]:
+            return True
+        return self._upload_is_running(checksum, company, operation)
+
+    @api.model
+    def _upload_is_running(self, checksum, company, operation):
+        """Say if another upload of this file runs, or ended a moment ago.
+
+        This transaction keeps its first snapshot, so a new one reads what the
+        others committed since then.
+        """
+        operations = self.env["usl.document.operation"].sudo()
+        # An upload that stopped while it sent the file never ends by itself.
+        abandoned = operations._processing_deadline()
+        same_file = [
+            ("checksum", "=", checksum),
+            ("company_id", "=", company.id),
+            ("id", "!=", operation.id),
+        ]
+        if operations.search_count(
+            [
+                *same_file,
+                "|",
+                ("state", "=", "processing"),
+                "&",
+                ("state", "=", "uploading"),
+                ("write_date", ">", abandoned),
+            ],
+            limit=1,
+        ):
+            return True
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT id FROM usl_document_operation
+                 WHERE checksum = %s AND company_id = %s AND id != %s
+                   AND (state IN ('processing', 'archived')
+                        OR (state = 'uploading' AND write_date > %s))
+                """,
+                [checksum, company.id, operation.id or 0, abandoned],
+            )
+            committed = {row[0] for row in new_cr.fetchall()}
+        known = operations.search([*same_file, ("state", "=", "archived")])
+        return bool(committed - set(known.ids))
+
+    @api.model
+    def _upload_can_reuse(self, document, operation, archive_context, source_record):
+        """Say if this upload can use this document without a decision.
+
+        The uploader must read the document already, and nothing may change for
+        its readers: a restricted document gets no link to a record with
+        another level, and only a person who can edit it makes it stricter.
+        ``document`` comes from an elevated search; the caller is ``self.env``.
+        """
+        if self.env.su and not operation:
+            return True
+        person = (
+            operation._archive_context_access_user() if operation else self.env.user
+        )
+        document = document.sudo()
+        as_person = document.with_user(person).with_context(
+            allowed_company_ids=[
+                int(archive_context.get("company_id") or 0) or person.company_id.id,
+            ],
+        )
+        # Odoo itself copied the file from a record that has this document, so
+        # nobody asks for anything new and nobody has to read it to continue.
+        copied = (
+            operation
+            and source_record
+            and document._is_linked_to_origin_of(source_record)
+        )
+        if not copied and not as_person.has_access("read"):
+            return False
+        level = archive_context.get("confidentiality") or "internal"
+        if (
+            source_record
+            and not document._is_linked_to(source_record)
+            and document._level_conflicts_with(level)
+        ):
+            return False
+        stricter = CONFIDENTIALITY_ORDER[level] > CONFIDENTIALITY_ORDER.get(
+            document.confidentiality, 0,
+        ) or (
+            archive_context.get("accounting_evidence")
+            and not document.accounting_evidence
+        )
+        return not stricter or as_person.has_access("write")
+
+    def _is_linked_to_origin_of(self, record):
+        """Say if a record from which Odoo copies files has this document."""
+        return any(
+            self._is_linked_to(origin)
+            for origin in (
+                record.sudo()._document_evidence_origins()
+                if hasattr(record, "_document_evidence_origins")
+                else ()
+            )
+        )
+
+    def _is_linked_to(self, record):
+        self.ensure_one()
+        return bool(
+            self.sudo().link_ids.filtered(
+                lambda link: link.active
+                and link.res_model == record._name
+                and link.res_id == record.id,
+            ),
+        )
+
+    def _level_conflicts_with(self, level):
+        """Say if a record of this level is wrong for a restricted document."""
+        self.ensure_one()
+        own_level = self.sudo().confidentiality
+        return own_level in ("hr", "private") and level != own_level
+
+    @api.model
+    def _upload_same_content(
+        self, checksum, company, source_record, operation, archive_context,
+    ):
+        """Look for this file in Documents, whatever its classification.
+
+        ``reuse`` is a document that the source record has already, and that
+        needs no decision. ``documents`` are all the documents with this file,
+        and ``in_progress`` says that the file is on its way.
+        """
+        documents = self._find_same_content(checksum, company)
+        reuse = documents.filtered(
+            lambda document: source_record
+            and (
+                document._is_linked_to(source_record)
+                or document._is_linked_to_origin_of(source_record)
+            )
+            and self._upload_can_reuse(
+                document, operation, archive_context, source_record,
+            ),
+        )[:1]
+        if not documents:
+            person = operation.user_id if operation else self.env.user
+            trashed = self._find_same_content(
+                checksum, company, states=("trashed",),
+            )._readable_by(person, company)
+            if trashed and operation:
+                # The file is safe on its record: hold it until a restore.
+                return {"reuse": reuse, "documents": trashed, "in_progress": False}
+            if trashed:
+                raise UserError(
+                    _(
+                        "This file is already in Documents, in Trash. Restore that "
+                        "document instead of uploading the file again.",
+                    ),
+                )
+        return {
+            "reuse": reuse,
+            "documents": documents,
+            "in_progress": not documents
+            and self._upload_in_progress(checksum, company, operation),
+        }
+
+    @api.model
+    def _find_same_content(
+        self, checksum, company, *, states=("available", "permission_error"),
+    ):
+        """Return the documents of this company that hold this exact file.
+
+        The search is elevated: the caller decides what a person may see. A
+        document without a company counts, as in the exact match.
+        """
+        return self.sudo().search(
+            [
+                ("availability_state", "in", states),
+                ("company_id", "in", (company.id, False)),
+                "|",
+                ("checksum", "=", checksum),
+                ("version_ids.checksum", "=", checksum),
+            ],
+            order="id",
+        )
+
+    def _readable_by(self, person, company):
+        """Return the documents of this set that this person can read."""
+        # This transaction can have changed the level, the links, or the readers.
+        self.env.flush_all()
+        self.env.transaction.invalidate_access_cache(self._name)
+        companies = company & person.sudo().company_ids or person.sudo().company_id
+        return self.with_user(person).with_context(
+            allowed_company_ids=companies.ids,
+        )._filtered_access("read")
+
+    def _version_with_checksum(self, checksum):
+        self.ensure_one()
+        return self.version_ids.filtered(lambda item: item.checksum == checksum)[:1]
+
+    @api.model
+    def _upload_hold(self, operation, values, documents=None, *, message=False):
+        """Keep the upload out of the archive until a person decides.
+
+        Only a document that this person can read is named, and only in the
+        answer. The operation stores neither the document nor its name: it
+        finds the document again for each reader, with the access of that day.
+        """
+        person = operation.user_id if operation else self.env.user
+        service = self.env.su and not operation
+        if documents and not self._reserve_for_hold(
+            documents, values.get("checksum") or operation.checksum,
+        ):
+            if operation.state == "processing":
+                # Paperless has the answer already: the next poll reads it.
+                return None
+            if operation:
+                return operation._wait_for_archive_sync()
+            raise UserError(self._content_is_busy_message())
+        if operation:
+            # The queue has no language: explain it in the one of the uploader.
+            self = self.with_context(lang=person.lang or self.env.lang)  # noqa: PLW0642
+        visible = self.browse()
+        if documents and not service:
+            visible = documents.with_user(person)._filtered_access("read")[:1]
+        if not message and not service:
+            message = self.browse()._held_message()
+        elif documents and service:
+            message = _(
+                "This file was not archived again: another document already "
+                "contains it. A Documents administrator must link that document "
+                "to the record. Then try again.",
+            )
+        operation = self._upload_store_operation(
+            operation,
+            {
+                **values,
+                "state": "duplicate",
+                "document_id": False,
+                # A name must not outlive the access to the document.
+                "error_message": self._held_stored_message() if visible else message,
+                "next_attempt_at": False,
+            },
+        )
+        if visible:
+            reader = operation.with_user(person).with_context(lang=self.env.lang)
+            message = reader.sudo()._held_explanation(reader._held_document())
+        # A retry held for the same reason replaces the earlier attempt in
+        # Needs attention; retry_of_id keeps the history.
+        operation.retry_of_id.filtered(
+            lambda item: item.state in ("failed", "duplicate"),
+        ).with_user(person).sudo().acknowledge()
+        return {
+            # The workspace keeps this outcome on screen: label and explain it
+            # the way Needs attention does.
+            **operation._workspace_values(),
+            "operation_id": operation.id,
+            "message": message,
+        }
+
+    @api.model
+    def _held_stored_message(self):
+        """Explain a held upload without a word about the other document."""
+        return _(
+            "This file was not archived again: another document already contains "
+            "it. If you cannot see that document, ask a Documents administrator "
+            "to give you access to it.",
+        )
+
+    def _held_message(self, *, record_level=False):
+        """Explain a held upload to a person who can read this document.
+
+        An empty recordset stands for a document that the person cannot read.
+        """
+        if not self:
+            return _(
+                "This file was not archived: the archive already holds it, "
+                "in a document you cannot see. Ask a Documents "
+                "administrator to give you access to that document rather "
+                "than uploading this file again.",
+            )
+        self.ensure_one()
+        if self.availability_state == "trashed":
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it, and is in Trash. A Documents administrator must "
+                "restore that document first.",
+                document=self.name,
+            )
+        if not record_level:
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it.",
+                document=self.name,
+            )
+        if self._level_conflicts_with(record_level):
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it. That document is “%(level)s”, so it cannot be "
+                "attached to this record.",
+                document=self.name,
+                level=self._confidentiality_values()["confidentiality_label"],
+            )
+        if not self.has_access("write"):
+            return _(
+                "This file was not archived again: “%(document)s” already "
+                "contains it. Ask a Documents administrator to attach it to "
+                "this record.",
+                document=self.name,
+            )
+        return _(
+            "This file was not archived again: “%(document)s” already "
+            "contains it. Open that document, and attach it to this "
+            "record if it belongs here.",
+            document=self.name,
+        )
 
     @api.model
     def _upload_decode_content(self, filename, content_base64, confidentiality):
         """Validate the upload request and return the decoded file content."""
         if not filename or not content_base64:
             raise ValidationError(_("Choose a non-empty file."))
-        if confidentiality not in dict(CONFIDENTIALITIES):
+        if confidentiality and confidentiality not in dict(CONFIDENTIALITIES):
             raise ValidationError(_("Invalid confidentiality policy."))
         try:
             content = base64.b64decode(content_base64, validate=True)
@@ -440,7 +809,7 @@ class UslDocument(models.Model):
             if source_record
             else {
                 "company_id": company.id,
-                "confidentiality": confidentiality,
+                "confidentiality": confidentiality or "internal",
                 "accounting_evidence": False,
                 "access_scope": "company",
                 "archive_mode": "automatic",
@@ -453,6 +822,9 @@ class UslDocument(models.Model):
                 "tag_paperless_ids": [],
                 "related_records": [],
             }
+        )
+        archive_context["confidentiality"] = self._upload_confidentiality(
+            confidentiality, archive_context, source_record,
         )
         if document_date:
             # JSON-RPC callers (the Documents MCP) can only send a string.
@@ -514,6 +886,53 @@ class UslDocument(models.Model):
         return archive_context, original_created_at, original_modified_at
 
     @api.model
+    def _upload_confidentiality(self, requested, archive_context, source_record):
+        """Return the level that applies, or refuse a level that cannot.
+
+        The source record sets the lowest level, and its readers see the file
+        whatever the level is. A person who asks for less, or for an audience
+        that the record does not have, gets an explanation instead of a file
+        under another level.
+        """
+        policy = archive_context.get("confidentiality") or "internal"
+        if not requested or requested == policy:
+            return policy
+        stronger = CONFIDENTIALITY_ORDER[requested] > CONFIDENTIALITY_ORDER[policy]
+        if self.env.su:
+            # A service such as Sign cannot answer a question: never go lower.
+            return requested if stronger else policy
+        labels = dict(
+            self._fields["confidentiality"]._description_selection(self.env),
+        )
+        names = {
+            "record": source_record.display_name,
+            "requested": labels[requested],
+            "policy": labels[policy],
+        }
+        if not stronger:
+            raise UserError(
+                _(
+                    "The file was not archived. Files of “%(record)s” are always "
+                    "“%(policy)s”, so “%(requested)s” is not possible here. Leave "
+                    "the level empty, or upload the file without this record.",
+                    **names,
+                ),
+            )
+        if (
+            requested in ("hr", "private")
+            and archive_context.get("access_scope") == "linked_record"
+        ):
+            raise UserError(
+                _(
+                    "The file was not archived. Everyone who can open “%(record)s” "
+                    "would see it, so it cannot be “%(requested)s” here. Upload "
+                    "the file without this record, or choose another level.",
+                    **names,
+                ),
+            )
+        return requested
+
+    @api.model
     def _upload_retry_operation(self, checksum, metadata_hash):
         """Return the user's latest unacknowledged failed attempt for this file."""
         return self.env["usl.document.operation"].search(
@@ -532,8 +951,9 @@ class UslDocument(models.Model):
     def _upload_remote_matches(self, checksum, metadata_hash, company):
         """Find a mirrored Paperless document with the same fingerprint.
 
-        Return the matching mirrored document and version, and the remote
-        matches that no authorized Odoo document mirrors. A copy that belongs
+        Return the matching mirrored document and version, the mirrored
+        documents with the same file under another classification, and the
+        remote matches that no authorized Odoo document mirrors. A copy that belongs
         to another company is neither: the upload archives its own company's
         copy, whichever companies the uploader has switched on.
         """
@@ -557,6 +977,7 @@ class UslDocument(models.Model):
         ]
         unknown_remote_matches = []
         mirrored_match = self.browse()
+        same_content = self.browse()
         mirrored_version = self.env["usl.document.version"]
         for remote_match in remote_matches:
             remote_id = int(remote_match["id"])
@@ -577,7 +998,8 @@ class UslDocument(models.Model):
                 mirrored_match = mirrored
                 mirrored_version = version
                 break
-        return mirrored_match, mirrored_version, unknown_remote_matches
+            same_content |= mirrored
+        return mirrored_match, mirrored_version, same_content, unknown_remote_matches
 
     @api.model
     def _upload_reuse_document(
@@ -590,6 +1012,18 @@ class UslDocument(models.Model):
         metadata_hash,
     ):
         """Attach the upload's classification to an identical existing document."""
+        if document._level_conflicts_with(archive_context.get("confidentiality")):
+            # The record has this restricted document already: add no reader.
+            archive_context = {
+                **archive_context,
+                "related_records": [
+                    target
+                    for target in archive_context.get("related_records") or []
+                    if document._is_linked_to(
+                        self.env[target["model"]].browse(int(target["id"])),
+                    )
+                ],
+            }
         if version:
             archive_context = {
                 **archive_context,
@@ -616,7 +1050,9 @@ class UslDocument(models.Model):
                     "state": "archived",
                     "checksum": checksum,
                     "metadata_hash": metadata_hash,
-                    "document_id": document.id,
+                    "document_id": document._readable_by(
+                        operation.user_id, operation.company_id,
+                    ).id,
                     "context_json": archive_context,
                     "error_message": False,
                     "next_attempt_at": False,
@@ -630,6 +1066,18 @@ class UslDocument(models.Model):
                 "classification; the existing archive document was reused.",
             )
             % {"document": document.name},
+            **document._confidentiality_values(),
+        }
+
+    def _confidentiality_values(self):
+        """Give the level that applies, for a receipt or for the workspace."""
+        self.ensure_one()
+        labels = dict(
+            self._fields["confidentiality"]._description_selection(self.env),
+        )
+        return {
+            "confidentiality": self.confidentiality,
+            "confidentiality_label": labels.get(self.confidentiality, False),
         }
 
     @api.model
@@ -700,7 +1148,12 @@ class UslDocument(models.Model):
         policy_reason="manual_documents_link",
     ):
         self.ensure_one()
-        return self.env["usl.document.link"].create_for_record(
+        if not version_id:
+            # The record waits for this exact file, maybe an earlier version.
+            held = self._held_uploads(res_model, int(res_id))[:1]
+            version = held and self.sudo()._version_with_checksum(held.checksum)
+            version_id = version and version.paperless_version_id or None
+        link = self.env["usl.document.link"].create_for_record(
             self,
             res_model,
             int(res_id),
@@ -709,6 +1162,296 @@ class UslDocument(models.Model):
             policy_role=policy_role,
             attachment_origin=attachment_origin,
             policy_reason=policy_reason,
+        )
+        self._settle_held_uploads(res_model, int(res_id))
+        self._link_evidence_copies(res_model, int(res_id))
+        return link
+
+    def _held_uploads(self, res_model, res_id):
+        """Return the uploads of this file that wait for this record."""
+        return self._waiting_uploads().filtered(
+            lambda item: (item.res_model, item.res_id) == (res_model, res_id),
+        )
+
+    def _content_checksums(self):
+        """Return the checksum of each file that this document holds."""
+        self.ensure_one()
+        document = self.sudo()
+        return sorted(
+            {document.checksum, *document.version_ids.mapped("checksum")} - {False},
+        )
+
+    def _waiting_uploads(self):
+        """Return the uploads of this file that wait for a decision."""
+        self.ensure_one()
+        document = self.sudo()
+        domain = [
+            ("state", "=", "duplicate"),
+            ("acknowledged", "=", False),
+            ("checksum", "in", document._content_checksums()),
+        ]
+        if document.company_id:
+            domain.append(("company_id", "=", document.company_id.id))
+        return self.env["usl.document.operation"].sudo().search(domain)
+
+    @api.model
+    def _content_is_busy_message(self):
+        return _(
+            "Somebody else uses the same file in Documents at this moment. Try "
+            "again in a few seconds.",
+        )
+
+    @api.model
+    def _reserve_for_hold(self, documents, checksum):
+        """Keep these documents out of Trash until this transaction ends.
+
+        Return False if one of them goes to Trash now, or went there after
+        this transaction took its snapshot.
+        """
+        documents = documents.sudo()
+        for company in documents._content_companies():
+            self.env.cr.execute(
+                "SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s, 0))",
+                [self._upload_content_key(checksum, company)],
+            )
+            if not self.env.cr.fetchone()[0]:
+                return False
+        live = documents.filtered(lambda item: item.availability_state != "trashed")
+        if not live:
+            return True
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT 1 FROM usl_document
+                 WHERE id = ANY(%s) AND availability_state = 'trashed'
+                """,
+                [live.ids],
+            )
+            return not new_cr.fetchone()
+
+    def _content_companies(self):
+        """Return the companies whose uploads can wait for these documents."""
+        documents = self.sudo()
+        if all(document.company_id for document in documents):
+            return documents.company_id.sorted("id")
+        return self.env["res.company"].sudo().with_context(
+            active_test=False,
+        ).search([], order="id")
+
+    def _reserve_for_trash(self):
+        """Stop new held uploads of this file until this transaction ends."""
+        self.ensure_one()
+        checksums = self._content_checksums()
+        for company in self._content_companies():
+            for checksum in checksums:
+                self.env.cr.execute(
+                    "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
+                    [self._upload_content_key(checksum, company)],
+                )
+                if not self.env.cr.fetchone()[0]:
+                    raise UserError(self._content_is_busy_message())
+        # This transaction keeps its first snapshot: a new one shows the
+        # uploads that were held since then.
+        with self.env.registry.cursor() as new_cr:
+            new_cr.execute(
+                """
+                SELECT id FROM usl_document_operation
+                 WHERE state = 'duplicate' AND acknowledged IS NOT TRUE
+                   AND checksum = ANY(%s) AND company_id = ANY(%s)
+                """,
+                [checksums, self._content_companies().ids],
+            )
+            committed = {row[0] for row in new_cr.fetchall()}
+        known = self.env["usl.document.operation"].sudo().search(
+            [
+                ("id", "in", list(committed)),
+                ("state", "in", ("duplicate", "archived")),
+            ],
+        )
+        if committed - set(known.ids):
+            raise UserError(self._content_is_busy_message())
+
+    def _waiting_blocker(self):
+        """Say which uploads wait for this file, or return False.
+
+        Name only the records that the current user can read.
+        """
+        self.ensure_one()
+        waiting = self._waiting_uploads()
+        if not waiting:
+            return False
+        names = []
+        hidden = False
+        for operation in waiting:
+            record = operation._held_source_record()
+            if record:
+                names.append(
+                    _(
+                        "%(model)s “%(record)s”",
+                        model=self.env["ir.model"]._get(record._name).name,
+                        record=record.display_name,
+                    ),
+                )
+            elif operation.user_id == self.env.user:
+                names.append(_("your upload “%(name)s”", name=operation.name))
+            else:
+                hidden = True
+        names = list(dict.fromkeys(names))
+        others = len(names) - 10
+        names = names[:10]
+        if others > 0:
+            names.append(_("%(count)s more", count=others))
+        if hidden:
+            names.append(_("other uploads that you cannot see"))
+        return _(
+            "“%(document)s” cannot be deleted now: the same file waits for a "
+            "decision in “Needs attention”, for: %(uploads)s. The person who "
+            "uploaded it, or a Documents administrator, must attach it or dismiss "
+            "it first.",
+            document=self.name,
+            uploads=", ".join(names),
+        )
+
+    def _link_evidence_copies(self, res_model, res_id):
+        """Link the records to which Odoo copied this file from this record.
+
+        Only a copy that already waits for a decision is concerned: the person
+        who linked the original has made that decision for both.
+        """
+        self.ensure_one()
+        record = self.env[res_model].sudo().browse(res_id)
+        if not hasattr(record, "_document_evidence_copies"):
+            return
+        for copy in record._document_evidence_copies():
+            held = self._held_uploads(copy._name, copy.id)[:1]
+            if held and not self._level_conflicts_with(held.confidentiality):
+                version = self.sudo()._version_with_checksum(held.checksum)
+                self.sudo().with_context(
+                    usl_documents_linked_by_id=self.env.uid,
+                ).link_to_record(
+                    copy._name,
+                    copy.id,
+                    version_id=version.paperless_version_id or None,
+                    **held._link_policy(),
+                )
+
+    def _settle_held_uploads(self, res_model, res_id):
+        """Close the uploads of this file that this record was waiting for.
+
+        The record now has the document, so nothing is left to decide. The
+        document keeps the strictest level of the two, as when several records
+        archive the same file. An uploader who cannot read the document learns
+        that the upload is settled, and nothing about the document.
+        """
+        self.ensure_one()
+        document = self.sudo()
+        held = self._held_uploads(res_model, res_id)
+        if not held:
+            return
+        level = max(
+            (document.confidentiality, *held.mapped("confidentiality")),
+            key=lambda item: CONFIDENTIALITY_ORDER.get(item, 0),
+        )
+        evidence = document.accounting_evidence or any(
+            held.mapped("accounting_evidence"),
+        )
+        if (level, evidence) != (
+            document.confidentiality,
+            document.accounting_evidence,
+        ):
+            document.with_context(usl_documents_policy_write=True).write(
+                {"confidentiality": level, "accounting_evidence": evidence},
+            )
+            if not self.env.context.get("usl_documents_defer_access_sync"):
+                document.with_user(
+                    self.env.ref("base.user_root"),
+                ).action_sync_permissions()
+        link = document.link_ids.filtered(
+            lambda item: item.active
+            and item.res_model == res_model
+            and item.res_id == res_id,
+        )
+        for operation in held:
+            link._keep_strictest_policy(**operation._link_policy())
+        held.write({"state": "archived", "document_id": False, "error_message": False})
+        self._link_related_records(held)
+        # Last: the links and the level above decide who reads the document.
+        for operation in held:
+            operation.document_id = document._readable_by(
+                operation.user_id, operation.company_id,
+            )
+        document.reconcile_linked_classification(limit=1000)
+
+    def _link_related_records(self, held):
+        """Link the other records of these uploads, as the archive would do."""
+        for operation in held:
+            if self._level_conflicts_with(operation.confidentiality):
+                continue
+            policy = operation._link_policy()
+            version = self.sudo()._version_with_checksum(operation.checksum)
+            for target in (operation.context_json or {}).get("related_records") or []:
+                key = (target["model"], int(target["id"]))
+                record = self.env[key[0]].browse(key[1]).exists()
+                if (
+                    key == (operation.res_model, operation.res_id)
+                    or not record
+                    or not record.has_access("read")
+                ):
+                    continue
+                self.link_to_record(
+                    record._name,
+                    record.id,
+                    version_id=version.paperless_version_id or None,
+                    **{
+                        **policy,
+                        "policy_role": target.get("document_role")
+                        or policy["policy_role"],
+                    },
+                )
+
+    def _links_blocker(self, *, permanent=False):
+        """Explain which records or uploads still need this document, or return False.
+
+        Name only the records the current user can read, and say that others
+        exist. A link to a record that no longer exists protects nothing,
+        except from a permanent deletion.
+        """
+        self.ensure_one()
+        every_link = self.sudo().link_ids.filtered("active")
+        links = every_link.filtered(
+            lambda link: link.res_model in self.env
+            and self.env[link.res_model].sudo().browse(link.res_id).exists(),
+        )
+        if not (every_link if permanent else links):
+            return self._waiting_blocker()
+        visible = links & self._accessible_active_links().sudo()
+        shown = visible[:10]
+        names = [
+            _(
+                "%(model)s “%(record)s”",
+                model=self.env["ir.model"]._get(link.res_model).name,
+                record=link.record_name,
+            )
+            for link in shown
+        ]
+        others = len(visible) - len(shown)
+        if others:
+            names.append(_("%(count)s more", count=others))
+        if links - visible:
+            names.append(_("other records that you cannot see"))
+        if permanent and every_link - links:
+            names.append(_("a record that no longer exists"))
+        values = {"document": self.name, "records": ", ".join(names)}
+        if permanent:
+            return _(
+                "“%(document)s” is still linked to: %(records)s. Remove every link "
+                "before permanent deletion.",
+                **values,
+            )
+        return _(
+            "“%(document)s” is still linked to: %(records)s. Remove every link "
+            "before you move it to Trash.",
+            **values,
         )
 
     def upload_new_version(
@@ -881,11 +1624,15 @@ class UslDocument(models.Model):
         }
 
     def move_to_trash(self):
-        """Move a document to Trash while retaining every Odoo relationship."""
+        """Move a document that no Odoo record uses any more to Trash."""
         self.ensure_one()
         self.check_access("write")
         if self.availability_state != "available":
             raise ValidationError(_("Only an available document can be moved to Trash."))
+        self._reserve_for_trash()
+        blocker = self._links_blocker()
+        if blocker:
+            raise UserError(blocker)
         self._paperless().trash_document(self.paperless_id)
         now = fields.Datetime.now()
         retention_days = self.env["ir.config_parameter"].sudo().get_int(
@@ -907,19 +1654,15 @@ class UslDocument(models.Model):
         )
         self.message_post(
             body=_(
-                "%(user)s moved this document to Paperless Trash. "
-                "Its %(count)s active Odoo relationship(s) were preserved.",
-            )
-            % {
-                "user": self.env.user.display_name,
-                "count": len(self._accessible_active_links()),
-            },
+                "%(user)s moved this document to Paperless Trash.",
+                user=self.env.user.display_name,
+            ),
         )
         return {
             "state": "trashed",
             "document_id": self.id,
             "message": _(
-                "“%(document)s” was moved to Trash. Linked Odoo records were kept.",
+                "“%(document)s” was moved to Trash. You can still restore it.",
             )
             % {"document": self.name},
         }
@@ -958,10 +1701,10 @@ class UslDocument(models.Model):
             raise ValidationError(_("Only a document in Trash can be deleted."))
         if self.retention_hold:
             raise UserError(_("A retention hold blocks permanent deletion."))
-        if self.sudo().link_ids.filtered("active"):
-            raise UserError(
-                _("Remove every Odoo relationship before permanent deletion."),
-            )
+        self._reserve_for_trash()
+        blocker = self._links_blocker(permanent=True)
+        if blocker:
+            raise UserError(blocker)
         if not self.deletion_approved_at or not self.deletion_reason:
             raise UserError(_("Approve permanent deletion and record a reason first."))
         if self.retention_until and self.retention_until > fields.Datetime.now():
