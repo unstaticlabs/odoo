@@ -251,6 +251,13 @@ every task search of that project into "all tasks".
   task list filtered to exactly those tasks; the project itself stays in the
   Projects group. At most three such rows close the Tasks list, after the last
   own or parent match, so a page full of own matches never pays for them.
+  A task whose parent matches only by title, chatter or activity is counted
+  here too, because only a parent description lists its children.
+
+The list a project row opens excludes the rows Home already shows with two
+filters: `usl_search_text` and `usl_search_parent_description`. The second one
+matches a task through its parent's description alone, with the same access
+checks as the parent rows, so the count and the opened list stay equal.
 
 Own matches (title, description, chatter, activity) rank before any row reached
 through a related record, so a parent is listed before its child.
