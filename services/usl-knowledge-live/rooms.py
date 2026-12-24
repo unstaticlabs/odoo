@@ -1061,8 +1061,8 @@ class Store:
             return False
         if any(part.startswith(".") for part in file.parts):
             return False
-        # The files that keep the state of a document are named after it.
-        return len(name) < 230 and (file.suffix in KINDS or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES))
+        # The files that keep the state of a document are named after its whole path. An image has none.
+        return len(name) < 230 if file.suffix in KINDS else file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES
 
     async def git(self, *arguments: str, at: str = "", stdin: bytes | None = None, env: dict | None = None, raw: bool = False) -> str | bytes:
         # What a repository holds never runs a program, nor points outside of it.

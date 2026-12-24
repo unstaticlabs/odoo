@@ -487,6 +487,22 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         for name, content in {"x": "2 Git", "y": "2 Odoo", "z": "1"}.items():
             self.assertEqual((self.in_git(f"images/{name}.png"), (self.root / f"Studio/images/{name}.png").read_text()), (content, content))
 
+    async def test_an_image_in_deep_folders_stays_and_leaves(self):
+        """No file is named after an image, as one is after a note: its path may be longer."""
+        deep, name = f"{'a' * 80}/{'b' * 80}", f"{'c' * 60}.png"
+        self.push({f"{deep}/Shelf.md": "Of oak\n"})
+        await self.link()
+        page = Page(self.store.room(f"Studio/{deep}/Shelf.md"))
+        rooms.write_atomic(self.root / f"Studio/{deep}/images/{name}", b"1")
+        page.type(f"![[{name}]] ")
+        page.room.save()
+        self.store.to_commit(page.room, f"Studio/{deep}/images/{name}")
+        for text in ("one", "two"):
+            self.pull()
+            self.push({"Other.md": text})
+            self.assertIsNone((await self.link())["problem"])
+            self.assertEqual((self.in_git(f"{deep}/images/{name}"), (self.root / f"Studio/{deep}/images/{name}").read_text()), ("1", "1"))
+
     async def test_a_stop_before_the_files_are_in_place(self):
         self.push({"V.canvas": canvas(note("a", "A")), "Idea.md": "1"})
         with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):
