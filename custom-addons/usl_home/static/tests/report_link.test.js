@@ -342,6 +342,53 @@ test(`a later choice in a pivot wins over the settings of its link`, async () =>
     expect(viewContext()).toEqual({ pivot_column_groupby: ["parent_id"] });
 });
 
+/** Open an address on a slow server, search while the view still loads, then get the answers. */
+async function searchWhileLoading(id, settings, search, extra) {
+    const answer = new Deferred();
+    for (const method of ["formatted_read_group", "formatted_read_grouping_sets"]) {
+        onRpc("report.kettle", method, async () => {
+            await answer;
+        });
+    }
+    await openLink(id, settings, extra);
+    await toggleSearchBarMenu();
+    await toggleMenuItem(search);
+    await animationFrame();
+    answer.resolve();
+    await animationFrame();
+    await animationFrame();
+}
+
+test(`a favorite chosen while a graph loads wins over the settings of its link`, async () => {
+    defineReportFavorite({ graph_mode: "pie" }, false);
+    await searchWhileLoading(11, { graph_mode: "line", graph_measure: "score" }, "My report");
+    expect(mode()).toBe("pie");
+    expect(viewContext()).toEqual({ graph_measure: "score", graph_mode: "pie" });
+});
+
+test(`a filter chosen while a graph loads keeps the settings of its link`, async () => {
+    await searchWhileLoading(11, { graph_mode: "line", graph_measure: "score" }, "Heavy");
+    expect(mode()).toBe("line");
+    expect(viewContext()).toEqual({ graph_measure: "score", graph_mode: "line" });
+});
+
+test(`a favorite chosen while a pivot loads wins over the settings of its link`, async () => {
+    defineReportFavorite({ pivot_column_groupby: ["parent_id"] }, false);
+    await searchWhileLoading(12, { pivot_column_groupby: ["foo"] }, "My report");
+    expect(columns()).toInclude("None");
+    expect(columns()).not.toInclude("blip");
+    expect(viewContext()).toEqual({ pivot_column_groupby: ["parent_id"] });
+});
+
+test(`a filter chosen while a pivot loads keeps the rows and columns of its link`, async () => {
+    const extra = `&groupBy=${encodeURIComponent('["foo"]')}`;
+    await searchWhileLoading(12, { pivot_column_groupby: ["parent_id"] }, "Heavy", extra);
+    expect(rows()).toInclude("blip");
+    expect(columns()).toInclude("None");
+    expect(viewContext()).toEqual({ pivot_column_groupby: ["parent_id"] });
+    expect(getURLGroupBy()).toEqual(["foo"]);
+});
+
 test(`the settings of a link survive another view`, async () => {
     await openLink(11, { graph_mode: "pie", graph_measure: "score" });
     await getService("action").switchView("pivot");

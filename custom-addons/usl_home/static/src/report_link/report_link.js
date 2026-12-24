@@ -18,7 +18,7 @@ import { onMounted, onPatched } from "@odoo/owl";
  * shows its defaults keeps a plain address.
  *
  * The settings of an address are used for the first load only: a later search must not bring them
- * back over what the person chose since.
+ * back over what the person chose since, even when that search starts before the first load ends.
  */
 
 const ROWS = { graph: "graph_groupbys", pivot: "pivot_row_groupby" };
@@ -185,19 +185,34 @@ function useReportLink(viewType, controller) {
         settings[rowsKey] = urlRows; // else the default rows of the action win at the first load
     }
 
-    // The settings of the address apply until a first search is loaded, the next ones go without.
+    const searchKey = ({ domain, context, groupBy }) => JSON.stringify([domain, context, groupBy]);
+    const firstSearch = searchKey(props);
+
+    /**
+     * The settings of the address win over the context of the search that comes with it. Until a
+     * first load ends, they only complete another search: what that one asks for wins.
+     */
+    function withSettings(search) {
+        if (searchKey(search) === firstSearch) {
+            return { ...search.context, ...settings };
+        }
+        const context = { ...settings, ...search.context };
+        if (viewType === "pivot" && search.groupBy.length) {
+            context[rowsKey] = search.groupBy; // else the default rows of the action win
+        }
+        return context;
+    }
+
     // A view with sample data loads the same search twice.
     const load = model.load;
-    const firstSearches = new WeakSet();
+    const firstContexts = new WeakMap();
     let loading, loaded;
     model.load = async function (searchParams) {
-        if (!loaded) {
-            firstSearches.add(searchParams);
+        if (!loaded && !firstContexts.has(searchParams)) {
+            firstContexts.set(searchParams, withSettings(searchParams));
         }
         loading = searchParams;
-        const context = firstSearches.has(searchParams)
-            ? { ...searchParams.context, ...settings }
-            : searchParams.context;
+        const context = firstContexts.get(searchParams) || searchParams.context;
         const result = await load.call(this, { ...searchParams, context });
         loaded = searchParams;
         return result;
@@ -206,7 +221,7 @@ function useReportLink(viewType, controller) {
     /** What the view will show once the current search is loaded, as the models compute it. */
     function expected() {
         const { context, groupBy } = searchModel;
-        const given = loaded ? context : { ...context, ...settings };
+        const given = loaded ? context : withSettings(searchModel);
         const shown = READ[viewType](model.metaData);
         for (const key of keys) {
             if (key === rowsKey) {
