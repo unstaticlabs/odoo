@@ -8,7 +8,7 @@ export const areaOf = ({ transform: [left, top, zoom], width: wide, height: high
 export const meets = ({ position: { x, y }, width, height }, area) => x < area.x + area.width && x + width > area.x && y < area.y + area.height && y + height > area.y;
 
 /** A smaller board draws all its cards, and Tab goes from one to the next anywhere on it. */
-const MANY = 150;
+export const MANY = 150;
 
 /** The cards too far to draw. Never the one somebody writes in: a card that is not drawn takes no letter. */
 export const awayFrom = (items, area, writing) => new Set(items.length > MANY ? items.filter((item) => item.id !== writing && !meets(item, area)).map(({ id }) => id) : []);
