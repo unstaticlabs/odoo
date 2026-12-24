@@ -800,3 +800,44 @@ msgstr "Motif d'attente"
 #: model:ir.cron,cron_name:usl_project.ir_cron_usl_index_task_content
 msgid "Tasks: refresh search index"
 msgstr "Tâches : actualiser l’index de recherche"
+
+#. module: usl_project
+#: code:addons/usl_project/static/src/task_swimlanes/task_swimlane_view.js:0
+#. odoo-javascript
+msgid "Blur previews"
+msgstr "Flouter les aperçus"
+
+#. module: usl_project
+#: code:addons/usl_project/static/src/task_swimlanes/task_swimlane_view.js:0
+#. odoo-javascript
+msgid "Show previews"
+msgstr "Afficher les aperçus"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_project__usl_nsfw
+#: model_terms:ir.ui.view,arch_db:usl_project.view_project_kanban_nsfw
+msgid "NSFW"
+msgstr "NSFW"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_project_nsfw
+msgid "NSFW Project"
+msgstr "Projet NSFW"
+
+#. module: usl_project
+#: model:ir.model.fields,help:usl_project.field_project_project__usl_nsfw
+msgid ""
+"Blur the card previews of this project until you choose to show them on your "
+"device."
+msgstr ""
+"Flouter les aperçus des cartes de ce projet jusqu'à ce que vous choisissiez "
+"de les afficher sur votre appareil."
+
+#. module: usl_project
+#: model:ir.model.fields,help:usl_project.field_project_task__usl_project_nsfw
+msgid ""
+"The project of this task is marked NSFW, so its card preview is blurred by "
+"default."
+msgstr ""
+"Le projet de cette tâche est marqué NSFW : l'aperçu de sa carte est flouté "
+"par défaut."

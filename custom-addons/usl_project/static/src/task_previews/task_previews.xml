@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="usl_project.TaskPreviewField" t-inherit="web.AttachmentImageField" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('o_attachment_image')]" position="attributes">
+            <attribute name="t-att-class">{ o_usl_preview_blurred: this.blurred }</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="usl_project.TaskKanbanView" t-inherit="project.ProjectTaskKanbanView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-set-slot='control-panel-navigation-additional']" position="inside">
+            <button t-if="this.showPreviewToggle" type="button" class="o_usl_toggle_previews btn btn-secondary d-print-none"
+                    t-att-aria-label="this.previewToggleLabel" t-att-data-tooltip="this.previewToggleLabel"
+                    data-available-offline="" t-on-click="() => this.taskPreviews.toggle()">
+                <i class="fa fa-fw" t-att-class="this.taskPreviews.shown ? 'fa-eye' : 'fa-eye-slash'" aria-hidden="true"/>
+            </button>
+        </xpath>
+    </t>
+</templates>
