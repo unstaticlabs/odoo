@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jose import jwt
 from jose.utils import long_to_base64
 from lxml import html
+from passlib.context import CryptContext
 
 from odoo import Command
 from odoo.addons.auth_totp.models.totp import TIMESTEP, hotp
@@ -25,7 +26,7 @@ from odoo.http.session import (
     update_session_token,
 )
 from odoo.tests import HOST, HttpCase, tagged
-from odoo.tools import config
+from odoo.tools import config, mute_logger
 
 from ..policy import (
     ID_TOKEN_SESSION_KEY,
@@ -563,7 +564,8 @@ class TestPocketIDHttpLogin(HttpCase):
         """Open the app as the browser that holds this cookie."""
         self.opener.cookies.clear()
         self.opener.cookies.set("session_id", session_id, domain=HOST)
-        response = self.url_open("/odoo", allow_redirects=False)
+        # The first page after a start compiles its templates.
+        response = self.url_open("/odoo", allow_redirects=False, timeout=60)
         if response.status_code == 303:
             self.assertEqual(
                 urlsplit(response.headers["Location"]).path,
@@ -802,7 +804,8 @@ class TestPocketIDHttpLogin(HttpCase):
                 self.assertNotEqual(rotated, cookie)
                 self.assertTrue(self._open_app(rotated))
 
-    def test_own_security_change_keeps_this_device(self):
+    def _own_security_changes(self):
+        """Prepare each change that a person makes to their own account."""
         user = self.user.with_user(self.user)
         secret = base64.b32encode(b"0123456789abcdefghij").decode()
 
@@ -833,29 +836,45 @@ class TestPocketIDHttpLogin(HttpCase):
             )
             return passkey, "action_delete_passkey", {}
 
+        return (
+            change_password, enable_two_factor, disable_two_factor,
+            add_passkey, delete_passkey,
+        )
+
+    def _sign_in_for_own_change(self, prepare):
+        cookie = self._sign_in_new_device("token-one")
+        call = prepare()
+        self.env.flush_all()
+        self.env.registry.clear_cache()
+        session = session_store().get(cookie)
+        update_session_token(session, self.env)
+        session["identity-check-last"] = time.time()
+        session_store().save(session)
+        return cookie, call
+
+    def _remove_own_changes(self):
+        self.user.sudo().totp_secret = False
+        self.user.sudo().auth_passkey_key_ids.unlink()
+        self.env.flush_all()
+
+    def _patch_passkey_registration(self):
+        return patch.object(
+            type(self.env["auth.passkey.key"]),
+            "_verify_registration_options",
+            return_value={
+                "credential_id": b"test", "credential_public_key": b"test",
+            },
+        )
+
+    def test_own_security_change_keeps_this_device(self):
         for rotation_due in (False, True):
-            for change in (
-                change_password, enable_two_factor, disable_two_factor,
-                add_passkey, delete_passkey,
-            ):
+            for prepare in self._own_security_changes():
                 with (
-                    self.subTest(change=change.__name__, rotation_due=rotation_due),
-                    patch.object(
-                        type(self.env["auth.passkey.key"]),
-                        "_verify_registration_options",
-                        return_value={
-                            "credential_id": b"test", "credential_public_key": b"test",
-                        },
-                    ),
+                    self.subTest(change=prepare.__name__, rotation_due=rotation_due),
+                    self._patch_passkey_registration(),
                 ):
-                    cookie = self._sign_in_new_device("token-one")
-                    record, method, kwargs = change()
-                    self.env.flush_all()
-                    self.env.registry.clear_cache()
-                    session = session_store().get(cookie)
-                    update_session_token(session, self.env)
-                    session["identity-check-last"] = time.time()
-                    session_store().save(session)
+                    cookie, call = self._sign_in_for_own_change(prepare)
+                    record, method, kwargs = call
                     if rotation_due:
                         self._make_rotation_due(cookie)
                     result = self._rpc(record._name, method, record.ids, **kwargs)
@@ -864,9 +883,101 @@ class TestPocketIDHttpLogin(HttpCase):
                     current = self.opener.cookies["session_id"]
                     self.assertEqual(current != cookie, rotation_due)
                     self.assertTrue(self._open_app(current))
-                self.user.sudo().totp_secret = False
-                self.user.sudo().auth_passkey_key_ids.unlink()
+                self._remove_own_changes()
+
+    @contextmanager
+    def _request_checked_before(self, change):
+        """Hold a request that passed the session check before the change."""
+        change()
+        self.env.flush_all()
+        with patch("odoo.addons.base.models.ir_http.check"):
+            yield
+
+    def test_own_change_needs_a_valid_session(self):
+        changes = self._security_changes()
+        for name in (
+            "password changed", "user archived", "login changed", "identity disabled",
+        ):
+            for prepare in self._own_security_changes():
+                with (
+                    self.subTest(change=name, own=prepare.__name__),
+                    self._patch_passkey_registration(),
+                    mute_logger("odoo.http"),
+                ):
+                    cookie, call = self._sign_in_for_own_change(prepare)
+                    record, method, kwargs = call
+                    before = self.user._session_token_get_values()
+                    with self._request_checked_before(changes[name]):
+                        result = self._rpc(record._name, method, record.ids, **kwargs)
+                    self.assertIn("SessionExpired", result["error"]["data"]["name"])
+                    after = dict(self.user._session_token_get_values())
+                    for field in ("totp_secret", "auth_passkey_key_ids"):
+                        self.assertEqual(after[field], dict(before)[field])
+                    self.assertFalse(self._open_app(self.opener.cookies["session_id"]))
+                    self.assertFalse(self._open_app(cookie))
+                self._remove_own_changes()
+
+    def _sign_in_local_user(self, group, login="local.user@example.invalid"):
+        user = self.env["res.users"].with_context(no_reset_password=True).create({
+            "login": login,
+            "name": "Local User",
+            "password": "a-local-passw0rd",
+            "group_ids": [Command.set(self.env.ref(group).ids)],
+        })
+        self.env.flush_all()
+        return user, self.authenticate(user.login, "a-local-passw0rd").sid
+
+    def test_switch_to_superuser_needs_a_valid_session(self):
+        user, cookie = self._sign_in_local_user("base.group_system")
+        with self._request_checked_before(
+            lambda: user.write({"password": "a-new-passw0rd"}),
+        ):
+            self.url_open("/web/become", allow_redirects=False)
+        self.assertFalse(self._open_app(self.opener.cookies["session_id"]))
+        self.assertFalse(self._open_app(cookie))
+
+    def test_password_hash_update_needs_a_valid_session(self):
+        for change in (False, True):
+            with self.subTest(change=change), mute_logger("odoo.http"):
+                user, cookie = self._sign_in_local_user(
+                    "base.group_user", f"local.{change}@example.invalid".lower(),
+                )
+                self.env.cr.execute(
+                    "UPDATE res_users SET password = 'an-old-hash' WHERE id = %s",
+                    [user.id],
+                )
+                self.env.registry.clear_cache()
+                session = session_store().get(cookie)
+                update_session_token(session, self.env)
+                session_store().save(session)
+                wizard = user.with_user(user).env["res.users.identitycheck"].sudo().create({
+                    "request": json.dumps(
+                        [{}, "res.users", user.ids, "action_totp_enable_wizard", [], {}],
+                    ),
+                })
                 self.env.flush_all()
+                login = "renamed.user@example.invalid" if change else user.login
+                context = CryptContext(
+                    ["pbkdf2_sha512", "plaintext"],
+                    deprecated=["auto"],
+                    pbkdf2_sha512__rounds=1,
+                )
+                with (
+                    patch.object(type(user), "_crypt_context", return_value=context),
+                    self._request_checked_before(
+                        lambda: user.write({"login": login}),
+                    ),
+                ):
+                    result = self._rpc(
+                        wizard._name, "run_check", wizard.ids,
+                        context={"password": "an-old-hash"},
+                    )
+                self.assertNotIn("error", result)
+                self.env.cr.execute(
+                    "SELECT password FROM res_users WHERE id = %s", [user.id],
+                )
+                self.assertNotEqual(self.env.cr.fetchone()[0], "an-old-hash")
+                self.assertEqual(self._open_app(cookie), not change)
 
     def test_session_that_ended_during_a_request_stays_ended(self):
         for end in (self._end_by_logout, self._end_by_device_revocation):

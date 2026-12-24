@@ -28,6 +28,7 @@ from ..policy import (
 )
 from odoo.addons.auth_oauth.controllers.main import OAuthController
 from odoo.addons.auth_oidc.controllers.main import OpenIDLogin
+from odoo.addons.portal.controllers.portal import CustomerPortal
 from odoo.addons.web.controllers.database import Database
 from odoo.addons.web.controllers.session import Session as WebSession
 from odoo.addons.web.controllers.utils import _get_login_redirect_url, ensure_db
@@ -413,6 +414,19 @@ class PocketIDLogin(OpenIDLogin):
         if not is_sso_only(request.env):
             return super().web_auth_reset_password(*args, **kwargs)
         return request.redirect("/web/login?sso_error=sso_required", 303)
+
+    @route()
+    def switch_to_admin(self):
+        request.env.user._usl_check_own_session()
+        return super().switch_to_admin()
+
+
+class PocketIDPortal(CustomerPortal):
+    def _prepare_portal_layout_values(self):
+        return {
+            **super()._prepare_portal_layout_values(),
+            "usl_uses_only_pocketid": request.env.user.sudo()._usl_uses_only_pocketid(),
+        }
 
 
 class PocketIDController(OAuthController):
