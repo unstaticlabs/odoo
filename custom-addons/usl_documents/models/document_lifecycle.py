@@ -1148,6 +1148,11 @@ class UslDocument(models.Model):
         policy_reason="manual_documents_link",
     ):
         self.ensure_one()
+        if not version_id:
+            # The record waits for this exact file, maybe an earlier version.
+            held = self._held_uploads(res_model, int(res_id))[:1]
+            version = held and self.sudo()._version_with_checksum(held.checksum)
+            version_id = version and version.paperless_version_id or None
         link = self.env["usl.document.link"].create_for_record(
             self,
             res_model,

@@ -238,6 +238,37 @@ class TestSingleCopy(SingleCopyCommon):
             document.with_user(self.user).link_to_record("project.task", self.task.id)
         self.assertEqual(self._operation(result).state, "archived")
 
+    def test_a_link_made_by_hand_keeps_the_version_that_was_uploaded(self):
+        document = self._document(checksum="b" * 64)
+        for number, checksum, current in (
+            ("7301", CHECKSUM, False),
+            ("7302", "b" * 64, True),
+        ):
+            self.env["usl.document.version"].sudo().create(
+                {
+                    "document_id": document.id,
+                    "paperless_version_id": number,
+                    "label": number,
+                    "mime_type": "application/pdf",
+                    "checksum": checksum,
+                    "is_current": current,
+                    "is_received_original": not current,
+                    "source": "odoo_upload",
+                },
+            )
+        with self._archive():
+            held = self._upload(record=self.task)
+            self.assertEqual(held["state"], "duplicate")
+            as_user = document.with_user(self.user)
+            as_user.link_to_record("project.task", self.task.id)
+            as_user.link_to_record("res.partner", self.partner.id)
+        versions = {
+            link.res_model: link.version_id for link in document.sudo().link_ids
+        }
+        self.assertEqual(versions["project.task"], "7301")
+        # Nothing waited for this record: it gets the current version.
+        self.assertEqual(versions["res.partner"], "7302")
+
     def test_only_the_uploader_or_an_administrator_attaches(self):
         self._document()
         with self._archive():
