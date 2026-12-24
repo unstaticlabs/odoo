@@ -2,6 +2,7 @@ import asyncio
 import io
 import os
 import tempfile
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -20,6 +21,10 @@ def drawn(size, mode="RGB", color=(200, 30, 30), kind="PNG", **options) -> bytes
 
 def crash(*_):
     os._exit(1)
+
+
+def never_ends(*_):
+    time.sleep(60)
 
 
 class SmallerTest(unittest.IsolatedAsyncioTestCase):
@@ -56,6 +61,17 @@ class SmallerTest(unittest.IsolatedAsyncioTestCase):
         with Image.open(io.BytesIO(await self.smaller(moving.getvalue()))) as image:
             self.assertEqual((image.n_frames, image.size), (1, (256, 144)))
 
+    async def test_a_photo_with_two_views_does_not_move(self):
+        views = [Image.new("RGB", (2000, 1000), color) for color in ("red", "blue")]
+        photo = io.BytesIO()
+        views[0].save(photo, "MPO", save_all=True, append_images=views[1:])
+        with Image.open(io.BytesIO(await self.smaller(photo.getvalue(), 1024))) as image:
+            self.assertEqual(image.size, (1024, 512))
+
+    async def test_only_the_kinds_an_editor_accepts_are_opened(self):
+        with self.assertLogs(pictures._logger):
+            self.assertIsNone(await self.smaller(drawn((2000, 1000), kind="TIFF")))
+
     async def test_a_photo_taken_sideways_stands_up(self):
         turned = Image.Exif()
         turned[0x0112] = 6
@@ -72,6 +88,9 @@ class SmallerTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.smaller(huge))
         with Image.open(io.BytesIO(await self.smaller(drawn((10000, 3000), kind="JPEG")))) as photo:
             self.assertEqual(photo.size, (256, 77))
+        # All of a progressive photo is in memory before any part of it.
+        self.assertIsNone(await self.smaller(drawn((10000, 3000), kind="JPEG", progressive=True)))
+        self.assertTrue(await self.smaller(drawn((3000, 1000), kind="JPEG", progressive=True)))
 
     async def test_few_colors_are_blended(self):
         lines = Image.new("P", (1024, 1024), 0)
@@ -98,6 +117,13 @@ class SmallerTest(unittest.IsolatedAsyncioTestCase):
             opened.assert_not_called()
             self.assertNotEqual(await self.smaller(content, 1024), first)
         self.assertEqual(set(others), {first})
+
+    async def test_an_image_that_never_ends_holds_the_others_for_a_while_only(self):
+        pictures.stop()
+        with patch.object(pictures, "_make", never_ends), patch.object(pictures, "PATIENCE", 1), self.assertLogs(pictures._logger):
+            async with asyncio.timeout(20):
+                self.assertIsNone(await self.smaller(b"image"))
+        self.assertTrue(await self.smaller(drawn((2000, 1000))))
 
     async def test_an_image_that_crashes_what_opens_it_stops_nothing_else(self):
         pictures.stop()
@@ -128,17 +154,23 @@ class SmallerTest(unittest.IsolatedAsyncioTestCase):
             Path(root, name).parent.mkdir(parents=True, exist_ok=True)
             Path(root, name).write_bytes(drawn((900, height)))
         Path(root, "Wall/images/broken.png").symlink_to(root / "nowhere")
-        kept = lambda: len(list(self.folder.glob("*-256"))) if self.folder.exists() else 0  # noqa: E731
+        kept = lambda: sorted(self.folder.glob("*-*")) if self.folder.exists() else []  # noqa: E731
         with patch.object(pictures, "PAUSE", 0.01):
             work = asyncio.create_task(pictures.prepare(root, self.folder))
             try:
-                for many, change in ((2, None), (3, "Wall/images/late.png"), (4, "Wall/images/a.png")):
-                    change and Path(root, change).write_bytes(drawn((900, 500 + many)))
-                    async with asyncio.timeout(5):
-                        while kept() < many:
+                for many, change in ((2, None), (3, "Wall/images/late.png"), (3, "Wall/images/a.png")):
+                    before = kept()
+                    change and Path(root, change).write_bytes(drawn((900, 500 + many + len(change))))
+                    async with asyncio.timeout(10):
+                        while len(kept()) != many or kept() == before:
                             await asyncio.sleep(0.01)
-                await asyncio.sleep(0.1)
-                self.assertEqual(kept(), 4)
+                # What an image leaves goes with it.
+                await self.smaller(root / "Wall/images/a.png", 512)
+                self.assertEqual(len(kept()), 4)
+                Path(root, "Wall/images/a.png").unlink()
+                async with asyncio.timeout(10):
+                    while len(kept()) != 2:
+                        await asyncio.sleep(0.01)
                 self.assertFalse(work.done())
             finally:
                 work.cancel()

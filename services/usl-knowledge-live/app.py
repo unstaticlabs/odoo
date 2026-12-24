@@ -143,7 +143,8 @@ async def image(request) -> Response:
                 content, kind = small, "image/webp"
             elif content is None:
                 content = target.read_bytes()
-            headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
+            # Without the small version it asked for, the page may ask again soon.
+            headers = {"Cache-Control": f"private, max-age={60 if size and not small else 3600}", "X-Content-Type-Options": "nosniff"}
             return Response(content, media_type=kind, headers=headers)
         if not claims.get("write"):
             raise PermissionError("Read only")
