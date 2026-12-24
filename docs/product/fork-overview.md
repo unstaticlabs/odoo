@@ -126,6 +126,25 @@ check the Werkzeug and Gevent formatters and run
 the native `test_http` RPC logging tests. Both servers must retain the status
 and timing needed to diagnose a slow or failed request.
 
+### HTTP session store — `odoo/http/session.py`
+
+A session changes its id every three hours, and the old id stays valid for two
+minutes. Upstream cleans up by deleting every file of the session and then
+writing one back, so a parallel request can find no session, or can delete the
+id that the browser just received. The patch changes two methods of
+`SessionStore`:
+
+- `delete_old_sessions` deletes only the files that are older than the session
+  that cleans up;
+- `save` does not write over a session that a parallel request already rotated.
+
+`saas-19.3`, `saas-19.4` and `master` had the upstream behaviour on 2026-12-24.
+Upgrade cost: `master` adds `SessionStore.refresh`, which calls
+`delete_old_sessions` and does not conflict in substance. If a catch-up rewrites
+one of the two methods, take the upstream version and run
+`custom-addons/usl_pocketid/tests/test_session_store.py`: remove the patch if the
+tests pass without it.
+
 ### Accounting sequences — `account`
 
 - `addons/account/models/account_move.py` and
@@ -277,8 +296,8 @@ tests named with their patches above.
 ### Retired
 
 - The `USL-TRACE` sign-out instrumentation in `odoo/http/session.py`
-  (`87e0110b`, 2026-09-10) was retired on 2026-11-08 by decision of Valentin;
-  the file is identical to upstream again. The record is
+  (`87e0110b`, 2026-09-10) was retired on 2026-11-08 by decision of Valentin.
+  The record is
   [`docs/archive/operations/session-signout-investigation-20260910.md`](../archive/operations/session-signout-investigation-20260910.md).
 
 Each patch should be removed when upstream provides an equivalent extension

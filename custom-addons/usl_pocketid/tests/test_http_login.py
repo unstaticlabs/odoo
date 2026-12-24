@@ -12,7 +12,12 @@ from jose.utils import long_to_base64
 from lxml import html
 
 from odoo import Command
-from odoo.tests import HttpCase, tagged
+from odoo.http.session import (
+    SESSION_ROTATION_INTERVAL,
+    STORED_SESSION_BYTES,
+    session_store,
+)
+from odoo.tests import HOST, HttpCase, tagged
 from odoo.tools import config
 
 from ..policy import (
@@ -113,7 +118,7 @@ class TestPocketIDHttpLogin(HttpCase):
             },
         ).json()
 
-    def _authenticate_with_pocket_id(self):
+    def _authenticate_with_pocket_id(self, access_token="http-access-token"):
         parameters = self._login_transaction()
         callback_query = urlencode(
             {
@@ -130,7 +135,10 @@ class TestPocketIDHttpLogin(HttpCase):
             patch(
                 "odoo.addons.usl_pocketid.models."
                 "auth_oauth_provider.requests.post",
-                return_value=self._token_response(parameters["nonce"][0]),
+                return_value=self._token_response(
+                    parameters["nonce"][0],
+                    access_token=access_token,
+                ),
             ),
             patch(
                 "odoo.addons.usl_pocketid.models."
@@ -538,7 +546,76 @@ class TestPocketIDHttpLogin(HttpCase):
             404,
         )
 
-    def _token_response(self, nonce):
+    def _sign_in_new_device(self, access_token):
+        """Sign in from a browser without cookies; return its cookie."""
+        self.opener.cookies.clear()
+        self._authenticate_with_pocket_id(access_token)
+        return self.opener.cookies["session_id"]
+
+    def _open_app(self, session_id):
+        """Open the app as the browser that holds this cookie."""
+        self.opener.cookies.clear()
+        self.opener.cookies.set("session_id", session_id, domain=HOST)
+        response = self.url_open("/odoo", allow_redirects=False)
+        if response.status_code == 303:
+            self.assertEqual(
+                urlsplit(response.headers["Location"]).path,
+                "/web/login",
+            )
+            return False
+        self.assertEqual(response.status_code, 200)
+        return True
+
+    def test_sign_in_on_one_device_keeps_the_others(self):
+        phone = self._sign_in_new_device("token-of-the-phone")
+        self.assertTrue(self._open_app(phone))
+        desktop = self._sign_in_new_device("token-of-the-desktop")
+        self.assertEqual(self.user.oauth_access_token, "token-of-the-desktop")
+        self.assertTrue(self._open_app(desktop))
+        self.assertTrue(self._open_app(phone))
+
+    def test_access_removal_signs_out_every_device(self):
+        for remove_access in (
+            self.user.remove_oauth_access_token,
+            lambda: self.identity.write({"active": False}),
+            lambda: self.user.write({"oauth_uid": "another-subject"}),
+        ):
+            with self.subTest(remove_access=remove_access):
+                devices = [
+                    self._sign_in_new_device("token-one"),
+                    self._sign_in_new_device("token-two"),
+                ]
+                for device in devices:
+                    self.assertTrue(self._open_app(device))
+                remove_access()
+                for device in devices:
+                    self.assertFalse(self._open_app(device))
+                identifiers = {device[:STORED_SESSION_BYTES] for device in devices}
+                self.assertEqual(
+                    session_store().get_missing_session_identifiers(identifiers),
+                    identifiers,
+                )
+                self.user.write({"oauth_uid": self.identity.subject})
+                self.identity.write({"active": True})
+
+    def test_open_app_survives_a_session_rotation(self):
+        """Two requests hold the old cookie when the session rotates."""
+        cookie = self._sign_in_new_device("token-one")
+        self.assertTrue(self._open_app(cookie))
+        session = session_store().get(cookie)
+        session["gc_previous_sessions"] = True
+        session["create_time"] -= SESSION_ROTATION_INTERVAL
+        session_store().save(session)
+        slow = session_store().get(cookie)
+
+        self.assertTrue(self._open_app(cookie))
+        rotated = self.opener.cookies["session_id"]
+        self.assertNotEqual(rotated, cookie)
+        session_store().delete_old_sessions(slow)
+
+        self.assertTrue(self._open_app(rotated))
+
+    def _token_response(self, nonce, access_token="http-access-token"):
         now = int(time.time())
         id_token = jwt.encode(
             {
@@ -560,7 +637,7 @@ class TestPocketIDHttpLogin(HttpCase):
         response = Mock()
         response.raise_for_status.return_value = None
         response.json.return_value = {
-            "access_token": "http-access-token",
+            "access_token": access_token,
             "id_token": id_token,
             "token_type": "Bearer",
         }

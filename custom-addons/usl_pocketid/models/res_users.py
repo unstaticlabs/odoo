@@ -4,6 +4,7 @@ import time
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
+from odoo.tools import SQL
 
 from ..exceptions import PocketIDAccessDenied, PocketIDReason
 from ..policy import (
@@ -1004,6 +1005,28 @@ class ResUsers(models.Model):
             },
         )
         return self.env.cr.dbname, user.login, access_token, identity
+
+    def _get_session_token_fields(self):
+        # Each sign-in stores a new access token. With its value in the session
+        # token, a sign-in on one device signs out all the others. The identity
+        # binding and the presence of a token are what a session depends on.
+        return (super()._get_session_token_fields() - {"oauth_access_token"}) | {
+            "oauth_uid",
+        }
+
+    @api.model
+    def _get_invalidation_fields(self):
+        return super()._get_invalidation_fields() | {"oauth_access_token"}
+
+    def _get_session_token_query_params(self):
+        params = super()._get_session_token_query_params()
+        # NULL without a token, so that other sign-in methods are not affected.
+        params["select"] = SQL(
+            "%s, CASE WHEN res_users.oauth_access_token IS NOT NULL THEN TRUE END"
+            " AS has_oauth_access_token",
+            params["select"],
+        )
+        return params
 
     def _check_credentials(self, credential, env):
         self.ensure_one()

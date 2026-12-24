@@ -486,6 +486,10 @@ class SessionStore:
 
     def save(self, session: Session) -> None:
         """ Save a session. """
+        if 'next_sid' not in session and 'next_sid' in self.get(session.sid, keep_sid=True):
+            # A concurrent request rotated this session after it was loaded.
+            # Saving it would erase its successor and its deletion time.
+            return
         # Perform an atomic save
         session_path = self.get_session_path(session.sid)
         # Create session in a transaction file in the
@@ -633,7 +637,16 @@ class SessionStore:
         """ Delete old sessions based on expiration and cleanup flag value. """
         if 'gc_previous_sessions' in session:
             if session['create_time'] + SESSION_DELETION_TIMER < time.time():
-                self.delete_from_identifiers([session.sid[:STORED_SESSION_BYTES]])
+                # A concurrent request can read this session, or can have rotated
+                # it already: delete only the older files, never this one or a
+                # more recent one.
+                directory, sid = os.path.split(self.get_session_path(session.sid))
+                for old_sid in glob.glob(sid[:STORED_SESSION_BYTES] + '*', root_dir=directory):
+                    if old_sid == sid or not self.is_valid_session_id(old_sid):
+                        continue
+                    old_session = self.get(old_sid, keep_sid=True)
+                    if old_session.get('create_time', 0) < session['create_time']:
+                        self.delete(old_session)
                 del session['gc_previous_sessions']
                 self.save(session)
 
