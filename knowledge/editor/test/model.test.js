@@ -4,7 +4,7 @@ import test from "node:test";
 import { arrange, beside, readingOrder, sameZones, smooth, snap, tidied } from "../src/arrange.js";
 import { starts } from "../src/starts.js";
 import {
-    besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
+    besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, imageName, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -265,6 +265,13 @@ test("Enter continues a list, and ends it on an empty line", () => {
     assert.deepEqual(nextItem("- [x] done"), { remove: 0, insert: "\n- [ ] " });
     assert.deepEqual(nextItem("- one\n- "), { remove: 2, insert: "" });
     assert.equal(nextItem("just text"), null);
+});
+
+test("an image keeps its name, in letters that an address takes", () => {
+    assert.match(imageName({ name: "Vue d'été (2).PNG", type: "image/png" }), /^Vue-d-été-2-[0-9a-f]{16}\.png$/);
+    // The cut of a long name never leaves half of a letter.
+    assert.match(encodeURIComponent(imageName({ name: `a${"𠮷".repeat(40)}`, type: "image/webp" })), /^a(%F0%A0%AE%B7){29}-[0-9a-f]{16}\.webp$/);
+    assert.equal(imageName({ name: "a.svg", type: "image/svg+xml" }), undefined);
 });
 
 test("each person gives an emoji once, and takes it back", () => {

@@ -61,7 +61,7 @@ export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),
 /** A name no other image has, in letters every file system and address takes. */
 export function imageName({ name = "", type }) {
     const suffix = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" }[type];
-    const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/\p{Cs}$/u, "");
     return suffix && `${stem || "image"}-${newId()}.${suffix}`;
 }
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
