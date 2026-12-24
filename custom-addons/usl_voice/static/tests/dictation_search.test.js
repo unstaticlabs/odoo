@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { edit, queryAll, queryOne } from "@odoo/hoot-dom";
+import { edit, press, queryAll, queryOne } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { contains, defineModels, fields, models, mountView, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
@@ -83,6 +83,24 @@ test("a query that fills the search box is not hidden by the microphone", async 
     dictation.position();
     await settle();
     const search = queryOne(".o_searchview").getBoundingClientRect();
-    expect(queryOne(".o-usl-dictation-mic").getBoundingClientRect().top).not.toBeLessThan(search.bottom);
+    const micTop = () => queryOne(".o-usl-dictation-mic").getBoundingClientRect().top;
+    expect(micTop()).not.toBeLessThan(search.bottom);
     expect(coveredButtons()).toEqual([]);
+
+    // Home shows the start of the query: its text still fills the box.
+    const input = queryOne(".o_searchview_input");
+    await press("Home");
+    input.setSelectionRange(0, 0); // what the browser does for a real key press
+    input.scrollLeft = 0;
+    dictation.position();
+    await settle();
+    expect(input.selectionEnd).toBe(0);
+    expect(micTop()).not.toBeLessThan(search.bottom);
+
+    // A short query leaves room again.
+    await edit("kettle", { confirm: false });
+    dictation.state.typing = false;
+    dictation.position();
+    await settle();
+    expect(micTop()).toBeLessThan(search.bottom);
 });

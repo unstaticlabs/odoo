@@ -64,8 +64,9 @@ const MIRRORED = [
 /**
  * Where the insertion point is on screen, as { left, top, height } in viewport pixels.
  * Inputs and textareas do not expose it, so their text is laid out again in a hidden copy.
+ * There, `at` asks for another place in the text, for example its end.
  */
-export function caretRect(element) {
+export function caretRect(element, at = element.selectionEnd ?? element.value?.length) {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
     const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2 || 16;
@@ -88,7 +89,6 @@ export function caretRect(element) {
         }
     } else {
         const multiline = element.tagName === "TEXTAREA";
-        const at = element.selectionEnd ?? element.value.length;
         const mirror = element.ownerDocument.createElement("div");
         for (const property of MIRRORED) {
             mirror.style[property] = style[property];

@@ -267,7 +267,9 @@ export class FieldDictation extends Component {
                 // At rest the microphone sits at the free end of the box itself; the wider
                 // controls, or a query that reaches that end, put it just below the box.
                 this.state.above = false;
-                this.state.inside = this.state.mode === "idle" && box.right - width >= caret.left + 4;
+                // The end of the query counts, not the insertion point: Home or a click moves that one.
+                const end = caretRect(target, target.value?.length).left;
+                this.state.inside = this.state.mode === "idle" && box.right - width >= end + 4;
                 this.state.x = this.state.inside ? box.right : Math.max(4, search.right - width);
                 this.state.y = this.state.inside ? box.top + box.height / 2 : Math.min(innerHeight - size - 4, search.bottom + 4);
             }
