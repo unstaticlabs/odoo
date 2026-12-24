@@ -283,7 +283,8 @@ fix-forward or a replacement pull request takes over the field, and the chatter 
 names the previous one. Read every moved card back before you report; a merged pull
 request on a card with an empty field is a defect of the train. If Odoo refuses the
 write because you are not a Feedback Maintainer, follow the same step as
-`usl-lead-review`: leave the exact values in a chatter note.
+`usl-lead-review`: leave the exact values and the ledger row in a chatter note, and
+append the row only after a maintainer wrote the field.
 
 **Write the final tokens and score when a card lands** (card 3860). For each card in the
 batch, when it is queued, rewrite `usl_feedback_score` as the raw score at ×1 (the

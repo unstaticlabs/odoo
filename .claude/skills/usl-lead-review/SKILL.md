@@ -159,6 +159,9 @@ Odoo accepts these writes only from a user in the Feedback Maintainer group
 (`usl_feedback.group_feedback_maintainer`). When it refuses yours, do not retry and do
 not look for another way in: put the exact values (stage, state, score with its
 components, tokens, link) in a chatter note on the card, for a maintainer to write.
+For the tokens, say "add" or "replace" and name any earlier note that nobody applied.
+Keep the ledger row in the same note and append it only after the maintainer wrote the
+field: a row that is already in the ledger makes the next measurement skip those tokens.
 
 - **Each time a delivery agent hands back, whether you accept the pass or send it
   back:** measure the card's tokens as [`tokens.md`](tokens.md) says, with the
