@@ -669,7 +669,7 @@ msgstr ""
 #. module: usl_enablebanking
 #: model:ir.model.fields,field_description:usl_enablebanking.field_usl_enablebanking_account__provider_ids
 msgid "Provider"
-msgstr "Fournisseur"
+msgstr "Prestataire"
 
 #. module: usl_enablebanking
 #: model_terms:ir.ui.view,arch_db:usl_enablebanking.account_form
@@ -941,6 +941,7 @@ msgid "id"
 msgstr "Identifiant"
 
 #. module: usl_enablebanking
+#. odoo-python
 #: code:addons/usl_enablebanking/models/connection.py:0
 msgid ""
 "Odoo could not import the bank response reliably. Nothing from this import "
@@ -951,6 +952,7 @@ msgstr ""
 "vérifier la réponse."
 
 #. module: usl_enablebanking
+#. odoo-python
 #: code:addons/usl_enablebanking/models/connection.py:0
 msgid ""
 "The bank connection could not be started reliably. Check the application "
@@ -960,6 +962,7 @@ msgstr ""
 "la configuration de l’application et réessayez."
 
 #. module: usl_enablebanking
+#. odoo-python
 #: code:addons/usl_enablebanking/models/connection.py:0
 msgid ""
 "The bank requires a new authorization. Renew access on the connection, then "

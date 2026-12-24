@@ -6186,6 +6186,8 @@ msgstr "Détails de la demande"
 #: model_terms:ir.ui.view,arch_db:usl_sign.sign_request_kanban_usl
 #: model_terms:ir.ui.view,arch_db:usl_sign.sign_request_list_usl
 #: model_terms:ir.actions.act_window,help:usl_sign.sign_request_action
+#: model_terms:ir.ui.view,arch_db:usl_sign.sign_request_completed_kanban_usl
+#: model_terms:ir.ui.view,arch_db:usl_sign.sign_request_completed_list_usl
 msgid "New request"
 msgstr "Nouvelle demande"
 
@@ -9352,3 +9354,9 @@ msgstr "Le moteur de rendu des documents gouvernés est désactivé pour cette s
 #: code:addons/usl_sign/models/request_signer.py:0
 msgid "The text in “%(field)s” is too long for its box. Shorten it, or ask the sender to enlarge the field."
 msgstr "Le texte de « %(field)s » est trop long pour son cadre. Raccourcissez-le ou demandez à l’expéditeur d’agrandir le champ."
+
+#. module: usl_sign
+#. odoo-javascript
+#: code:addons/usl_sign/static/src/js/portal_patch.esm.js:0
+msgid "This text is too long for its box. Shorten it."
+msgstr "Ce texte est trop long pour son cadre. Raccourcissez-le."

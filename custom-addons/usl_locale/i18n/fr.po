@@ -79,3 +79,8 @@ msgstr "La couleur doit utiliser le format #RRGGBB."
 #: code:addons/usl_locale/models/ir_http.py:0
 msgid "Database neutralized for testing: no emails sent, etc. — release %(commit)s"
 msgstr "Base de données neutralisée pour les tests : aucun e-mail envoyé, etc. — version %(commit)s"
+
+#. module: usl_locale
+#: model_terms:ir.ui.view,arch_db:usl_locale.view_company_form_interface_theme
+msgid "<span class=\"small text-muted\" invisible=\"usl_ui_theme_color or not parent_id\">\n                        Inherited from parent\n                    </span>\n                    <span class=\"small text-muted\" invisible=\"usl_ui_theme_color or parent_id\">\n                        Automatic from approved palette\n                    </span>"
+msgstr "<span class=\"small text-muted\" invisible=\"usl_ui_theme_color or not parent_id\">\n                        Héritée de la société parente\n                    </span>\n                    <span class=\"small text-muted\" invisible=\"usl_ui_theme_color or parent_id\">\n                        Automatique depuis la palette approuvée\n                    </span>"
