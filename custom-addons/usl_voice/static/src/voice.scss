@@ -63,6 +63,10 @@ body:has(.o-mail-ChatWindow:not(.d-none)) {
 .o-usl-dictation-above {
     transform: translateY(-100%);
 }
+// Anchored by the middle of its right edge, at the end of a search box.
+.o-usl-dictation-inside {
+    transform: translate(-100%, -50%);
+}
 .o-usl-dictation-pill {
     padding: 2px;
     gap: 2px;

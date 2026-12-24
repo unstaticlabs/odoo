@@ -24,7 +24,7 @@
             <button class="btn btn-link btn-sm text-muted" data-usl-action="discard">Discard</button>
         </div>
         <div t-elif="(this.state.visible and this.state.wanted and !this.state.typing) or this.state.mode !== 'idle'" class="o-usl-dictation o-usl-dictation-controls d-flex align-items-start" t-custom-ref="controls"
-             t-att-class="{ 'o-usl-dictation-above flex-column-reverse': this.state.above, 'flex-column': !this.state.above }"
+             t-att-class="{ 'o-usl-dictation-above flex-column-reverse': this.state.above, 'flex-column': !this.state.above, 'o-usl-dictation-inside': this.state.inside }"
              t-att-style="'left:' + this.state.x + 'px;top:' + this.state.y + 'px'">
             <button t-if="this.state.mode === 'idle'" class="o-usl-dictation-mic btn btn-light border rounded-circle shadow-sm" title="Dictate (Alt+Shift+D)" aria-label="Dictate text" aria-keyshortcuts="Alt+Shift+D" data-usl-action="record">
                 <i class="fa fa-microphone" aria-hidden="true"/>
