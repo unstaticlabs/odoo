@@ -414,6 +414,11 @@ class PocketIDLogin(OpenIDLogin):
             return super().web_auth_reset_password(*args, **kwargs)
         return request.redirect("/web/login?sso_error=sso_required", 303)
 
+    @route()
+    def switch_to_admin(self):
+        request.env.user._usl_check_own_session()
+        return super().switch_to_admin()
+
 
 class PocketIDController(OAuthController):
     @route()

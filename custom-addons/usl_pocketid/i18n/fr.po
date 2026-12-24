@@ -1534,6 +1534,12 @@ msgstr ""
 #. module: usl_pocketid
 #. odoo-python
 #: code:addons/usl_pocketid/models/res_users.py:0
+msgid "Your session has ended. Sign in again."
+msgstr "Votre session est terminée. Connectez-vous à nouveau."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/res_users.py:0
 msgid "You can only open Pocket ID for your own account."
 msgstr "Vous pouvez ouvrir Pocket ID uniquement pour votre propre compte."
 
