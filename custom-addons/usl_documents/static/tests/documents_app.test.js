@@ -573,6 +573,37 @@ test("the title counts every upload, and the others can be loaded", async () => 
     expect.verifySteps(["next uploads", "dismiss 28"]);
 });
 
+test("uploads that arrive after a change of view stay out of the new view", async () => {
+    const answer = Promise.withResolvers();
+    onRpc("usl.document", "workspace_data", ({ kwargs }) =>
+        kwargs.workspace === "home"
+            ? {
+                  ...emptyWorkspace,
+                  selected_workspace: "home",
+                  failed_operations: failures(28, 9),
+                  failed_operations_count: 28,
+              }
+            : { ...emptyWorkspace, selected_workspace: kwargs.workspace }
+    );
+    onRpc("usl.document.operation", "workspace_failures", () => answer.promise);
+
+    await mountWithCleanup(DocumentsWorkspace, {
+        props: { action: action() },
+    });
+    await contains(".o_usl_toggle_reviews").click();
+    await contains(".o_usl_more_reviews").click();
+    // The phone keeps this list in a closed panel, so click the element itself.
+    queryFirst("button[title='All documents']").click();
+    await animationFrame();
+    expect(".alert-warning").toHaveCount(0);
+
+    answer.resolve(failures(8, 1));
+    await animationFrame();
+    await animationFrame();
+    expect(".alert-warning").toHaveCount(0);
+    expect(".o_usl_reviews_title").toHaveCount(0);
+});
+
 test("an upload that fails on screen can be retried or dismissed at once", async () => {
     let loads = 0;
     onRpc("usl.document", "workspace_data", () => {

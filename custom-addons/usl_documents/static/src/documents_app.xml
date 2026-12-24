@@ -583,7 +583,7 @@
                             <button t-if="this.reviewCount gt this.reviewOperations.length"
                                     type="button"
                                     class="btn btn-sm btn-secondary o_usl_more_reviews"
-                                    t-att-disabled="state.loadingReviews"
+                                    t-att-disabled="state.loadingReviews or state.loading"
                                     t-on-click="loadMoreReviews">Show more</button>
                             <t t-call="usl_documents.ReviewsToggle"/>
                         </div>

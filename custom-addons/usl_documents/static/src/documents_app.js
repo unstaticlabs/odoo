@@ -1969,6 +1969,7 @@ export class DocumentsWorkspaceView extends Component {
         const progressive = this.hasProgressiveSemanticSearch();
         const includeWorkspaceMetadata = !this.workspaceMetadataLoaded;
         this.state.loading = true;
+        this.state.loadingReviews = false;
         this.state.semanticRefining = false;
         this.state.error = "";
         try {
@@ -3881,9 +3882,11 @@ export class DocumentsWorkspaceView extends Component {
 
     /** Load the next uploads to review, after the ones on screen. */
     async loadMoreReviews() {
-        if (this.state.loadingReviews) {
+        // A load in progress replaces the list, so there is nothing to add to.
+        if (this.state.loadingReviews || this.state.loading) {
             return;
         }
+        const loadToken = this.workspaceLoadToken;
         this.state.loadingReviews = true;
         try {
             const scope = this.workspaceKwargs();
@@ -3893,6 +3896,10 @@ export class DocumentsWorkspaceView extends Component {
                 "workspace_failures",
                 [scope.linked_model, scope.linked_id, known]
             );
+            // The answer belongs to the view that asked for it.
+            if (loadToken !== this.workspaceLoadToken) {
+                return;
+            }
             this.state.failedOperations = [
                 ...this.state.failedOperations,
                 ...next.filter(
@@ -3903,7 +3910,9 @@ export class DocumentsWorkspaceView extends Component {
                 this.state.failedOperationsCount = this.state.failedOperations.length;
             }
         } finally {
-            this.state.loadingReviews = false;
+            if (loadToken === this.workspaceLoadToken) {
+                this.state.loadingReviews = false;
+            }
         }
     }
 
