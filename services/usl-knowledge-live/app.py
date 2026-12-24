@@ -1,6 +1,6 @@
-"""USL Knowledge live service: shared canvases over WebSocket, files in Git.
+"""USL Knowledge live service: shared canvases and notes over WebSocket, files in Git.
 
-Odoo decides who may open a canvas and signs a short-lived pass. This service asks
+Odoo decides who may open one and signs a short-lived pass. This service asks
 Odoo whether a pass is genuine; it holds no key, no account and no business data.
 """
 
@@ -26,7 +26,7 @@ from starlette.websockets import WebSocketDisconnect
 
 import canvas_doc
 from repositories import Repositories
-from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
+from rooms import IMAGE_TYPES, Client, Store, is_note, json_message, write_atomic
 
 _logger = logging.getLogger("usl.knowledge.live")
 ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
@@ -110,23 +110,28 @@ async def shown_then(path: str, version: str) -> set[str]:
         return shown_files[path, version]
 
 
+async def image_name(path: str, wanted: str, version: str | None) -> str | None:
+    """The file of an image, as a canvas or a note names it."""
+    if is_note(path):
+        return await asyncio.to_thread(store.find_image, path, wanted)
+    # The first folder is the project's: a card cannot open another project's image.
+    # A vault may keep it deeper, and Obsidian then names the folders above it.
+    project, parts = PurePosixPath(path).parts[0], PurePosixPath(wanted).parts
+    if project not in parts:
+        return None
+    shown = await shown_then(path, version) if version else {node.get("file") for node in canvas_doc.export(store.room(path).doc)["nodes"]}
+    return "/".join(parts[parts.index(project):]) if wanted in shown else None
+
+
 async def image(request) -> Response:
-    """Read an image a canvas shows, or store one dropped on it."""
+    """Read an image of a canvas or a note, or store one dropped on it."""
     try:
         claims = await _bearer(request)
         room = store.room(claims["path"])
         if request.method == "GET":
-            wanted = request.query_params.get("path", "")
-            # The first folder is the project's: a card cannot open another project's image.
-            # A vault may keep it deeper, and Obsidian then names the folders above it.
-            project, parts = PurePosixPath(claims["path"]).parts[0], PurePosixPath(wanted).parts
-            if project not in parts:
-                return Response(status_code=404)
             version = request.query_params.get("version")
-            shown = await shown_then(claims["path"], version) if version else {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
-            if wanted not in shown:
+            if not (name := await image_name(claims["path"], request.query_params.get("path", ""), version)):
                 return Response(status_code=404)
-            name = "/".join(parts[parts.index(project):])
             target = store.resolve(name, tuple(IMAGE_TYPES))
             content = None
             if version:
@@ -170,7 +175,7 @@ async def image(request) -> Response:
 
 
 async def history(request) -> Response:
-    """The versions of a canvas, or what one of them holds."""
+    """The versions of a canvas or a note, or what one of them holds."""
     try:
         path, version = (await _bearer(request))["path"], request.query_params.get("version")
         skip = max(0, int(request.query_params.get("from", 0)))
@@ -178,7 +183,7 @@ async def history(request) -> Response:
     except (PermissionError, ValueError):
         return Response(status_code=403)
     except (RuntimeError, OSError):
-        _logger.exception("The versions of a canvas cannot be read")
+        _logger.exception("The versions of a file cannot be read")
         return Response(status_code=503)
 
 

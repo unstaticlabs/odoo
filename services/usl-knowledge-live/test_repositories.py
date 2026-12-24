@@ -13,8 +13,7 @@ from pycrdt import create_update_message
 import canvas_doc as c
 import rooms
 from repositories import Repositories, problem_of, said_by
-
-ANNA = {"name": "Anna", "login": "anna@example.com"}
+from test_rooms import ANNA, Page
 
 
 def note(identifier, text, x=0, **more):
@@ -52,8 +51,9 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.links = Repositories(self.store)
 
     def git(self, *arguments, at=None):
-        bob = ("-c", "user.name=Bob", "-c", "user.email=bob@example.com")
-        return subprocess.run(["git", "-C", at or self.laptop, *bob, *arguments], check=True, capture_output=True, text=True).stdout
+        bob = {f"GIT_{role}_{part}": said for role in ("AUTHOR", "COMMITTER") for part, said in (("NAME", "Bob"), ("EMAIL", "bob@example.com"))}
+        command = ["git", "-C", at or self.laptop, *arguments]
+        return subprocess.run(command, check=True, capture_output=True, text=True, env=os.environ | bob).stdout
 
     def push(self, files, message="from the laptop"):
         for name, content in files.items():
@@ -374,7 +374,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone((await self.link())["problem"])
         self.assertEqual(self.texts(self.root / "Studio/V.canvas"), {"a": "A", "b": "repaired"})
 
-    async def test_a_note_is_always_what_git_says(self):
+    async def test_a_note_nobody_changed_here_is_what_git_says(self):
         self.push({"Idea.md": "zero"})
         self.push({"Idea.md": "first", "V.canvas": canvas(note("a", "A"))})
         await self.link()
@@ -394,7 +394,7 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.link()
         self.assertEqual((self.in_git("Idea.md"), (self.root / "Studio/Idea.md").read_text()), ("better", "better"))
 
-    async def test_a_new_address_gets_the_canvases_and_nothing_else_of_the_old_one(self):
+    async def test_a_new_address_gets_the_canvases_and_no_note_of_the_old_one(self):
         self.push({"README.md": "wrong", "Secret/s.md": "secret", "V.canvas": canvas(note("a", "A"), picture("x")), "images/x.png": b"x"})
         await self.link()
         right = self.other_team({"README.md": "right"})
@@ -1176,6 +1176,262 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.shared_canvas("Shop/Plan.canvas")
         self.assertIn("Shop/Plan.canvas", await self.store.git("ls-files"))
         self.assertNotIn("Shop/Plan.canvas", self.in_git())
+
+    # -- notes --------------------------------------------------------------
+
+    def note(self, name="Idea.md"):
+        return (self.root / "Studio" / name).read_bytes().decode()
+
+    async def test_a_note_changed_here_and_in_git_keeps_both_changes(self):
+        self.push({"Idea.md": "one\r\n\r\ntwo\r\n\r\nthree\r\n", "Other.md": "other\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        page.type(" from Odoo", "one")
+        # Nobody has this one open.
+        (self.root / "Studio/Other.md").write_text("other, on the disk\n")
+        self.push({"Idea.md": "one\r\n\r\ntwo from Obsidian\r\n\r\nthree\r\n", "Other.md": "first\n\nother\n"})
+        self.assertIsNone((await self.link())["problem"])
+        both = "one from Odoo\r\n\r\ntwo from Obsidian\r\n\r\nthree\r\n"
+        self.assertEqual(self.note(), both)
+        self.assertEqual(self.sent_as("Idea.md"), both)
+        self.assertEqual(str(page), both.replace("\r\n", "\n"))
+        self.assertEqual(self.note("Other.md"), "first\n\nother, on the disk\n")
+        self.assertEqual(self.sent_as("Other.md"), "first\n\nother, on the disk\n")
+
+    def sent_as(self, name):
+        return subprocess.run(["git", "-C", self.team, "show", f"main:{name}"], check=True, capture_output=True).stdout.decode()
+
+    async def test_a_paragraph_changed_on_both_sides_has_what_both_wrote(self):
+        self.push({"Idea.md": "The boat leaves at noon.\n\nend\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        page.type(" with Ada", "leaves")
+        self.push({"Idea.md": "The boat leaves at midnight.\n\nend\n"})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.note(), "The boat leaves with Ada at midnight.\n\nend\n")
+        self.pull()
+        page.type("Ada sails alone. ")
+        self.push({"Idea.md": "Nobody goes out in this weather.\n\nend\n"})
+        await self.link()
+        for said in ("Ada sails alone.", "Nobody goes out in this weather."):
+            self.assertEqual((self.note().count(said), self.sent_as("Idea.md").count(said), str(page).count(said)), (1, 1, 1))
+        for sign in ("<<<<", "====", ">>>>"):
+            self.assertNotIn(sign, self.note())
+        # What it said before is still a version.
+        versions = (await self.store.versions("Studio/Idea.md"))["versions"]
+        texts = [(await self.store.version("Studio/Idea.md", version["id"]))["text"] for version in versions]
+        self.assertIn("The boat leaves with Ada at midnight.\n\nend\n", texts)
+
+    async def test_a_note_changed_only_in_git_is_the_same_byte_for_byte(self):
+        self.push({"Idea.md": "one\ntwo\n", "Closed.md": "one\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        new = b"\xef\xbb\xbfone\r\ntwo\nthree\rfour"
+        for name in ("Idea.md", "Closed.md"):
+            (self.laptop / name).write_bytes(new)
+        self.git("commit", "-qam", "other line breaks")
+        self.git("push", "-q", "origin", "HEAD:main")
+        head = self.git("rev-parse", "main", at=self.team)
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual([(self.root / "Studio" / name).read_bytes() for name in ("Idea.md", "Closed.md")], [new, new])
+        self.assertEqual(str(page), "one\ntwo\nthree\nfour")
+        # Nothing to add to what Git has, and no room for a note that nobody has open.
+        self.assertEqual(self.git("rev-parse", "main", at=self.team), head)
+        self.assertNotIn("Studio/Closed.md", self.store.rooms)
+
+    async def test_a_note_deleted_in_git_goes_unless_somebody_changed_it_here(self):
+        self.push({"Folder/Idea.md": "one\n", "Edited.md": "two\n", "Open.md": "three\n", "Empty.md": "four\n"})
+        await self.link()
+        page, reader = Page(self.store.room("Studio/Edited.md")), Page(self.store.room("Studio/Open.md"))
+        page.type(" from Odoo", "two")
+        self.push({"Folder/Idea.md": None, "Edited.md": None, "Open.md": None, "Empty.md": ""})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Edited.md", "Empty.md"])
+        self.assertFalse((self.root / "Studio/Folder").exists() or (self.root / "Studio/Open.md").exists())
+        self.assertEqual((self.note("Edited.md"), self.note("Empty.md")), ("two from Odoo\n", ""))
+        self.assertEqual((page.problem(), reader.problem(), str(reader)), (None, "deleted", "three\n"))
+        # The page left open brings it back once somebody writes in it.
+        await self.link()
+        self.assertEqual(self.in_git(), ["Edited.md", "Empty.md"])
+        reader.type(" again", "three")
+        await self.link()
+        self.assertEqual(self.sent_as("Open.md"), "three again\n")
+        self.assertIsNone(reader.problem())
+
+    async def test_a_note_written_while_its_deletion_arrives_stays(self):
+        self.push({"Idea.md": "one\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        self.push({"Idea.md": None})
+        run = self.store.git
+
+        async def slow(*arguments, **options):
+            if arguments[:2] == ("update-ref", "HEAD"):
+                page.type(" at the last moment", "one")
+            return await run(*arguments, **options)
+
+        with patch.object(self.store, "git", slow):
+            await self.link()
+        self.assertEqual((self.note(), page.problem()), ("one at the last moment\n", None))
+        await self.link()
+        self.assertEqual(self.sent_as("Idea.md"), "one at the last moment\n")
+
+    async def test_a_note_written_while_its_change_in_git_arrives_has_both(self):
+        self.push({"Idea.md": "one\n\ntwo\n"})
+        await self.link()
+        self.push({"Idea.md": "one\n\ntwo in Git\n"})
+        run, pages = self.store.git, []
+
+        async def slow(*arguments, **options):
+            if arguments[:2] == ("update-ref", "HEAD"):
+                pages.append(Page(self.store.room("Studio/Idea.md")))
+                pages[0].type(" at the last moment", "one")
+            return await run(*arguments, **options)
+
+        with patch.object(self.store, "git", slow):
+            await self.link()
+        self.assertEqual((self.note(), str(pages[0])), ("one at the last moment\n\ntwo in Git\n",) * 2)
+
+    async def test_a_note_renamed_in_git_and_changed_here_loses_nothing(self):
+        self.push({"Idea.md": "one\n\ntwo\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        page.type(" from Odoo", "one")
+        self.push({"Idea.md": None, "Thought.md": "one\n\ntwo\n"})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Idea.md", "Thought.md"])
+        self.assertEqual((self.note(), self.note("Thought.md")), ("one from Odoo\n\ntwo\n", "one\n\ntwo\n"))
+        self.assertEqual((page.problem(), str(page)), (None, self.note()))
+
+    async def test_a_note_made_here_goes_to_git_and_one_made_on_both_sides_has_both(self):
+        self.push({"README.md": "hello\n"})
+        await self.link()
+        Page(self.store.room("Studio/Made.md")).type("new")
+        Page(self.store.room("Studio/Twice.md")).type("from Odoo\n")
+        self.push({"Twice.md": "from Git\n"})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Made.md", "README.md", "Twice.md"])
+        self.assertEqual({*self.sent_as("Twice.md").splitlines()}, {"from Odoo", "from Git"})
+
+    async def test_a_deleted_note_made_again_in_git_is_a_new_one(self):
+        self.push({"Idea.md": "old words\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        self.push({"Idea.md": None})
+        await self.link()
+        self.push({"Idea.md": "something else\n"})
+        await self.link()
+        self.assertEqual((self.note(), str(page), page.problem()), ("something else\n", "something else\n", None))
+
+    async def test_a_note_of_git_that_is_not_text_stays_as_it_is(self):
+        self.push({"Idea.md": "café\n", "Edited.md": "café\n"})
+        await self.link()
+        page, writer = Page(self.store.room("Studio/Idea.md")), Page(self.store.room("Studio/Edited.md"))
+        writer.type("in Odoo, ")
+        for name in ("Idea.md", "Edited.md"):
+            (self.laptop / name).write_bytes(b"caf\xe9\n")
+        self.git("commit", "-qam", "another encoding")
+        self.git("push", "-q", "origin", "HEAD:main")
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            report = await self.link()
+            page.room.read_outside_edits()
+        self.assertEqual((report["problem"], report["detail"]), (None, ""))
+        self.assertEqual((self.root / "Studio/Idea.md").read_bytes(), b"caf\xe9\n")
+        self.assertEqual((page.problem(), str(page)), ("unreadable", "café\n"))
+        self.assertEqual(self.sent_as("Edited.md"), "in Odoo, café\n")
+
+    async def test_the_hidden_folders_of_a_vault_stay_as_git_has_them(self):
+        self.push({".obsidian/templates/Day.md": "<% 1 %>\n", ".trash/Old.md": "old\n", "Idea.md": "one\n"})
+        await self.link()
+        for name in (".obsidian/templates/Day.md", ".trash/Old.md"):
+            (self.root / "Studio" / name).write_text("changed here\n")
+        self.push({".obsidian/templates/Day.md": "<% 2 %>\n", ".trash/Old.md": None})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.note(".obsidian/templates/Day.md"), "<% 2 %>\n")
+        self.assertFalse((self.root / "Studio/.trash").exists())
+        self.assertEqual(self.in_git(), [".obsidian/templates/Day.md", "Idea.md"])
+
+    async def test_a_note_deleted_in_odoo_leaves_git(self):
+        self.push({"Idea.md": "one\n", "Changed.md": "two\n"})
+        await self.link()
+        page = Page(self.store.room("Studio/Idea.md"))
+        deleted = ["Studio/Idea.md", "Studio/Changed.md"]
+        self.push({"Changed.md": "two, since then\n"})
+        self.assertIsNone((await self.link(deleted=deleted))["problem"])
+        # Not under the hands of somebody who has it open.
+        self.assertEqual((self.in_git(), page.problem()), (["Changed.md", "Idea.md"], None))
+        page.cut()
+        self.assertIsNone((await self.link(deleted=deleted))["problem"])
+        self.assertEqual(self.in_git(), ["Changed.md"])
+        page.open(self.store.room("Studio/Idea.md"))
+        self.assertEqual((page.problem(), str(page)), ("deleted", "one\n"))
+        self.assertFalse((self.root / "Studio/Idea.md").exists())
+
+    async def test_only_the_notes_written_here_go_to_another_address(self):
+        self.push({"Theirs.md": "secret\n", "Edited.md": "one\n"})
+        await self.link()
+        Page(self.store.room("Studio/Edited.md")).type("from Odoo: ")
+        Page(self.store.room("Studio/Made.md")).type("new")
+        await self.link()
+        # The address was wrong: it is somebody else's repository.
+        right = self.other_team({"README.md": "right\n", "Made.md": "there\n"})
+        self.assertIsNone((await self.link(url=right))["problem"])
+        self.assertEqual(self.in_git(team=right), ["Edited.md", "Made.md", "README.md"])
+        self.assertFalse((self.root / "Studio/Theirs.md").exists())
+        self.assertEqual({*self.note("Made.md").split()}, {"new", "there"})
+
+    async def test_what_a_note_no_longer_says_never_comes_back_from_a_rewritten_history(self):
+        self.push({"Idea.md": "one\n"})
+        clean = self.git("rev-parse", "HEAD").strip()
+        self.push({"Idea.md": "one\n\nhunter2\n"})
+        await self.link()
+        Page(self.store.room("Studio/Idea.md"))
+        self.git("reset", "-q", "--hard", clean)
+        self.git("commit", "-q", "--allow-empty", "-m", "without the password")
+        self.git("push", "-qf", "origin", "HEAD:main")
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual((self.note(), self.sent_as("Idea.md")), ("one\n", "one\n"))
+        self.assertEqual(self.git("log", "--format=%s", "-S", "hunter2", "main", at=self.team), "")
+
+    async def test_a_git_server_that_forgets_deletes_no_note_written_here(self):
+        self.push({"Theirs.md": "one\n"})
+        await self.link()
+        Page(self.store.room("Studio/Mine.md")).type("written in Odoo")
+        await self.link()
+        self.assertEqual(self.in_git(), ["Mine.md", "Theirs.md"])
+        # A laptop that did not have it yet sends its own history instead.
+        self.git("commit", "-q", "--allow-empty", "-m", "of the laptop")
+        self.git("push", "-qf", "origin", "HEAD:main")
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Mine.md", "Theirs.md"])
+        # Or somebody makes the repository again, empty.
+        self.git("update-ref", "-d", "refs/heads/main", at=self.team)
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.in_git(), ["Mine.md", "Theirs.md"])
+        self.assertEqual((self.note("Mine.md"), self.note("Theirs.md")), ("written in Odoo", "one\n"))
+
+    async def test_a_large_change_in_git_opens_no_room(self):
+        self.push({f"Notes/{number}.md": f"note {number}\n" for number in range(300)})
+        await self.link()
+        self.push({f"Notes/{number}.md": f"note {number}, formatted\n" for number in range(300)})
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual(self.note("Notes/299.md"), "note 299, formatted\n")
+        self.assertFalse(self.store.rooms)
+
+    async def test_a_merge_of_notes_that_was_cut_is_finished_after_a_restart(self):
+        self.push({"Idea.md": "one\n", "Gone.md": "gone\n", "Kept.md": "kept\n"})
+        await self.link()
+        self.push({"Idea.md": "one in Git\n", "Gone.md": None, "Kept.md": None})
+        with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):
+            with patch.object(self.links, "_remove", side_effect=OSError("stopped")):
+                await self.link()
+        await self.restart()
+        (self.root / "Studio/Kept.md").write_text("kept, and changed since\n")
+        self.assertIsNone((await self.link())["problem"])
+        self.assertEqual((self.note(), self.note("Kept.md")), ("one in Git\n", "kept, and changed since\n"))
+        self.assertFalse((self.root / "Studio/Gone.md").exists())
+        await self.link()
+        self.assertEqual(self.in_git(), ["Idea.md", "Kept.md"])
 
 
 if __name__ == "__main__":

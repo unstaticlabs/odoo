@@ -10,12 +10,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pycrdt import Doc, Map, Text, create_update_message
+from pycrdt import Doc, Map, Text, YMessageType, create_sync_message, create_update_message, handle_sync_message
 
 import canvas_doc as c
 import history
 import rooms
 from test_canvas_doc import SAMPLE
+from test_note_doc import CORPUS
 
 ANNA = {"name": "Anna", "login": "anna@example.com"}
 BOB = {"name": "Bob", "login": "bob@example.com"}
@@ -23,6 +24,50 @@ BOB = {"name": "Bob", "login": "bob@example.com"}
 
 def live(nodes):
     nodes["live"] = Map({"type": "text", "text": Text("live"), "pos": [0, 0], "size": [9, 9], "ord": 9})
+
+
+class Page:
+    """A note open in a browser. What is typed while `room` is None waits on the device."""
+
+    def __init__(self, room, user=ANNA):
+        self.doc, self.user, self.room = Doc(), user, None
+        self.text = self.doc.get("text", type=Text)
+        self.said = []
+        self.open(room)
+
+    def open(self, room, *, can_write=True):
+        self.room, self.client = room, rooms.Client(None, self.user, can_write=can_write)
+        room.join(self.client)
+        self.read()
+        room.receive(self.client, create_sync_message(self.doc))
+        self.read()
+
+    def cut(self):
+        self.room.leave(self.client)
+        self.room = None
+
+    def read(self):
+        while not self.client.queue.empty():
+            message = self.client.queue.get_nowait()
+            if message[:1] == bytes([rooms.MESSAGE_JSON]):
+                self.said.append(json.loads(message[1:]))
+            elif message[:1] == bytes([YMessageType.SYNC]) and (reply := handle_sync_message(message[1:], self.doc)):
+                self.room.receive(self.client, reply)
+
+    def type(self, wrote, after=""):
+        """Write something after some words that are there, or at the start."""
+        before, said = self.doc.get_state(), str(self.text)
+        self.text.insert(len(said[: said.index(after) + len(after)].encode()), wrote)
+        if self.room:
+            self.room.receive(self.client, create_update_message(self.doc.get_update(before)))
+
+    def problem(self):
+        self.read()
+        return [said["problem"] for said in self.said if said["type"] == "status"][-1]
+
+    def __str__(self):
+        self.read()
+        return str(self.text)
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
@@ -79,7 +124,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
 
         self.edit(room, rooms.Client(None, ANNA, can_write=True), lambda nodes: nodes["n2"]["text"].insert(0, "just before a crash "))
         room.save()
-        for name, content in {"Été/images/new.png": b"png", "Été/images/staged.png": b"png", "Été/private.md": b"mine"}.items():
+        for name, content in {"Été/images/new.png": b"png", "Été/images/staged.png": b"png", "Été/private.txt": b"mine"}.items():
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_bytes(content)
         await self.store.git("add", "Été/images/staged.png")
@@ -88,7 +133,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.store.commit("")
         self.assertIn("just before a crash", await committed())
         self.assertEqual([await committed(f"Été/images/{name}.png") for name in ("new", "staged")], ["png", "png"])
-        self.assertIn("Été/private.md", await self.store.git("ls-files", "-z", "--others"))
+        self.assertIn("Été/private.txt", await self.store.git("ls-files", "-z", "--others"))
         await self.store.prepare()
         self.assertFalse(self.store.pending)
 
@@ -618,8 +663,196 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.store.follow("V.canvas", "project.task", 7, "stage_id", 2, 10), ["n1"])
         self.assertEqual([c.record_zones(room.doc, "project.task", 7, field)["n1"] for field in ("stage_id", "milestone_id")], ["z2", "m8"])
 
+    def note(self, raw, path="Studio/Idea.md"):
+        rooms.write_atomic(self.root / path, raw.encode())
+        return self.store.room(path)
+
+    def raw(self, path="Studio/Idea.md"):
+        return (self.root / path).read_bytes().decode()
+
+    async def test_a_note_is_never_rewritten_by_a_visit(self):
+        for name, raw in CORPUS.items():
+            with self.subTest(name):
+                path = f"Studio/{name}.md"
+                room = self.note(raw, path)
+                stamp = room.stamp
+                page = Page(room)
+                self.assertIsNone(page.problem())
+                room.save()
+                self.store.rooms.clear()
+                self.assertEqual(self.store.room(path).stamp, stamp)
+                self.assertEqual(self.raw(path), raw)
+        self.assertFalse(self.store.pending)
+
+    async def test_two_people_write_at_the_same_place(self):
+        room = self.note("Boats: \r\nend\r\n")
+        anna, bob = Page(room), Page(room, BOB)
+        # Neither has the words of the other yet.
+        anna.type("sail", "Boats: ")
+        bob.type("oar", "Boats: ")
+        self.assertEqual(str(anna), str(bob))
+        self.assertIn(str(anna), ("Boats: sailoar\nend\n", "Boats: oarsail\nend\n"))
+        room.save()
+        self.assertEqual(self.raw(), str(anna).replace("\n", "\r\n"))
+        await self.store.commit("Studio/Idea.md")
+        said = await self.store.git("log", "-1", "--format=%an %b", "--", "Studio/Idea.md")
+        self.assertEqual({name for name in ("Anna", "Bob") if name in said}, {"Anna", "Bob"})
+        versions = await self.store.versions("Studio/Idea.md")
+        self.assertEqual(versions, {"versions": [], "more": False})
+        anna.type("later ")
+        [before] = (await self.store.versions("Studio/Idea.md"))["versions"]
+        self.assertEqual(await self.store.version("Studio/Idea.md", before["id"]), {"text": str(bob).removeprefix("later ")})
+
+    async def test_what_was_written_offline_arrives_after_a_cut(self):
+        room = self.note("one\n\ntwo\n")
+        anna, bob = Page(room), Page(room, BOB)
+        anna.cut()
+        anna.type(" written on the train", "one")
+        bob.type(" at the office", "one")
+        room.save()
+        self.store.rooms.clear()
+        room = self.store.room("Studio/Idea.md")
+        anna.open(room)
+        room.save()
+        self.assertIn(" written on the train", self.raw())
+        self.assertIn(" at the office", self.raw())
+        self.assertEqual(anna.said[-1]["type"], "status")
+        self.assertEqual((anna.client.received, anna.problem()), (1, None))
+
+    async def test_a_new_history_takes_what_a_page_wrote_on_the_old_one(self):
+        room = self.note("the tide is high\n")
+        page = Page(room, BOB)
+        said = rooms.json_message({"type": "merge", "was": "the tide is high\n", "now": "the tide is low\n\nseen from the pier\n"})
+        for _again in range(2):
+            room.receive(page.client, said)
+        # Each counts as a change, after the answer of the page when it was opened.
+        self.assertEqual((page.client.received, str(page)), (3, "the tide is low\n\nseen from the pier\n"))
+        self.assertEqual(room.authors.keys(), {BOB["login"]})
+        self.assertEqual(page.said[-1]["got"], 1)
+        room.save()
+        page.read()
+        self.assertEqual(page.said[-1], {"type": "status", "got": 3, "problem": None})
+        # The confirmation was lost, and the service started again.
+        self.store.rooms.clear()
+        room = self.store.room("Studio/Idea.md")
+        page.open(room)
+        page.type("Early: ")
+        room.receive(page.client, said)
+        self.assertEqual(str(page), "Early: the tide is low\n\nseen from the pier\n")
+        # Nobody without the right to write, and no canvas.
+        reader = rooms.Client(None, ANNA, can_write=False)
+        canvas = self.store.room("V.canvas")
+        writer = rooms.Client(None, ANNA, can_write=True)
+        more = rooms.json_message({"type": "merge", "was": "", "now": "more"})
+        room.receive(reader, more)
+        canvas.receive(writer, more)
+        self.assertNotIn("more", str(page))
+        self.assertEqual((reader.received, writer.received), (0, 0))
+
+    async def test_a_note_survives_a_kill_between_its_file_and_its_commit(self):
+        room = self.note("one\n")
+        page = Page(room)
+        page.type(" saved", "one")
+        room.save()
+        page.type(" and not saved yet", "saved")
+        # Killed: a new process finds the file, the journal and nothing committed.
+        self.store = rooms.Store(self.root, self.state)
+        await self.store.prepare()
+        room = self.store.room("Studio/Idea.md")
+        self.assertEqual(self.raw(), "one saved and not saved yet\n")
+        page.open(room)
+        self.assertEqual(str(page), "one saved and not saved yet\n")
+        await self.store.commit("")
+        await self.store.commit("Studio/Idea.md")
+        self.assertEqual(await self.store.git("show", "HEAD:Studio/Idea.md"), "one saved and not saved yet\n")
+
+    async def test_a_note_changed_on_the_disk_while_someone_writes(self):
+        room = self.note("one\r\n\r\ntwo\r\n")
+        page = Page(room)
+        page.type(" live", "one")
+        (self.root / "Studio/Idea.md").write_bytes(b"one\r\n\r\ntwo in Obsidian\r\nthree\r\n")
+        room.read_outside_edits()
+        self.assertEqual(str(page), "one live\n\ntwo in Obsidian\nthree\n")
+        self.assertEqual(self.raw(), str(page).replace("\n", "\r\n"))
+        # Only its line breaks change.
+        (self.root / "Studio/Idea.md").write_bytes(str(page).encode())
+        room.read_outside_edits()
+        page.type("0 ")
+        room.save()
+        self.assertEqual(self.raw(), str(page))
+
+    async def test_a_note_that_leaves_the_disk_while_someone_writes_comes_back(self):
+        room = self.note("one\n")
+        page = Page(room)
+        page.type(" live", "one")
+        # Renamed by another program: the new name is another note.
+        (self.root / "Studio/Idea.md").rename(self.root / "Studio/Thought.md")
+        room.save()
+        self.assertEqual((self.raw(), self.raw("Studio/Thought.md")), ("one live\n", "one\n"))
+        (self.root / "Studio/Idea.md").write_bytes(b"")
+        room.read_outside_edits()
+        room.save()
+        self.assertEqual(self.raw(), "one live\n")
+
+    async def test_a_deleted_note_comes_back_only_when_someone_writes(self):
+        path = "Studio/Idea.md"
+        page = Page(self.note("one\n"))
+        self.store.remove(path)
+        self.assertEqual(page.problem(), "deleted")
+        for _start in range(2):
+            page.room.save()
+            page.room.read_outside_edits()
+            page.cut()
+            self.store.rooms.clear()
+            page.open(self.store.room(path))
+            self.assertEqual((page.problem(), str(page)), ("deleted", "one\n"))
+            self.assertFalse((self.root / path).exists())
+        page.type(" more", "one")
+        page.room.save()
+        self.assertEqual((self.raw(), page.problem()), ("one more\n", None))
+        # Made again by another program, it is another note.
+        self.store.remove(path)
+        self.store.rooms.clear()
+        self.assertEqual(str(Page(self.note("new\n"))), "new\n")
+
+    async def test_a_note_made_in_odoo_has_its_file_at_once(self):
+        page = Page(self.store.room("Studio/New idea.md"))
+        self.assertEqual(self.raw("Studio/New idea.md"), "")
+        page.type("first words")
+        page.room.save()
+        self.assertEqual(self.raw("Studio/New idea.md"), "first words")
+
+    async def test_a_note_that_is_not_text_is_left_as_it_is(self):
+        (self.root / "Old.md").write_bytes(b"caf\xe9\n")
+        with self.assertLogs("usl.knowledge.live", "WARNING"):
+            page = Page(self.store.room("Old.md"))
+        self.assertEqual((page.problem(), str(page)), ("unreadable", ""))
+        page.room.save()
+        self.assertEqual((self.root / "Old.md").read_bytes(), b"caf\xe9\n")
+        (self.root / "Old.md").write_text("café\n", "utf-8")
+        page.room.read_outside_edits()
+        self.assertEqual((page.problem(), str(page)), (None, "café\n"))
+
+    async def test_an_image_is_sent_with_the_note_that_shows_it(self):
+        self.store.leaves = lambda folder: True
+        self.note("![[sea.png]] ![](images/my%20boat.png)\n")
+        for name in ("sea", "my boat", "unused"):
+            rooms.write_atomic(self.root / f"Studio/images/{name}.png", b"png")
+        await self.store.prepare()
+        await self.store.commit("")
+        sent = (await self.store.git("ls-files", "-z")).split("\0")
+        self.assertEqual(sorted(sent)[1:], ["Studio/Idea.md", "Studio/images/my boat.png", "Studio/images/sea.png", "V.canvas"])
+
+    async def test_the_journal_shows_a_note_at_any_moment(self):
+        page = Page(self.note("one\n"))
+        then = time.time()
+        time.sleep(0.01)
+        page.type("later ")
+        self.assertEqual(history.at(self.state, "Studio/Idea.md", then), {"raw": "one\n"})
+        self.assertEqual(history.at(self.state, "Studio/Idea.md", time.time()), {"raw": "later one\n"})
+
     def test_paths_stay_inside_the_checkout(self):
-        for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", "note.md"):
+        for path in ("../x.canvas", "/etc/x.canvas", ".git/x.canvas", "a/../../x.canvas", ".obsidian/x.md", "note.txt"):
             with self.assertRaises(ValueError):
                 self.store.resolve(path)
 

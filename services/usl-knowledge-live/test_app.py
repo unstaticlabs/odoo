@@ -138,6 +138,33 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(then, [(200, first), (200, first), (200, now)])
         self.assertEqual(today, [(200, now), (404, b""), (200, now)])
 
+    async def test_a_note_shows_the_images_of_its_project(self):
+        for name in ("Notes/images/sea.png", "Notes/Deep/images/my boat.png", "Notes/.trash/old.png", "Other/images/secret.png"):
+            rooms.write_atomic(app.store.root / name, name.encode())
+        rooms.write_atomic(app.store.root / "Notes/Deep/Idea.md", b"![[sea.png]]\r\n")
+        with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Notes/Deep/Idea.md"}):
+            async with app.lifespan(app.app):
+                for wanted, name in {
+                    "sea.png": "Notes/images/sea.png",
+                    "images/sea.png": "Notes/images/sea.png",
+                    "../images/sea.png": "Notes/images/sea.png",
+                    "Notes/images/sea.png": "Notes/images/sea.png",
+                    "images/my%20boat.png": "Notes/Deep/images/my boat.png",
+                }.items():
+                    self.assertEqual(await self.request("GET", f"/image?path={wanted}", token="x"), (200, name.encode()), wanted)
+                for wanted in ("secret.png", "Other/images/secret.png", "../../Other/images/secret.png", "old.png", ".trash/old.png", "../.trash/old.png", "Idea.md", "", "/"):
+                    self.assertEqual((await self.request("GET", f"/image?path={wanted}", token="x"))[0], 404, wanted)
+                self.assertEqual((await self.request("POST", "/image?path=Notes/Deep/images/new-1a.png", b"png", "x"))[0], 200)
+                await app.store.commit("")
+                await app.store.commit("Notes/Deep/Idea.md")
+                app.store.room("Notes/Deep/Idea.md").doc.get("text", type=rooms.note_doc.Text).insert(0, "more ")
+                [version] = json.loads((await self.request("GET", "/history", token="x"))[1])["versions"]
+                then = json.loads((await self.request("GET", f"/history?version={version['id']}", token="x"))[1])
+                self.assertEqual(then, {"text": "![[sea.png]]\n"})
+                (app.store.root / "Notes/images/sea.png").unlink()
+                asked = f"/image?path=../images/sea.png&version={version['id']}"
+                self.assertEqual(await self.request("GET", asked, token="x"), (200, b"Notes/images/sea.png"))
+
     async def test_an_image_keeps_the_name_the_editor_shows(self):
         with patch.object(app, "_ask_odoo", return_value={**self.said, "path": "Ours/W.canvas"}):
             for _ in range(2):

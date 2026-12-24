@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import json
 import math
-import re
 import secrets
-from difflib import SequenceMatcher
-from itertools import accumulate
 
 from pycrdt import Doc, Map, Text
+
+from texts import edit_text, merge_texts
 
 RECORD_KEY = "x-odoo"
 ZONE_KEY = "x-odoo-zone"
@@ -88,6 +87,15 @@ def _check(doc: Doc, data: dict) -> None:
     for node in data["nodes"]:
         for key in ("x", "y", "width", "height"):
             round(node.get(key, 0))
+
+
+def says(data: dict) -> bool:
+    return bool(data["nodes"])
+
+
+def version(data: dict) -> dict:
+    """What an earlier version said, for the page that shows it."""
+    return data
 
 
 def serialize(data: dict) -> str:
@@ -183,114 +191,6 @@ def export(doc: Doc, base: dict | None = None) -> dict:
     return result
 
 
-_LINE, _WORD = r".*\n|.+", r"\s*\S+|\s+"
-
-
-def _compare(old: str, new: str, unit: str):
-    """Yield what changed from one text to another, as (start, end, new text)."""
-    parts, new_parts = re.findall(unit, old), re.findall(unit, new)
-    places = [0, *accumulate(map(len, parts))]
-    # The same word with another space around it is the same word.
-    matcher = SequenceMatcher(None, [part.strip() for part in parts], [part.strip() for part in new_parts])
-    for tag, first, last, new_first, new_last in matcher.get_opcodes():
-        if tag != "equal":
-            yield places[first], places[last], "".join(new_parts[new_first:new_last])
-            continue
-        for place, part, wanted in zip(places[first:last], parts[first:last], new_parts[new_first:new_last]):
-            if part != wanted:
-                before, after = len(part) - len(part.lstrip()), len(part.rstrip())
-                yield place, place + before, wanted[: len(wanted) - len(wanted.lstrip())]
-                yield place + max(before, after), place + len(part), wanted[len(wanted.rstrip()) :] if wanted.strip() else ""
-
-
-def _differences(old: str, new: str) -> list[tuple[int, int, str]]:
-    """What changed, by lines, then by words.
-
-    Never letter by letter: two sentences that say different things share letters
-    by chance, and putting those together would leave neither.
-    """
-    changes = []
-    for start, end, wanted in _compare(old, new, _LINE):
-        for first, last, said in _compare(old[start:end], wanted, _WORD):
-            if changes and changes[-1][1] == start + first:
-                begin, _end, already = changes.pop()
-                changes.append((begin, start + last, already + said))
-            else:
-                changes.append((start + first, start + last, said))
-    return [change for change in changes if old[change[0] : change[1]] != change[2]]
-
-
-def _common(one: str, other: str, unit: str = _WORD) -> str:
-    """The words, or the lines, that both texts have, in the same order."""
-    parts, others = re.findall(unit, one), re.findall(unit, other)
-    blocks = SequenceMatcher(None, [part.strip() for part in parts], [part.strip() for part in others]).get_matching_blocks()
-    return "".join(part for block in blocks for part in parts[block.a : block.a + block.size])
-
-
-def _joined(one: str, other: str) -> str:
-    """Two texts one after the other, and never two words in one."""
-    glued = one and other and not one[-1].isspace() and not other[0].isspace()
-    return f"{one} {other}" if glued else one + other
-
-
-def merge_texts(old: str, one: str, other: str) -> str:
-    """The text that two people made of an old one, with the words of both.
-
-    Where both changed the same words, what one wrote follows what the other wrote,
-    and what they both wrote is there once.
-    """
-    changes = sorted([(*change, 0) for change in _differences(old, one)] + [(*change, 1) for change in _differences(old, other)])
-    result, place = "", 0
-    while changes:
-        start = end = changes[0][0]
-        wrote = {}
-        while changes and changes[0][0] <= end:
-            # Words that both changed: each side as a whole. Changes that only touch: what each one wrote.
-            first, last = changes[0][:2]
-            together = [changes.pop(0)]
-            while changes and (changes[0][0] < last or changes[0][:2] == (first, last)):
-                together.append(changes.pop(0))
-                last = max(last, together[-1][1])
-            for side in {by for *_change, by in together}:
-                new = old[first:last]
-                for a, b, words, by in reversed(together):
-                    if by == side:
-                        new = new[: a - first] + words + new[b - first :]
-                wrote[side] = _joined(wrote.get(side, ""), new)
-            end = last
-        new = _both(*wrote.values(), old[start:end]) if len(wrote) == 2 else [*wrote.values()][0]
-        result = _joined(_joined(result, old[place:start]), new)
-        place = end
-    return _joined(result, old[place:])
-
-
-def _both(one: str, other: str, old: str) -> str:
-    """Put together what two people wrote at the same place.
-
-    Two sentences that only share a few words by chance stay whole, one after the other.
-    """
-    if not one.strip() or not other.strip() or one == other:
-        return one if one.strip() else other
-    if not (common := _common(one, other, _LINE)).strip():
-        common = _common(one, other)
-        shared, shorter, longer = len(common.split()), *sorted([len(one.split()), len(other.split())])
-        if shared < shorter and shared <= 0.7 * longer:
-            common = _common(common, old)
-    return merge_texts(common, one, other) if common.strip() and common != old else _joined(one, other)
-
-
-def _edit_text(text: Text, new: str) -> None:
-    old = str(text)
-    # Shared text is indexed in UTF-8 bytes; apply changes from the end.
-    for start, end, wanted in reversed(_differences(old, new)):
-        first = len(old[:start].encode())
-        last = len(old[:end].encode())
-        if last > first:
-            del text[first:last]
-        if wanted:
-            text.insert(first, wanted)
-
-
 def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *, node: bool) -> None:
     old = {item["id"]: item for item in old_items}
     new = {item["id"]: item for item in new_items}
@@ -319,7 +219,7 @@ def _apply_items(container: Map, old_items: list[dict], new_items: list[dict], *
             if "text" not in item:
                 del target["text"]
             elif isinstance(target.get("text"), Text) and identifier in old:
-                _edit_text(target["text"], item["text"])
+                edit_text(target["text"], item["text"])
             else:
                 target["text"] = Text(item["text"])
         if moved:

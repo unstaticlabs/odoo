@@ -1,9 +1,9 @@
-"""Live rooms: one shared document per canvas file, and its file in Git.
+"""Live rooms: one shared document per canvas or note, and its file in Git.
 
 Nothing a person wrote may be lost. An editor keeps each change on its device
 until this service says it is on disk; a card deleted while someone else changes
 it comes back; and every change goes to a journal, so `history.py` can show a
-canvas as it was at any moment, also between two Git versions.
+file as it was at any moment, also between two Git versions.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import signal
 import struct
 import time
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 from pycrdt import (
     Awareness,
@@ -36,6 +37,7 @@ from pycrdt import (
 )
 
 import canvas_doc
+import note_doc
 
 _logger = logging.getLogger("usl.knowledge.live")
 
@@ -45,7 +47,17 @@ COMMIT_IDLE, COMMIT_MAX = 30.0, 300.0
 FILE_POLL = 1.0
 STALE_LOCK = 60.0
 VERSIONS = 100
+# How each kind of file becomes a shared document, and a file again.
+KINDS = {".canvas": canvas_doc, ".md": note_doc}
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+
+
+def kind_of(path: str):
+    return KINDS[PurePosixPath(path).suffix.lower()]
+
+
+def is_note(path: str) -> bool:
+    return PurePosixPath(path).suffix == ".md"
 
 
 def json_message(payload: dict) -> bytes:
@@ -89,7 +101,7 @@ SERVICE = {"name": "USL Knowledge", "login": "knowledge@localhost"}
 
 
 def state_name(path: str) -> str:
-    """Name the state files of a canvas; two canvases never share one."""
+    """Name the state files of a canvas or a note; two of them never share one."""
     return path.replace("%", "%25").replace("/", "%2F")
 
 
@@ -100,7 +112,7 @@ class GitError(RuntimeError):
 
 
 class Journal:
-    """Every change of one canvas, in order: one file a month, never rewritten."""
+    """Every change of one document, in order: one file a month, never rewritten."""
 
     HEAD = struct.Struct(">d?I")
 
@@ -153,7 +165,7 @@ class Journal:
 
 
 def journals(state_root: Path, path: str) -> list[Journal]:
-    """Every journal of a canvas, oldest first."""
+    """Every journal of a document, oldest first."""
     return [Journal(file) for file in sorted((state_root / "journal").glob(f"{glob.escape(state_name(path))}.????-??"))]
 
 
@@ -171,14 +183,14 @@ class Client:
 class Room:
     def __init__(self, store: Store, path: str) -> None:
         self.store, self.path = store, path
-        self.file = store.resolve(path)
+        self.file, self.kind = store.resolve(path), kind_of(path)
         name = state_name(path)
         self.state_file = store.state_root / f"{name}.state"
         self.journal = Journal(store.state_root / "journal" / f"{name}.{time.strftime('%Y-%m')}")
         self.doc = Doc()
         self.awareness = Awareness(self.doc)
         self.clients: set[Client] = set()
-        self.base: dict = {"nodes": [], "edges": []}
+        self.base: dict = self.kind.parse("")
         self.base_state = self.doc.get_update()
         self.epoch = secrets.token_hex(8)
         self.dirty_since: float | None = None
@@ -191,6 +203,10 @@ class Room:
         self.brought: str | None = None
         # The file no longer says what the document says: write it in any case.
         self.rewrite = False
+        # The version from Git whose line breaks the file takes, the next time it is written.
+        self.form: dict | None = None
+        # The note was deleted: nothing is written until somebody changes it.
+        self.gone = False
         # A version from Git is being merged: the document stays in memory.
         self.merging = False
         # The journal lacks something: it needs the whole document next.
@@ -216,20 +232,27 @@ class Room:
         if not known:
             self.stamp = self._file_stamp()
             try:
-                data = canvas_doc.read(self.file.read_bytes().decode() if self.stamp else "")
+                data = self.kind.read(self.file.read_bytes().decode() if self.stamp else "")
             except ValueError as error:
                 # It opens without a card, says so, and fills once the file is repaired.
                 _logger.warning("The file of %s cannot be read: %s", self.path, error)
-                data, self.problem = canvas_doc.parse(""), f"unreadable: {error}"
-            canvas_doc.fill(self.doc, data)
+                data, self.problem = self.kind.parse(""), f"unreadable: {error}"
+            self.kind.fill(self.doc, data)
             self.base, self.base_state = data, self.doc.get_update()
             self.journal.repair()
             self.gap = True
+            # Obsidian shows a new note at once.
+            self.rewrite = self.stamp is None and self.kind is note_doc
+        if (gone := self.store.gone_file(self.path)).exists():
+            if self.file.exists():
+                gone.unlink()
+            else:
+                self.gone = True
         self._subscription = self.doc.observe(self._on_change)
         try:
             if known:
                 self.read_outside_edits()
-            if known and not self.problem:
+            if (known or self.rewrite) and not self.problem:
                 self._write()
             else:
                 # From the first visit on: an editor that lost the connection
@@ -237,7 +260,7 @@ class Room:
                 self._keep_state()
         except OSError:
             # A full disk: the canvas opens, and the editors keep what they write.
-            _logger.exception("Canvas %s is open but cannot be saved yet", self.path)
+            _logger.exception("%s is open but cannot be saved yet", self.path)
             self.dirty_since = time.monotonic()
 
     def _load_state(self) -> bool:
@@ -284,17 +307,34 @@ class Room:
             self.confirm(client)
 
     def confirm(self, client: Client) -> None:
-        problem = "unreadable" if self.problem else None
-        self.post(client, json_message({"type": "status", "got": client.received, "problem": problem}))
+        self.post(client, json_message({"type": "status", "got": client.received, "problem": self._said()}))
+
+    def _said(self) -> str | None:
+        return "unreadable" if self.problem else "deleted" if self.gone else None
+
+    def remove(self) -> None:
+        """The file was deleted, with all that the document says: tell the pages that show it."""
+        self.gone, self.stamp = True, None
+        for client in list(self.clients):
+            self.confirm(client)
+
+    def _back(self) -> None:
+        self.gone, self.rewrite = False, True
+        self.store.gone_file(self.path).unlink(missing_ok=True)
 
     def read_outside_edits(self) -> None:
         stamp = self._file_stamp()
         if stamp is not None and stamp == self.stamp:
             return
+        if self.gone:
+            if stamp is None:
+                return
+            self._back()
+            self.rewrite = False
         raw = self.file.read_bytes() if stamp else b""
-        if not raw.strip() and self.base["nodes"]:
+        if not raw.strip() and self.kind.says(self.base):
             # Gone or emptied: a copy that stopped half-way, never a decision to
-            # delete every card. It is written again from the document.
+            # delete everything. It is written again from the document.
             if not self.rewrite:
                 _logger.warning("The file of %s was missing or empty, it is written again", self.path)
             self.stamp, self.problem, self.rewrite = stamp, None, True
@@ -304,11 +344,11 @@ class Room:
             self.stamp = None
             return
         try:
-            data = canvas_doc.parse(raw.decode())
+            data = self.kind.parse(raw.decode())
             # Written by this service just before a crash: not an outside edit.
-            ours = data == canvas_doc.export(self.doc, self.base)
+            ours = data == self.kind.export(self.doc, self.base)
             if data != self.base and not ours:
-                canvas_doc.merge_file(self.doc, self.base_state, self.base, data)
+                self.kind.merge_file(self.doc, self.base_state, self.base, data)
         except Exception as error:
             # Never overwrite a file we cannot read, also when only one value in
             # it is odd. The document stays safe in the state file, and is
@@ -333,13 +373,18 @@ class Room:
         self._write()
 
     def _write(self) -> bool:
-        data = canvas_doc.export(self.doc, self.base)
+        if self.gone:
+            self._keep_state()
+            self._confirm()
+            return False
+        data = self.kind.export(self.doc, self.form or self.base)
         changed = data != self.base or self.rewrite
         if changed:
-            if not write_atomic(self.file, canvas_doc.serialize(data).encode(), unless=lambda: self._file_stamp() != self.stamp):
+            if not write_atomic(self.file, self.kind.serialize(data).encode(), unless=lambda: self._file_stamp() != self.stamp):
                 # Another program saved it meanwhile: its work comes in first.
                 return self.save()
             self.stamp, self.rewrite = self._file_stamp(), False
+        self.form = None
         self.base, self.base_state = data, self.doc.get_update()
         self._keep_state()
         if changed or self.authors:
@@ -366,10 +411,17 @@ class Room:
         self.merging = True
         try:
             self.save()
-            mine = canvas_doc.export(self.doc, self.base)
-            edit = await asyncio.to_thread(canvas_doc.replay_versions, self.doc.get_update(), mine, old, new)
-            canvas_doc.take(self.doc, mine, edit)
+            mine = self.kind.export(self.doc, self.base)
+            if self.gone:
+                # Somebody made a new one in Git, which says nothing of the deleted one.
+                old = self.kind.serialize(mine)
+            edit = await asyncio.to_thread(self.kind.replay_versions, self.doc.get_update(), mine, old, new)
+            if self.gone:
+                self._back()
+            self.kind.take(self.doc, mine, edit)
             self.brought = version
+            if self.kind is note_doc:
+                self.form = note_doc.parse(new)
             if self.problem:
                 # This version repairs the file; Git also keeps the one that could not be read.
                 self.problem, self.rewrite, self.stamp = None, True, self._file_stamp()
@@ -378,7 +430,7 @@ class Room:
             self.merging = False
 
     def keep_version(self) -> None:
-        """Have the canvas as it is now among its versions, before it says something else."""
+        """Have the document as it is now among its versions, before it says something else."""
         if self.keeping:
             return
         self.save()
@@ -407,6 +459,8 @@ class Room:
         self.dirty_since = self.dirty_since or self.changed_at
         if event.update != b"\x00\x00":
             self.changes += 1
+            if self.gone:
+                self._back()
             try:
                 self.journal.add(event.update)
             except OSError:
@@ -431,7 +485,7 @@ class Room:
         self.clients.add(client)
         images = str(PurePosixPath(self.path).parent / "images")
         self.post(client, json_message({"type": "hello", "epoch": self.epoch, "canWrite": client.can_write, "images": images}))
-        self.post(client, json_message({"type": "status", "got": 0, "problem": "unreadable" if self.problem else None}))
+        self.post(client, json_message({"type": "status", "got": 0, "problem": self._said()}))
         self.post(client, create_sync_message(self.doc))
         present = [i for other in self.clients for i in other.awareness_ids]
         if present:
@@ -457,7 +511,7 @@ class Room:
                 self.post(client, reply)
             if writes:
                 if self.changes > before:
-                    # Who only opens the canvas wrote nothing in it.
+                    # Who only opens a document wrote nothing in it.
                     self.authors[client.user["login"]] = client.user
                 client.received += 1
                 if deleting:
@@ -470,7 +524,13 @@ class Room:
             if said.get("type") == "replacing":
                 # An earlier version follows, in the next message.
                 self.keep_version()
-            elif said.get("type") == "deleting":
+            elif said.get("type") == "merge" and self.kind is note_doc:
+                self.authors[client.user["login"]] = client.user
+                note_doc.merge(self.doc, said["was"], said["now"])
+                client.received += 1
+                if self.dirty_since is None:
+                    self.confirm(client)
+            elif said.get("type") == "deleting" and self.kind is canvas_doc:
                 # Follows in the next message; tells what the person read on each.
                 client.deleting = {i: [dict(version) for version in seen] for i, seen in said["cards"].items()}
         elif kind == YMessageType.AWARENESS:
@@ -486,7 +546,7 @@ class Room:
 
 
 class Store:
-    """Every canvas below one folder, and the Git repositories that hold them.
+    """Every canvas and note below one folder, and the Git repositories that hold them.
 
     The folder is a repository. A folder in it that has its own is another one:
     `repositories.py` keeps those up to date with a Git server.
@@ -501,7 +561,7 @@ class Store:
         self.committed = lambda folder: None
         self.leaves = lambda folder: False
 
-    def resolve(self, path: str, suffixes=(".canvas",)) -> Path:
+    def resolve(self, path: str, suffixes=tuple(KINDS)) -> Path:
         pure = PurePosixPath(path)
         if pure.is_absolute() or any(part.startswith(".") for part in pure.parts) or pure.suffix.lower() not in suffixes:
             raise ValueError("Unexpected path")
@@ -514,6 +574,18 @@ class Store:
         if path not in self.rooms:
             self.rooms[path] = Room(self, path)
         return self.rooms[path]
+
+    def gone_file(self, path: str) -> Path:
+        """Tells that a note was deleted: a page that was left open does not write it again."""
+        return self.state_root / f"{state_name(path)}.gone"
+
+    def remove(self, path: str) -> None:
+        """Take a note that was deleted off the disk."""
+        if (self.state_root / f"{state_name(path)}.state").exists():
+            self.gone_file(path).touch()
+        (self.root / path).unlink(missing_ok=True)
+        if room := self.rooms.get(path):
+            room.remove()
 
     def to_commit(self, room: Room, extra: str | None = None) -> None:
         now = time.monotonic()
@@ -538,7 +610,7 @@ class Store:
         try:
             await self.start_git()
         except (RuntimeError, OSError):
-            # People can work without Git: their canvases are on the disk.
+            # People can work without Git: their files are on the disk.
             _logger.exception("Git does not work in %s, nothing is committed yet", self.root)
             return
         for folder in self.folders():
@@ -600,23 +672,46 @@ class Store:
             await self._commit(folder, {"authors": {}, "paths": files})
 
     def shown(self, folder: str, images: set[str], but: set[str] = frozenset()) -> set[str]:
-        """Which of these images the canvases of a folder show, `but` some of them."""
+        """Which of these images the canvases and the notes of a folder show, `but` some of them."""
         root = self.root / folder
-        files = [file for file in root.rglob("*.canvas") if file.is_file() and str(file.relative_to(root)) not in but]
+        files = [file for end in KINDS for file in root.rglob(f"*{end}") if file.is_file() and str(file.relative_to(root)) not in but]
         texts = "\n".join(file.read_text("utf-8", "replace") for file in files)
-        return {name for name in images if PurePosixPath(name).name in texts}
+        # A link of a note may write a space as %20.
+        return {name for name in images if (short := PurePosixPath(name).name) in texts or quote(short) in texts}
+
+    def find_image(self, path: str, wanted: str) -> str | None:
+        """The image that a note names, in the folder of its project.
+
+        As Obsidian does: from the folder of the note, from the top, or by the end of
+        its path wherever it is. A note that moved still shows its images. One that is not
+        there may be in an earlier version: its name is then the first of these.
+        """
+        project, end = PurePosixPath(path).parts[0], PurePosixPath(wanted)
+        if end.suffix.lower() not in IMAGE_TYPES:
+            return None
+        names = [os.path.normpath(place / end) for place in (PurePosixPath(path).parent, PurePosixPath())]
+        names = [name for name in names if name.startswith(f"{project}/") and "/." not in name]
+        if here := next((name for name in names if (self.root / name).is_file()), None):
+            return here
+        parts, found = tuple(part for part in end.parts if part not in ("..", "/")), []
+        for folder, folders, files in os.walk(self.root / project):
+            folders[:] = [name for name in folders if not name.startswith(".")]
+            name = PurePosixPath(Path(folder).relative_to(self.root), parts[-1])
+            if parts[-1] in files and name.parts[-len(parts):] == parts:
+                found.append(str(name))
+        return min(found, key=lambda name: (name.count("/"), name), default=next(iter(names), None))
 
     @staticmethod
     def shared(file: PurePosixPath) -> bool:
-        """Whether people work on such a file here: a canvas, or an image next to one."""
+        """Whether people work on such a file here: a canvas, a note, or an image next to one."""
         try:
             name = state_name(str(file)).encode()
         except UnicodeEncodeError:
             return False
         if any(part.startswith(".") for part in file.parts):
             return False
-        # The files that keep the state of a canvas are named after it.
-        return len(name) < 230 and (file.suffix == ".canvas" or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES))
+        # The files that keep the state of a document are named after it.
+        return len(name) < 230 and (file.suffix in KINDS or (file.parent.name == "images" and file.suffix.lower() in IMAGE_TYPES))
 
     async def git(self, *arguments: str, at: str = "", stdin: bytes | None = None, env: dict | None = None, raw: bool = False) -> str | bytes:
         # What a repository holds never runs a program, nor points outside of it.
@@ -678,8 +773,8 @@ class Store:
         # got its own repository meanwhile has its files committed there.
         files = [name for name in sorted(entry["paths"]) if self.folder_of(name) == folder and (self.root / name).exists()]
         paths = [str(PurePosixPath(name).relative_to(folder)) for name in files]
-        if self.leaves(folder) and (images := {name for name in paths if not name.endswith(".canvas")}):
-            # A new image goes to a Git server with a canvas that shows it.
+        if self.leaves(folder) and (images := {name for name in paths if PurePosixPath(name).suffix not in KINDS}):
+            # A new image goes to a Git server with a file that shows it.
             known = (await self.git("ls-files", "-z", "--", *images, at=folder)).split("\0")
             unused = images.difference(known, await asyncio.to_thread(self.shown, folder, images))
             paths = [name for name in paths if name not in unused]
@@ -693,7 +788,7 @@ class Store:
             self.committed(folder)
 
     async def versions(self, path: str, skip: int = 0) -> dict:
-        """What a canvas said before, newest first: the versions Git keeps of it, after the first `skip`."""
+        """What a file said before, newest first: the versions Git keeps of it, after the first `skip`."""
         if room := self.rooms.get(path):
             if room.keeping:
                 await room.keeping
@@ -702,7 +797,7 @@ class Store:
         await self.commit(path)
         found, end = [], skip + VERSIONS
         for folder, name in self._homes(path):
-            # The first parent of a merge is what this canvas said before it. A history that
+            # The first parent of a merge is what this file said before it. A history that
             # was replaced for a Git server is still here, under refs/usl/before.
             said = await self.git(
                 "log", "--ignore-missing", "HEAD", "--glob=refs/usl/before/*", "--first-parent", "-m",
@@ -723,7 +818,8 @@ class Store:
     async def version(self, path: str, version: str) -> dict:
         if (said := await self.then(path, version)) is None:
             raise ValueError("No such version")
-        return canvas_doc.parse(said.decode(errors="surrogateescape"))
+        kind = kind_of(path)
+        return kind.version(kind.parse(said.decode(errors="surrogateescape")))
 
     async def then(self, path: str, version: str) -> bytes | None:
         """What an earlier version had in a file, or None when it did not have that file."""
@@ -754,7 +850,7 @@ class Store:
                     _logger.warning("Removed a Git lock older than %s seconds: %s", STALE_LOCK, lock)
 
     async def run(self) -> None:
-        """Save, read outside edits and commit, for every open canvas."""
+        """Save, read outside edits and commit, for every open file."""
         polled = 0.0
         while True:
             await asyncio.sleep(0.2)
@@ -770,10 +866,10 @@ class Store:
                         del self.rooms[path]
                 except Exception:
                     room.retry_at = now + SAVE_MAX
-                    _logger.exception("Canvas %s could not be saved", path)
+                    _logger.exception("%s could not be saved", path)
             for path, entry in list(self.pending.items()):
                 due = now - entry["last"] >= COMMIT_IDLE or now - entry["since"] >= COMMIT_MAX
-                # A large merge holds the lock for a while: the canvases of the others are still saved.
+                # A large merge holds the lock for a while: the files of the others are still saved.
                 if due and not self.git_lock.locked():
                     await self.commit(path)
 
@@ -785,7 +881,7 @@ class Store:
                 if room.dirty_since is not None:
                     room.save()
             except Exception:
-                _logger.exception("Canvas %s could not be saved, its journal has the last changes", path)
+                _logger.exception("%s could not be saved, its journal has the last changes", path)
         for path in list(self.pending):
             await self.commit(path)
 

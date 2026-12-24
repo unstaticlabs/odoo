@@ -14,17 +14,17 @@ RUN apt-get update \
 WORKDIR /app
 COPY services/usl-knowledge-live/requirements.txt ./
 RUN python -m pip install --no-cache-dir --requirement requirements.txt
-COPY services/usl-knowledge-live/app.py services/usl-knowledge-live/canvas_doc.py services/usl-knowledge-live/rooms.py services/usl-knowledge-live/repositories.py services/usl-knowledge-live/history.py ./
+COPY services/usl-knowledge-live/app.py services/usl-knowledge-live/canvas_doc.py services/usl-knowledge-live/note_doc.py services/usl-knowledge-live/texts.py services/usl-knowledge-live/rooms.py services/usl-knowledge-live/repositories.py services/usl-knowledge-live/history.py ./
 USER knowledge
 VOLUME /data
 EXPOSE 8190
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8190/healthz', timeout=2)"]
-# One process: a canvas has one shared document, held in memory.
+# One process: a file has one shared document, held in memory.
 CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8190", "--log-level", "warning", "--no-access-log", "--ws", "websockets"]
 
 FROM service AS test
-COPY services/usl-knowledge-live/test_app.py services/usl-knowledge-live/test_canvas_doc.py services/usl-knowledge-live/test_rooms.py services/usl-knowledge-live/test_repositories.py ./
+COPY services/usl-knowledge-live/test_app.py services/usl-knowledge-live/test_canvas_doc.py services/usl-knowledge-live/test_note_doc.py services/usl-knowledge-live/test_rooms.py services/usl-knowledge-live/test_repositories.py ./
 RUN python -m unittest
 
 FROM service
