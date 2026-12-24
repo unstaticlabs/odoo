@@ -24,7 +24,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
-import canvas_doc
+import pictures
 from repositories import Repositories
 from rooms import IMAGE_TYPES, Client, Store, json_message, write_atomic
 
@@ -123,7 +123,7 @@ async def image(request) -> Response:
             if project not in parts:
                 return Response(status_code=404)
             version = request.query_params.get("version")
-            shown = await shown_then(claims["path"], version) if version else {node.get("file") for node in canvas_doc.export(room.doc)["nodes"]}
+            shown = await shown_then(claims["path"], version) if version else room.files()
             if wanted not in shown:
                 return Response(status_code=404)
             name = "/".join(parts[parts.index(project):])
@@ -138,8 +138,13 @@ async def image(request) -> Response:
                 if not target.is_file():
                     return Response(status_code=404)
                 content = target.read_bytes()
+            kind = IMAGE_TYPES[target.suffix.lower()]
+            if (size := int(request.query_params.get("size", 0))) in pictures.SIZES:
+                whole = content
+                content = await pictures.smaller(store.state_root / "pictures", whole, size)
+                kind = kind if content is whole else "image/webp"
             headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
-            return Response(content, media_type=IMAGE_TYPES[target.suffix.lower()], headers=headers)
+            return Response(content, media_type=kind, headers=headers)
         if not claims.get("write"):
             raise PermissionError("Read only")
         # The editor chose the name: it already shows the image, sent or not.
@@ -215,7 +220,7 @@ async def health(request) -> Response:
 async def lifespan(app):
     await store.prepare()
     repositories.load()
-    tasks = [asyncio.create_task(store.run()), asyncio.create_task(repositories.run())]
+    tasks = [asyncio.create_task(work) for work in (store.run(), repositories.run(), pictures.prepare(store.root, store.state_root / "pictures"))]
     yield
     for task in tasks:
         task.cancel()

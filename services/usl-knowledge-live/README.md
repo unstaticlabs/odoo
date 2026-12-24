@@ -25,6 +25,10 @@ live canvases are off without it). Browsers and Obsidian use `/usl_knowledge/liv
 on the Odoo address, which the gateway sends here; set
 `USL_KNOWLEDGE_LIVE_PUBLIC_URL` to use another address, for local development.
 
+A board from afar shows small versions of its images (`/image?size=256` or `1024`).
+`pictures.py` makes them when an image arrives or on the first request, and keeps them in
+`USL_KNOWLEDGE_STATE/pictures`, which can be emptied at any time.
+
 ## Nothing written is lost
 
 - An editor keeps each change on the device until this service says it is on the
