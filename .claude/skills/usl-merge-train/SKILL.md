@@ -281,7 +281,53 @@ it, never for a batch that is simply still in flight.
 **Keep `github_url` current on each card the train moves.** A revert, a
 fix-forward or a replacement pull request takes over the field, and the chatter note
 names the previous one. Read every moved card back before you report; a merged pull
-request on a card with an empty field is a defect of the train.
+request on a card with an empty field is a defect of the train. If Odoo refuses the
+write because you are not a Feedback Maintainer, follow the same step as
+`usl-lead-review`: leave the exact values and the ledger row in a chatter note, and
+append the row only after a maintainer wrote the field.
+
+**Write the final tokens and score when a card lands** (card 3860). For each card in the
+batch, when it is queued, rewrite `usl_feedback_score` as the raw score at ×1 (the
+Release/Done rule of `usl-feedback-triage`) every time, not only when it is 0:
+a card from review still carries the ×3 Review score, which would otherwise stay
+on a delivered card. Add to `usl_feedback_tokens` the tokens measured as
+`.claude/skills/usl-lead-review/tokens.md` says (or replace the field on the card's first
+measured write, as that file says; a `partial` figure is not written):
+
+- **the card's own:** measure once per pull request, with its card id, or all its
+  card ids joined by commas, and `'#<pr>'`. You need no slug: the script adds every
+  slug that the cards' ledger rows record as `cluster`, and prints them. That picks
+  up each pass's delivery, lead review and fresh review, `fix:#<pr>`, the train's
+  fresh reviewers and any other pass on the card that no earlier write counted, among
+  the workflow agents only: an agent the conductor launched itself is not seen, and a card with no `deliver:`
+  line prints `partial`, which is not written to the card;
+- **its share of the train's:** only the burn's own `queue`, `land queue` or `Land`
+  workflow agent measures this part. Any other caller (the conductor, or an agent it
+  launched directly) skips it, as a later run does: its session id is the conductor's,
+  so `=` would match another batch's workflow agents. The agent that does measures this
+  run's shared agents once for the batch, with `-` as the card and `=queue`, `=land queue` and `=Land`. Split
+  the figure evenly across the batch's pull requests, then across each one's cards;
+  never add the full count to each card. `-` never returns `partial`, so the shared
+  share does not carry the card's own verdict: **write it only to a card whose own
+  figure you wrote.** A card whose own measurement is `partial` gets none of it
+  (its share is dropped, not given to the others), the field stays unchanged, and the
+  shared ledger row names only the cards that received a share, with each card's share
+  recorded in the row so that the shares add up to the batch total, and it never counts
+  as a measured row for a card that was not written.
+
+When it reaches Done, measure the card's own again and add what is new, and check
+the score is still non-zero. Measure the train's shared agents again too, once for
+the batch, at the last move this run makes on it: Done when the run promotes,
+Release / Approved when it stops at staging, as the feedback burn does. The landing
+and the promotion happen after the queuing measurement, so only this one records
+them. Only usage since the queuing write is added, because that write's ledger rows
+hold each agent's count in `tokens_agents`; split it and write it as above, to the cards whose own figure was written. A later run that
+moves the card to Done skips the shared part: `=` finds only that run's agents, and
+they worked for another batch. Put these in the same call as `stage_id` and `state`.
+When nothing can be measured, leave the field as it is and write "unmeasured" in
+the chatter note and the ledger row; never an estimate. This is a procedure, not a
+gate, as Valentin decided on 2026-12-21 (card 3860, note 154152): an empty field
+never blocks the train.
 
 Post a chatter note at each step: the merge commit when you queue it, the
 deployment evidence when staging and production accept it, and — if it comes to
