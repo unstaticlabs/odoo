@@ -210,7 +210,26 @@ function Canvas({ live, host, element, t }) {
         choose(cards.map(({ id }) => id));
         live.add({ nodes: cards, edges: arrows });
     };
-    const write = (id) => setTimeout(() => setEditing(id));
+    // The new card that somebody writes in before its field is there: among hundreds of cards, that takes a moment.
+    const opening = useRef(null);
+    const write = (id) => {
+        opening.current = id;
+        setTimeout(() => setEditing(id));
+    };
+    const writeEarly = (event) => {
+        const text = live.text(opening.current)?.toString();
+        const letter = event.key.length === 1 ? event.key : { Enter: "\n", Backspace: "" }[event.key];
+        if (event.key === "Escape" || !picked.current.has(opening.current)) {
+            opening.current = null;
+            return false;
+        }
+        if (text === undefined || letter === undefined || event.metaKey || event.ctrlKey) {
+            return false;
+        }
+        event.preventDefault();
+        live.writeText(opening.current, letter ? text + letter : [...text].slice(0, -1).join(""));
+        return true;
+    };
     const remove = (cards, arrows) => {
         const gone = new Set([...cards.filter((node) => !node[LOCK]).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
         const cutOff = edges.filter(({ id, fromNode, toNode }) => gone.has(id) || gone.has(fromNode) || gone.has(toNode)).map(({ id }) => id);
@@ -526,8 +545,11 @@ function Canvas({ live, host, element, t }) {
             !target.closest("input, textarea, select, [contenteditable=true]") &&
             (host.isActive?.() ?? true);
         const onKey = (event) => {
+            if (event.defaultPrevented || !ours(event) || (opening.current && writeEarly(event))) {
+                return;
+            }
             // On many keyboards, [ and ] need the Option key.
-            if (event.defaultPrevented || (event.altKey && !/^[[\]]$/.test(event.key)) || !ours(event)) {
+            if (event.altKey && !/^[[\]]$/.test(event.key)) {
                 return;
             }
             if (presenting) {
@@ -648,7 +670,7 @@ function Canvas({ live, host, element, t }) {
     };
     const context = useMemo(
         // The stages of now say nothing about a card in an earlier version.
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, opening, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
         [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, taken, quick, past, presenting]
     );
     const list = (which) => {
