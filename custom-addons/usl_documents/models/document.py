@@ -934,12 +934,57 @@ class UslDocument(models.Model):
             }
         return super().write(vals)
 
+    def _register_hook(self):
+        super()._register_hook()
+        if self.env.registry.__dict__.pop("_usl_documents_readers_waiting", False):
+            self._refresh_all_linked_readers()
+
+    @api.model
+    def _refresh_all_linked_readers(self, *, resend_hr=False):
+        """Set the readers of every linked document, when all modules are loaded.
+
+        Paperless keeps its own copy of the readers. The documents concerned
+        are marked for the permission retry of the next synchronization.
+        """
+        documents = self.sudo().search([("access_scope", "=", "linked_record")])
+        before = {
+            document.id: set(document.permitted_user_ids.ids) for document in documents
+        }
+        documents._recompute_linked_record_access(sync_permissions=False)
+        if not self.env["usl.paperless.user.mapping"].sudo().search_count(
+            [("active", "=", True), ("sync_state", "=", "synchronized")], limit=1,
+        ):
+            return
+        documents.filtered(
+            lambda document: document.paperless_id
+            and document.availability_state in ("available", "permission_error")
+            and (
+                (resend_hr and document.confidentiality == "hr")
+                or before[document.id] != set(document.permitted_user_ids.ids)
+            ),
+        ).with_context(
+            usl_documents_cache_write=True,
+            skip_permission_invalidation=True,
+        ).write(
+            {
+                "permission_sync_state": "failed",
+                "permission_sync_error": False,
+                "permission_checked_at": False,
+            },
+        )
+
     def _recompute_linked_record_access(self, *, sync_permissions=False):
         """Mirror native linked-record visibility into one searchable policy."""
         documents = self.sudo().filtered(
             lambda document: document.access_scope == "linked_record",
         )
         if not documents:
+            return True
+        if not self.env.registry.loaded:
+            # During a module load, the later modules are absent: a linked model,
+            # or a field that its access rules use, can be missing. Keep the
+            # readers until `_register_hook`.
+            self.env.registry._usl_documents_readers_waiting = True
             return True
         groups = self.env.ref("usl_documents.group_documents_user")
         groups |= self.env.ref("usl_documents.group_documents_accountant")

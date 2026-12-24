@@ -1091,13 +1091,13 @@ class TestSingleCopy(SingleCopyCommon):
         self.assertEqual(document.confidentiality, "accounting")
         # The receipt reads the archived document, not the request.
         self.assertEqual(status["confidentiality"], "accounting")
-        document.with_context(usl_documents_policy_write=True).write(
-            {"confidentiality": "hr"},
-        )
-        self.assertEqual(
-            self._operation(result).poll()[result["operation_id"]]["confidentiality"],
-            "hr",
-        )
+        # A person without the HR archive role cannot read an HR document.
+        for level, answer in (("internal", "internal"), ("hr", False)):
+            document.with_context(usl_documents_policy_write=True).write(
+                {"confidentiality": level},
+            )
+            values = self._operation(result).poll()[result["operation_id"]]
+            self.assertEqual(values["confidentiality"], answer)
 
     def test_without_a_level_the_record_decides(self):
         with self._archive():

@@ -2525,7 +2525,7 @@ class TestDocuments(TransactionCase):
 
         path = (
             f"{get_module_path('usl_documents')}/migrations/saas~19.3.1.12.0/"
-            "post-restricted-linked-readers.py"
+            "end-restricted-linked-readers.py"
         )
         load_script(path, "restricted_linked_readers_test").migrate(self.env.cr, "")
 
@@ -2544,6 +2544,47 @@ class TestDocuments(TransactionCase):
             restricted.paperless_id, view_users=[22], change_users=[22],
         )
         self.assertEqual(restricted.permission_sync_state, "synchronized")
+
+    def test_a_module_load_keeps_the_readers_of_a_later_module(self):
+        documents = self._document(1209, access_scope="linked_record") | (
+            self._document(
+                1210, access_scope="linked_record", availability_state="trashed",
+            )
+        )
+        project = self.env["project.project"].create({"name": "Later module"})
+        for document in documents:
+            self.env["usl.document.link"].sudo().create(
+                {
+                    "document_id": document.id,
+                    "res_model": "project.project",
+                    "res_id": project.id,
+                    "record_name": project.name,
+                    "company_id": self.company_a.id,
+                },
+            )
+        documents._recompute_linked_record_access()
+        readers = [set(document.permitted_user_ids.ids) for document in documents]
+        self.assertTrue(all(readers))
+
+        registry = self.env.registry
+        with (
+            patch.object(registry, "loaded", False),
+            patch.dict(registry.models),
+        ):
+            del registry.models["project.project"]
+            documents._recompute_linked_record_access()
+        self.assertEqual(
+            [set(document.permitted_user_ids.ids) for document in documents], readers,
+        )
+
+        # The access is set again when every module is loaded.
+        documents.with_context(
+            usl_documents_policy_write=True, skip_permission_invalidation=True,
+        ).sudo().write({"permitted_user_ids": [Command.clear()]})
+        self.env["usl.document"]._register_hook()
+        self.assertEqual(
+            [set(document.permitted_user_ids.ids) for document in documents], readers,
+        )
 
     def test_company_and_accountant_permissions_do_not_leak_metadata(self):
         internal = self._document(103)
