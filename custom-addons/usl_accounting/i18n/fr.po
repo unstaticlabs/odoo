@@ -1885,7 +1885,7 @@ msgstr ""
 "\n"
 "%(details)s\n"
 "\n"
-"Corrigez la ligne comptable ou, s’il s’agit d’une correction manuelle justifiée, utilisez Confirmer l'orientation exceptionnelle sur le brouillon."
+"Corrigez la ligne comptable ou, s’il s’agit d’une correction manuelle justifiée, utilisez Confirmer le sens exceptionnel sur le brouillon."
 
 #. module: usl_accounting
 #: model_terms:ir.ui.view,arch_db:usl_accounting.view_bank_statement_form_review

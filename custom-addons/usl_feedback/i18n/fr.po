@@ -2670,7 +2670,7 @@ msgstr "La capture d’écran doit faire partie des pièces jointes de ce brouil
 #. module: usl_feedback
 #: model_terms:ir.actions.act_window,help:usl_feedback.action_feedback_maintainer
 msgid "Use New to open a card directly, or Feedback in Messages to report an issue with page details."
-msgstr "Utilisez Nouveau pour ouvrir directement une carte, ou Retour dans Messages pour signaler un problème avec les détails de la page."
+msgstr "Utilisez Nouveau pour ouvrir directement une carte, ou Retours dans Messages pour signaler un problème avec les détails de la page."
 
 #. module: usl_feedback
 #: model:ir.model.fields,field_description:usl_feedback.field_project_task__usl_feedback_branch
@@ -2712,4 +2712,4 @@ msgstr "Veuillez patienter pendant l’importation du fichier."
 #. odoo-javascript
 #: code:addons/usl_feedback/static/src/xml/feedback_messaging_menu.xml:0
 msgid "Feedback progress"
-msgstr "Suivi des retours"
+msgstr "Étapes du retour"

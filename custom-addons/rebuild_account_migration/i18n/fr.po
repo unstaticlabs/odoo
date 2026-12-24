@@ -3127,7 +3127,7 @@ msgstr ""
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_move_form_entry_direction_guard
 msgid "Confirm exceptional direction"
-msgstr "Confirmer la direction exceptionnelle"
+msgstr "Confirmer le sens exceptionnel"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_form
@@ -4488,7 +4488,7 @@ msgid ""
 "                    implicitly fixed at 1.0; generated rows are only needed for active\n"
 "                    foreign currencies."
 msgstr ""
-"Les taux de la BCE sont publiés les jours ouvrés de la zone euro. Remplir les tarifs manquants\n"
+"Les taux de la BCE sont publiés les jours ouvrés de la zone euro. Compléter les taux manquants\n"
 "                    importe chaque jour publié manquant depuis la limite de couverture via\n"
 "                    la dernière date disponible. L’EUR est la devise de la société et reste\n"
 "                    implicitement fixé à 1,0 ; les lignes générées ne sont nécessaires que pour les\n"
@@ -5068,7 +5068,7 @@ msgstr "Dépôt et examen des justificatifs"
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_rate_update_wizard_form
 msgid "Fill Missing Rates"
-msgstr "Remplir les tarifs manquants"
+msgstr "Compléter les taux manquants"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_update_action_guidance
@@ -14341,12 +14341,12 @@ msgstr "Le générateur de FEC a produit une ligne mal formée à la ligne %(lin
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_waived_at
 msgid "Receipt waived on"
-msgstr "Dispense de justificatif le"
+msgstr "Absence de justificatif acceptée le"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_waived_by_id
 msgid "Receipt waived by"
-msgstr "Dispense de justificatif par"
+msgstr "Absence de justificatif acceptée par"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_waiver_reason
@@ -14491,7 +14491,7 @@ msgstr "Date de la première opération soumise à la nouvelle périodicité de 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__hr_expense__rebuild_receipt_state__waived
 msgid "Waived"
-msgstr "Dispensé"
+msgstr "Sans justificatif (motivé)"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration__filing_status__ready
@@ -14526,7 +14526,7 @@ msgstr "Impôts locaux des entreprises"
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__category__third_party_reporting
 msgid "Third-party Reporting"
-msgstr "Déclarations de tiers"
+msgstr "Déclaration des sommes versées à des tiers"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__ca12_calendar
@@ -14556,12 +14556,12 @@ msgstr "Campagne annuelle DAS2"
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__des_tenth_workday
 msgid "10th Working Day of Following Month"
-msgstr "10e jour ouvré du mois suivant"
+msgstr "10e jour ouvrable du mois suivant"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__fiscal_default
 msgid "Fiscal-period Default"
-msgstr "Règle par défaut de la période fiscale"
+msgstr "Règle par défaut de l’exercice"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__is_balance
@@ -14691,7 +14691,7 @@ msgstr "Opérations sur RCM"
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__eu_b2b_services
 msgid "Qualifying EU B2B Services"
-msgstr "Services B2B intracommunautaires éligibles"
+msgstr "Services B2B intracommunautaires à déclarer"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__not_first_fiscal_year
@@ -14751,7 +14751,7 @@ msgstr "Aucun justificatif ne sera joint à cette dépense. Le motif que vous av
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_search
 msgid "Receipt waived"
-msgstr "Dispense de justificatif"
+msgstr "Sans justificatif (motivé)"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_search
@@ -14781,7 +14781,7 @@ msgstr "<span class=\"text-muted\">Factures fournisseurs en brouillon</span>"
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
 msgid "<span class=\"text-muted\">Expenses</span>"
-msgstr "<span class=\"text-muted\">Dépenses</span>"
+msgstr "<span class=\"text-muted\">Notes de frais</span>"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban

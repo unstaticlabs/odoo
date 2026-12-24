@@ -265,7 +265,7 @@ msgstr "  %(period)s : le fournisseur a facturé %(sales)s pour des ventes de ce
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_batch.py:0
 msgid "%(blocking)s finding(s) to resolve and %(advisory)s to note."
-msgstr "%(blocking)s point(s) à résoudre et %(advisory)s à noter."
+msgstr "%(blocking)s constat(s) à résoudre et %(advisory)s à noter."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -277,7 +277,7 @@ msgstr "Rien ne demande votre attention."
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_batch.py:0
 msgid "Apply the drop before settling it."
-msgstr "Appliquez le lot avant de le solder."
+msgstr "Appliquez le lot avant de le finaliser."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -349,7 +349,7 @@ msgstr "Une vente, deux enregistrements"
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_issue.py:0
 msgid "This finding does not name two records of one sale."
-msgstr "Ce point ne désigne pas deux enregistrements d’une même vente."
+msgstr "Ce constat ne désigne pas deux enregistrements d’une même vente."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -361,7 +361,7 @@ msgstr "Odoo ne contient plus cette vente en double."
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_issue.py:0
 msgid "This finding does not name a value that can be added."
-msgstr "Ce point ne désigne pas une valeur qui peut être ajoutée."
+msgstr "Ce constat ne désigne pas une valeur qui peut être ajoutée."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -451,7 +451,7 @@ msgstr "Restitution de %(advance)s"
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/lifecycle.py:0
 msgid "Apply the drop before reconciling it."
-msgstr "Appliquez le lot avant de le rapprocher."
+msgstr "Appliquez le lot avant de mettre à jour les ventes."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -590,7 +590,9 @@ msgstr "Résolvez les produits avant d’appliquer le lot."
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/materialise.py:0
 msgid "Settle what is blocking first:\n%(findings)s"
-msgstr "Réglez d’abord les points bloquants :\n%(findings)s"
+msgstr ""
+"Réglez d’abord les constats bloquants :\n"
+"%(findings)s"
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -1284,7 +1286,7 @@ msgstr "Ajoutez les fichiers CSV que vos canaux vous envoient par e-mail. Leur l
 #: model:ir.actions.act_window,name:usl_b2c_ingest.action_b2c_import_issue
 #: model:ir.ui.menu,name:usl_b2c_ingest.menu_b2c_import_issue
 msgid "Import Findings"
-msgstr "Points relevés à l’import"
+msgstr "Constats d’import"
 
 #. module: usl_b2c_ingest
 #: model:ir.actions.act_window,name:usl_b2c_ingest.action_b2c_import_row
@@ -1410,7 +1412,7 @@ msgstr "Produit qui porte les frais de port facturés aux clients, afin de les i
 #. module: usl_b2c_ingest
 #: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__advance_payment_ids
 msgid "Advances held"
-msgstr "Acomptes conservés"
+msgstr "Acomptes en attente d’expédition"
 
 #. module: usl_b2c_ingest
 #: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__advance_payment_ids
@@ -1425,7 +1427,7 @@ msgstr "Nombre de commandes appliquées"
 #. module: usl_b2c_ingest
 #: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__blocking_issue_count
 msgid "Blocking Issue Count"
-msgstr "Nombre de points bloquants"
+msgstr "Nombre de constats bloquants"
 
 #. module: usl_b2c_ingest
 #: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__company_id
@@ -1481,7 +1483,7 @@ msgstr "Factures"
 #: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__issue_ids
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Findings"
-msgstr "Points relevés"
+msgstr "Constats"
 
 #. module: usl_b2c_ingest
 #: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__known_order_count
@@ -2363,32 +2365,32 @@ msgstr "Cette action crée des ventes et des mouvements de stock. Appliquer le l
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Settle the drop"
-msgstr "Solder le lot"
+msgstr "Finaliser le lot"
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Do everything that follows applying, in the order it has to happen: reconcile what the exports now say, invoice what shipped, restate what the processor converted, bill what the channel kept, settle what the supplier drew, and post what moved to the bank."
-msgstr "Exécute toutes les étapes qui suivent l’application, dans l’ordre nécessaire : rapproche les ventes des derniers exports, facture ce qui est expédié, convertit les encaissements au montant du prestataire de paiement, facture les sommes retenues par le canal, solde les prélèvements du fournisseur et comptabilise les mouvements vers la banque."
+msgstr "Exécute toutes les étapes qui suivent l’application, dans l’ordre nécessaire : met à jour les ventes selon les derniers exports, facture ce qui est expédié, convertit les encaissements au montant du prestataire de paiement, crée les factures fournisseur des sommes retenues par le canal, solde les prélèvements du fournisseur et comptabilise les mouvements vers la banque."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "This posts invoices, supplier documents and bank movements. Settle the drop?"
-msgstr "Cette action comptabilise des factures, des documents fournisseur et des mouvements bancaires. Solder le lot ?"
+msgstr "Cette action comptabilise des factures, des documents fournisseur et des mouvements bancaires. Finaliser le lot ?"
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Reconcile"
-msgstr "Rapprocher"
+msgstr "Mettre à jour les ventes"
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Send what these exports now say has shipped, and credit or cancel what they say was taken back. Step 1 of Settle the drop; here for when it is wanted alone."
-msgstr "Expédie ce que ces exports indiquent maintenant comme expédié, et crédite ou annule ce qu’ils indiquent comme repris. Étape 1 de Solder le lot ; ce bouton permet de l’exécuter seule."
+msgstr "Expédie ce que ces exports indiquent maintenant comme expédié, et établit un avoir ou annule la vente pour ce qu’ils indiquent comme repris. Étape 1 de Finaliser le lot ; ce bouton permet de l’exécuter seule."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "This can post credit notes and cancel sales. Reconcile the drop?"
-msgstr "Cette action peut comptabiliser des avoirs et annuler des ventes. Rapprocher le lot ?"
+msgstr "Cette action peut comptabiliser des avoirs et annuler des ventes. Mettre à jour les ventes ?"
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
@@ -2398,7 +2400,7 @@ msgstr "Facturer"
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Invoice every sale whose goods have gone out, and hold the rest as an advance. Step 2 of Settle the drop."
-msgstr "Facture chaque vente dont les articles sont expédiés et conserve les autres sommes comme acomptes. Étape 2 de Solder le lot."
+msgstr "Facture chaque vente dont les articles sont expédiés et conserve les autres sommes comme acomptes. Étape 2 de Finaliser le lot."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
@@ -2413,17 +2415,17 @@ msgstr "Convertir les encaissements"
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Restate each payment the processor converted at what it became, and post the difference as an exchange gain or loss. Step 3 of Settle the drop."
-msgstr "Remplace chaque paiement converti par le prestataire par son montant après conversion, et comptabilise l’écart en gain ou perte de change. Étape 3 de Solder le lot."
+msgstr "Remplace chaque paiement converti par le prestataire par son montant après conversion, et comptabilise l’écart en gain ou perte de change. Étape 3 de Finaliser le lot."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Bill what was kept"
-msgstr "Facturer les sommes retenues"
+msgstr "Créer les factures de commission"
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Bill what each channel and each processor kept, for each month and currency this drop states. Step 4 of Settle the drop."
-msgstr "Facture les sommes retenues par chaque canal et chaque prestataire de paiement, pour chaque mois et chaque devise de ce lot. Étape 4 de Solder le lot."
+msgstr "Crée les factures fournisseur des sommes retenues par chaque canal et chaque prestataire de paiement, pour chaque mois et chaque devise de ce lot. Étape 4 de Finaliser le lot."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
@@ -2433,7 +2435,7 @@ msgstr "Solder l’approvisionnement"
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Bill the supplier for what this drop shows it drew on the wallet, and empty the wallet by exactly that. Step 5 of Settle the drop."
-msgstr "Crée la facture du fournisseur pour les prélèvements sur le portefeuille indiqués par ce lot, et diminue le portefeuille du même montant. Étape 5 de Solder le lot."
+msgstr "Crée la facture du fournisseur pour les prélèvements sur le portefeuille indiqués par ce lot, et diminue le portefeuille du même montant. Étape 5 de Finaliser le lot."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
@@ -2448,7 +2450,7 @@ msgstr "Comptabiliser les mouvements vers la banque"
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
 msgid "Post an entry for each payout and each wallet top-up the statements state, so one bank line meets one entry. Step 6 of Settle the drop."
-msgstr "Comptabilise une écriture pour chaque versement et chaque rechargement du portefeuille indiqués par les relevés, afin qu’une ligne bancaire corresponde à une seule écriture. Étape 6 de Solder le lot."
+msgstr "Comptabilise une écriture pour chaque versement et chaque rechargement du portefeuille indiqués par les relevés, afin qu’une ligne bancaire corresponde à une seule écriture. Étape 6 de Finaliser le lot."
 
 #. module: usl_b2c_ingest
 #: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
