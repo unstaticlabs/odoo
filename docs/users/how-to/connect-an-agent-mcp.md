@@ -101,6 +101,19 @@ company context. Losing an access right yourself removes it from the Agent at
 once; suspending the Agent (**Suspend** on its form) blocks every key
 immediately.
 
+### When an assignment is refused
+
+An Agent can assign only a person who belongs to a company of its call. The
+refusal says which record is concerned and how to correct it:
+
+- The person belongs to a company that the Agent has, but that the call does
+  not include. The refusal names the person and the company. Ask the assistant
+  to add that company to the call.
+- The person belongs to no company of the Agent. The refusal gives only the ID
+  that the assistant sent, because the Agent cannot read the name. Open that
+  user in Odoo, then add one of their companies to the Agent or select someone
+  else.
+
 ## Related
 
 - [MCP tools and profiles](../reference/mcp-tools.md): the complete catalogue
