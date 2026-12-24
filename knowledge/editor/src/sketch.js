@@ -9,13 +9,13 @@ import { readable } from "./fit.js";
 /** Below this zoom, corners and shadows are too small to see. */
 export const AFAR = 0.15;
 
-/** The browser goes on painting these cards itself, as the style sheet says. */
-const PAINTED = ".uk-shell-group, :focus-within, :has(.uk-editor), .uk-canvas:not([data-sketched=all]) .selected";
-/** What changes with each step of a zoom, or is never in the drawing. */
-const APART = ".uk-handle, .react-flow__resize-control, .uk-shell-group";
+/** The browser paints these cards itself, as the style sheet says: where somebody writes, and what somebody moves. */
+const PAINTED = ".uk-shell-group, :has(.uk-editor), :focus-within:not(:focus), .uk-canvas:not([data-sketched=all]) .dragging";
+/** What changes with each step of a zoom. */
+const APART = ".uk-handle, .react-flow__resize-control";
 /** The texts that become lines when they are too far to read, as the style sheet says. */
 export const LINED = ".uk-p, .uk-li > div, blockquote, .uk-title, .uk-excerpt";
-/** With more chosen cards, they are in the drawing too: Safari stops when it has hundreds to put over one. */
+/** With more chosen cards, they move in the drawing too: Safari stops when it has hundreds to put over one. */
 export const FEW = 20;
 
 /** How much of the screen the drawing has more, on each side. */
@@ -277,12 +277,13 @@ export function sketch(root, canvas, last) {
         const [x, y] = [(at.x - left - toX) / zoom, (at.y - top - toY) / zoom];
         reach(cards.filter((card) => x >= card.x && y >= card.y && x <= card.x + card.width && y <= card.y + card.height).map((card) => card.shell));
     };
-    let tap;
-    const follow = ({ type, pointerType, buttons, clientX: x, clientY: y }) => {
+    let [tap, hovers] = [];
+    // Some pens are over a card before they touch it, as a mouse is; the others are like a finger.
+    const isOver = ({ type, pointerType, buttons }) => (pointerType === "pen" ? (hovers ||= type === "pointermove" && !buttons) : pointerType !== "touch");
+    const follow = (event) => {
+        const { type, clientX: x, clientY: y } = event;
         root.removeAttribute("data-keys");
-        // Some pens are over a card before they touch it, as a mouse is; the others are like a finger.
-        const over = pointerType === "pen" ? pointer || (type === "pointermove" && !buttons) : pointerType !== "touch";
-        if (over) {
+        if (isOver(event)) {
             pointer = { x, y };
             point(pointer);
         } else if (type === "pointerdown") {
@@ -292,8 +293,11 @@ export function sketch(root, canvas, last) {
             point({ x, y });
         }
     };
-    const lift = () => {
-        pointer || (tap = setTimeout(reach, 300, []));
+    const lift = (event) => {
+        if (!isOver(event)) {
+            pointer = undefined;
+            tap = setTimeout(reach, 300, []);
+        }
     };
     // Whoever goes from card to card with the keyboard finds them all.
     const press = ({ key }) => key === "Tab" && root.setAttribute("data-keys", "");
@@ -311,7 +315,12 @@ export function sketch(root, canvas, last) {
             } else if (!element || element.closest(APART)) {
                 continue;
             }
-            known.delete(element.closest(".react-flow__node"));
+            const shell = element.closest(".react-flow__node");
+            if (known.get(shell) === null && shell.matches(PAINTED)) {
+                // It moves, and the drawing stays.
+                continue;
+            }
+            known.delete(shell);
             stale = true;
         }
         stale && again();

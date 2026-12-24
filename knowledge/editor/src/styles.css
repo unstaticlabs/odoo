@@ -2,9 +2,12 @@
 .uk-canvas button, .uk-canvas select, .uk-canvas input { font: inherit; color: inherit; }
 .uk-shell-group { pointer-events: none !important; }
 .react-flow__node[data-away] { visibility: hidden !important; }
-/* A drawing shows the cards (sketch.js); the browser goes on painting the zones and the chosen cards. Those under the pointer are there to be clicked, and all of them for the keyboard. */
+/* A drawing shows the cards (sketch.js), each at its place among the others; the browser goes on painting the zones, the handles of the chosen cards, and what somebody moves or writes in. Those under the pointer are there to be clicked, and all of them for the keyboard. */
 .uk-sketch { position: absolute; top: 0; left: 0; z-index: 0; transform-origin: 0 0; }
-.uk-canvas[data-sketched] .react-flow__node:not(.uk-shell-group, .selected, :focus-within, :has(.uk-editor)), .uk-canvas[data-sketched=all] .react-flow__node.selected:not(.uk-shell-group, :focus-within, :has(.uk-editor)) { visibility: hidden !important; opacity: 0; }
+.uk-canvas[data-sketched] .react-flow__node:not(.uk-shell-group, .selected, .dragging, :focus-within, :has(.uk-editor)), .uk-canvas[data-sketched=all] .react-flow__node.selected:not(.uk-shell-group, :focus-within, :has(.uk-editor)) { visibility: hidden !important; opacity: 0; }
+.uk-canvas[data-sketched] .react-flow__node:is(.selected, :focus):not(.uk-shell-group, .dragging, :has(.uk-editor), :focus-within:not(:focus)) > .uk-node { visibility: hidden; }
+.uk-canvas[data-sketched] .react-flow__node > .uk-node > :is(.react-flow__resize-control, .uk-handle.connectable) { visibility: visible; }
+.uk-canvas[data-sketched] .react-flow__node[data-under]:is(.selected, :focus):not(.uk-shell-group, .dragging, :has(.uk-editor), :focus-within:not(:focus)) > .uk-node > :not(.react-flow__resize-control, .uk-handle) { visibility: visible; filter: opacity(0); }
 .uk-canvas[data-sketched] .react-flow__node[data-under]:not(.uk-shell-group), .uk-canvas[data-sketched][data-keys] .react-flow__node:not([data-away]) { visibility: visible !important; }
 .react-flow__node.dragging:not(.uk-shell-group) { z-index: 1000 !important; }
 .uk-shell-group .uk-group-label, .uk-shell-group .react-flow__resize-control { pointer-events: all; }
