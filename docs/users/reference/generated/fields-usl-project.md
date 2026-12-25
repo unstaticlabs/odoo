@@ -17,7 +17,7 @@ Every field `usl_project` defines or adds to Odoo, by model, with its label, typ
 
 ## Project
 
-`project.project`, extended by this module (defined by `usl_documents`).
+`project.project`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
