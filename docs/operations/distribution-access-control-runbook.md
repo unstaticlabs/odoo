@@ -59,8 +59,9 @@ can read orders, contacts, products and taxes, and each new module adds more:
 
 - The other groups of the person do not count while they have the role
   (`_compute_all_group_ids`), except the few in `KEPT`, which give no right. They
-  count again when the role is taken off. An Agent of that person then keeps the
-  reduced groups: delegate them to it again.
+  count again when the role is taken off. Two things do not come back alone: the
+  Distribution Role that this one replaced, and what the Agent of that person was
+  delegated.
 - `project_contributor.py` lists the models the role reads (`READ`) and changes
   (`WORK`). A model absent from the lists is refused. A page that needs one more
   model fails with an access error: add the model, and a rule when its rows are not

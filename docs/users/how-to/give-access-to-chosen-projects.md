@@ -38,6 +38,9 @@ Open each project and add the person to its followers before you assign them a t
 mention them there: Odoo tells them nothing about a project they cannot open. Remove
 them from the followers to close it.
 
+When the person leaves the company, remove them from the followers before you archive
+their account. Otherwise they keep receiving the emails.
+
 ## What they can do
 
 | In their projects | Elsewhere |

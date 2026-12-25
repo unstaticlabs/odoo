@@ -223,6 +223,11 @@ class Base(models.AbstractModel):
                         row[name] = [] if field.type in ("one2many", "many2many") else False
         return rows
 
+    @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        # What a view holds may depend on the models one can read. Do not give theirs to the others.
+        return (*super()._get_view_cache_key(view_id, view_type, **options), self._usl_is_contributor())
+
     def _web_read_group_groupby_formatter(self, groupby_spec, values):
         formatter = super()._web_read_group_groupby_formatter(groupby_spec, values)
         linked = [value for value in values if isinstance(value, models.BaseModel) and value]
@@ -335,12 +340,13 @@ class MailThread(models.AbstractModel):
         return [one for one in recipients if one["id"] not in kept_out]
 
     def _usl_kept_out(self, partner_ids):
-        """Those of these partners whose user has the role and cannot read this record."""
-        return {
-            user.partner_id.id for user in self.env["res.partner"].sudo().browse(partner_ids).user_ids
-            if user.has_group(CONTRIBUTOR)
+        """Those of these partners whose users all have the role and cannot read this record."""
+        partners = self.env["res.partner"].sudo().browse(partner_ids).filtered("user_ids") if self else ()
+        return {partner.id for partner in partners if all(
+            user.has_group(CONTRIBUTOR)
             and not self.with_user(user).with_context(allowed_company_ids=user.company_ids.ids).has_access("read")
-        } if self else set()
+            for user in partner.user_ids
+        )}
 
     def _partner_find_from_emails_single(self, emails, *args, **kwargs):
         # An address typed at random must not give the name behind it.
@@ -376,7 +382,11 @@ class ProjectTask(models.Model):
         copies = super().copy(default)
         if self._usl_is_contributor():
             # This person does not see the order lines: Odoo gave the copies the one of the project.
-            for original, copied in self._create_task_mapping(copies)[0].items():
+            copied_from = dict(zip(self._ids, copies))
+            if "child_ids" not in (default or {}):
+                # Odoo copies the active sub-tasks only.
+                copied_from |= self.with_context(active_test=True)._create_task_mapping(copies)[0]
+            for original, copied in copied_from.items():
                 if copied not in copies or "sale_line_id" not in (default or {}):
                     copied.sudo().with_context(tracking_disable=True).sale_line_id = self.sudo().browse(original).sale_line_id
         return copies
@@ -473,6 +483,10 @@ class ResUsers(models.Model):
         for user in self:
             if contributor in user.all_group_ids._origin._ids:
                 user.all_group_ids = user.all_group_ids.filtered(lambda group: group._origin.id in role)
+
+    def _get_group_ids(self):
+        # Odoo keeps the answer for everybody, and this role may be the first to ask about somebody else.
+        return super(ResUsers, self.sudo())._get_group_ids()
 
     @api.depends("group_ids")
     def _compute_role(self):
@@ -572,10 +586,6 @@ class ResPartner(models.Model):
     def check_field_access(self, field, operation):
         check_private(self, field, operation)
         super().check_field_access(field, operation)
-
-    @api.model
-    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
-        return (*super()._get_view_cache_key(view_id, view_type, **options), self._usl_is_contributor())
 
     @api.model
     def _get_view(self, view_id=None, view_type="form", **options):

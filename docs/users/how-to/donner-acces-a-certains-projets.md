@@ -44,6 +44,9 @@ Ouvrez chaque projet et ajoutez la personne à ses abonnés avant de lui assigne
 tâche ou de la mentionner : Odoo ne lui dit rien d’un projet qu’elle ne peut pas ouvrir.
 Retirez-la des abonnés pour le refermer.
 
+Quand la personne quitte l’entreprise, retirez-la des abonnés avant d’archiver son
+compte. Sinon, elle continue de recevoir les e-mails.
+
 ## Ce qu’il peut faire
 
 | Dans ses projets | Ailleurs |

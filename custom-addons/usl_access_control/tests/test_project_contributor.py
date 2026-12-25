@@ -337,7 +337,7 @@ class TestProjectContributor(TransactionCase):
     def test_a_copy_keeps_its_order_line(self):
         if "sale_line_id" not in self.task._fields:
             self.skipTest("Sales is not installed")
-        self.sell(self.shared)
+        mine = self.sell(self.shared)
         line, other = self.sell(self.hidden), self.sell(self.hidden)
         self.shared.message_subscribe(partner_ids=self.colleague.partner_id.ids)
         part = {"name": "Part", "project_id": self.shared.id, "sale_line_id": other.id}
@@ -357,6 +357,14 @@ class TestProjectContributor(TransactionCase):
                 self.assertEqual(sold.with_user(person).copy({"sale_line_id": False}).sudo().child_ids.sale_line_id, other)
                 again = milestone.with_user(person).copy().sudo()
                 self.assertEqual((again.sale_line_id, again.quantity_percentage), (line, 0.25))
+                # An archived sub-task is not copied, and a sub-task given to the copy has its own order line.
+                self.env["project.task"].create({**part, "sale_line_id": line.id, "parent_id": sold.id, "sequence": -1}).active = False
+                copied = sold.with_user(person).with_context(active_test=False).copy().sudo()
+                self.assertEqual(copied.child_ids.mapped("sale_line_id"), other)
+                unsold.sale_line_id = mine
+                sold.with_user(person).copy({"child_ids": [Command.link(unsold.id)]})
+                self.assertEqual(unsold.sale_line_id, mine)
+                unsold.write({"parent_id": False, "sale_line_id": False})
 
     def test_the_next_recurring_task_keeps_its_order_line(self):
         if "sale_line_id" not in self.task._fields:
@@ -373,6 +381,31 @@ class TestProjectContributor(TransactionCase):
         self.assertEqual(sorted(following.mapped("name")), ["Part", self.task.name])
         self.assertEqual([task.sale_line_id for task in following], [line, line])
         self.assertEqual(following.recurrence_id, self.task.recurrence_id)
+
+    def test_what_they_ask_first_stays_right_for_the_others(self):
+        """Odoo keeps some answers for everybody, and this person may be the first to ask."""
+        administrator = self.env.ref("base.user_admin")
+        for ask in ("read", "has_group"):
+            with self.subTest(ask=ask):
+                self.forget()
+                self.env.registry.clear_cache()
+                for person in (administrator, self.colleague):
+                    self.called(person, ask, ["role"] if ask == "read" else "base.group_user")
+                self.forget()
+                self.assertTrue(administrator.has_group("base.group_system"))
+                self.assertTrue(self.env["project.task"].with_user(self.colleague).has_access("read"))
+
+    def test_a_page_they_open_first_is_whole_for_the_others(self):
+        if "account.analytic.plan" not in self.env:
+            self.skipTest("Analytic accounting is not installed")
+        manager = new_test_user(self.env, "role.manager", groups="project.group_project_manager,analytic.group_analytic_accounting")
+        view = {}
+        for first in (manager, self.contributor):
+            self.env.registry.clear_cache("templates")
+            for person in (first, manager):
+                self.forget()
+                view[first] = self.env["project.project"].with_user(person).get_view(self.env.ref("project.edit_project").id)["arch"]
+        self.assertEqual(view[manager], view[self.contributor])
 
     def test_the_other_groups_of_the_person_do_not_count(self):
         def rights():
@@ -679,6 +712,9 @@ class TestProjectContributor(TransactionCase):
                 self.assertEqual({call.kwargs["device"]["endpoint"].rpartition("/")[2] for call in push.call_args_list}, {*map(str, told.ids)})
                 devices, *_keys = channel._web_push_get_partners_parameters(people.ids)
                 self.assertEqual(devices.partner_id, told, "A call would ring")
+        # Somebody else with the same contact can read the channel.
+        person.copy({"login": "role.same", "partner_id": person.partner_id.id, "group_ids": other.group_ids.ids})
+        self.assertEqual(company._web_push_get_partners_parameters(people.ids)[0].partner_id, people)
 
     def test_keeps_a_filter_for_themselves(self):
         Filters = self.env["ir.filters"].with_user(self.contributor)
