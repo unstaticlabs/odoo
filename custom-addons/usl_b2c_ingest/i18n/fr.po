@@ -265,7 +265,7 @@ msgstr "  %(period)s : le fournisseur a facturé %(sales)s pour des ventes de ce
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_batch.py:0
 msgid "%(blocking)s finding(s) to resolve and %(advisory)s to note."
-msgstr "%(blocking)s point(s) à résoudre et %(advisory)s à noter."
+msgstr "%(blocking)s constat(s) à résoudre et %(advisory)s à noter."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -277,7 +277,7 @@ msgstr "Rien ne demande votre attention."
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_batch.py:0
 msgid "Apply the drop before settling it."
-msgstr "Appliquez le lot avant de le solder."
+msgstr "Appliquez le lot avant de le finaliser."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -349,7 +349,7 @@ msgstr "Une vente, deux enregistrements"
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_issue.py:0
 msgid "This finding does not name two records of one sale."
-msgstr "Ce point ne désigne pas deux enregistrements d’une même vente."
+msgstr "Ce constat ne désigne pas deux enregistrements d’une même vente."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -361,7 +361,7 @@ msgstr "Odoo ne contient plus cette vente en double."
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/import_issue.py:0
 msgid "This finding does not name a value that can be added."
-msgstr "Ce point ne désigne pas une valeur qui peut être ajoutée."
+msgstr "Ce constat ne désigne pas une valeur qui peut être ajoutée."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -451,7 +451,7 @@ msgstr "Restitution de %(advance)s"
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/lifecycle.py:0
 msgid "Apply the drop before reconciling it."
-msgstr "Appliquez le lot avant de le rapprocher."
+msgstr "Appliquez le lot avant de mettre à jour les ventes."
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -590,7 +590,9 @@ msgstr "Résolvez les produits avant d’appliquer le lot."
 #. odoo-python
 #: code:addons/usl_b2c_ingest/models/materialise.py:0
 msgid "Settle what is blocking first:\n%(findings)s"
-msgstr "Réglez d’abord les points bloquants :\n%(findings)s"
+msgstr ""
+"Réglez d’abord les constats bloquants :\n"
+"%(findings)s"
 
 #. module: usl_b2c_ingest
 #. odoo-python
@@ -1263,3 +1265,1322 @@ msgstr "Deux mois avec le même écart en sens opposés correspondent à un seul
 #: code:addons/usl_b2c_ingest/models/wallet.py:0
 msgid "%(period)s: the supplier drew %(drawn)s, Odoo holds %(held)s of fulfilment — %(difference)s."
 msgstr "%(period)s : le fournisseur a prélevé %(drawn)s, Odoo contient %(held)s d’expéditions — %(difference)s."
+
+#. module: usl_b2c_ingest
+#: model:ir.actions.act_window,name:usl_b2c_ingest.action_b2c_import_batch
+#: model:ir.ui.menu,name:usl_b2c_ingest.menu_b2c_import
+msgid "Channel Imports"
+msgstr "Imports des canaux"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.actions.act_window,help:usl_b2c_ingest.action_b2c_import_batch
+msgid "Drop a channel export"
+msgstr "Déposez un export de canal"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.actions.act_window,help:usl_b2c_ingest.action_b2c_import_batch
+msgid "Add the CSV files your channels email you. Reading them changes nothing —\n               you see what they contain before anything is created."
+msgstr "Ajoutez les fichiers CSV que vos canaux vous envoient par e-mail. Leur lecture ne change rien :\n               vous voyez leur contenu avant toute création."
+
+#. module: usl_b2c_ingest
+#: model:ir.actions.act_window,name:usl_b2c_ingest.action_b2c_import_issue
+#: model:ir.ui.menu,name:usl_b2c_ingest.menu_b2c_import_issue
+msgid "Import Findings"
+msgstr "Constats d’import"
+
+#. module: usl_b2c_ingest
+#: model:ir.actions.act_window,name:usl_b2c_ingest.action_b2c_import_row
+msgid "Imported Rows"
+msgstr "Lignes importées"
+
+#. module: usl_b2c_ingest
+#: model:ir.actions.act_window,name:usl_b2c_ingest.action_b2c_oss_return
+#: model:ir.ui.menu,name:usl_b2c_ingest.menu_b2c_oss_return
+msgid "Destination VAT"
+msgstr "TVA de destination"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.actions.act_window,help:usl_b2c_ingest.action_b2c_oss_return
+msgid "Declare what each country is owed"
+msgstr "Déclarez ce qui est dû à chaque pays"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.actions.act_window,help:usl_b2c_ingest.action_b2c_oss_return
+msgid "One return per quarter. Computing it reads the quarter's invoices for the\n               taxable amount and the VAT each destination bore."
+msgstr "Une déclaration par trimestre. Le calcul lit les factures du trimestre pour obtenir\n               la base imposable et la TVA de chaque destination."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_channel_company_printful_store_unique
+msgid "A Printful store fulfils one B2C channel per company."
+msgstr "Une boutique Printful traite les commandes d’un seul canal B2C par société."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_channel_company_processor_unique
+msgid "One channel answers for each payment processor per company."
+msgstr "Un seul canal est responsable de chaque prestataire de paiement par société."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_channel_settlement_channel_period_move_unique
+msgid "A document settles each channel's month once per currency."
+msgstr "Un document solde le mois de chaque canal une seule fois par devise."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_import_row_batch_identity_unique
+msgid "A batch reads each source row once per format."
+msgstr "Un lot lit chaque ligne source une seule fois par format."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_money_transfer_entry_key_unique
+msgid "A statement entry moves money once."
+msgstr "Une ligne de relevé ne crée qu’un seul mouvement d’argent."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_oss_return_company_period_unique
+msgid "A destination VAT return covers one quarter once."
+msgstr "Une déclaration de TVA de destination couvre un trimestre une seule fois."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_processor_conversion_entry_key_unique
+msgid "A statement entry is converted once."
+msgstr "Une ligne de relevé n’est convertie qu’une seule fois."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.constraint,message:usl_b2c_ingest.constraint_b2c_processor_conversion_line_unique
+msgid "A receipt answers one converted payment."
+msgstr "Un encaissement correspond à un seul paiement converti."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_channel__clearing_journal_ids
+msgid "Clearing journals"
+msgstr "Journaux de passage"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_channel__clearing_journal_ids
+msgid "Where this channel's receipts are held until it pays them out, one per currency it collects in."
+msgstr "Journaux où restent les encaissements de ce canal jusqu’à leur versement, un par devise encaissée."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_channel__fee_product_id
+msgid "Commission product"
+msgstr "Article de commission"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_channel__fee_product_id
+msgid "The product the channel's commission is bought as, so it reaches the commissions account rather than a general expense."
+msgstr "Produit utilisé pour l’achat de la commission du canal, afin de l’imputer sur le compte de commissions et non sur une charge générale."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_channel__operator_partner_id
+msgid "Channel operator"
+msgstr "Exploitant du canal"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_channel__operator_partner_id
+msgid "Who runs this channel and bills its commission. Naming it is what makes the reverse charge on its services apply."
+msgstr "Entreprise qui exploite ce canal et facture sa commission. Ce champ est nécessaire pour appliquer l’autoliquidation à ses services."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_channel__printful_store_id
+msgid "Printful Store"
+msgstr "Boutique Printful"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_channel__printful_store_id
+msgid "The Printful store that fulfils this channel. Configuration, not code."
+msgstr "Boutique Printful qui traite les commandes de ce canal. Il s’agit d’un réglage, et non de code."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_channel__settlement_currency_id
+msgid "Settles in"
+msgstr "Devise de versement"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_channel__settlement_currency_id
+msgid "The currency whoever collects for this channel pays out in, when it converts every sale into it. Receipts in any other currency are then held in this currency's clearing journal, and the processor's statement says what each one became. Leave it empty for a channel that holds each currency apart."
+msgstr "Devise dans laquelle l’encaisseur de ce canal effectue ses versements, s’il y convertit chaque vente. Les encaissements dans une autre devise restent alors dans le journal de passage de cette devise de versement, et le relevé du prestataire de paiement indique le résultat de chaque conversion. Laissez ce champ vide si le canal conserve chaque devise séparément."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_channel__shipping_product_id
+msgid "Carriage product"
+msgstr "Article de frais de port"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_channel__shipping_product_id
+msgid "The product that carries what customers are charged to ship, so it reaches the carriage account rather than the revenue account."
+msgstr "Produit qui porte les frais de port facturés aux clients, afin de les imputer sur le compte de frais de port et non sur le compte de chiffre d’affaires."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__advance_payment_ids
+msgid "Advances held"
+msgstr "Acomptes en attente d’expédition"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__advance_payment_ids
+msgid "What customers paid for orders whose goods have not left yet."
+msgstr "Sommes payées par les clients pour des commandes dont les articles ne sont pas encore expédiés."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__applied_order_count
+msgid "Applied Order Count"
+msgstr "Nombre de commandes appliquées"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__blocking_issue_count
+msgid "Blocking Issue Count"
+msgstr "Nombre de constats bloquants"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__company_id
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__company_id
+msgid "Company"
+msgstr "Société"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__conflicting_count
+msgid "Conflicting Count"
+msgstr "Nombre de conflits"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__correct_chart
+msgid "Keep the chart correct"
+msgstr "Corriger le plan comptable"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__correct_chart
+msgid "Correct the chart's own defects before reporting on this drop: retire a fiscal position answering for a country that has one of its own, state channel rates as inside the price, give each product the one rate its kind of thing is charged at, give revenue and carriage accounts of their own, and put the reverse charge on the channel operators. Each correction states the fact it depends on and does nothing where that fact does not hold."
+msgstr "Corrige les défauts de la configuration comptable avant le rapport sur ce lot : retire une position fiscale appliquée à un pays qui a la sienne, définit les taux des canaux comme inclus dans le prix, donne à chaque produit le taux unique de sa catégorie, attribue des comptes distincts au chiffre d’affaires et aux frais de port, et applique l’autoliquidation aux exploitants des canaux. Chaque correction indique le fait dont elle dépend et ne fait rien si ce fait n’est pas établi."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__credit_note_ids
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Credit notes"
+msgstr "Avoirs"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__file_count
+msgid "File Count"
+msgstr "Nombre de fichiers"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__file_ids
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_list
+msgid "Files"
+msgstr "Fichiers"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__fulfilment_count
+msgid "Fulfilment Count"
+msgstr "Nombre d’expéditions"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__invoiced_move_ids
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Invoices"
+msgstr "Factures"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__issue_ids
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Findings"
+msgstr "Constats"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__known_order_count
+msgid "Known Order Count"
+msgstr "Nombre de commandes connues"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__line_count
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__line_count
+msgid "Line Count"
+msgstr "Nombre de lignes"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__mapped_line_count
+msgid "Mapped Line Count"
+msgstr "Nombre de lignes associées"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__name
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__name
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__name
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__name
+msgid "Name"
+msgstr "Nom"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__new_order_count
+msgid "New Order Count"
+msgstr "Nombre de nouvelles commandes"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__order_count
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__order_count
+msgid "Order Count"
+msgstr "Nombre de commandes"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__period_end
+msgid "Period End"
+msgstr "Fin de période"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__period_start
+msgid "Period Start"
+msgstr "Début de période"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__report
+msgid "Report"
+msgstr "Rapport"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__row_ids
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Rows"
+msgstr "Lignes"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__state
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__state
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__state
+msgid "State"
+msgstr "État"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__statement_entry_count
+msgid "Statement entries"
+msgstr "Lignes de relevé"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__statement_entry_count
+msgid "What the parties holding the money say they kept, paid out or were paid. It answers to no order, which is why it is counted apart from them."
+msgstr "Sommes que les intermédiaires déclarent avoir retenues, versées ou reçues. Elles ne correspondent à aucune commande et sont donc comptées à part."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__supplier_internal_cost
+msgid "Supplier Internal Cost"
+msgstr "Coût fournisseur interne"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__supplier_internal_cost
+msgid "What the supplier charged for orders no sale in this drop matched. An order that fulfils no sale at all is marketing or prototyping, which is a cost and never revenue; check the untied fulfilments before reading this as that."
+msgstr "Montant facturé par le fournisseur pour des commandes sans vente correspondante dans ce lot. Une commande sans aucune vente est du marketing ou du prototypage : c’est un coût, jamais un chiffre d’affaires. Vérifiez d’abord les expéditions non rattachées."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__supplier_sales_cost
+msgid "Supplier Sales Cost"
+msgstr "Coût fournisseur des ventes"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__supplier_sales_cost
+msgid "What the supplier charged to fulfil sales in this drop."
+msgstr "Montant facturé par le fournisseur pour traiter les ventes de ce lot."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__transfer_move_ids
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Transfers"
+msgstr "Transferts"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__unmapped_line_count
+msgid "Unmapped Line Count"
+msgstr "Nombre de lignes non associées"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__wallet_balance
+msgid "Wallet Balance"
+msgstr "Solde du portefeuille"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_batch__wallet_balance
+msgid "What is left of the prepaid balance the supplier draws on."
+msgstr "Montant restant du solde prépayé sur lequel le fournisseur prélève."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_batch__wallet_move_ids
+msgid "Wallet documents"
+msgstr "Documents du portefeuille"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__content
+msgid "Content"
+msgstr "Contenu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__format_id
+msgid "Recognised as"
+msgstr "Reconnu comme"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__note
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__note
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__note
+msgid "Note"
+msgstr "Note"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__provider
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__provider
+msgid "Provider"
+msgstr "Prestataire"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_file__row_count
+msgid "Row Count"
+msgstr "Nombre de lignes lues"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__external_order_id
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__external_order_id
+msgid "External Order"
+msgstr "Commande externe"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__kind
+msgid "Kind"
+msgstr "Type"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__proposed_value
+msgid "Proposed Value"
+msgstr "Valeur proposée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_b2c_import_issue__proposed_value
+msgid "The attribute value to add, spelled the way the catalogue spells its siblings."
+msgstr "Valeur d’attribut à ajouter, écrite comme les autres valeurs du catalogue."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__row_id
+msgid "Row"
+msgstr "Ligne"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_issue__severity
+msgid "Severity"
+msgstr "Gravité"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__external_line_id
+msgid "External Line"
+msgstr "Ligne externe"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__format_id
+msgid "Format"
+msgstr "Format"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__grain
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "Grain"
+msgstr "Niveau de détail"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__occurred_at
+msgid "Occurred At"
+msgstr "Date et heure"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__order_id
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__grain__order
+msgid "Order"
+msgstr "Commande"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_import_row__resolution
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "Resolution"
+msgstr "Résolution"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__base_amount
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return_line__base_amount
+msgid "Base Amount"
+msgstr "Base imposable"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__computed_at
+msgid "Computed At"
+msgstr "Calculé le"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__line_ids
+msgid "Countries"
+msgstr "Pays"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__quarter
+msgid "Quarter"
+msgstr "Trimestre"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__vat_amount
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return_line__vat_amount
+msgid "Vat Amount"
+msgstr "Montant de TVA"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return__year
+msgid "Year"
+msgstr "Année"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return_line__country_id
+msgid "Country"
+msgstr "Pays"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_b2c_oss_return_line__rate
+msgid "Rate (%)"
+msgstr "Taux (%)"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_bank_journal_id
+msgid "B2C bank"
+msgstr "Banque B2C"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_bank_journal_id
+msgid "The bank the channels pay into and the wallet is topped up from. Its suspense account is where a payout waits for its statement line, which is the one match left to make by hand."
+msgstr "Banque sur laquelle les canaux effectuent leurs versements et depuis laquelle le portefeuille est rechargé. Un versement attend sa ligne de relevé sur son compte d’attente : c’est le seul rapprochement qui reste manuel."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_export_position_id
+msgid "Position for B2C sales outside the Union"
+msgstr "Position fiscale des ventes B2C hors de l’Union européenne"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_export_position_id
+msgid "A sale outside the Union bears no VAT, but so does a business buying services there, for a different reason. Naming the position for consumer goods keeps the two apart on the invoice. Leave it empty to let the fiscal positions decide."
+msgstr "Une vente hors de l’Union européenne ne porte pas de TVA. C’est aussi le cas d’un service acheté par une entreprise, mais pour une autre raison. Indiquez la position des biens vendus aux consommateurs pour distinguer les deux cas sur la facture. Laissez ce champ vide pour que les positions fiscales décident."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_internal_supply_product_id
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Supply for no sale"
+msgstr "Approvisionnement sans vente"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_internal_supply_product_id
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "What a fulfilment answering to no sale is bought as. It is the cost of finding out what to sell, never the cost of something sold."
+msgstr "Produit d’achat des expéditions sans vente correspondante. C’est le coût de la recherche de produits à vendre, jamais le coût d’un article vendu."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_oss_registered
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Registered for the One Stop Shop"
+msgstr "Inscription au guichet unique (OSS)"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_oss_registered
+msgid "Until this is true, the VAT other Member States are owed accrues to the account below instead of being declared as collected."
+msgstr "Tant que cette option est désactivée, la TVA due aux autres États membres est imputée sur le compte ci-dessous et n’est pas déclarée comme collectée."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_oss_vat_account_id
+msgid "Destination VAT collected"
+msgstr "TVA de destination collectée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_oss_vat_account_id
+msgid "Where VAT owed to another Member State goes once the shop is registered to remit it."
+msgstr "Compte de la TVA due à un autre État membre, une fois la boutique inscrite pour la reverser."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_pending_vat_account_id
+msgid "Destination VAT to regularise"
+msgstr "TVA de destination à régulariser"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_pending_vat_account_id
+msgid "Where VAT owed to another Member State accrues while the shop is not registered to remit it."
+msgstr "Compte de la TVA due à un autre État membre tant que la boutique n’est pas inscrite pour la reverser."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_printful_token
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Printful token"
+msgstr "Jeton Printful"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_printful_token
+msgid "A read-only Printful API token. It is what lets a drop ask the supplier what each order cost and when it shipped."
+msgstr "Jeton d’API Printful en lecture seule. Il permet à un lot de demander au fournisseur le coût et la date d’expédition de chaque commande."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_supply_partner_id
+msgid "Print-on-demand supplier"
+msgstr "Fournisseur d’impression à la demande"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_supply_partner_id
+msgid "Who fulfils print-on-demand orders and draws on the wallet for them."
+msgstr "Fournisseur qui traite les commandes d’impression à la demande et prélève leur coût sur le portefeuille."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_supply_product_id
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Supply of goods sold"
+msgstr "Approvisionnement des biens vendus"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_supply_product_id
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "What the supplier's fulfilment of a sale is bought as, so it reaches the cost-of-sales account."
+msgstr "Produit d’achat des ventes traitées par le fournisseur, afin de les imputer sur le compte de coût des ventes."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_transfer_journal_id
+msgid "B2C transfers"
+msgstr "Transferts B2C"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_transfer_journal_id
+msgid "Where the entries for payouts and top-ups are written when no single journal holds the account they move money out of or into. Otherwise each is written in the journal of that account: the channel's clearing journal, or the wallet."
+msgstr "Journal des écritures de versement et de rechargement lorsqu’aucun journal ne porte à lui seul le compte de départ ou d’arrivée. Dans les autres cas, l’écriture est passée dans le journal de ce compte : le journal de passage du canal ou le portefeuille."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,field_description:usl_b2c_ingest.field_res_config_settings__usl_b2c_wallet_journal_id
+msgid "Supplier wallet"
+msgstr "Portefeuille du fournisseur"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields,help:usl_b2c_ingest.field_res_config_settings__usl_b2c_wallet_journal_id
+msgid "The journal holding the prepaid balance the supplier draws on. Its account is what a top-up pays into and what a month's supply empties."
+msgstr "Journal du solde prépayé sur lequel le fournisseur prélève. Un rechargement alimente son compte et l’approvisionnement d’un mois le vide."
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_batch__state__applied
+msgid "Applied"
+msgstr "Appliqué"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_batch__state__draft
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__state__draft
+msgid "Draft"
+msgstr "Brouillon"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_batch__state__parsed
+msgid "Read"
+msgstr "Lu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_batch__state__resolved
+msgid "Resolved"
+msgstr "Résolu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_batch__state__simulated
+msgid "Simulated"
+msgstr "Simulé"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_file__provider__manual
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__provider__manual
+msgid "Manual"
+msgstr "Manuel"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_file__provider__medusa_legacy
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__provider__medusa_legacy
+msgid "Legacy Goodboys / Medusa"
+msgstr "Ancien Goodboys / Medusa"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_file__provider__other
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__provider__other
+msgid "Other"
+msgstr "Autre"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_file__state__pending
+msgid "Not read yet"
+msgstr "Pas encore lu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_file__state__recognised
+msgid "Recognised"
+msgstr "Reconnu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_file__state__unreadable
+msgid "Unrecognised"
+msgstr "Non reconnu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__alias_derived
+msgid "A mapping was derived from the catalogue"
+msgstr "Une association a été déduite du catalogue"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__ambiguous_product
+msgid "The name points at more than one product"
+msgstr "Le nom correspond à plusieurs produits"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__cancelled_after_delivery
+msgid "A cancelled order has already shipped"
+msgstr "Une commande annulée a déjà été expédiée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__carriage_unaccounted
+msgid "Carriage has nowhere of its own to go"
+msgstr "Les frais de port n’ont pas de compte propre"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__conversion_period_closed
+msgid "A month the books are closed to, for a conversion"
+msgstr "Mois clôturé pour une conversion"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__delivery_incomplete
+msgid "The delivery could not be completed"
+msgstr "La livraison n’a pas pu être terminée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__destination_unknown
+msgid "The export does not say where the goods went"
+msgstr "L’export n’indique pas la destination des articles"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__destination_vat_misplaced
+msgid "Destination VAT does not accrue where it belongs"
+msgstr "La TVA de destination n’est pas imputée sur le bon compte"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__duplicate_order
+msgid "Odoo holds the same order twice"
+msgstr "La même commande existe deux fois dans Odoo"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__fee_period_closed
+msgid "A month the books are closed to, for what was kept"
+msgstr "Mois clôturé pour les sommes retenues"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__fee_source_conflict
+msgid "Two parties state what one channel kept"
+msgstr "Deux sources indiquent les sommes retenues par un même canal"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__fee_source_missing
+msgid "A channel's own account of what it kept is all there is"
+msgstr "Les sommes retenues ne sont justifiées que par la déclaration du canal"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__fulfilment_unmatched
+msgid "A supplier fulfilment belongs to no known sale"
+msgstr "Une expédition du fournisseur ne correspond à aucune vente connue"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__historical_refund_unbooked
+msgid "An order booked by summary entries was given back"
+msgstr "Une commande comptabilisée par des écritures de synthèse a été remboursée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__identity_conflict
+msgid "Order identity belongs to another channel"
+msgstr "L’identité de la commande appartient à un autre canal"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__missing_variant
+msgid "The product exists but not in this variant"
+msgstr "Le produit existe, mais pas dans cette variante"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__net_identity
+msgid "Channel totals no longer add up"
+msgstr "Les totaux du canal ne correspondent plus"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__operator_untaxed
+msgid "A channel operator has no tax number"
+msgstr "Un exploitant de canal n’a pas de numéro de TVA"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__order_money_missing
+msgid "Order-level money is not in the export"
+msgstr "L’export ne contient pas les montants au niveau de la commande"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__order_totals_disagree
+msgid "An order and its lines disagree about the goods"
+msgstr "Une commande et ses lignes ne concordent pas sur le montant des articles"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__orphan_line
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__resolution__orphan_line
+msgid "Line without an order"
+msgstr "Ligne sans commande"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__part_refund_unallocated
+msgid "Part of an order was refunded, without saying which part"
+msgstr "Une partie d’une commande a été remboursée, sans indication de la partie concernée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__payload_conflict
+msgid "Files disagree about the same order"
+msgstr "Les fichiers ne concordent pas sur la même commande"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__payout_unattributed
+msgid "A payout left an account nothing names"
+msgstr "Un versement est sorti d’un compte non configuré"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__processor_charge_unmatched
+msgid "A converted payment matches no receipt"
+msgstr "Un paiement converti ne correspond à aucun encaissement"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__product_tax_unclear
+msgid "A product does not state one sales tax"
+msgstr "Un produit n’indique pas une taxe de vente unique"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__retired_rate
+msgid "A fiscal position states a retired rate"
+msgstr "Une position fiscale indique un taux retiré"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__revenue_unaccounted
+msgid "Revenue has nowhere of its own to go"
+msgstr "Le chiffre d’affaires n’a pas de compte propre"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__shadowed_destination
+msgid "A destination is taxed by the wrong fiscal position"
+msgstr "Une destination est taxée par la mauvaise position fiscale"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__supply_period_closed
+msgid "A month the books are closed to, for the supply"
+msgstr "Mois clôturé pour l’approvisionnement"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__tax_added_to_price
+msgid "A tax would be added to the price already paid"
+msgstr "Une taxe serait ajoutée au prix déjà payé"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__transfer_already_posted
+msgid "A movement the ledger already shows"
+msgstr "Un mouvement figure déjà en comptabilité"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__transfer_amount_missing
+msgid "A movement is stated without an amount"
+msgstr "Un mouvement est indiqué sans montant"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__transfer_period_closed
+msgid "A month the books are closed to, for a movement"
+msgstr "Mois clôturé pour un mouvement"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__unknown_product
+msgid "The channel sold something Odoo does not know"
+msgstr "Le canal a vendu un article inconnu d’Odoo"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__unreadable_file
+msgid "Unrecognised file"
+msgstr "Fichier non reconnu"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__wallet_disagrees
+msgid "The supplier's account of a month is not the one Odoo holds"
+msgstr "Le mois déclaré par le fournisseur diffère de celui d’Odoo"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__kind__wallet_overdrawn
+msgid "The supplier drew more than the wallet holds"
+msgstr "Le fournisseur a prélevé plus que le solde du portefeuille"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__severity__advisory
+msgid "Advisory"
+msgstr "À noter"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_issue__severity__blocking
+msgid "Blocking"
+msgstr "Bloquant"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__grain__charge
+msgid "Statement entry"
+msgstr "Ligne de relevé"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__grain__line
+msgid "Order line"
+msgstr "Ligne de commande"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__resolution__conflicting
+msgid "Conflicts with what Odoo holds"
+msgstr "En conflit avec les données d’Odoo"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__resolution__known
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "Already in Odoo"
+msgstr "Déjà dans Odoo"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__resolution__new
+msgid "Not in Odoo yet"
+msgstr "Pas encore dans Odoo"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__resolution__statement
+msgid "What the money-handler kept or paid out"
+msgstr "Sommes retenues ou versées par l’intermédiaire"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_import_row__resolution__supplier
+msgid "Supplier fulfilment"
+msgstr "Expédition du fournisseur"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__quarter__1
+msgid "January to March"
+msgstr "Janvier à mars"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__quarter__2
+msgid "April to June"
+msgstr "Avril à juin"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__quarter__3
+msgid "July to September"
+msgstr "Juillet à septembre"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__quarter__4
+msgid "October to December"
+msgstr "Octobre à décembre"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__state__filed
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "Filed"
+msgstr "Déposée"
+
+#. module: usl_b2c_ingest
+#: model:ir.model.fields.selection,name:usl_b2c_ingest.selection__b2c_oss_return__state__ready
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "Ready to file"
+msgstr "Prête à déposer"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "A read-only token. Without it a drop cannot ask the supplier what an order cost or when it shipped."
+msgstr "Jeton en lecture seule. Sans lui, un lot ne peut pas demander au fournisseur le coût ni la date d’expédition d’une commande."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Supplier"
+msgstr "Fournisseur"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Who draws on the wallet, and who the monthly supply document is billed by."
+msgstr "Fournisseur qui prélève sur le portefeuille et qui facture l’approvisionnement mensuel."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Wallet"
+msgstr "Portefeuille"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "The journal holding the prepaid balance the supplier draws on. A top-up pays into it and a month of supply empties it."
+msgstr "Journal du solde prépayé sur lequel le fournisseur prélève. Un rechargement l’alimente et un mois d’approvisionnement le vide."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "The supplier"
+msgstr "Le fournisseur"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Who fulfils print-on-demand orders, what it costs and where it is paid from."
+msgstr "Fournisseur qui traite les commandes d’impression à la demande, coût de ces commandes et moyen de paiement."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Bank"
+msgstr "Banque"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "The bank the channels pay into and the wallet is topped up from. Its suspense account is where a payout waits."
+msgstr "Banque sur laquelle les canaux effectuent leurs versements et depuis laquelle le portefeuille est rechargé. Un versement attend sur son compte d’attente."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Where an entry for a payout or a top-up is written when no single journal holds the account it moves money out of or into. Otherwise it is written in the journal of that account: the channel's clearing journal, or the wallet."
+msgstr "Journal des écritures de versement ou de rechargement lorsqu’aucun journal ne porte à lui seul le compte de départ ou d’arrivée. Dans les autres cas, l’écriture est passée dans le journal de ce compte : le journal de passage du canal ou le portefeuille."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Where the money meets the bank"
+msgstr "Arrivée des fonds en banque"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "A channel collects for weeks and pays out once. These say where that payout waits for its statement line."
+msgstr "Un canal encaisse pendant des semaines et effectue un seul versement. Ces réglages indiquent où ce versement attend sa ligne de relevé."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Until registration, destination VAT accrues as a liability to be regularised rather than as VAT collected under a scheme the shop is not in."
+msgstr "Avant l’inscription, la TVA de destination est comptabilisée comme une dette à régulariser, et non comme une TVA collectée sous un régime auquel la boutique n’est pas inscrite."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Before registration"
+msgstr "Avant l’inscription"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "After registration"
+msgstr "Après l’inscription"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Sales outside the Union"
+msgstr "Ventes hors de l’Union européenne"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "A consumer buying goods and a business buying services are both untaxed for entirely different reasons. Nothing in a customer record tells them apart, so the position for consumer goods is named rather than deduced. Leave it empty to let the fiscal positions decide."
+msgstr "Un consommateur qui achète des biens et une entreprise qui achète des services ne paient pas de TVA, mais pour des raisons très différentes. Aucune donnée d’une fiche client ne les distingue : la position des biens vendus aux consommateurs est donc indiquée ici, et non déduite. Laissez ce champ vide pour que les positions fiscales décident."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "What a sale owes"
+msgstr "TVA due sur une vente"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.res_config_settings_view_form_b2c_ingest
+msgid "Goods dispatched from another Member State owe destination VAT from the first euro."
+msgstr "Les biens expédiés depuis un autre État membre sont soumis à la TVA de destination dès le premier euro."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Read the files"
+msgstr "Lire les fichiers"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Read every dropped file and report what it contains. Nothing outside this batch is changed."
+msgstr "Lit chaque fichier déposé et indique son contenu. Rien ne change en dehors de ce lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Read again"
+msgstr "Relire"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Read the files again, replacing what this batch found."
+msgstr "Relit les fichiers et remplace les résultats de ce lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Resolve products"
+msgstr "Résoudre les produits"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Map every line to the product it sold. Nothing outside this batch is changed."
+msgstr "Associe chaque ligne au produit vendu. Rien ne change en dehors de ce lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Resolve again"
+msgstr "Résoudre à nouveau"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Map the lines again after confirming a mapping or adding a product."
+msgstr "Associe à nouveau les lignes après la confirmation d’une association ou l’ajout d’un produit."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Confirm mappings"
+msgstr "Confirmer les associations"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Write the derived mappings as confirmed aliases, so the next sale of the same thing maps on its own."
+msgstr "Enregistre les associations déduites comme alias confirmés, afin que la prochaine vente du même article soit associée automatiquement."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Read the supplier"
+msgstr "Interroger le fournisseur"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Ask Printful what each order cost and when it shipped."
+msgstr "Demande à Printful le coût et la date d’expédition de chaque commande."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Check readiness"
+msgstr "Vérifier l’état de préparation"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Report what would make this drop post the wrong numbers."
+msgstr "Indique ce qui ferait comptabiliser des montants erronés par ce lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Apply"
+msgstr "Appliquer"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Create the contacts, the canonical orders, the sales and the stock this drop describes."
+msgstr "Crée les contacts, les commandes canoniques, les ventes et les mouvements de stock décrits par ce lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "This creates sales and moves stock. Apply the drop?"
+msgstr "Cette action crée des ventes et des mouvements de stock. Appliquer le lot ?"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Settle the drop"
+msgstr "Finaliser le lot"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Do everything that follows applying, in the order it has to happen: reconcile what the exports now say, invoice what shipped, restate what the processor converted, bill what the channel kept, settle what the supplier drew, and post what moved to the bank."
+msgstr "Exécute toutes les étapes qui suivent l’application, dans l’ordre nécessaire : met à jour les ventes selon les derniers exports, facture ce qui est expédié, convertit les encaissements au montant du prestataire de paiement, crée les factures fournisseur des sommes retenues par le canal, solde les prélèvements du fournisseur et comptabilise les mouvements vers la banque."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "This posts invoices, supplier documents and bank movements. Settle the drop?"
+msgstr "Cette action comptabilise des factures, des documents fournisseur et des mouvements bancaires. Finaliser le lot ?"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Reconcile"
+msgstr "Mettre à jour les ventes"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Send what these exports now say has shipped, and credit or cancel what they say was taken back. Step 1 of Settle the drop; here for when it is wanted alone."
+msgstr "Expédie ce que ces exports indiquent maintenant comme expédié, et établit un avoir ou annule la vente pour ce qu’ils indiquent comme repris. Étape 1 de Finaliser le lot ; ce bouton permet de l’exécuter seule."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "This can post credit notes and cancel sales. Reconcile the drop?"
+msgstr "Cette action peut comptabiliser des avoirs et annuler des ventes. Mettre à jour les ventes ?"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Invoice"
+msgstr "Facturer"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Invoice every sale whose goods have gone out, and hold the rest as an advance. Step 2 of Settle the drop."
+msgstr "Facture chaque vente dont les articles sont expédiés et conserve les autres sommes comme acomptes. Étape 2 de Finaliser le lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "This posts invoices. Invoice the drop?"
+msgstr "Cette action comptabilise des factures. Facturer le lot ?"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Convert receipts"
+msgstr "Convertir les encaissements"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Restate each payment the processor converted at what it became, and post the difference as an exchange gain or loss. Step 3 of Settle the drop."
+msgstr "Remplace chaque paiement converti par le prestataire par son montant après conversion, et comptabilise l’écart en gain ou perte de change. Étape 3 de Finaliser le lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Bill what was kept"
+msgstr "Créer les factures de commission"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Bill what each channel and each processor kept, for each month and currency this drop states. Step 4 of Settle the drop."
+msgstr "Crée les factures fournisseur des sommes retenues par chaque canal et chaque prestataire de paiement, pour chaque mois et chaque devise de ce lot. Étape 4 de Finaliser le lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Settle the supply"
+msgstr "Solder l’approvisionnement"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Bill the supplier for what this drop shows it drew on the wallet, and empty the wallet by exactly that. Step 5 of Settle the drop."
+msgstr "Crée la facture du fournisseur pour les prélèvements sur le portefeuille indiqués par ce lot, et diminue le portefeuille du même montant. Étape 5 de Finaliser le lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "This posts supplier documents. Settle what the wallet paid for?"
+msgstr "Cette action comptabilise des documents fournisseur. Solder ce que le portefeuille a payé ?"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Post what moved to the bank"
+msgstr "Comptabiliser les mouvements vers la banque"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Post an entry for each payout and each wallet top-up the statements state, so one bank line meets one entry. Step 6 of Settle the drop."
+msgstr "Comptabilise une écriture pour chaque versement et chaque rechargement du portefeuille indiqués par les relevés, afin qu’une ligne bancaire corresponde à une seule écriture. Étape 6 de Finaliser le lot."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Discard what this batch found and keep the dropped files."
+msgstr "Supprime les résultats de ce lot et conserve les fichiers déposés."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Sales"
+msgstr "Ventes"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Advances"
+msgstr "Acomptes"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Paid for, not shipped yet, so not a sale yet."
+msgstr "Commandes payées mais pas encore expédiées : ce ne sont donc pas encore des ventes."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Supply"
+msgstr "Approvisionnement"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "To the bank"
+msgstr "Vers la banque"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Payouts and top-ups, each waiting to meet one bank line."
+msgstr "Versements et rechargements, chacun en attente d’une ligne bancaire."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Name this drop"
+msgstr "Donnez un nom à ce lot"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "Coverage"
+msgstr "Couverture"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_form
+msgid "What was found"
+msgstr "Résultats"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_list
+msgid "Orders"
+msgstr "Commandes"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_list
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "New"
+msgstr "Nouveau"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_batch_list
+msgid "To resolve"
+msgstr "À résoudre"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_issue_list
+msgid "Add this value to the product's attribute and resolve again"
+msgstr "Ajoute cette valeur à l’attribut du produit et relance la résolution"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_issue_list
+msgid "Keep the fuller of the two records of this sale and retire the other"
+msgstr "Conserve le plus complet des deux enregistrements de cette vente et retire l’autre"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "Conflicting"
+msgstr "En conflit"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "Channel"
+msgstr "Canal"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_import_row_search
+msgid "Export"
+msgstr "Export"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "Compute"
+msgstr "Calculer"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "Read the quarter's invoices for what each destination is owed."
+msgstr "Lit les factures du trimestre pour calculer ce qui est dû à chaque destination."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "Say this return states what each country is owed and is ready to be filed."
+msgstr "Indique que cette déclaration contient ce qui est dû à chaque pays et qu’elle est prête à être déposée."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "Record that this return has been filed with the tax authority."
+msgstr "Enregistre que cette déclaration a été déposée auprès de l’administration fiscale."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+msgid "This shop is not registered for the One Stop Shop, so the VAT below\n                        is owed but not yet declared under it. It accrues to the account for\n                        liabilities to be regularised until registration."
+msgstr "Cette boutique n’est pas inscrite au guichet unique (OSS) : la TVA ci-dessous\n                        est due, mais elle n’est pas encore déclarée sous ce régime. Elle est imputée sur le compte\n                        des dettes à régulariser jusqu’à l’inscription."
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_list
+msgid "Taxable"
+msgstr "Base imposable"
+
+#. module: usl_b2c_ingest
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_form
+#: model_terms:ir.ui.view,arch_db:usl_b2c_ingest.view_b2c_oss_return_list
+msgid "VAT"
+msgstr "TVA"

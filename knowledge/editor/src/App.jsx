@@ -1,4 +1,4 @@
-import { Background, ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
+import { ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvider, SelectionMode, ViewportPortal, useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { FACING, arrange, beside, bounds, sameZones, tidied } from "./arrange.js";
@@ -8,19 +8,21 @@ import { useDrag } from "./drag.js";
 import { History, PastBar } from "./history.jsx";
 import { SlideBar, useSlides } from "./slides.jsx";
 import { starts } from "./starts.js";
-import { Distance } from "./distance.jsx";
+import { Distance, Grid } from "./distance.jsx";
 import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
 import {
     LINKS, LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isRecord, linkedTo, loosePoints, named, newId, onlyLink, pack, pictured,
-    recordKey, resized, textSize, touch, valueOf, zonesUnder,
+    recordKey, resized, textSize, touch, valueOf, whyRefused, zonesUnder,
 } from "./model.js";
 import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { copyPicture, picture, pictureScale } from "./picture.js";
-import { useRecords } from "./records.js";
+import { usePeople, useStatus } from "./people.js";
+import { usePinch } from "./pinch.js";
+import { refsOf, useRecords } from "./records.js";
 import { useStages } from "./stages.js";
 
 // Leaves room for the status, the people and the tools drawn over the canvas.
@@ -53,31 +55,8 @@ function useSame(value) {
     return last.current;
 }
 
-function usePeople(live) {
-    const [people, setPeople] = useState([]);
-    useEffect(() => {
-        let frame;
-        const update = ({ added = [], updated = [], removed = [] } = {}) => {
-            // One's own pointer moves all the time, and is not one of the others.
-            if ([...added, ...updated, ...removed].join() === String(live.doc.clientID)) {
-                return;
-            }
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(() =>
-                setPeople([...live.awareness.getStates()].filter(([id, state]) => id !== live.doc.clientID && state?.user).map(([id, state]) => ({ id, ...state })))
-            );
-        };
-        live.awareness.on("change", update);
-        update();
-        return () => {
-            cancelAnimationFrame(frame);
-            live.awareness.off("change", update);
-        };
-    }, [live]);
-    return people;
-}
-
 function Canvas({ live, host, element, t }) {
+    usePinch(element, TOUCH);
     const flow = useReactFlow();
     const now = useSyncExternalStore(live.subscribe, live.getState);
     // An earlier version on the screen: { id, when, nodes, edges }. It only shows.
@@ -89,7 +68,7 @@ function Canvas({ live, host, element, t }) {
     const { canWrite } = state;
     const people = usePeople(live);
     const fail = useCallback((error) => host.notify(error.expired ? t("Your Odoo session has expired. Sign in, then try again.") : error.message), [host, t]);
-    const known = useRecords(live, host, nodes, state, Boolean(past), fail);
+    const known = useRecords(live, host, useMemo(() => refsOf(nodes), [nodes]), state, !past, fail);
     const { keep } = known;
     const { records, edits, unsent } = useEdits(host, t, known);
     const [items, setItems] = useState([]);
@@ -208,8 +187,34 @@ function Canvas({ live, host, element, t }) {
         choose(cards.map(({ id }) => id));
         live.add({ nodes: cards, edges: arrows });
     };
-    const write = (id) => setTimeout(() => setEditing(id));
+    // The new card that somebody writes in before its field is there: among hundreds of cards, that takes a moment.
+    const opening = useRef(null);
+    const write = (id) => {
+        opening.current = id;
+        // Unless the next new card already waits for its own field.
+        setTimeout(() => (opening.current ?? id) === id && setEditing(id));
+    };
+    const writeEarly = (event) => {
+        const id = opening.current;
+        const text = live.text(id)?.toString();
+        const letter = event.key.length === 1 ? event.key : { Enter: "\n", Backspace: "" }[event.key];
+        if (event.key === "Escape" || text === undefined || !picked.current.has(id)) {
+            opening.current = null;
+            return false;
+        }
+        if (letter === undefined || event.metaKey || event.ctrlKey) {
+            return false;
+        }
+        event.preventDefault();
+        live.writeText(id, letter ? text + letter : [...text].slice(0, -1).join(""));
+        return true;
+    };
+    const undo = () => {
+        opening.current = null;
+        choosing(() => live.undo.undo());
+    };
     const remove = (cards, arrows) => {
+        opening.current = null;
         const gone = new Set([...cards.filter((node) => !node[LOCK]).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
         const cutOff = edges.filter(({ id, fromNode, toNode }) => gone.has(id) || gone.has(fromNode) || gone.has(toNode)).map(({ id }) => id);
         live.undo.stopCapturing();
@@ -427,8 +432,7 @@ function Canvas({ live, host, element, t }) {
                 await live.addImage(file, point.x, point.y);
                 point = { x: point.x + 30, y: point.y + 30 };
             } catch (error) {
-                const known = { size: t("“%s” is larger than 20 MB.", file.name), type: t("“%s” is not a PNG, JPEG, GIF or WebP image.", file.name) };
-                fail(known[error.message] ? new Error(known[error.message]) : error);
+                fail(whyRefused(error, file, t));
             }
         }
     };
@@ -508,7 +512,7 @@ function Canvas({ live, host, element, t }) {
     };
     /** With Ctrl or Cmd; the key alone says what it does. */
     const commands = {
-        z: (event) => choosing(() => (event.shiftKey ? live.undo.redo() : live.undo.undo())),
+        z: (event) => (event.shiftKey ? choosing(() => live.undo.redo()) : undo()),
         y: () => choosing(() => live.undo.redo()),
         d: duplicate,
         a: () => choose(nodes.map(({ id }) => id)),
@@ -524,8 +528,11 @@ function Canvas({ live, host, element, t }) {
             !target.closest("input, textarea, select, [contenteditable=true]") &&
             (host.isActive?.() ?? true);
         const onKey = (event) => {
+            if (event.defaultPrevented || !ours(event) || (opening.current && writeEarly(event))) {
+                return;
+            }
             // On many keyboards, [ and ] need the Option key.
-            if (event.defaultPrevented || (event.altKey && !/^[[\]]$/.test(event.key)) || !ours(event)) {
+            if (event.altKey && !/^[[\]]$/.test(event.key)) {
                 return;
             }
             if (presenting) {
@@ -646,7 +653,7 @@ function Canvas({ live, host, element, t }) {
     };
     const context = useMemo(
         // The stages of now say nothing about a card in an earlier version.
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, opening, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
         [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, taken, quick, past, presenting]
     );
     const list = (which) => {
@@ -680,30 +687,7 @@ function Canvas({ live, host, element, t }) {
     const stuck = !state.saved && live.refused;
     const saved = state.saved && !unsent;
     const download = () => live.download(host.project || "canvas");
-    // A moment without a word: most devices take a few milliseconds.
-    const loose = !state.kept && !state.saved && state.link !== "live";
-    const [unkept, setUnkept] = useState(false);
-    useEffect(() => {
-        const timer = setTimeout(() => setUnkept(loose), loose ? 1000 : 0);
-        return () => clearTimeout(timer);
-    }, [loose]);
-    const status = state.problem
-        ? t("The file cannot be read. Your changes are kept, and written once it is repaired.")
-        : loose && unkept
-          ? t("Not sent yet. Keep this tab open: this browser cannot keep your changes.")
-          : state.expired
-            ? t("Your Odoo session has expired. Your changes are kept on this device.")
-            : state.link === "offline"
-              ? t("Offline. Your changes are kept on this device and will be sent.")
-              : state.link === "denied"
-                ? t("You no longer have access to this canvas.")
-                : state.link === "connecting"
-                  ? t("Connecting…")
-                  : !now.canWrite
-                    ? t("Read only")
-                    : saved
-                      ? t("Saved")
-                      : t("Saving…");
+    const status = useStatus(state, saved, t) || (state.link === "connecting" ? t("Connecting…") : !now.canWrite ? t("Read only") : saved ? t("Saved") : t("Saving…"));
 
     return (
         <CanvasContext.Provider value={context}>
@@ -711,6 +695,7 @@ function Canvas({ live, host, element, t }) {
                 className={`uk-canvas ${isDrawing(tool) ? "is-drawing" : ""} ${tool === "hand" ? "is-hand" : ""} ${presenting ? "is-presenting" : ""}`}
                 {...drawing}
                 onPointerDownCapture={(event) => {
+                    opening.current = null;
                     event.target.closest(".react-flow__panel") || asked.current++;
                     drawing?.onPointerDownCapture(event);
                 }}
@@ -812,8 +797,8 @@ function Canvas({ live, host, element, t }) {
                 proOptions={{ hideAttribution: false }}
             >
                 <FirstView ready={shown} empty={!nodes.length} />
-                {!copying && <Distance element={element} items={items} />}
-                <Background gap={24} size={1.5} />
+                {!copying && <Distance element={element} items={items} pointer={pointer} />}
+                <Grid />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
                     <Draft draft={draft} ink={inks[tool]} />
@@ -838,7 +823,7 @@ function Canvas({ live, host, element, t }) {
                 )}
                 <Panel position="top-left" className="uk-status" role="status">
                     <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${saved ? "" : "is-busy"}`} />
-                    {status}
+                    <span title={status === t("Saved") && typeof state.inGit === "boolean" ? t(state.inGit ? "Also in Git" : "Not in Git yet") : undefined}>{status}</span>
                     {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
                     {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
                     {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
@@ -875,7 +860,7 @@ function Canvas({ live, host, element, t }) {
                 {canWrite && (
                     <Panel position="bottom-center" className="uk-bottom">
                         {tool === "task" && <TaskPicker host={host} t={t} fail={fail} onPick={addRecord} onClose={() => setTool("select")} />}
-                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={() => choosing(() => live.undo.undo())} redo={() => choosing(() => live.undo.redo())} />
+                        <Toolbar {...{ t, tool, setTool, inks }} without={host.discuss ? null : "comment"} setInk={(name, ink) => setInks((all) => ({ ...all, [name]: { ...all[name], ...ink } }))} onImage={() => pick("image")} undo={undo} redo={() => choosing(() => live.undo.redo())} />
                         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={({ target }) => (addFiles([...target.files]), (target.value = ""))} />
                     </Panel>
                 )}

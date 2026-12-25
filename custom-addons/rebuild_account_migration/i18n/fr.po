@@ -1097,6 +1097,7 @@ msgstr "Activation et diagnostic"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__res_company__rebuild_einvoice_readiness_status__activation_required
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_company_rebuild_einvoice_readiness_form
 msgid "Activation required"
 msgstr "Activation requise"
 
@@ -1368,7 +1369,9 @@ msgid "Analyse analytique"
 msgstr "Analyse analytique"
 
 #. module: rebuild_account_migration
+#. odoo-python
 #: model:ir.ui.menu,name:rebuild_account_migration.menu_rebuild_account_analysis
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
 msgid "Analysis"
 msgstr "Analyse"
 
@@ -1495,6 +1498,7 @@ msgstr "Tout partenaire"
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration__applicability
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_declaration_rule_form
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_declaration_search
 msgid "Applicability"
 msgstr "Applicabilité"
 
@@ -2868,7 +2872,7 @@ msgstr "Valeur de comparaison"
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__hr_expense__rebuild_next_step__done
 msgid "Complete"
-msgstr "Terminer"
+msgstr "Terminé"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_bank_matching_readonly_controls
@@ -3040,6 +3044,7 @@ msgstr "Conclusion"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__conditional
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__payment_required__conditional
 msgid "Conditional"
 msgstr "Conditionnel"
 
@@ -3122,7 +3127,7 @@ msgstr ""
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_move_form_entry_direction_guard
 msgid "Confirm exceptional direction"
-msgstr "Confirmer la direction exceptionnelle"
+msgstr "Confirmer le sens exceptionnel"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_form
@@ -3770,7 +3775,7 @@ msgstr "Conclusion de la décision"
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_assurance_decision__decision_summary
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_snapshot__decision_summary
 msgid "Decision Summary"
-msgstr "synthèse de la décision"
+msgstr "Synthèse de la décision"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_assurance_decision__declaration_id
@@ -4234,7 +4239,7 @@ msgstr "Compte analytique de répartition"
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__category__dividend
 msgid "Dividends / RCM"
-msgstr "Dividendes / MRC"
+msgstr "Dividendes / RCM"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__res_company__rebuild_corporate_tax_projection_profile__disabled
@@ -4483,7 +4488,7 @@ msgid ""
 "                    implicitly fixed at 1.0; generated rows are only needed for active\n"
 "                    foreign currencies."
 msgstr ""
-"Les taux de la BCE sont publiés les jours ouvrés de la zone euro. Remplir les tarifs manquants\n"
+"Les taux de la BCE sont publiés les jours ouvrés de la zone euro. Compléter les taux manquants\n"
 "                    importe chaque jour publié manquant depuis la limite de couverture via\n"
 "                    la dernière date disponible. L’EUR est la devise de la société et reste\n"
 "                    implicitement fixé à 1,0 ; les lignes générées ne sont nécessaires que pour les\n"
@@ -5063,7 +5068,7 @@ msgstr "Dépôt et examen des justificatifs"
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_rate_update_wizard_form
 msgid "Fill Missing Rates"
-msgstr "Remplir les tarifs manquants"
+msgstr "Compléter les taux manquants"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_update_action_guidance
@@ -5182,6 +5187,7 @@ msgstr "Premier exercice financier"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_report_export_wizard__period_preset__fiscal_year
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__period_basis__fiscal_year
 msgid "Fiscal Year"
 msgstr "Exercice"
 
@@ -5267,7 +5273,7 @@ msgstr "Nom du formulaire"
 #. module: rebuild_account_migration
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__cadence__is_instalments
 msgid "Four IS Instalments"
-msgstr "Quatre versements IS"
+msgstr "Quatre acomptes d’IS"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_closing_action_guidance
@@ -5611,7 +5617,7 @@ msgstr "Acomptes IS déjà en cours de règlement"
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__cash_projection_tax_prepayment_amount
 msgid "IS instalments already paid"
-msgstr "IS acomptes déjà payés"
+msgstr "Acomptes IS déjà payés"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__cash_projection_tax_recognized_liability_amount
@@ -5859,7 +5865,7 @@ msgstr ""
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration__instalment_number
 msgid "Instalment Number"
-msgstr "Numéro de versement"
+msgstr "Numéro d’acompte"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_declaration_rule_list_framework
@@ -8829,7 +8835,7 @@ msgstr "Compte de résultat"
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_deferral_form
 msgid "Progress"
-msgstr "En cours"
+msgstr "Avancement"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__cca_projected_balance_display
@@ -8874,7 +8880,7 @@ msgstr "Comportement proposé"
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_currency_rate_update_wizard__provider
 msgid "Provider"
-msgstr "Fournisseur"
+msgstr "Prestataire"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_einvoice_reception__provider_state
@@ -9031,7 +9037,7 @@ msgstr "État de préparation"
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_period__readiness_summary
 msgid "Readiness Summary"
-msgstr "synthèse de l'état de préparation"
+msgstr "Synthèse de l’état de préparation"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_closing_control_definition_form
@@ -9046,6 +9052,7 @@ msgstr "Effet sur l’état de préparation"
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_overview__hygiene_status__ready
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_overview__latest_closing_readiness__ready
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_reconcile_model_search
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
 msgid "Ready"
 msgstr "Prêt"
 
@@ -9176,6 +9183,7 @@ msgstr ""
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_state
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
 msgid "Receipt"
 msgstr "Justificatif"
 
@@ -9627,9 +9635,11 @@ msgid "Registration needs attention"
 msgstr "L'inscription nécessite une attention particulière"
 
 #. module: rebuild_account_migration
+#. odoo-python
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__res_company__rebuild_einvoice_readiness_status__registration_in_progress
 #: model:ir.model.fields.selection,name:rebuild_account_migration.selection__res_company__rebuild_einvoice_connection_status__registration_pending
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_company_rebuild_einvoice_readiness_form
+#: code:addons/rebuild_account_migration/models/einvoice_readiness.py:0
 msgid "Registration in progress"
 msgstr "Inscription en cours"
 
@@ -10540,9 +10550,7 @@ msgstr "Séquence de sections"
 msgid ""
 "Select a matched journal item and use Action → Unreconcile to undo its full "
 "or partial reconciliation."
-msgstr ""
-"Sélectionnez un lignes d’écriture correspondant et utilisez Action → Annuler"
-" le rapprochement pour annuler son rapprochement complet ou partiel."
+msgstr "Sélectionnez une ligne comptable lettrée, puis utilisez Action → Annuler le lettrage pour annuler son lettrage complet ou partiel."
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_bank_matching_readonly_controls
@@ -11516,7 +11524,7 @@ msgstr "Modèle technique"
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__technical_summary
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_report_definition__technical_summary
 msgid "Technical Summary"
-msgstr "synthèse technique"
+msgstr "Synthèse technique"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_einvoice_reception_form
@@ -12052,7 +12060,7 @@ msgstr "Contrôle de clôture comptable USL"
 #. module: rebuild_account_migration
 #: model:ir.model,name:rebuild_account_migration.model_rebuild_account_closing_period
 msgid "USL Accounting Closing Workspace"
-msgstr "espaces de clôture comptable USL"
+msgstr "Espace de clôture comptable USL"
 
 #. module: rebuild_account_migration
 #: model:ir.model,name:rebuild_account_migration.model_rebuild_account_overview
@@ -12561,7 +12569,7 @@ msgstr "Statut de validation"
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration__validation_summary
 msgid "Validation Summary"
-msgstr "synthèse de validation"
+msgstr "Synthèse de validation"
 
 #. module: rebuild_account_migration
 #: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_external_report_value_form
@@ -13022,10 +13030,12 @@ msgid "Companies kept in sync"
 msgstr "Sociétés synchronisées"
 
 #. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_bank_checkpoint
 msgid "Monthly bank statement"
 msgstr "Relevé bancaire mensuel"
 
 #. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_bank_checkpoint
 msgid "Open monthly statement"
 msgstr "Ouvrir le relevé mensuel"
 
@@ -13042,42 +13052,62 @@ msgid "An incomplete checkpoint weakens confidence that every bank movement for 
 msgstr "Un contrôle incomplet réduit la certitude que tous les mouvements bancaires du mois sont présents."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "Receive the %(period)s bank export"
 msgstr "Recevoir l’export bancaire de %(period)s"
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "The scheduled bank export has not been received by its expected delivery date."
 msgstr "L’export bancaire planifié n’a pas été reçu à la date prévue."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "Confirm the scheduled recipient in Shine and the Odoo bank-export address, then recover the export if needed."
 msgstr "Vérifiez le destinataire planifié dans Shine et l’adresse d’export bancaire Odoo, puis récupérez l’export si nécessaire."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "Expected on %(date)s."
 msgstr "Attendu le %(date)s."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "Review the %(period)s bank statement"
 msgstr "Vérifier le relevé bancaire de %(period)s"
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "Open the monthly bank statement, resolve the displayed discrepancy or source exception, then certify it."
 msgstr "Ouvrez le relevé bancaire mensuel, résolvez l’écart ou l’exception source affichée, puis certifiez-le."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "%(count)s open source exception(s); balance difference %(difference).2f."
 msgstr "%(count)s exception(s) source ouverte(s) ; écart de solde de %(difference).2f."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "A received export needs accounting review."
 msgstr "Un export reçu nécessite une vérification comptable."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "The bank statement is the monthly evidence that Odoo contains the complete bank movement population."
 msgstr "Le relevé bancaire atteste chaque mois qu’Odoo contient tous les mouvements bancaires."
 
 #. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/bank_statement_hygiene.py:0
 msgid "This is a bank-completeness checkpoint; it does not imply that every movement is matched to an invoice or payment."
 msgstr "Il s’agit d’un contrôle d’exhaustivité bancaire ; il ne signifie pas que chaque mouvement est rapproché d’une facture ou d’un paiement."
 
@@ -13711,6 +13741,7 @@ msgstr "Constats d’hygiène ouverts"
 
 #. module: rebuild_account_migration
 #: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__hygiene_issue_count
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_hygiene_form
 msgid "Open Hygiene Findings"
 msgstr "Constats d’hygiène ouverts"
 
@@ -14306,3 +14337,734 @@ msgstr ""
 #: code:addons/rebuild_account_migration/models/fec_export_wizard.py:0
 msgid "The FEC generator emitted a malformed row at line %(line)s."
 msgstr "Le générateur de FEC a produit une ligne mal formée à la ligne %(line)s."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_waived_at
+msgid "Receipt waived on"
+msgstr "Absence de justificatif acceptée le"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_waived_by_id
+msgid "Receipt waived by"
+msgstr "Absence de justificatif acceptée par"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_hr_expense__rebuild_receipt_waiver_reason
+msgid "Why no receipt can be provided"
+msgstr "Motif de l’absence de justificatif"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_hr_expense__rebuild_receipt_waiver_reason
+msgid "Documented decision to continue without a receipt. Clearing this text withdraws the decision and the receipt is required again."
+msgstr "Décision documentée de continuer sans justificatif. Si vous effacez ce texte, la décision est retirée et le justificatif redevient obligatoire."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_closing_control__saved_result
+msgid "Saved Result"
+msgstr "Résultat enregistré"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_rebuild_account_declaration__applicability_summary
+msgid "The reason this declaration applies, shown in the language of the reader. The saved reason stays in English."
+msgstr "Motif d’application de cette déclaration, affiché dans la langue du lecteur. Le motif enregistré reste en anglais."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration__preparation_status
+msgid "Preparation Status"
+msgstr "État de la préparation"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_rebuild_account_declaration_candidate_review_line__partner_vat
+msgid "VAT number of the customer, the key of its line in the DES return."
+msgstr "Numéro de TVA du client, clé de sa ligne dans la déclaration DES."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__deadline_rule
+msgid "Deadline Rule"
+msgstr "Règle de date limite"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__filing_channel
+msgid "Filing Channel"
+msgstr "Canal de dépôt"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__payment_required
+msgid "Payment Required"
+msgstr "Paiement requis"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__period_basis
+msgid "Period Basis"
+msgstr "Base de la période"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_rebuild_account_declaration_rule__period_basis
+msgid "Legal period used to create filing instances; it is independent from the accounting fiscal year."
+msgstr "Période légale utilisée pour créer les déclarations ; elle est indépendante de l’exercice comptable."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__secondary_threshold_amount
+msgid "Secondary Threshold"
+msgstr "Seuil secondaire"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_rebuild_account_declaration_rule__secondary_threshold_amount
+msgid "Additional statutory amount that must also be satisfied by the trigger."
+msgstr "Montant légal supplémentaire que le déclencheur doit aussi atteindre."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__supporting_form_codes
+msgid "Supporting Form Codes"
+msgstr "Codes des formulaires annexes"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_rebuild_account_declaration_rule__supporting_form_codes
+msgid "Forms and annexes filed as components of this obligation rather than as duplicate declarations."
+msgstr "Formulaires et annexes déposés comme éléments de cette obligation, et non comme déclarations en double."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__threshold_amount
+msgid "Primary Threshold"
+msgstr "Seuil principal"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_rebuild_account_declaration_rule__threshold_amount
+msgid "Statutory amount interpreted by the selected trigger, such as beneficiary payments, turnover or prior assessed tax."
+msgstr "Montant légal interprété selon le déclencheur sélectionné, par exemple les paiements aux bénéficiaires, le chiffre d’affaires ou l’impôt établi l’année précédente."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_declaration_rule__trigger_kind
+msgid "Trigger Kind"
+msgstr "Type de déclencheur"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__bank_checkpoint_next_action
+msgid "Bank Checkpoint Next Action"
+msgstr "Prochaine action du contrôle bancaire"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__bank_checkpoint_period
+msgid "Bank Checkpoint Period"
+msgstr "Période du contrôle bancaire"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_rebuild_account_overview__bank_checkpoint_status
+msgid "Bank Checkpoint Status"
+msgstr "État du contrôle bancaire"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_res_company__rebuild_cfe_monthly_payment
+msgid "CFE Paid Monthly"
+msgstr "CFE mensualisée"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_res_company__rebuild_cfe_monthly_payment
+msgid "Suppress the June CFE advance when the company uses the monthly payment scheme. The annual CFE balance notice remains scheduled."
+msgstr "Supprime l’acompte de CFE de juin lorsque la société paie par mensualités. L’avis de solde annuel de CFE reste planifié."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_res_company__rebuild_oss_registered
+msgid "Registered for the EU OSS Scheme"
+msgstr "Inscription au guichet unique de l’UE (OSS)"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_res_company__rebuild_oss_registered
+msgid "Generate OSS filing periods only after registration has been confirmed. Foreign or platform revenue alone never enables OSS."
+msgstr "Crée les périodes de déclaration OSS uniquement après la confirmation de l’inscription. Un chiffre d’affaires étranger ou issu de plateformes n’active jamais l’OSS à lui seul."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_res_company__rebuild_oss_registration_evidence
+msgid "OSS Registration Evidence"
+msgstr "Justificatif d’inscription à l’OSS"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,field_description:rebuild_account_migration.field_res_company__rebuild_vat_transition_date
+msgid "VAT Periodicity Transition Date"
+msgstr "Date de transition de la périodicité de TVA"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields,help:rebuild_account_migration.field_res_company__rebuild_vat_transition_date
+msgid "First transaction date governed by the next VAT periodicity. For a French simplified-regime company with a non-calendar financial year, this preserves the statutory 2027 transitional rule instead of switching blindly on 1 January."
+msgstr "Date de la première opération soumise à la nouvelle périodicité de TVA. Pour une société française au régime simplifié dont l’exercice ne suit pas l’année civile, cette date respecte la règle transitoire légale de 2027 et évite un changement automatique au 1er janvier."
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__hr_expense__rebuild_receipt_state__waived
+msgid "Waived"
+msgstr "Sans justificatif (motivé)"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration__filing_status__ready
+msgid "Ready to File"
+msgstr "Prêt à déposer"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_candidate_review__kind__das2
+msgid "DAS2"
+msgstr "DAS2"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_candidate_review__kind__des
+msgid "DES"
+msgstr "DES"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__category__eu_services
+msgid "EU Services"
+msgstr "Services UE"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__category__legacy
+msgid "Legacy / Retired Workflow"
+msgstr "Processus ancien ou retiré"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__category__local_tax
+msgid "French Local Business Taxes"
+msgstr "Impôts locaux des entreprises"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__category__third_party_reporting
+msgid "Third-party Reporting"
+msgstr "Déclaration des sommes versées à des tiers"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__ca12_calendar
+msgid "Calendar CA12"
+msgstr "CA12 sur l’année civile"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__ca12_fiscal
+msgid "Fiscal-year CA12-E"
+msgstr "CA12-E sur l’exercice"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__cfe_balance
+msgid "CFE Annual Balance"
+msgstr "Solde annuel de CFE"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__cfe_creation
+msgid "CFE Initial Declaration"
+msgstr "Déclaration initiale de CFE"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__das2_campaign
+msgid "DAS2 Annual Campaign"
+msgstr "Campagne annuelle DAS2"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__des_tenth_workday
+msgid "10th Working Day of Following Month"
+msgstr "10e jour ouvrable du mois suivant"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__fiscal_default
+msgid "Fiscal-period Default"
+msgstr "Règle par défaut de l’exercice"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__is_balance
+msgid "IS Balance"
+msgstr "Solde d’IS"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__is_instalments
+msgid "IS Instalment Band"
+msgstr "Échéances des acomptes d’IS"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__next_month_15
+msgid "15th of Following Month"
+msgstr "15 du mois suivant"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__next_year_feb_15
+msgid "15 February Following Year"
+msgstr "15 février de l’année suivante"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__quarter_next_month_end
+msgid "End of Month Following Quarter"
+msgstr "Fin du mois qui suit le trimestre"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__result_return
+msgid "Result Return with Teleprocedure Extension"
+msgstr "Déclaration de résultat avec délai supplémentaire de télétransmission"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__deadline_rule__vat_instalment
+msgid "VAT Instalment Portal Window"
+msgstr "Période de télépaiement des acomptes de TVA"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__filing_channel__customs
+msgid "French Customs"
+msgstr "Douane française"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__filing_channel__edi
+msgid "EDI"
+msgstr "EDI"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__filing_channel__efi
+msgid "EFI"
+msgstr "EFI"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__filing_channel__portal
+msgid "Specialized Portal"
+msgstr "Portail spécialisé"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__payment_required__no
+msgid "No"
+msgstr "Non"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__payment_required__yes
+msgid "Yes"
+msgstr "Oui"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__period_basis__calendar_month
+msgid "Calendar Month"
+msgstr "Mois civil"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__period_basis__calendar_quarter
+msgid "Calendar Quarter"
+msgstr "Trimestre civil"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__period_basis__calendar_year
+msgid "Calendar Year"
+msgstr "Année civile"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__period_basis__event
+msgid "Dated Event"
+msgstr "Événement daté"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__always
+msgid "Always for Matching Profile"
+msgstr "Toujours pour les profils correspondants"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__cfe_annual
+msgid "Annual CFE Notice"
+msgstr "Avis annuel de CFE"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__cfe_prior_liability
+msgid "Prior CFE Liability"
+msgstr "CFE due l’année précédente"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__company_creation
+msgid "Company Creation"
+msgstr "Création de la société"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__cvae_prior_liability
+msgid "Prior CVAE Liability"
+msgstr "CVAE due l’année précédente"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__cvae_turnover_threshold
+msgid "CVAE Turnover Threshold"
+msgstr "Seuil de chiffre d’affaires pour la CVAE"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__das2_threshold
+msgid "DAS2 Review Threshold"
+msgstr "Seuil de vérification DAS2"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__dividend_transactions
+msgid "RCM Transactions"
+msgstr "Opérations sur RCM"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__eu_b2b_services
+msgid "Qualifying EU B2B Services"
+msgstr "Services B2B intracommunautaires à déclarer"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__not_first_fiscal_year
+msgid "After First Fiscal Year"
+msgstr "Après le premier exercice"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__oss_registration
+msgid "Confirmed OSS Registration"
+msgstr "Inscription OSS confirmée"
+
+#. module: rebuild_account_migration
+#: model:ir.model.fields.selection,name:rebuild_account_migration.selection__rebuild_account_declaration_rule__trigger_kind__vat_transition
+msgid "VAT Regime Transition"
+msgstr "Changement de régime de TVA"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_declaration_form
+msgid "<span class=\"o_usl_declaration_basis_icon fa fa-balance-scale\" title=\"Applicability and deadline\" aria-hidden=\"true\"/>"
+msgstr "<span class=\"o_usl_declaration_basis_icon fa fa-balance-scale\" title=\"Applicabilité et date limite\" aria-hidden=\"true\"/>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_account_declaration_search
+msgid "Preparation"
+msgstr "Préparation"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
+msgid "<strong>Next step: attach the receipt.</strong>\n                    Evidence is required before submission, approval or posting so the reviewer can verify the expense. If no receipt can be obtained, explain why in the Receipt section below and confirm continuing without one; the decision is recorded with your name. If this category legitimately never needs a receipt, an Expense Manager must update the category policy."
+msgstr "<strong>Étape suivante : joignez le justificatif.</strong>\n                    Un justificatif est obligatoire avant la soumission, l’approbation ou la comptabilisation, afin que la dépense puisse être vérifiée. Si vous ne pouvez pas obtenir de justificatif, expliquez pourquoi dans la section Justificatif ci-dessous et confirmez la poursuite sans justificatif ; la décision est enregistrée avec votre nom. Si cette catégorie ne nécessite jamais de justificatif, un responsable des notes de frais doit modifier la règle de la catégorie."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
+msgid "<strong>Continuing without a receipt.</strong>\n                    A documented decision replaces the receipt for this expense; the reason, the person who confirmed it and the time are recorded below and in the history. Attach the receipt if it becomes available."
+msgstr "<strong>Poursuite sans justificatif.</strong>\n                    Une décision documentée remplace le justificatif de cette dépense ; le motif, la personne qui l’a confirmée et l’heure sont enregistrés ci-dessous et dans l’historique. Joignez le justificatif s’il devient disponible."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
+msgid "Explain why no receipt can be provided, for example a lost paper ticket or a provider that issues none."
+msgstr "Expliquez pourquoi aucun justificatif ne peut être fourni, par exemple un ticket papier perdu ou un prestataire qui n’en émet pas."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
+msgid "Confirm: continue without a receipt"
+msgstr "Confirmer : continuer sans justificatif"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
+msgid "Record the documented decision to submit, approve and post this expense without a receipt."
+msgstr "Enregistre la décision documentée de soumettre, d’approuver et de comptabiliser cette dépense sans justificatif."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_form_guidance
+msgid "No receipt will be attached to this expense. The reason you wrote, your name and the time are recorded on the expense and in its history for the reviewer. Continue without a receipt?"
+msgstr "Aucun justificatif ne sera joint à cette dépense. Le motif que vous avez saisi, votre nom et l’heure sont enregistrés sur la dépense et dans son historique pour la personne qui la vérifie. Continuer sans justificatif ?"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_search
+msgid "Receipt waived"
+msgstr "Sans justificatif (motivé)"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_expense_search
+msgid "Expenses continuing without a receipt after a documented decision."
+msgstr "Dépenses poursuivies sans justificatif après une décision documentée."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
+msgid "<span class=\"text-muted\">Bank review</span>"
+msgstr "<span class=\"text-muted\">Vérification bancaire</span>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
+msgid "<span class=\"text-muted\">To match</span>"
+msgstr "<span class=\"text-muted\">À rapprocher</span>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
+msgid "<span class=\"text-muted\">Draft invoices</span>"
+msgstr "<span class=\"text-muted\">Factures clients en brouillon</span>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
+msgid "<span class=\"text-muted\">Draft bills</span>"
+msgstr "<span class=\"text-muted\">Factures fournisseurs en brouillon</span>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
+msgid "<span class=\"text-muted\">Expenses</span>"
+msgstr "<span class=\"text-muted\">Notes de frais</span>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_accounting_home_kanban
+msgid "<span class=\"text-muted\">Closing blockers</span>"
+msgstr "<span class=\"text-muted\">Points bloquant la clôture</span>"
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_rate_update_wizard_form
+msgid "ECB rates are published on euro-area business days. Fill Missing Rates\n                    imports every missing published day from the coverage boundary through\n                    the latest available date. Provider-controlled ECB rates stay aligned\n                    across companies with the same base currency. Manual and\n                    transaction-specific rates remain company-specific."
+msgstr "Les taux de la BCE sont publiés les jours ouvrés de la zone euro. Compléter les taux manquants\n                    importe chaque jour publié manquant, de la limite de couverture à\n                    la dernière date disponible. Les taux de la BCE gérés par le prestataire restent alignés\n                    entre les sociétés de même devise de base. Les taux manuels et\n                    propres à une transaction restent propres à chaque société."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_update_action_guidance
+msgid "Save this company's provider, schedule and same-currency sharing policy."
+msgstr "Enregistre le prestataire, la planification et la règle de partage par devise de cette société."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_update_action_guidance
+msgid "Fill every missing published ECB business-day rate for the displayed companies. Restored, manual and transaction-specific rates are preserved."
+msgstr "Complète chaque taux publié manquant de la BCE, par jour ouvré, pour les sociétés affichées. Les taux restaurés, manuels et propres à une transaction sont conservés."
+
+#. module: rebuild_account_migration
+#: model_terms:ir.ui.view,arch_db:rebuild_account_migration.view_rebuild_currency_update_action_guidance
+msgid "Open the synchronized companies' dated currency-rate history and provider evidence."
+msgstr "Ouvre l’historique daté des taux de change des sociétés synchronisées et les preuves du prestataire."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/accounting_overview_actions.py:0
+msgid "Bank Items to Review"
+msgstr "Éléments bancaires à vérifier"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/accounting_overview_actions.py:0
+msgid "Accounting Hygiene is not available."
+msgstr "L’hygiène comptable n’est pas disponible."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/currency_rate_provider.py:0
+msgid "ECB rates were synchronized through %(date)s for %(companies)s."
+msgstr "Les taux de la BCE ont été synchronisés jusqu’au %(date)s pour %(companies)s."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "%(name)s must contain at most %(maximum)s axes."
+msgstr "%(name)s : %(maximum)s axes au maximum."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Pivot axes must be strings."
+msgstr "Les axes du tableau croisé doivent être du texte."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot axis %s is not allowed."
+msgstr "L’axe %s n’est pas autorisé dans le tableau croisé."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot interval is not allowed."
+msgstr "L’intervalle du tableau croisé n’est pas autorisé."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Pivot axes must be unique."
+msgstr "Chaque axe du tableau croisé doit être unique."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot export request must be an object."
+msgstr "La demande d’export du tableau croisé doit être un objet."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot export contains unknown fields."
+msgstr "L’export du tableau croisé contient des champs inconnus."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Row axes"
+msgstr "Axes des lignes"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Column axes"
+msgstr "Axes des colonnes"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "A pivot axis cannot be used on both sides."
+msgstr "Un axe ne peut pas être utilisé à la fois en ligne et en colonne."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot measures are not allowed."
+msgstr "Les mesures du tableau croisé ne sont pas autorisées."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot domain is too large."
+msgstr "Le domaine du tableau croisé est trop volumineux."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "You cannot export this company’s analytic data."
+msgstr "Vous ne pouvez pas exporter les données analytiques de cette société."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot context must be an object."
+msgstr "Le contexte du tableau croisé doit être un objet."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "The pivot ordering is invalid."
+msgstr "Le tri du tableau croisé n’est pas valide."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Not specified"
+msgstr "Non précisé"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Count"
+msgstr "Nombre"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Total · %s"
+msgstr "Total · %s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "This pivot is too wide for an official PDF. Reduce the periods or measures to 29 value columns."
+msgstr "Ce tableau croisé est trop large pour un PDF officiel. Réduisez les périodes ou les mesures à 29 colonnes de valeurs."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Grand total"
+msgstr "Total général"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Analytic analysis"
+msgstr "Analyse analytique"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Current pivot state"
+msgstr "État actuel du tableau croisé"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Generated on demand"
+msgstr "Généré à la demande"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Company: %s"
+msgstr "Société : %s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "None"
+msgstr "Aucun"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Rows: %s"
+msgstr "Lignes : %s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Columns: %s"
+msgstr "Colonnes : %s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Measures: %s"
+msgstr "Mesures : %s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Analytic matrix"
+msgstr "Matrice analytique"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Analytic matrix — continued"
+msgstr "Matrice analytique — suite"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "No data for the selected scope."
+msgstr "Aucune donnée pour le périmètre sélectionné."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/analytic_pivot_export.py:0
+msgid "Snapshot recomputed by Odoo from the selected axes, measures, domain, and active company access rules."
+msgstr "Instantané recalculé par Odoo selon les axes, les mesures et le domaine sélectionnés, ainsi que les règles d’accès de la société active."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/operational_extensions.py:0
+msgid "Attach a receipt before continuing with: %(expenses)s. If no receipt can be obtained, explain why in the Receipt section of the expense and confirm continuing without one."
+msgstr "Joignez un justificatif avant de continuer avec : %(expenses)s. Si vous ne pouvez pas en obtenir, expliquez pourquoi dans la section Justificatif de la dépense et confirmez la poursuite sans justificatif."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/operational_extensions.py:0
+msgid "%s already has a receipt attached."
+msgstr "%s a déjà un justificatif joint."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/operational_extensions.py:0
+msgid "The category of %s does not require a receipt."
+msgstr "La catégorie de %s ne nécessite pas de justificatif."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/operational_extensions.py:0
+msgid "Explain why no receipt can be provided for %s before confirming the decision."
+msgstr "Expliquez pourquoi aucun justificatif ne peut être fourni pour %s avant de confirmer la décision."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/operational_extensions.py:0
+msgid "Decision recorded: this expense continues without a receipt. Reason: %s"
+msgstr "Décision enregistrée : cette dépense continue sans justificatif. Motif : %s"
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/models/operational_extensions.py:0
+msgid "You have already imported this file, or this file only contains already imported transactions."
+msgstr "Vous avez déjà importé ce fichier, ou ce fichier ne contient que des transactions déjà importées."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/controllers/analytic_pivot.py:0
+msgid "Invalid analytic pivot request."
+msgstr "Demande de tableau croisé analytique non valide."
+
+#. module: rebuild_account_migration
+#. odoo-python
+#: code:addons/rebuild_account_migration/controllers/analytic_pivot.py:0
+msgid "Analytic analysis.pdf"
+msgstr "Analyse analytique.pdf"

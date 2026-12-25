@@ -673,6 +673,22 @@ msgid "Pocket ID issuer"
 msgstr "Émetteur Pocket ID"
 
 #. module: usl_pocketid
+#: model:ir.model.fields,field_description:usl_pocketid.field_res_users__usl_oauth_session_key
+msgid "OAuth session key"
+msgstr "Clé de session OAuth"
+
+#. module: usl_pocketid
+#: model:ir.model.fields,help:usl_pocketid.field_res_users__usl_oauth_session_key
+msgid ""
+"Every session of the user depends on this value. It is empty until a security "
+"change, such as an archived user or a removed access token, and each such "
+"change sets a new value."
+msgstr ""
+"Chaque session de l'utilisateur dépend de cette valeur. Elle est vide "
+"jusqu'à un changement de sécurité, comme l'archivage de l'utilisateur ou la "
+"suppression du jeton d'accès, et chaque changement en définit une nouvelle."
+
+#. module: usl_pocketid
 #: model:ir.model.fields,field_description:usl_pocketid.field_res_users__usl_pocketid_access
 msgid "Pocket ID login enabled"
 msgstr "Connexion Pocket ID activée"
@@ -1541,6 +1557,22 @@ msgstr ""
 #. module: usl_pocketid
 #. odoo-python
 #: code:addons/usl_pocketid/models/res_users.py:0
+msgid "Your session has ended. Sign in again."
+msgstr "Votre session est terminée. Connectez-vous à nouveau."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/res_users.py:0
+msgid ""
+"You sign in with Pocket ID. Change your password, passkeys, and second factor "
+"in Pocket ID."
+msgstr ""
+"Vous vous connectez avec Pocket ID. Modifiez votre mot de passe, vos clés "
+"d’accès et votre second facteur dans Pocket ID."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/models/res_users.py:0
 msgid "You can only open Pocket ID for your own account."
 msgstr "Vous pouvez ouvrir Pocket ID uniquement pour votre propre compte."
 
@@ -1567,3 +1599,18 @@ msgstr "La société par défaut doit faire partie des sociétés autorisées."
 #: code:addons/usl_pocketid/models/sender_alias.py:0
 msgid "Open the message sent to %(email)s within 24 hours."
 msgstr "Ouvrez le message envoyé à %(email)s dans les 24 heures."
+
+#. module: usl_pocketid
+#. odoo-python
+#: code:addons/usl_pocketid/controllers/main.py:0
+msgid "Your account changed during the sign-in. Sign in again."
+msgstr "Votre compte a été modifié pendant la connexion. Connectez-vous à nouveau."
+
+#. module: usl_pocketid
+#: model_terms:ir.ui.view,arch_db:usl_pocketid.portal_my_security
+msgid ""
+"You sign in with Pocket ID, so you cannot delete your account here. To delete "
+"it, contact an administrator."
+msgstr ""
+"Vous vous connectez avec Pocket ID, vous ne pouvez donc pas supprimer votre "
+"compte ici. Pour le supprimer, contactez un administrateur."

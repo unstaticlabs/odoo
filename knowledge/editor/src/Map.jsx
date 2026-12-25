@@ -1,14 +1,16 @@
 // The "Canvas" view of projects and tasks: the look of the shared canvas, over
 // what Odoo answers. Nothing here is stored but where a person was, and the moves
 // Odoo has not received yet.
-import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore } from "@xyflow/react";
+import { Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore } from "@xyflow/react";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Menu, PictureChoices, ZoomBar } from "./bars.jsx";
+import { Grid } from "./distance.jsx";
 import { Icon } from "./icons.jsx";
 import { CARD, FURTHEST, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
 import { Button, CanvasContext, TaskBody } from "./nodes.jsx";
 import { copyPicture, picture } from "./picture.js";
+import { usePinch } from "./pinch.js";
 
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches;
 const STILL = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -70,6 +72,7 @@ function ZoomValue({ element }) {
 }
 
 function TheMap({ host, element, t, handle }) {
+    usePinch(element, TOUCH);
     const flow = useReactFlow();
     const [data, setData] = useState(EMPTY);
     const [status, setStatus] = useState("loading");
@@ -439,7 +442,7 @@ function TheMap({ host, element, t, handle }) {
                 proOptions={{ hideAttribution: false }}
             >
                 <ZoomValue element={element} />
-                <Background gap={24} size={1.5} />
+                <Grid />
                 {/* Alone, the first step only says the title of the page again. */}
                 {steps.length > 1 && (
                     <Panel position="top-left" className="uk-status uk-path">

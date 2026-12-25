@@ -152,10 +152,19 @@ class ResUsers(models.Model):
         return action
 
     def _check_credentials(self, credential, env):
+        # Odoo calls this method on an empty recordset for the current user.
+        self = self or self.browse(self.env.uid)  # noqa: PLW0642
         self.ensure_one()
-        if self.usl_is_ai_agent and env.get("interactive", True):
+        # The second step of a sign-in runs as the public user.
+        if self.sudo().usl_is_ai_agent and env.get("interactive", True):
             raise AccessDenied()
         return super()._check_credentials(credential, env)
+
+    def _usl_pending_sign_in_values(self):
+        return (
+            *super()._usl_pending_sign_in_values(),
+            ("ai_agent", self.sudo().usl_is_ai_agent),
+        )
 
     def _get_auth_methods(self):
         self.ensure_one()

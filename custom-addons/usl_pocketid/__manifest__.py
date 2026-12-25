@@ -1,7 +1,7 @@
 {
     "name": "USL Pocket ID SSO",
     "summary": "Hardened Pocket ID OIDC login and governed identity linking",
-    "version": "saas~19.3.1.4.5",
+    "version": "saas~19.3.1.4.8",
     "category": "Tools",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
@@ -27,6 +27,7 @@
         "views/sender_alias_views.xml",
         "views/sender_alias_templates.xml",
         "views/login_templates.xml",
+        "views/portal_templates.xml",
     ],
     "assets": {
         "usl_pocketid._assets_check_identity": [

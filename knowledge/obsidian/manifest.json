@@ -3,7 +3,7 @@
 	"name": "USL Canvas",
 	"version": "0.1.0",
 	"minAppVersion": "1.11.4",
-	"description": "Open shared canvases live, together with the people working on them in Odoo.",
+	"description": "Open shared canvases live, together with the people working on them in Odoo, and show the Odoo records that notes link to.",
 	"author": "Unstatic Labs",
 	"isDesktopOnly": true
 }

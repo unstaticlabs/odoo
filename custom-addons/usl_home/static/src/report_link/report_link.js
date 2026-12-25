@@ -4,6 +4,7 @@ import { SearchModel } from "@web/search/search_model";
 import { getGroupBy } from "@web/search/utils/group_by";
 import { GROUPABLE_TYPES } from "@web/search/utils/misc";
 import { GraphController } from "@web/views/graph/graph_controller";
+import { GraphModel } from "@web/views/graph/graph_model";
 import { PivotController } from "@web/views/pivot/pivot_controller";
 import { computeReportMeasures, processMeasure } from "@web/views/utils";
 
@@ -52,6 +53,22 @@ function isGroupBy(spec, fields) {
     }
 }
 
+/**
+ * A pivot loads the definition of the properties it shows. Until then, the type of a property is
+ * unknown, and its interval ("properties.due:month") can only be checked by itself.
+ */
+function isPivotGroupBy(spec, fields) {
+    if (isGroupBy(spec, fields)) {
+        return true;
+    }
+    try {
+        const { fieldName } = getGroupBy(spec);
+        return !fields[fieldName] && isGroupBy(fieldName, fields);
+    } catch {
+        return false;
+    }
+}
+
 const isBoolean = (value) => typeof value === "boolean";
 const isMeasure = (value, fields, declared) =>
     typeof value === "string" &&
@@ -80,8 +97,8 @@ const SETTINGS = {
     },
     pivot: {
         pivot_measures: listOf(isMeasure),
-        pivot_column_groupby: listOf(isGroupBy),
-        pivot_row_groupby: listOf(isGroupBy),
+        pivot_column_groupby: listOf(isPivotGroupBy),
+        pivot_row_groupby: listOf(isPivotGroupBy),
     },
 };
 
@@ -144,14 +161,26 @@ patch(SearchModel.prototype, {
 // Writing the address
 //-----------------------------------------------------------------------------
 
-/** "create_date" and "create_date:month" are the same group of a chart. */
+/**
+ * The groups of a chart, as its model computes them: "create_date" is "create_date:month", and
+ * only the finest interval of a date is kept.
+ */
 function specs(groupBys, fields) {
-    return groupBys.map((gb) => {
-        if (typeof gb !== "string") {
-            return gb.spec;
-        }
-        return isGroupBy(gb, fields) ? getGroupBy(gb, fields).spec : gb;
-    });
+    if (groupBys.some((gb) => typeof gb === "string" && !isGroupBy(gb, fields))) {
+        return groupBys.map((gb) => gb.spec ?? gb); // the model cannot compute these
+    }
+    const metaData = { fields, groupBy: groupBys };
+    GraphModel.prototype._normalize(metaData);
+    return metaData.groupBy.map((gb) => gb.spec);
+}
+
+/** The default filters of the action are all removed: a plain address would bring them back. */
+function isWithoutDefaultFilters({ query, searchItems }) {
+    const isDefault = (item) => item.isDefault && item.type !== "favorite";
+    return (
+        Object.values(searchItems).some(isDefault) &&
+        !query.some(({ searchItemId }) => isDefault(searchItems[searchItemId]))
+    );
 }
 
 /** What the view shows, in the terms of a favorite. */
@@ -199,7 +228,7 @@ function useReportLink(viewType, controller) {
         fields
     );
     const urlRows = parseJSON(urlGroupBy, []);
-    if (viewType === "pivot" && urlRows.length && listOf(isGroupBy)(urlRows, fields)) {
+    if (viewType === "pivot" && urlRows.length && listOf(isPivotGroupBy)(urlRows, fields)) {
         settings[rowsKey] = urlRows; // else the default rows of the action win at the first load
     }
 
@@ -270,26 +299,36 @@ function useReportLink(viewType, controller) {
         const replaced = Object.values(searchItems).some(
             (item) => item.type === "favorite" && item.isDefault
         );
-        const viewSettings = {};
+        const allSettings = {};
+        const changedSettings = {};
         for (const key of keys) {
             const isUnused =
                 viewType === "graph" &&
                 ((shown.graph_mode === "pie" && ["graph_order", "graph_stacked"].includes(key)) ||
                     (shown.graph_mode !== "line" && key === "graph_cumulated"));
             const plain = key in globalContext ? processMeasure(globalContext[key]) : linkDefaults[key];
-            if (!isUnused && (replaced || !same(shown[key], plain))) {
-                viewSettings[key] = shown[key];
+            if (!isUnused) {
+                allSettings[key] = shown[key];
+                if (!same(shown[key], plain)) {
+                    changedSettings[key] = shown[key];
+                }
             }
         }
         const rows = shown[rowsKey];
         if (rows.length) {
-            delete viewSettings[rowsKey];
+            delete allSettings[rowsKey];
+            delete changedSettings[rowsKey];
         }
+        const viewSettings = replaced ? allSettings : changedSettings;
         const isPlain = !searchModel.groupBy.length && !replaced && same(rows, plainRows());
         searchModel.reportURLState = {
             groupBy: rows.length && !isPlain ? JSON.stringify(rows) : undefined,
             viewContext: Object.keys(viewSettings).length ? JSON.stringify(viewSettings) : undefined,
         };
+        const isPlainAddress = Object.values(searchModel.getURLState()).every((value) => !value);
+        if (isPlainAddress && isWithoutDefaultFilters(searchModel)) {
+            searchModel.reportURLState.viewContext = JSON.stringify(allSettings);
+        }
         controller.props.updateActionState(searchModel.getURLState());
     }
 
