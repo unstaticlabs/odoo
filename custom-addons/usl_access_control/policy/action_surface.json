@@ -133441,7 +133441,7 @@
           "path": "addons/portal/models/portal_mixin.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -146759,7 +146759,7 @@
           "path": "addons/portal/models/portal_mixin.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -407479,7 +407479,7 @@
           "path": "odoo/addons/base/models/ir_ui_view.py"
         },
         {
-          "line": 445,
+          "line": 455,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -530137,7 +530137,7 @@
           "path": "addons/bus/models/ir_http.py"
         },
         {
-          "line": 287,
+          "line": 292,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -614442,7 +614442,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 438,
+          "line": 448,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -819955,7 +819955,7 @@
           "path": "addons/portal/models/portal_mixin.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -878026,7 +878026,7 @@
           "path": "addons/project/models/project_milestone.py"
         },
         {
-          "line": 415,
+          "line": 425,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -878177,7 +878177,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 409,
+          "line": 419,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -882880,7 +882880,7 @@
           "path": "addons/project/models/project_project.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -898736,7 +898736,7 @@
         "rpc:project.task.sudo",
         "rpc:project.task.with_context"
       ],
-      "digest": "a1a1d880b31b6b94cc5d436104e856c957a46aa5b33a7f8733f152ac2e5a7fab",
+      "digest": "b10b779b9155c7fddd089939dc842fd43bc1c92fa2d33780c535506910138b7f",
       "guards": [],
       "key": "rpc:project.task.copy",
       "kind": "rpc",
@@ -898749,7 +898749,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "1789b15ce98143a2cf8f35a8aa70fd56077f37a17aa4c972c08d24ee39e25f6a",
+      "runtime_digest": "80eb5013ce6c2487803c07532c2ac6e0f35b136f20c8030775f87113756b78cd",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -898757,7 +898757,7 @@
       ],
       "sources": [
         {
-          "line": 375,
+          "line": 381,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -899835,7 +899835,7 @@
           "path": "addons/project/models/project_task.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -899937,7 +899937,7 @@
           "path": "addons/project/models/project_task.py"
         },
         {
-          "line": 366,
+          "line": 372,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -909430,7 +909430,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 371,
+          "line": 377,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -928394,7 +928394,7 @@
           "path": "addons/portal/models/portal_mixin.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1109981,7 +1109981,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 456,
+          "line": 466,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1142412,7 +1142412,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 572,
+          "line": 586,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1158258,7 +1158258,7 @@
           "path": "odoo/orm/models.py"
         },
         {
-          "line": 485,
+          "line": 499,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1170406,7 +1170406,7 @@
           "path": "custom-addons/usl_sign/models/pocketid.py"
         },
         {
-          "line": 490,
+          "line": 504,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1190779,7 +1190779,7 @@
           "path": "addons/portal/models/portal_mixin.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1213752,7 +1213752,7 @@
           "path": "addons/portal/models/portal_mixin.py"
         },
         {
-          "line": 427,
+          "line": 437,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         },
         {
@@ -1693192,7 +1693192,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 445,
+          "line": 455,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693207,13 +1693207,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 297,
+          "line": 302,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
     },
     {
-      "digest": "64832bac85606b4ba95fa54b8d5dcaf5eea17488e0031face7e982309c8fba32",
+      "digest": "f1ab26636ac0e75c5205d5f0c831e355abcdcdb381f47d9357d5447d94333851",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_kept_out:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1693222,7 +1693222,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 337,
+          "line": 342,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693240,7 +1693240,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 415,
+          "line": 425,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693258,7 +1693258,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 415,
+          "line": 425,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693276,7 +1693276,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 415,
+          "line": 425,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693291,13 +1693291,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 384,
+          "line": 394,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
     },
     {
-      "digest": "f061b8f6f413294d87ab229cfe9723db0b736f04548c7f751c30f3831513eb26",
+      "digest": "287a1ea6d14ee046cb8cfc0b4f25df479a70f19ff3a9f4c67ab4d6a7c580ff61",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1693309,13 +1693309,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 375,
+          "line": 381,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
     },
     {
-      "digest": "a91da30ef5011c36f9fa12b82b2195adb359bb5c82d3997042b427d5772e5aee",
+      "digest": "d5a3cad6fb826ce893dd380daa9bcff19cfb7f5ee0d42b067241b5856f0ea66f",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1693327,13 +1693327,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 375,
+          "line": 381,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
     },
     {
-      "digest": "199e51de9e1709f1a4e5198e02aab686539b6ccb38889e5dc47baa2a6b523d2e",
+      "digest": "0ee06f91809594c3746516d3cf204e291bbf9993eb3455ee4abd40d1dceebb3e",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1693345,7 +1693345,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 375,
+          "line": 381,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693363,7 +1693363,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 366,
+          "line": 372,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693378,7 +1693378,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 394,
+          "line": 404,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693393,7 +1693393,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 394,
+          "line": 404,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693411,7 +1693411,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 371,
+          "line": 377,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1693426,7 +1693426,22 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 613,
+          "line": 623,
+          "path": "custom-addons/usl_access_control/models/project_contributor.py"
+        }
+      ]
+    },
+    {
+      "digest": "5d62ecbb6f99e45b812ac501d7bfa90f43092f9f4f633cfd39100a08fe81ce2a",
+      "key": "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:res.users._get_group_ids:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_access_control"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 487,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
         }
       ]
@@ -1794625,7 +1794640,7 @@
       "manifest_sha256": "a0af9be732bcaf76938fb111cad0ead8011842e108183069bda5199d9d993e99",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "d97b1bca09d6531008cbb593a5c99195cd76a8099e1acfed03552e42ed5217a5",
+      "source_sha256": "f809d92cd42f737b4f29bb56eba7db4b6c7c5f010557fc72ffa160f57664cdf8",
       "version": "saas~19.3.1.8.20"
     },
     {
