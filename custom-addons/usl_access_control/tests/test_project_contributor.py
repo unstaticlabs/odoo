@@ -1,9 +1,11 @@
+import json
 import re
+from unittest.mock import patch
 
 from lxml import etree
 
 from odoo import Command, fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.service.model import call_kw
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
@@ -332,6 +334,30 @@ class TestProjectContributor(TransactionCase):
                     self.assertEqual(task.partner_id, customer)
                     self.assertFalse(task.sale_line_id or task.sale_order_id)
 
+    def test_a_copy_keeps_its_order_line(self):
+        if "sale_line_id" not in self.task._fields:
+            self.skipTest("Sales is not installed")
+        self.sell(self.shared)
+        line, other = self.sell(self.hidden), self.sell(self.hidden)
+        self.shared.message_subscribe(partner_ids=self.colleague.partner_id.ids)
+        part = {"name": "Part", "project_id": self.shared.id, "sale_line_id": other.id}
+        sold, unsold = self.env["project.task"].create([
+            {"name": "Sold", "project_id": self.shared.id, "sale_line_id": line.id, "child_ids": [Command.create(part)]},
+            {"name": "Unsold", "project_id": self.shared.id, "sale_line_id": False},
+        ])
+        milestone = self.env["project.milestone"].create({
+            "name": "Launch", "project_id": self.shared.id, "sale_line_id": line.id, "quantity_percentage": 0.25,
+        })
+        for person in (self.colleague, self.contributor):
+            with self.subTest(person=person.login):
+                self.forget()
+                copied, blank = (sold | unsold).with_user(person).copy().sudo()
+                self.assertEqual((copied.sale_line_id, copied.child_ids.sale_line_id, blank.sale_line_id), (line, other, line.browse()))
+                self.assertFalse(copied.message_ids.tracking_value_ids)
+                self.assertEqual(sold.with_user(person).copy({"sale_line_id": False}).sudo().child_ids.sale_line_id, other)
+                again = milestone.with_user(person).copy().sudo()
+                self.assertEqual((again.sale_line_id, again.quantity_percentage), (line, 0.25))
+
     def test_the_next_recurring_task_keeps_its_order_line(self):
         if "sale_line_id" not in self.task._fields:
             self.skipTest("Sales is not installed")
@@ -383,6 +409,30 @@ class TestProjectContributor(TransactionCase):
             self.called(self.client, "read", ["credit_limit"])
         self.refused(stage, "write")
         self.assertEqual(self.called(stage, "read", ["name"])[0]["name"], "Doing")
+
+    def test_giving_the_role_and_taking_it_off_changes_no_other_group(self):
+        role, agent = self.env.ref(CONTRIBUTOR), self.env.ref("usl_access_control.group_ai_agent")
+        guest = new_test_user(self.env, "role.guest", groups="base.group_portal")
+        with self.assertRaisesRegex(ValidationError, "exclusive groups"):
+            guest.group_ids += role
+        with self.assertRaisesRegex(ValidationError, "incompatible"):
+            self.contributor.group_ids += agent + self.env.ref("usl_access_control.group_irreversible_actions")
+
+        administrator = self.env.ref("base.user_admin")
+        for number, groups in enumerate((
+            "base.group_system", "usl_access_control.group_distribution_administrator",
+            "base.group_user,account.group_account_manager,project.group_project_manager",
+        )):
+            person = new_test_user(self.env, f"role.other{number}", groups=groups)
+            before, rights = person.group_ids, person.all_group_ids
+            for change in (Command.link(role.id), Command.unlink(role.id)):
+                with self.subTest(groups=groups, change=change[0]):
+                    self.forget()
+                    form = person.with_user(administrator).onchange({"group_ids": [change]}, ["group_ids"], {"group_ids": {}, "role": {}})
+                    self.assertNotIn("group_ids", form["value"], "The form would save other groups too")
+                    person.with_user(administrator).write({"group_ids": [change]})
+                    self.assertEqual(person.group_ids - role, before)
+            self.assertEqual(person.all_group_ids, rights)
 
     def test_changes_the_repetition_of_their_own_tasks_only(self):
         repeat = {"recurring_task": True, "repeat_type": "forever", "repeat_interval": 1, "repeat_unit": "week", "date_deadline": "2030-01-01"}
@@ -605,6 +655,30 @@ class TestProjectContributor(TransactionCase):
         self.forget()
         self.secret.user_ids = person
         self.assertFalse(self.secret.message_ids.notified_partner_ids & person.partner_id)
+
+    def test_an_employee_who_gets_the_role_is_not_told_on_their_phone(self):
+        """A channel tells the phones of its members, and calls them, without asking what they can read."""
+        person, other = self.colleague, new_test_user(self.env, "role.member", groups="project.group_project_user")
+        self.env["mail.push.device"].get_web_push_vapid_public_key()
+        people = person.partner_id | other.partner_id
+        for partner in people:
+            self.env["mail.push.device"].create({
+                "partner_id": partner.id, "endpoint": f"https://push.example.invalid/{partner.id}", "keys": json.dumps({}),
+            })
+        Channel = self.env["discuss.channel"]
+        company = Channel.create({"name": "Whole company", "channel_type": "channel"})
+        chat = Channel.create({"name": "Between us", "channel_type": "group"})
+        (company | chat).add_members(partner_ids=people.ids)
+        (company | chat).channel_member_ids.custom_notifications = "all"
+        person.group_ids += self.env.ref(CONTRIBUTOR)
+        for channel, told in ((company, other.partner_id), (chat, people)):
+            with self.subTest(channel=channel.name):
+                self.forget()
+                with patch("odoo.addons.mail.models.mail_thread.push_to_end_point") as push:
+                    channel.message_post(body="Hello", message_type="comment", subtype_xmlid="mail.mt_comment")
+                self.assertEqual({call.kwargs["device"]["endpoint"].rpartition("/")[2] for call in push.call_args_list}, {*map(str, told.ids)})
+                devices, *_keys = channel._web_push_get_partners_parameters(people.ids)
+                self.assertEqual(devices.partner_id, told, "A call would ring")
 
     def test_keeps_a_filter_for_themselves(self):
         Filters = self.env["ir.filters"].with_user(self.contributor)

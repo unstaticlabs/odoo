@@ -59,7 +59,8 @@ can read orders, contacts, products and taxes, and each new module adds more:
 
 - The other groups of the person do not count while they have the role
   (`_compute_all_group_ids`), except the few in `KEPT`, which give no right. They
-  count again when the role is taken off.
+  count again when the role is taken off. An Agent of that person then keeps the
+  reduced groups: delegate them to it again.
 - `project_contributor.py` lists the models the role reads (`READ`) and changes
   (`WORK`). A model absent from the lists is refused. A page that needs one more
   model fails with an access error: add the model, and a rule when its rows are not
@@ -77,12 +78,13 @@ can read orders, contacts, products and taxes, and each new module adds more:
   form, in a list and in what comes through that link (`_read_format`). A group of
   records says **No access** in place of its name.
 - A form sends that empty link back. It then never replaces the link that Odoo
-  or somebody else set (`_usl_seen_empty`), and the next occurrence of a
-  recurring task keeps its order line.
+  or somebody else set (`_usl_seen_empty`). The next occurrence of a recurring
+  task and the copy of a task or a milestone keep its order line.
 - They cannot move an activity or a file to a record they cannot open
   (`_usl_check_documents`).
-- They are notified of nothing on a record they cannot open, even when they still
-  follow it from before they got the role. They read no message and no activity
+- They are notified of nothing on a record they cannot open, by email, in Odoo or
+  on their phone, even when they still follow it from before they got the role
+  (`_usl_kept_out`). They read no message and no activity
   about it either, even one written to them or by them (`_access_domain`).
 - Of a contact they can open, they see the name, the email and the phone. The
   address, the VAT number, the reference and the internal note are fields for the

@@ -83,7 +83,10 @@ DOCUMENTS = (
 # Odoo adds people here with every right, and whoever is added becomes readable or is written to.
 PEOPLE = {"discuss.channel.member": "partner_id", "mail.followers": "partner_id", "mail.message": "partner_ids"}
 # The only other groups of the person that count: they say what the person is and what a page shows, and give no right.
-KEPT = ("base.group_multi_company", "mail.group_mail_notification_type_inbox", "usl_access_control.group_ai_agent")
+KEPT = (
+    "base.group_multi_company", "base.group_portal", "base.group_public", "mail.group_mail_notification_type_inbox",
+    "usl_access_control.group_ai_agent",
+)
 MENUS = ("usl_home.menu_usl_home_root", "project.menu_main_pm", "usl_knowledge.menu_root")
 
 
@@ -322,17 +325,22 @@ class MailThread(models.AbstractModel):
     def _notify_get_recipients(self, message, msg_vals=False, **kwargs):
         return self._usl_who_can_read(super()._notify_get_recipients(message, msg_vals=msg_vals, **kwargs))
 
+    def _web_push_get_partners_parameters(self, partner_ids):
+        # A call rings here, and is no message.
+        return super()._web_push_get_partners_parameters([*set(partner_ids) - self._usl_kept_out(partner_ids)])
+
     def _usl_who_can_read(self, recipients):
         """Do not send them what is said on a record that is closed to them, even when they follow it."""
-        if not self:
-            return recipients
-        users = self.env["res.users"].sudo().browse(one["uid"] for one in recipients if one.get("uid"))
-        kept_out = {
-            user.id for user in users
+        kept_out = self._usl_kept_out(one["id"] for one in recipients if one["id"])
+        return [one for one in recipients if one["id"] not in kept_out]
+
+    def _usl_kept_out(self, partner_ids):
+        """Those of these partners whose user has the role and cannot read this record."""
+        return {
+            user.partner_id.id for user in self.env["res.partner"].sudo().browse(partner_ids).user_ids
             if user.has_group(CONTRIBUTOR)
             and not self.with_user(user).with_context(allowed_company_ids=user.company_ids.ids).has_access("read")
-        }
-        return [one for one in recipients if one.get("uid") not in kept_out]
+        } if self else set()
 
     def _partner_find_from_emails_single(self, emails, *args, **kwargs):
         # An address typed at random must not give the name behind it.
@@ -364,6 +372,15 @@ class ProjectTask(models.Model):
         # The form sends back the sales order item that Odoo proposes.
         return super().write(self._usl_without_closed_links(vals) if self._usl_is_contributor() else vals)
 
+    def copy(self, default=None):
+        copies = super().copy(default)
+        if self._usl_is_contributor():
+            # This person does not see the order lines: Odoo gave the copies the one of the project.
+            for original, copied in self._create_task_mapping(copies)[0].items():
+                if copied not in copies or "sale_line_id" not in (default or {}):
+                    copied.sudo().with_context(tracking_disable=True).sale_line_id = self.sudo().browse(original).sale_line_id
+        return copies
+
     def _inverse_partner_id(self):
         # Odoo takes the task off the order of the former customer, which this person cannot do themselves.
         tasks = self.sudo() if self._usl_is_contributor() else self
@@ -394,6 +411,14 @@ class ProjectMilestone(models.Model):
         if self._usl_is_contributor():
             fields = [name for name in fields if name != "sale_line_id"]
         return super().default_get(fields)
+
+    def copy(self, default=None):
+        copies = super().copy(default)
+        if self._usl_is_contributor() and "sale_line_id" not in (default or {}):
+            for original, copied in zip(self.sudo(), copies.sudo()):
+                # Odoo computes the share again when the line alone changes.
+                copied.write({"sale_line_id": original.sale_line_id.id, "quantity_percentage": copied.quantity_percentage})
+        return copies
 
 
 class PortalMixin(models.AbstractModel):
@@ -448,6 +473,13 @@ class ResUsers(models.Model):
         for user in self:
             if contributor in user.all_group_ids._origin._ids:
                 user.all_group_ids = user.all_group_ids.filtered(lambda group: group._origin.id in role)
+
+    @api.depends("group_ids")
+    def _compute_role(self):
+        """The form saves what it shows here: it must show the administrator who has the role as one."""
+        super()._compute_role()
+        administrator = self.env.ref("base.group_system")
+        self.filtered(lambda user: administrator in user.group_ids.all_implied_ids._origin).role = "group_system"
 
     @api.model
     def check_field_access(self, field, operation):
