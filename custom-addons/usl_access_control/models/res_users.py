@@ -67,6 +67,7 @@ class ResUsers(models.Model):
             ("usl_access_control.group_distribution_administrator", _("Full Product Administrator")),
             ("usl_access_control.group_technical_administrator", _("Technical Administrator")),
             ("usl_access_control.group_accounting_reviewer", _("Accounting Reviewer")),
+            ("usl_access_control.group_project_contributor", _("Project Contributor")),
         )
         agent_group = self.env.ref(
             "usl_access_control.group_ai_agent",
@@ -114,9 +115,9 @@ class ResUsers(models.Model):
         )
         if not agent_group or not irreversible_group:
             return
+        # The other groups of a Project Contributor are not in all_group_ids.
         conflicts = self.filtered(
-            lambda user: agent_group in user.all_group_ids
-            and irreversible_group in user.all_group_ids,
+            lambda user: agent_group | irreversible_group <= user.group_ids.all_implied_ids,
         )
         if conflicts:
             raise ValidationError(
@@ -259,6 +260,12 @@ class ResUsers(models.Model):
             "classification": "active",
             "active": True,
             "groups": ("usl_access_control.group_technical_administrator",),
+            "pocketid": True,
+        }
+        definitions["project_contributor"] = {
+            "classification": "active",
+            "active": True,
+            "groups": ("usl_access_control.group_project_contributor",),
             "pocketid": True,
         }
         extend_groups(

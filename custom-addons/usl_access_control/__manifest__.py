@@ -1,7 +1,7 @@
 {
     "name": "USL Distribution Access Control",
     "summary": "Recoverability-based roles, protected actions, and agent auditability",
-    "version": "saas~19.3.1.8.19",
+    "version": "saas~19.3.1.8.20",
     "category": "Administration/Access Rights",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
@@ -32,12 +32,14 @@
         "views/audit_event_views.xml",
         "views/res_users_views.xml",
         "views/protected_action_views.xml",
+        "views/project_contributor_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
             "usl_access_control/static/src/js/accounting_readonly.js",
             "usl_access_control/static/src/js/agent_access_field.js",
             "usl_access_control/static/src/js/agent_user_menu.js",
+            "usl_access_control/static/src/js/project_contributor.js",
             "usl_access_control/static/src/xml/accounting_readonly.xml",
             "usl_access_control/static/src/xml/agent_access_field.xml",
         ],

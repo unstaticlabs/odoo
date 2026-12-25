@@ -33,7 +33,7 @@ false
 
 ## Employee
 
-`hr.employee`, extended by this module (defined by `usl_documents`).
+`hr.employee`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
