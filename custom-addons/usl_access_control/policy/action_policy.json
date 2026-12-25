@@ -114520,7 +114520,7 @@
         "rpc:project.collaborator.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:project.collaborator.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:project.collaborator.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
-        "rpc:project.milestone.copy": "37a2482bce5bd3be347dbed5b36b14ca1493b91c77abebec7e77d1b56c40b1a1",
+        "rpc:project.milestone.copy": "38a683f5b2ab96f45ece21fa3676288d4eff471f244b384263a97d5e7e2dfe58",
         "rpc:project.milestone.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
         "rpc:project.milestone.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
         "rpc:project.milestone.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
@@ -114652,7 +114652,7 @@
         "rpc:project.task.burndown.chart.report.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:project.task.burndown.chart.report.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
         "rpc:project.task.burndown.chart.report.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
-        "rpc:project.task.copy": "b3753cb48650ade6703e78e2de7cb7a9cc22eebd7946fae5901210e6178f2dd5",
+        "rpc:project.task.copy": "a1a1d880b31b6b94cc5d436104e856c957a46aa5b33a7f8733f152ac2e5a7fab",
         "rpc:project.task.copy_data": "fb48bc449be1909e96e4dc7f3d30711d5381e61693319969888ad2fad1b1e447",
         "rpc:project.task.get_portal_url": "4208c3f9746ca3647a2252a73b886da3540bacbb4d80ae5717a82b667ae4720e",
         "rpc:project.task.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
@@ -225685,8 +225685,14 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._usl_without_closed_links:sudo:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:hr.employee.get_formview_action:sudo:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:ir.ui.menu._visible_menu_ids:sudo:1",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_who_can_read:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_kept_out:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:orm_write:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:sudo:2",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task._inverse_partner_id:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:orm_write:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:1",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:2",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.get_unusual_days:sudo:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.recurrence._create_next_occurrences_values:orm_write:1",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.recurrence._create_next_occurrences_values:sudo:1",
@@ -225720,10 +225726,28 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:ir.ui.menu._visible_menu_ids:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
         },
-        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_who_can_read:sudo:1": {
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_kept_out:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:sudo:2": {
           "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
         },
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task._inverse_partner_id:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
+        },
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:2": {
           "reachability_proof": "Sink inside an underscore helper of the role, or inside a public method whose entry point carries its own reviewed classification; not an ordinary actor entry point."
         },
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.get_unusual_days:sudo:1": {
@@ -225751,8 +225775,14 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:base._usl_without_closed_links:sudo:1": "b974190520c3b4e2da3e4485c389a0670de1d846f83ea0b92bb7a50813a13597",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:hr.employee.get_formview_action:sudo:1": "81dad25fbc58bc659e14359c76d5d8c8c8a0fa137da724ea22c6a6cc3ef67ebd",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:ir.ui.menu._visible_menu_ids:sudo:1": "7cbbf8e58b89d2a142c251fa868d73500a4ec89d5e9c6ca52f73be92f0dea6ba",
-        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_who_can_read:sudo:1": "1ff58e5f435989614e3c375d8d7ae6a2f9405a42feece921b1975d0db46a3a41",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:mail.thread._usl_kept_out:sudo:1": "64832bac85606b4ba95fa54b8d5dcaf5eea17488e0031face7e982309c8fba32",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:orm_write:1": "0bae0a8c14ee526455e08699c064c002647789493da2307399802c6b65c2bb2f",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:sudo:1": "b6396fd5af43c8d334a9108bfd6c2a17dd72cd38a3d582a3d7a04468e0e60486",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.milestone.copy:sudo:2": "823c175767c19ee5b4f0418fb8c0d5dac09fae4281f5c9b6e73ad3fcf632894d",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task._inverse_partner_id:sudo:1": "23db16c262e78d27d4d8d41fa9edfeb0ba3c00ac8f2a29ff0ff33ae120902c6c",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:orm_write:1": "f061b8f6f413294d87ab229cfe9723db0b736f04548c7f751c30f3831513eb26",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:1": "a91da30ef5011c36f9fa12b82b2195adb359bb5c82d3997042b427d5772e5aee",
+        "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.copy:sudo:2": "199e51de9e1709f1a4e5198e02aab686539b6ccb38889e5dc47baa2a6b523d2e",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.get_unusual_days:sudo:1": "6069132052617080442a09959f5a3429c34673e21bbbfd119cb083664c1bbaec",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.recurrence._create_next_occurrences_values:orm_write:1": "abf05caba22e2263632bdcf136b943960076de72a8a89da3c00fe639355b1677",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.recurrence._create_next_occurrences_values:sudo:1": "00e4e0294cb4bd42649d6e4ee6ece6238a629911e09602cb9c7541d49d28a85b",
@@ -226358,6 +226388,7 @@
     "project-contributor-20261224": {
       "contract": "An employee with the Project Contributor role reads and changes a closed list of models, and in them only the projects they follow. They link a record only to what they can read, open no address that holds a token to a hidden record, hear nothing about it, and have no Agent. For everybody else each method does what it did.",
       "tests": [
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_a_copy_keeps_its_order_line",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_a_follower_of_another_company_does_not_block_a_task",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_a_form_about_a_closed_record_does_not_name_it",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_a_link_they_see_empty_is_not_saved_empty",
@@ -226366,10 +226397,12 @@
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_an_activity_does_not_move_to_a_closed_record",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_an_agent_made_for_them_reaches_nothing",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_an_employee_who_gets_the_role_hears_no_more",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_an_employee_who_gets_the_role_is_not_told_on_their_phone",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_answers_somebody_who_left_the_project",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_cannot_go_further",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_canvases_and_notes_follow_the_project",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_changes_the_repetition_of_their_own_tasks_only",
+        "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_giving_the_role_and_taking_it_off_changes_no_other_group",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_goes_from_one_tab_of_a_project_to_another",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_hears_only_what_is_for_them",
         "custom-addons/usl_access_control/tests/test_project_contributor.py::TestProjectContributor.test_is_welcomed_by_the_bot",
