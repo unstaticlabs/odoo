@@ -1,6 +1,6 @@
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { after, beforeEach, expect, test } from "@odoo/hoot";
-import { animationFrame, disableAnimations, runAllTimers } from "@odoo/hoot-mock";
+import { animationFrame, Deferred, disableAnimations, runAllTimers } from "@odoo/hoot-mock";
 import { press, queryAll, queryAllTexts, queryOne, queryRect, waitFor } from "@odoo/hoot-dom";
 import { contains, defineActions, defineModels, fields, getService, makeServerError, mockService, MockServer, models, mountWithCleanup, onRpc, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { assets } from "@web/core/assets";
@@ -283,6 +283,26 @@ test("a file that failed starts again when one comes back to it; one that is gon
     queryOne(".o_usl_strip").scrollTo({ left: 100000 });
     await still();
     expect(pages()).toInclude("page of 22 new");
+});
+
+test.tags("desktop");
+test("without the editor, the files do not start each other without end", async () => {
+    let calls = 0;
+    let isMissing = true;
+    onRpc("open_info", () => {
+        // One that has no end would freeze the test.
+        isMissing = ++calls < 20 && isMissing;
+    });
+    patchWithCleanup(assets, { loadBundle: async () => isMissing && Promise.reject(new Error("No editor")) });
+    await open("usl_columns", { notes: "1-3-2" });
+    await still();
+    expect(calls).toBeLessThan(10);
+    expect(".o_usl_sheet p").not.toHaveCount(0);
+    // It is back.
+    isMissing = false;
+    window.dispatchEvent(new Event("focus"));
+    await still();
+    expect(pages()).toInclude("page of 2");
 });
 
 test.tags("desktop");
@@ -656,9 +676,15 @@ for (const [name, view] of [["side by side", "usl_columns"], ["in folders", "usl
         await open(view, { notes: "1-3-2", note: 3 });
         await still();
         expect(".o_usl_files").toHaveCount(0);
+        const answer = new Deferred();
+        onRpc("web_search_read", () => answer);
         await contains(".o_control_panel_navigation .fa-search").click();
         await contains(".o_searchview_input").edit("window");
         await press("Enter");
+        await still();
+        // Until Odoo answers, the file stays where it is.
+        expect(queryRect(".o_usl_sheet[data-id='3']").left).toBeCloseTo(queryRect(".o_usl_strip").left, { margin: 1 });
+        answer.resolve();
         await still();
         expect(".o_usl_row:visible").toHaveCount(1);
         expect(".o_usl_row").toHaveText(/^Window/);

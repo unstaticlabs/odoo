@@ -53,7 +53,8 @@ export class FileSheet extends Component {
         onWillUnmount(() => this.stop());
         // A file that could not start does when Odoo answers, or when the person comes back to it.
         const again = () => this.failed && this.start();
-        useBus(rpcBus, "RPC:RESPONSE", ({ detail }) => detail.error || again());
+        // Not after the answer to `start` itself: files without their editor would start each other without end.
+        useBus(rpcBus, "RPC:RESPONSE", ({ detail: { error, data } }) => error || data.params.method === "open_info" || again());
         useExternalListener(window, "focus", again);
         onWillUpdateProps(({ isNear }) => isNear && !this.props.isNear && again());
     }

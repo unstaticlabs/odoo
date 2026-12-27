@@ -106,10 +106,10 @@ class NotesController extends Component {
             () => [this.state.asked]
         );
         onWillUpdateProps(({ domain }) => {
-            // What a search finds is in the list.
+            // What a search finds is in the list. On a phone, it comes in the place of the files.
             if (JSON.stringify(domain) !== JSON.stringify(this.props.domain)) {
                 this.state.lists = this.ui.isSmall;
-                this.scrollTo(0);
+                this.ui.isSmall || this.scrollTo(0);
             }
         });
         for (const [hotkey, step] of [["alt+p", -1], ["alt+n", 1]]) {
@@ -363,7 +363,7 @@ class NotesController extends Component {
         const { scrollLeft } = this.strip.el;
         // On a busy computer, a smooth one can stop on its way: it goes on in the next frame.
         await new Promise((resolve) => browser.requestAnimationFrame(resolve));
-        if (this.strip.el?.scrollLeft !== scrollLeft) {
+        if (this.hidesSheets || this.strip.el?.scrollLeft !== scrollLeft) {
             return;
         }
         const { note, stack } = this.state;
