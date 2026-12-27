@@ -40,6 +40,52 @@ test("two people see each canvas and the tasks at the same places, written once"
     await Promise.all([anna.kill(), bob.kill()]);
 });
 
+test("the places that somebody chose stay when another page writes the first ones too", { skip }, async () => {
+    // Which page the document prefers is chance: several projects, to have both.
+    await Promise.all(Array.from({ length: 6 }, async (_, at) => {
+        const project = await new Project(`chosen${at}`, { 1: [card("a", 0, 0)], 2: [card("b", 0, 0)], 3: [card("c", 0, 0)] }).make();
+        const all = project.boards;
+        const open = async (boards) => Promise.all(["anna", "bob"].map((person) => new Page(person, project, { boards }).ready()));
+        const [anna, bob] = await open(all.slice(0, 2));
+        const meanwhile = async (choose) => {
+            await anna.away();
+            anna.dropBy(["tasks"], 0, -40);
+            await choose();
+            await bob.saved();
+            const [mine, tasks] = [frames(bob), frames(anna).tasks];
+            anna.back();
+            await anna.saved();
+            await bob.until(() => String(frames(bob).tasks) === String(tasks), "not moved by Anna");
+            assert.deepEqual([frames(anna), frames(bob)], [{ ...mine, tasks }, { ...mine, tasks }]);
+        };
+        // A plan that nobody changed yet.
+        await meanwhile(async () => {
+            bob.dropBy(["board-1"], 1500, 0);
+            await bob.saved();
+            bob.dropBy(["board-1"], 200, 300);
+            bob.dropBy(["board-2"], 1500, 900);
+            bob.live.patch(bob.live.nodes, "board-2", { "x-lock": true });
+        });
+        assert.equal(anna.nodes["board-2"]["x-lock"], true);
+        // Then one more canvas.
+        [anna, bob].forEach((page) => page.live.setBoards(all));
+        await Promise.all([anna.ready(), bob.ready()]);
+        await meanwhile(async () => {
+            bob.dropBy(["board-3"], -2000, 900);
+            await bob.saved();
+            bob.live.setClosed(3, true);
+        });
+        assert.equal(anna.live.boards.get(3).closed, true);
+        // Another app moves it: that is where it is.
+        await Promise.all([anna.kill(), bob.kill()]);
+        const { nodes } = await project.file();
+        await project.write(PLAN, Object.values(nodes).map((node) => (node.id === "board-1" ? { ...node, x: 7000 } : node)));
+        const later = await new Page("anna", project).ready();
+        await later.until(() => later.nodes["board-1"].x === 7000, "not where the other app put it");
+        await later.kill();
+    }));
+});
+
 test("what is written on the plan is in the canvas, and the reverse", { skip }, async () => {
     const project = await new Project("both", { 1: { nodes: [card("a", 100, 100, "one"), card("b", 500, 100, "two")], edges: [{ id: "e", fromNode: "a", toNode: "b" }] }, 2: [card("a", 0, 0, "other")] }).make();
     const page = await new Page("anna", project).ready();

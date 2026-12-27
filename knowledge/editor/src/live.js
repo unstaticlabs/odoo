@@ -253,6 +253,28 @@ export class LiveCanvas extends Live {
         }, BACK);
     }
 
+    /**
+     * What every page writes the first time, maybe without seeing the others: the places on a
+     * plan. Of two cards made under one id, the document keeps one, and loses what was then said
+     * on the other. So all make the very same one, as if `maker(id)` had, a number no page has.
+     */
+    found(nodes, maker) {
+        const fresh = nodes.filter(({ id }) => !this.nodes.has(id));
+        const made = new Y.Doc();
+        for (const node of fresh) {
+            const first = new Y.Doc();
+            first.clientID = maker(node.id);
+            first.getMap("nodes").set(node.id, new Y.Map());
+            Y.applyUpdate(made, Y.encodeStateAsUpdate(first));
+            const map = made.getMap("nodes").get(node.id);
+            given({ ...nodeValues(node), text: node.text && new Y.Text(node.text) }).forEach(([key, value]) => map.set(key, value));
+        }
+        fresh.length && Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(made), BACK);
+        // Those of another app, and those that somebody deleted there since.
+        const others = nodes.filter((node) => !fresh.includes(node) || !this.nodes.has(node.id));
+        others.length && this.put({ nodes: others });
+    }
+
     addNode(node) {
         this.add({ nodes: [node] });
     }

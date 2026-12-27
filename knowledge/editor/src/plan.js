@@ -15,6 +15,9 @@ import { TASK, Tasks } from "./tasks.js";
 const BASE = "x-base";
 const SHUT = "x-closed";
 const LIST = "x-odoo-tasks";
+/** The place that a page found, [x, y, closed], and the one that somebody chose: it stays when another page finds one too. */
+const FOUND = "x-found";
+const CHOSEN = "x-chosen";
 /** On an arrow of the plan: the card inside a canvas that each end reaches. */
 const ENDS = "x-ends";
 /** A canvas with more cards than that shows none until somebody asks. */
@@ -27,6 +30,17 @@ const LINKS = ["live", "connecting", "offline", "denied"];
 const placeId = (key) => (key === TASKS ? TASKS : `board-${key}`);
 const isPlace = (id) => id === TASKS || /^board-\d+$/.test(id);
 const keyOf = (id) => (id === TASKS ? TASKS : Number(id.slice(6)));
+/** Who makes the place of a part, see LiveCanvas.found(). */
+const maker = (id) => (id === TASKS ? 1 : keyOf(id) + 1);
+/** What a place says: as another app moved it since, or as chosen here, or as found. */
+function placed(place) {
+    const { [FOUND]: found, [CHOSEN]: chosen } = place;
+    if (!found) {
+        return place;
+    }
+    const [x, y] = chosen && String(corner(place)) === String(found.slice(0, 2)) ? chosen : corner(place);
+    return { ...place, x, y, [SHUT]: place[SHUT] ?? found[2] };
+}
 const ofTasks = (id) => /^(tasks\/|task-\d)/.test(id);
 const plus = ([x, y], [dx, dy]) => [x + dx, y + dy];
 const minus = ([x, y], [dx, dy]) => [x - dx, y - dy];
@@ -216,6 +230,9 @@ export class LivePlan {
 
     /** Those made, renamed or gone since. */
     setBoards(list) {
+        if (this.left) {
+            return;
+        }
         const before = this.boards;
         this.boards = new Map(list.map(({ id, name, path }) => [id, Object.assign(before.get(id) || new Part(id, this.host.boardHost(id)), { name, path })]));
         before.forEach((part, key) => this.boards.has(key) || this._leave(part, true));
@@ -397,7 +414,7 @@ export class LivePlan {
 
     /** What the file of the plan says of each part. */
     _places(nodes) {
-        return new Map(nodes.filter(({ id }) => isPlace(id)).map((node) => [keyOf(node.id), node]));
+        return new Map(nodes.filter(({ id }) => isPlace(id)).map((node) => [keyOf(node.id), placed(node)]));
     }
 
     /** Joins the canvases that are open, and finds a place for those that have none. */
@@ -519,7 +536,7 @@ export class LivePlan {
     /** The places that nobody chose are written with the first change of the plan: from then on, all have the same. */
     _writePlaces() {
         const nodes = this.own.open ? this._unwritten() : [];
-        nodes.length && this.own.live.put({ nodes });
+        nodes.length && this._hold(() => this.own.live.found(nodes, maker));
     }
 
     _unwritten() {
@@ -535,16 +552,20 @@ export class LivePlan {
             }
             // Its size once open: a page shows that until its cards are here.
             const { width, height } = part.closed ? free.held : part.frame;
-            const what = part === this.block ? { type: "text", text: this.host.tasks.text, [LIST]: true } : { type: "file", file: part.path, [BASE]: corner(free.held), [SHUT]: free.closed || undefined };
-            return [{ id: placeId(part.key), ...what, x: free.at[0], y: free.at[1], width, height, ord: 0 }];
+            const what = part === this.block ? { type: "text", text: this.host.tasks.text, [LIST]: true } : { type: "file", file: part.path, [BASE]: corner(free.held) };
+            const [x, y] = free.at.map(Math.round);
+            return [{ id: placeId(part.key), ...what, x, y, width, height, ord: 0, [FOUND]: [x, y, Boolean(free.closed)] }];
         });
     }
 
     /** Moves a frame: only its place in the file of the plan. */
     _moveFrame(id, to) {
         const part = keyOf(id) === TASKS ? this.block : this._part(keyOf(id));
-        const place = this.own.content.nodes.find((node) => node.id === id);
-        place && this.own.live.patch(this.own.live.nodes, id, { pos: plus(corner(place), minus(to, corner(part.frame))).map(Math.round), ...this._size(part) });
+        const place = this._places(this.own.content.nodes).get(keyOf(id));
+        if (place) {
+            const pos = plus(corner(place), minus(to, corner(part.frame))).map(Math.round);
+            this.own.live.patch(this.own.live.nodes, id, { pos, [CHOSEN]: pos, ...this._size(part) });
+        }
     }
 
     /** How large an open part is now, for the pages that show it before its cards. */
@@ -555,7 +576,7 @@ export class LivePlan {
     setClosed(canvas, closed) {
         this._together(() => {
             this._writePlaces();
-            this.own.live?.patch(this.own.live.nodes, placeId(canvas), { [SHUT]: closed || undefined, ...this._size(this._part(canvas)) });
+            this.own.live?.patch(this.own.live.nodes, placeId(canvas), { [SHUT]: closed, ...this._size(this._part(canvas)) });
         });
     }
 

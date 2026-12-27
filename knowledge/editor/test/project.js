@@ -75,7 +75,7 @@ export class Project {
 /** A page that shows the plan of a project. */
 export class Page {
     constructor(person, project, { device = new Device(), store = memory(), plan = PLAN, boards = project.boards, groupBy = "stage_id" } = {}) {
-        Object.assign(this, { person, project, device, store, offline: new Set(), said: [], failed: [] });
+        Object.assign(this, { person, project, device, store, groupBy, offline: new Set(), said: [], failed: [] });
         const file = (id) => ({
             key: `${person}/${project.name}~${id}`,
             keep: device,
@@ -131,7 +131,7 @@ export class Page {
                 project.stages.set(id, value);
                 return project.record(id);
             },
-            tasks: { title: "Tasks", text: "[Project](/odoo/project/1)", groupBy: () => groupBy, load: () => project.load(), choices: this.choices },
+            tasks: { title: "Tasks", text: "[Project](/odoo/project/1)", groupBy: () => this.groupBy, load: () => project.load(), choices: this.choices },
         };
         this.live = new LivePlan(this.host, (text) => text);
         const host = hostOf(this.live, this.host);

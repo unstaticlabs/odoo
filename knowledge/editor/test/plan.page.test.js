@@ -37,7 +37,8 @@ test("everybody is seen once, where they are", { skip }, async () => {
     // A whole canvas is dragged: one place is sent, and all that it holds moves for the others.
     const frame = bob.nodes["board-1"];
     bob.live.share({ drag: { "board-1": [frame.x + 40, frame.y], "1/a": [x + 40, y] } });
-    await anna.until(() => people(anna).bob.drag?.["board-1"], "no frame");
+    // Each room says its own part.
+    await anna.until(() => people(anna).bob.drag?.["board-1"] && !people(anna).bob.drag["2/a"], "no frame");
     assert.deepEqual(people(anna).bob.drag, { "board-1": [frame.x + 40, frame.y], "1/a": [x + 40, y] });
     assert.deepEqual([bob.live.own.live.awareness.getLocalState().drag, seen().drag], [{ "board-1": [frame.x + 40, frame.y] }, null]);
     bob.live.share({ drag: null });
@@ -62,7 +63,7 @@ test("a closed canvas joins no room, for everybody, and undo opens it again", { 
     await Promise.all([anna, bob].map((page) => page.until(() => page.nodes["2/c400"], "not opened")));
     await anna.saved();
     const { nodes } = await project.file();
-    assert.deepEqual([nodes["board-2"]["x-closed"], nodes["board-1"]["x-base"]], [undefined, [-80, -80]]);
+    assert.deepEqual([nodes["board-2"]["x-closed"], nodes["board-1"]["x-base"]], [false, [-80, -80]]);
     // It opens where it was, and a page knows how large it is before its cards come.
     assert.deepEqual([nodes["board-2"].x, nodes["board-2"].y, nodes["board-2"].width, nodes["board-2"].height], box(anna.nodes["board-2"]));
     anna.live.setClosed(1, true);
@@ -165,6 +166,19 @@ test("tasks are in columns, and change column when they are let go there", { ski
     await page.until(() => project.stages.get(1) === 1, "not undone");
     page.live.undo.redo();
     await page.until(() => project.stages.get(1) === 2 && !page.choices.getState().length, "not done again");
+    // In other columns since: the task goes back all the same, and nothing else does.
+    const left = page.nodes["1/a"].x;
+    page.dropBy(["1/a"], 40, 0);
+    page.drop({ "task-1": [page.nodes["tasks/3"].x + 20, y + 100] });
+    page.groupBy = "priority";
+    await page.live.tasks.refresh();
+    page.live.undo.undo();
+    await page.until(() => project.stages.get(1) === 2 && !page.choices.getState().length, "not undone in other columns");
+    assert.equal(page.nodes["1/a"].x, left + 40);
+    page.live.undo.undo();
+    assert.equal(page.nodes["1/a"].x, left);
+    page.groupBy = "stage_id";
+    await page.live.tasks.refresh();
     // A small move goes back, and the page looks again.
     const before = page.live.getState().nodes;
     page.dropBy(["task-2"], 5, 5);
@@ -364,4 +378,22 @@ test("canvases made, renamed or gone while the plan is open", { skip }, async ()
     assert.deepEqual([page.nodes["board-1"]["x-lock"], page.nodes.tasks["x-lock"]], [true, true]);
     assert.deepEqual(page.live.together(["1/a"]), ["1/a"]);
     await page.kill();
+});
+
+test("a list of canvases that comes once the page is left opens nothing", { skip }, async () => {
+    const project = await new Project("late", { 1: [card("a", 0, 0)], 2: [card("b", 0, 0)] }).make();
+    const [page, other] = await Promise.all(["anna", "bob"].map((person) => new Page(person, project, { boards: project.boards.slice(0, 1) }).ready()));
+    page.live.close();
+    page.live.setBoards(project.boards);
+    other.live.setBoards(project.boards);
+    await other.ready();
+    // With a card still on its way.
+    other.cut("1");
+    other.live.addNode(card("n", -900, -900));
+    other.dropIn("n", "board-2");
+    other.live.close();
+    const before = other.live.boards;
+    other.live.setBoards([...project.boards, { id: 3, name: "Board 3", path: "late/3.canvas" }]);
+    assert.equal(other.live.boards, before);
+    await Promise.all([page.kill(), other.kill()]);
 });

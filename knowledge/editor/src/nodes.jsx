@@ -106,7 +106,7 @@ function TextEditor({ id, node, onDone }) {
             return onDone();
         }
         const follow = (event, transaction) => {
-            if (!transaction.local || transaction.origin === live.undo) {
+            if (!transaction.local || live.undo.has?.(transaction.origin) || transaction.origin === live.undo) {
                 let { selectionStart: start, selectionEnd: end } = field.current;
                 let index = 0;
                 for (const part of event.delta) {

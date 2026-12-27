@@ -128,8 +128,16 @@ export class Tasks {
         const { column: from } = this.seen.cards.get(shown);
         const { groupBy } = this;
         const point = { x: center(there).x - to.x, y: center(there).y - to.y };
-        const go = (from, to) => () => groupBy === this.groupBy && this._choose(record, from, to, point);
+        // In other columns since, the task goes back all the same: the next list shows it.
+        const go = (from, to) => () => (groupBy === this.groupBy ? this._choose(record, from, to, point) : this._ask(record, groupBy, from, to));
         return { undo: go(to, from), redo: go(from, to) };
+    }
+
+    _ask(record, groupBy, from, to) {
+        const { choices } = this.host;
+        choices.keep(asks(record, groupBy, from, to));
+        choices.send();
+        return true;
     }
 
     /** Shown at once, then sent. When Odoo refuses, the list it gives next puts the card back. */
@@ -140,9 +148,6 @@ export class Tasks {
         [this.columns, this.ids] = [next.zones[0].columns, next.columns];
         this.dropped.push([record.id, nameOf(to.key)]);
         this._changed();
-        const { choices } = this.host;
-        choices.keep(asks({ ...record, since: this.since?.[record.id] ?? record.since }, this.groupBy, from, to));
-        choices.send();
-        return true;
+        return this._ask({ ...record, since: this.since?.[record.id] ?? record.since }, this.groupBy, from, to);
     }
 }
