@@ -1,4 +1,4 @@
-"""Search in notes and canvases: the words and near spellings first, then the meaning.
+"""Search in notes and canvases: the words first, even with a typing mistake, then the meaning.
 
 The words are searched with the list itself. The meaning takes a model that may be slow
 or away: the page asks for it afterwards, and adds what it finds under the rest.
@@ -19,8 +19,8 @@ from odoo.addons.usl_home.models.task_semantics import TEXT_LIMIT, _configured_m
 
 from .knowledge_note import EXCERPT, plain
 
-# A name this near to what was typed is offered, for example with a letter missing.
-NEAR_SPELLING = 0.45
+# In a shorter word, one letter makes another word. A longer one, or many words, were pasted.
+MISTAKE_LETTERS, MISTAKE_WORDS = range(5, 31), 8
 # Measured with BGE-M3 on short notes, questions in French and in English: answers are at
 # 0.47 and more, other subjects below. FAR is shown as 0.45, NEAR and more as 0.9.
 FAR, NEAR = 0.46, 0.7
@@ -63,6 +63,23 @@ def pattern(query):
 
 def words(query):
     return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", normalize("NFC", query))
+
+
+def mistaken(word):
+    """What finds a word typed with one mistake, in a text without accents: a letter
+    left out, added or changed, or two letters that changed places."""
+    plain = remove_accents(word).replace("’", "'")
+    if len(plain) not in MISTAKE_LETTERS or sum(map(str.isalpha, plain)) < MISTAKE_LETTERS[0]:
+        return None
+    ways = []
+    for at in range(len(plain) + 1):
+        start, end = re.escape(plain[:at]), plain[at:]
+        ways.append(rf"{start}\w{re.escape(end)}")
+        if end:
+            ways.append(rf"{start}\w?{re.escape(end[1:])}")
+        if len(end) > 1:
+            ways.append(f"{start}{re.escape(end[1] + end[0] + end[2:])}")
+    return rf"\m(?:{'|'.join(ways)})\M"
 
 
 def pieces(paragraph):
@@ -130,12 +147,15 @@ class KnowledgeSearch(models.Model):
         if operator not in ("ilike", "="):
             return NotImplemented
         query = " ".join((value or "").split())
-        asked = [pattern(word) for word in words(query) or [query]]
-        near = self.env.registry.has_trigram and sum(char.isalpha() for char in query) >= 4
+        asked = [(pattern(word), mistaken(word)) for word in dict.fromkeys(words(query) or [query])]
+        if len(asked) > MISTAKE_WORDS:
+            asked = [(word, None) for word, _near in asked]
 
         def found(table):
-            said = SQL(" AND ").join(self._says(table, word) for word in asked)
-            return SQL("((%s) OR %s >= %s)", said, self._likeness(table.name, query), NEAR_SPELLING) if near else SQL("(%s)", said)
+            return SQL("(%s)", SQL(" AND ").join(
+                SQL("(%s OR %s ~* %s)", self._says(table, word), self._plain(table.name), near) if near else self._says(table, word)
+                for word, near in asked
+            ))
 
         return Domain.custom(to_sql=found)
 
@@ -144,11 +164,10 @@ class KnowledgeSearch(models.Model):
         return SQL("(%s ~* %s OR (%s IS NOT NULL AND %s ~* %s))", table.name, word, table.text, table.text, word)
 
     @api.model
-    def _likeness(self, name, query):
-        """How near the spelling of a search is to a name, as SQL."""
-        plain = "".join(letter * len(signs) for letter, signs in ACCENTED.items())
-        name = SQL("translate(%s, %s, %s)", name, "".join(ACCENTED.values()) + MARKS, plain)
-        return SQL("strict_word_similarity(%s, lower(%s))", remove_accents(query).lower(), name)
+    def _plain(self, name):
+        """A name without its accents, as SQL. Too slow for a text."""
+        plain = "".join(letter * len(signs) for letter, signs in ACCENTED.items()) + "'"
+        return SQL("translate(%s, %s, %s)", name, "".join(ACCENTED.values()) + "’" + MARKS, plain)
 
     @api.model
     def _relevance(self, table, query):
@@ -158,9 +177,8 @@ class KnowledgeSearch(models.Model):
             """CASE WHEN %(name)s ~* %(is_name)s THEN 1 WHEN %(name)s ~* %(starts_name)s THEN 0.95
                     WHEN %(name)s ~* %(whole)s THEN 0.9 WHEN %(all_in_name)s THEN 0.85
                     WHEN %(text)s ~* %(whole)s THEN 0.75 WHEN %(all_in_text)s THEN 0.65
-                    ELSE 0.3 + 0.4 * %(near)s END""",
+                    ELSE 0.5 END""",
             name=table.name, text=table.text, whole=whole, is_name=f"^{whole}$", starts_name=f"^{whole}",
-            near=self._likeness(table.name, query) if self.env.registry.has_trigram else SQL("0.5"),
             all_in_name=SQL(" AND ").join(SQL("%s ~* %s", table.name, word) for word in every),
             all_in_text=SQL(" AND ").join(self._says(table, word) for word in every),
         )
