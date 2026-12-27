@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~19.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:08+0000\n"
-"PO-Revision-Date: 2026-12-27 21:08+0000\n"
+"POT-Creation-Date: 2026-12-27 21:25+0000\n"
+"PO-Revision-Date: 2026-12-27 21:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -675,6 +675,12 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Odoo does not answer. This file opens as soon as it does."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/live_files.js:0
 msgid "Odoo does not answer. Try again."
 msgstr ""
@@ -836,6 +842,12 @@ msgstr ""
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_actions_act_window_view__view_mode__usl_columns
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__usl_columns
 msgid "Side by side"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.xml:0
+msgid "Sign in"
 msgstr ""
 
 #. module: usl_knowledge
@@ -1231,6 +1243,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/usl_knowledge/static/src/canvas_view/plan_sheet.js:0
 msgid "You no longer have access to this canvas."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Your Odoo session has expired. Sign in, then come back here."
 msgstr ""
 
 #. module: usl_knowledge

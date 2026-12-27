@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~19.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:08+0000\n"
-"PO-Revision-Date: 2026-12-27 21:08+0000\n"
+"POT-Creation-Date: 2026-12-27 21:25+0000\n"
+"PO-Revision-Date: 2026-12-27 21:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -695,6 +695,12 @@ msgstr "C'est Odoo qui choisit quel canvas est le plan d'un projet."
 
 #. module: usl_knowledge
 #. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Odoo does not answer. This file opens as soon as it does."
+msgstr "Odoo ne répond pas. Ce fichier s’ouvrira dès qu’il répondra."
+
+#. module: usl_knowledge
+#. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/live_files.js:0
 msgid "Odoo does not answer. Try again."
 msgstr "Odoo ne répond pas. Réessayez."
@@ -859,6 +865,12 @@ msgstr "Afficher plus"
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__usl_columns
 msgid "Side by side"
 msgstr "Côte à côte"
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.xml:0
+msgid "Sign in"
+msgstr "Se reconnecter"
 
 #. module: usl_knowledge
 #. odoo-python
@@ -1301,6 +1313,12 @@ msgstr ""
 #: code:addons/usl_knowledge/static/src/canvas_view/plan_sheet.js:0
 msgid "You no longer have access to this canvas."
 msgstr "Vous n'avez plus accès à ce canvas."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Your Odoo session has expired. Sign in, then come back here."
+msgstr "Votre session Odoo a expiré. Reconnectez-vous, puis revenez ici."
 
 #. module: usl_knowledge
 #. odoo-javascript

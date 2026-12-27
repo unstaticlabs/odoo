@@ -28,6 +28,7 @@
     flex: 1 1 0;
     min-width: 0;
     overflow: auto;
+    outline: 0;
     background: var(--o-view-background-color, #{$o-view-background-color});
     container-type: inline-size;
 
