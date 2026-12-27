@@ -1788975,7 +1788975,7 @@
       "xmlid": "usl_knowledge.action_canvas"
     },
     {
-      "digest": "75702da4eb6c9f8c72fc735a54e09984aea086c59a1370d2cb1cd48ffa17e1c5",
+      "digest": "cab2a4825512dc67871a0ef64cf5f683775843bb6df2413672372414ac2e344b",
       "guards": [],
       "key": "ui:usl_knowledge.action_canvases",
       "kind": "ui",
@@ -1788984,7 +1788984,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "c37abe02a94a4be9322f52f39d5d6c76e517d8a2105a59c681bcdb1b70f140a6",
+      "runtime_digest": "045e9bd81f4a535ff1b1a095decd0fb37c5376d5beefc0bdca962f70dcca08b8",
       "sinks": [],
       "sources": [
         {
@@ -1794731,11 +1794731,11 @@
       "version": "saas~19.3.1.0.21"
     },
     {
-      "manifest_sha256": "6eee52430f0a6b68281490985695b20aa21668fbb46ec18c14a04dfea922efd1",
+      "manifest_sha256": "54314c8bdb425aa3236c840f4998ce9c6de09979f40607898e4b3ff2ad866011",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "0871d9ffe813ac0fad4f67968cdfa4904dcf34863127e5fbd7956c5b6b611d83",
-      "version": "saas~19.3.0.7.0"
+      "source_sha256": "a8403f12f7174261c59aeba3c514b74f7d6a829b3f40faf933399d441d8152d6",
+      "version": "saas~19.3.0.7.1"
     },
     {
       "manifest_sha256": "bb43850f670e0acf9f0173cad4c0c93680767addca24c5251f053d2d1eaf7e0b",

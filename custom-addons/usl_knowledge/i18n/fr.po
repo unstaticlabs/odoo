@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~19.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 03:59+0000\n"
-"PO-Revision-Date: 2026-12-24 03:59+0000\n"
+"POT-Creation-Date: 2026-12-27 21:25+0000\n"
+"PO-Revision-Date: 2026-12-27 21:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -683,6 +683,12 @@ msgstr "Odoo choisit le fichier d’une note ou d’un canvas."
 
 #. module: usl_knowledge
 #. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Odoo does not answer. This file opens as soon as it does."
+msgstr "Odoo ne répond pas. Ce fichier s’ouvrira dès qu’il répondra."
+
+#. module: usl_knowledge
+#. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/live_files.js:0
 msgid "Odoo does not answer. Try again."
 msgstr "Odoo ne répond pas. Réessayez."
@@ -842,6 +848,12 @@ msgstr "Afficher plus"
 #: model:ir.model.fields.selection,name:usl_knowledge.selection__ir_ui_view__type__usl_columns
 msgid "Side by side"
 msgstr "Côte à côte"
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.xml:0
+msgid "Sign in"
+msgstr "Se reconnecter"
 
 #. module: usl_knowledge
 #. odoo-python
@@ -1071,7 +1083,7 @@ msgstr "Ce lien a expiré. Recommencez depuis Obsidian."
 
 #. module: usl_knowledge
 #. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_note.py:0
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This name is too long for a file. Choose a shorter one."
 msgstr "Ce nom est trop long pour un fichier. Choisissez-en un plus court."
 
@@ -1262,6 +1274,12 @@ msgid ""
 msgstr ""
 "Vous ne pouvez plus modifier une note ou un canvas. Ce que vous y avez écrit"
 " n’a pas été envoyé."
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Your Odoo session has expired. Sign in, then come back here."
+msgstr "Votre session Odoo a expiré. Reconnectez-vous, puis revenez ici."
 
 #. module: usl_knowledge
 #. odoo-javascript
