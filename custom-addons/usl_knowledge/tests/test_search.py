@@ -46,39 +46,46 @@ class TestSearch(NoteCase):
         self.assertFalse(self.find("arrive purple"))
 
     def test_accents_and_capitals(self):
-        """In any database: the one of production has neither unaccent nor pg_trgm."""
+        """In any database: the one of production has no unaccent."""
         self.note("Émaillage", "Les pièces de Noël, à la main d’œuvre près. Lætitia en veut nº 12, soit 12 m² (environ).")
         self.note("Pied", "Un pied, puis ce bol.")
         self.note("E\u0301tage", "Accents written apart.")
-        with patch.object(self.env.registry, "has_trigram", False):
-            for query in (
-                "emaillage", "ÉMAILLAGE", "Email", "noel", "NOËL", "pieces de noel", "oeuvre", "ŒUVRE", "main d'oeuvre",
-                "main d’œuvre", "laetitia", "nº 12", "m²", "a la main", "(environ)", "noe\u0308l", "pie\u0300ces",
-            ):
-                self.assertEqual(self.names(self.find(query)), ["Émaillage"], query)
-            for query in ("etage", "Étage"):
-                self.assertEqual(self.names(self.find(query)), ["E\u0301tage"], query)
-            self.assertEqual([self.find(query)[0]["relevance"] for query in ("emaillage", "email", "noel")], [1, 0.95, 0.75])
-            self.assertIn("Noël", self.find("noel")[0]["excerpt"])
-            for query in ("emaillge", "nol", "m2"):
-                self.assertFalse(self.find(query), query)
+        for query in (
+            "emaillage", "ÉMAILLAGE", "Email", "noel", "NOËL", "pieces de noel", "oeuvre", "ŒUVRE", "main d'oeuvre",
+            "main d’œuvre", "laetitia", "nº 12", "m²", "a la main", "(environ)", "noe\u0308l", "pie\u0300ces",
+        ):
+            self.assertEqual(self.names(self.find(query)), ["Émaillage"], query)
+        for query in ("etage", "Étage"):
+            self.assertEqual(self.names(self.find(query)), ["E\u0301tage"], query)
+        self.assertEqual([self.find(query)[0]["relevance"] for query in ("emaillage", "email", "noel")], [1, 0.95, 0.75])
+        self.assertIn("Noël", self.find("noel")[0]["excerpt"])
+        for query in ("nol", "m2"):
+            self.assertFalse(self.find(query), query)
         without = self.Files.search([("search_text", "not ilike", "emaillage")])
         self.assertTrue(without)
         self.assertNotIn("Émaillage", without.mapped("name"))
 
-    def test_near_spelling(self):
-        if not self.env.registry.has_trigram:
-            self.skipTest("The database has no pg_trgm")
-        self.note("Émaillage", "Trois couches.")
-        for query in ("emaillge", "émailage"):
-            self.assertEqual(self.names(self.find(query)), ["Émaillage"], query)
-        self.assertLess(self.find("emaillge")[0]["relevance"], 0.6)
-        self.assertFalse(self.find("mzil"))
+    def test_one_typing_mistake_in_a_word_of_a_name(self):
+        for name in ("Émaillage", "Vision", "Budget 2027", "La facture d’atelier", "Réunion du lancement", "plan_de_cuisson", "projet13"):
+            self.note(name, "Trois couches.")
+        for query, name in (
+            ("vison", "Vision"), ("visoin", "Vision"), ("vissionn", None), ("visiom", "Vision"), ("ivsion", "Vision"),
+            ("emaillge", "Émaillage"), ("émailage", "Émaillage"), ("ÉMAILLAGEE", "Émaillage"), ("budgt", "Budget 2027"),
+            ("bugdet 2027", "Budget 2027"), ("budgt 2028", None), ("factrue", "La facture d’atelier"),
+            ("facture d'atleier", "La facture d’atelier"), ("lancemnet reunoin", "Réunion du lancement"),
+            ("lancemnet couches", "Réunion du lancement"), ("couhces", None), ("duu", None),
+            ("cuison", "plan_de_cuisson"), ("prjet13", "projet13"), ("projet12", None), ("projet31", None),
+        ):
+            self.assertEqual(self.names(self.find(query)), [name] if name else [], query)
+        self.note("The vison coat")
+        self.assertEqual([(one["name"], one["relevance"]) for one in self.find("vison")], [("The vison coat", 0.9), ("Vision", 0.5)])
 
     def test_a_long_search(self):
         pasted = "Une très longue phrase collée ici. " * 60
         self.note("Glaze", f"Blue takes three weeks to arrive.\n\n{pasted}")
         self.assertEqual([(one["name"], one["relevance"]) for one in self.find(pasted)], [("Glaze", 0.75)])
+        self.assertFalse(self.find("a" * 5000))
+        self.assertIsNone(knowledge_search.mistaken("a" * 5000))
 
     def test_the_excerpt_shows_what_was_found(self):
         self.note("Long", "Nothing here. " * 80 + "The purple glaze is in the blue box. " + "Nothing more. " * 80)
