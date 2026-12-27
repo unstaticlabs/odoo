@@ -31,7 +31,7 @@ top right change the view:
 - **Side by side** keeps every note you open, one next to the other.
 - **List** sorts and groups notes by project or by date.
 
-An open note has the same buttons. **Folders** and **Side by side** keep it open.
+An open note has the same buttons. A click on **Folders** or **Side by side** keeps it open.
 
 The search looks in titles and in text. In a title, it forgives one typing mistake per
 word of five letters or more: "vison" finds "Vision". It then adds the notes near your words by their subject. The percentage says how close each result is.
@@ -46,11 +46,14 @@ In **Side by side**, each note is a column:
   were there. The Back button of the browser opens them again.
 - Scroll sideways to go from one to the other. With a mouse, hold **Shift** and turn the wheel.
 - A note that leaves the screen keeps its name on the edge. Click the name to go back to it.
+  With very many notes, only the nearest ones keep their name: scroll to see the others.
 - **Alt+N** goes to the next note, **Alt+P** to the previous one. On a Mac, use **Ctrl**.
 
-On a phone, one note fills the screen: swipe to see the next one.
+On a phone, one note fills the screen: swipe to see the next one. A search shows what it found
+in place of the notes, and the Back button at the top returns to them.
 
-The notes stay open when you go to another view and come back, and when you reload the page.
+The notes stay open when you go to another view and come back. When you reload the page, they
+stay open in **Folders** and in **Side by side**.
 
 ## Write
 
