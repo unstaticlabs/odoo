@@ -17,6 +17,8 @@ export class Tasks {
     // The columns that show all their tasks.
     whole = new Set();
     since = false;
+    // When each task last changed, by the answers of Odoo.
+    dates = {};
     frame = null;
     free = null;
     // Odoo answered, or did not: the plan does not wait for it.
@@ -32,7 +34,7 @@ export class Tasks {
     constructor(host, tell) {
         Object.assign(this, { host, tell });
         this.leave = host.choices.follow(() => (cards) => {
-            cards.filter(({ id, since }) => since > this.since?.[id]).forEach(({ id, since }) => (this.since[id] = since));
+            cards.filter(({ id, since }) => since > (this.dates[id] || "")).forEach(({ id, since }) => (this.dates[id] = since));
             cards.length && this.refresh();
         });
         this.refresh();
@@ -128,26 +130,30 @@ export class Tasks {
         const { column: from } = this.seen.cards.get(shown);
         const { groupBy } = this;
         const point = { x: center(there).x - to.x, y: center(there).y - to.y };
+        const choices = asks(record, groupBy, from, to).filter(({ seen, value }) => seen !== value);
+        const back = choices.map((choice) => ({ ...choice, seen: choice.value, value: choice.seen, label: from.title }));
         // In other columns since, the task goes back all the same: the next list shows it.
-        const go = (from, to) => () => (groupBy === this.groupBy ? this._choose(record, from, to, point) : this._ask(record, groupBy, from, to));
-        return { undo: go(to, from), redo: go(from, to) };
+        const go = (choices, from, to) => () => (groupBy === this.groupBy ? this._choose(record.id, choices, from, to, point) : this._ask(choices));
+        return { undo: go(back, to, from), redo: go(choices, from, to) };
     }
 
-    _ask(record, groupBy, from, to) {
+    /** A choice goes from the last change that this page knows of, also when it is made again much later. */
+    _ask(all) {
         const { choices } = this.host;
-        choices.keep(asks(record, groupBy, from, to));
+        const latest = ({ id, since }) => [since, this.since?.[id], this.dates[id]].filter(Boolean).sort().at(-1);
+        choices.keep(all.map((choice) => ({ ...choice, since: latest(choice) })));
         choices.send();
         return true;
     }
 
     /** Shown at once, then sent. When Odoo refuses, the list it gives next puts the card back. */
-    _choose(record, from, to, point) {
+    _choose(id, choices, from, to, point) {
         // An answer on its way is from before.
         this.turn++;
-        const next = moved({ zones: [{ id: TASKS, columns: this.columns }], columns: this.ids }, TASKS, record.id, from.key, to.key, point);
+        const next = moved({ zones: [{ id: TASKS, columns: this.columns }], columns: this.ids }, TASKS, id, from.key, to.key, point);
         [this.columns, this.ids] = [next.zones[0].columns, next.columns];
-        this.dropped.push([record.id, nameOf(to.key)]);
+        this.dropped.push([id, nameOf(to.key)]);
         this._changed();
-        return this._ask({ ...record, since: this.since?.[record.id] ?? record.since }, this.groupBy, from, to);
+        return this._ask(choices);
     }
 }

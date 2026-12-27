@@ -141,6 +141,10 @@ test("who only reads sees the canvases of a project without a plan", { skip }, a
     page.live.share({ cursor: { x: 0, y: 0 } });
     assert.equal(page.live.getState().saved, true);
     await page.kill();
+    // Of the project, but of none of its canvases.
+    const other = await new Page("reader", project, { plan: null, boards: [] }).until(({ ready }) => ready, "never ready");
+    assert.deepEqual([other.nodes["task-5"].x > 0, await other.app.readComments()], [true, []]);
+    await other.kill();
 });
 
 test("tasks are in columns, and change column when they are let go there", { skip }, async () => {
@@ -166,6 +170,16 @@ test("tasks are in columns, and change column when they are let go there", { ski
     await page.until(() => project.stages.get(1) === 1, "not undone");
     page.live.undo.redo();
     await page.until(() => project.stages.get(1) === 2 && !page.choices.getState().length, "not done again");
+    // One more column, then back over both.
+    page.drop({ "task-1": [page.nodes["tasks/3"].x + 20, y + 100] });
+    await page.until(() => project.stages.get(1) === 3 && !page.choices.getState().length, "never sent");
+    for (const stage of [2, 1]) {
+        page.live.undo.undo();
+        await page.until(() => project.stages.get(1) === stage && !page.choices.getState().length, `not back in ${stage}`);
+    }
+    page.live.undo.redo();
+    await page.until(() => project.stages.get(1) === 2 && !page.choices.getState().length, "not done again");
+    assert.deepEqual(page.said, []);
     // In other columns since: the task goes back all the same, and nothing else does.
     const left = page.nodes["1/a"].x;
     page.dropBy(["1/a"], 40, 0);
@@ -228,6 +242,22 @@ test("a task with two assignees is in two columns, and changes one of them", { s
     page.drop({ "task-5/12": [x + 10, y + 60] });
     await page.until(() => project.asked.length === 2, "not asked");
     assert.deepEqual(project.asked.map(({ id, user, value }) => [id, user, value]), [[5, 13, true], [5, 12, false]]);
+    page.live.undo.undo();
+    await page.until(() => project.asked.length === 4, "not undone");
+    assert.deepEqual(project.asked.slice(2).map(({ user, value, known }) => [user, value, known]), [[13, false, [true]], [12, true, [false]]]);
+    await page.kill();
+});
+
+test("undo leaves a task where somebody else put it", { skip }, async () => {
+    const project = await new Project("others", {}, { tasks: { 5: 1 } }).make();
+    const page = await new Page("anna", project).ready();
+    const { x, y } = page.nodes["tasks/2"];
+    page.drop({ "task-5": [x + 20, y + 100] });
+    await page.until(() => project.stages.get(5) === 2 && !page.choices.getState().length, "never sent");
+    project.change(5, 3, "bob");
+    page.live.undo.undo();
+    await page.until(() => page.said.length === 1 && page.nodes["tasks/3"][COLUMN].count === 1, "not told");
+    assert.equal(project.stages.get(5), 3);
     await page.kill();
 });
 

@@ -42,6 +42,8 @@ export class Project {
         this.moves = [];
         this.comments = [];
         this.refuse = false;
+        // When each task last changed, and each change of its stage: { id, field, who, at }.
+        [this.dates, this.history] = [new Map(), []];
         // What Odoo was asked, by the block of tasks and by the zones of a stage.
         [this.asked, this.wrote] = [[], []];
     }
@@ -63,7 +65,24 @@ export class Project {
     record(id) {
         const value = this.stages.get(id);
         const { title } = this.columns.find((column) => column.value === value);
-        return { model: "project.task", id, name: `Task ${id}`, label: `#${id}`, url: `/odoo/project.task/${id}`, since: "2030-01-01 00:00:00", users: [], stage: { id: value, name: title } };
+        return { model: "project.task", id, name: `Task ${id}`, label: `#${id}`, url: `/odoo/project.task/${id}`, since: this.dates.get(id) || "2030-01-01 00:00:00", users: [], stage: { id: value, name: title } };
+    }
+    /** Somebody gives a task another stage. */
+    change(id, value, who) {
+        const at = `2030-01-01 00:00:${String(this.history.length + 1).padStart(2, "0")}`;
+        this.stages.set(id, value);
+        this.dates.set(id, at);
+        this.history.push({ id, field: "stage_id", who, at });
+    }
+    /** As change_tasks() in knowledge_canvas.py. */
+    choose({ id, field, value, known, since, times }, who) {
+        const later = this.history.filter((one) => one.id === id && one.field === field && one.at > since);
+        const now = this.stages.get(id);
+        if (now !== value && (later.length > times || later.some((one) => one.who !== who) || !known.includes(now))) {
+            return "changed";
+        }
+        now === value || this.change(id, value, who);
+        return "done";
     }
     async load() {
         await wait(1);
@@ -96,15 +115,16 @@ export class Page {
             changeTasks: async (all) => {
                 await wait(1);
                 project.asked.push(...all);
-                return all.map(({ id, field, value }) => {
+                return all.map((choice) => {
+                    const { id, field } = choice;
                     if (field !== "stage_id") {
                         return { result: "done", card: { id, ...project.record(id) } };
                     }
                     if (project.refuse) {
                         return { result: "refused", message: "No.", card: { id, ...project.record(id) } };
                     }
-                    project.stages.set(id, value);
-                    return { result: "done", card: { id, ...project.record(id) } };
+                    const result = project.choose(choice, person);
+                    return { result, card: { id, ...project.record(id) } };
                 });
             },
         }, store);
@@ -115,7 +135,10 @@ export class Page {
             boardHost: file,
             notify: (words) => this.said.push(words),
             readCards: async (refs) => refs.map(({ id }) => project.record(id)),
-            readComments: async (ids) => project.comments.filter(({ canvas }) => ids.includes(canvas)),
+            readComments: async (ids) => {
+                assert.ok(ids.length, "Odoo refuses");
+                return project.comments.filter(({ canvas }) => ids.includes(canvas));
+            },
             addComment: async (comment) => project.comments.push(comment),
             moveComments: async (from, to, cards) => {
                 if (this.offline.has("all")) {

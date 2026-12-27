@@ -86,6 +86,29 @@ test("the places that somebody chose stay when another page writes the first one
     }));
 });
 
+test("a canvas that grew since stays where somebody put it", { skip }, async () => {
+    await Promise.all(Array.from({ length: 8 }, async (_, at) => {
+        const project = await new Project(`grown${at}`, { 1: [card("a", 0, 0)], 2: [card("b", 0, 0)] }).make();
+        const anna = await new Page("anna", project).ready();
+        await anna.away();
+        const tab = await alone("carl", project, 1).ready();
+        tab.live.addNode(card("left", -1200, -900));
+        await tab.saved();
+        const bob = await new Page("bob", project).ready();
+        bob.dropBy(["board-1"], 4000, 0);
+        await bob.saved();
+        const places = (page) => [frames(page)["board-1"], page.nodes["1/a"].x, page.nodes["1/a"].y];
+        const mine = places(bob);
+        anna.dropBy(["tasks"], 0, -40);
+        const { tasks } = frames(anna);
+        anna.back();
+        await anna.saved();
+        await bob.until(() => String(frames(bob).tasks) === String(tasks), "not moved by Anna");
+        assert.deepEqual([places(anna), places(bob)], [mine, mine]);
+        await Promise.all([anna.kill(), bob.kill(), tab.kill()]);
+    }));
+});
+
 test("what is written on the plan is in the canvas, and the reverse", { skip }, async () => {
     const project = await new Project("both", { 1: { nodes: [card("a", 100, 100, "one"), card("b", 500, 100, "two")], edges: [{ id: "e", fromNode: "a", toNode: "b" }] }, 2: [card("a", 0, 0, "other")] }).make();
     const page = await new Page("anna", project).ready();

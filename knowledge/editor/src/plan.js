@@ -15,7 +15,10 @@ import { TASK, Tasks } from "./tasks.js";
 const BASE = "x-base";
 const SHUT = "x-closed";
 const LIST = "x-odoo-tasks";
-/** The place that a page found, [x, y, closed], and the one that somebody chose: it stays when another page finds one too. */
+/**
+ * The place that a page found, [x, y, closed], and the one that somebody chose, [x, y] and its
+ * `BASE`: it stays when another page finds one too, maybe around a canvas that grew since.
+ */
 const FOUND = "x-found";
 const CHOSEN = "x-chosen";
 /** On an arrow of the plan: the card inside a canvas that each end reaches. */
@@ -38,8 +41,12 @@ function placed(place) {
     if (!found) {
         return place;
     }
-    const [x, y] = chosen && String(corner(place)) === String(found.slice(0, 2)) ? chosen : corner(place);
-    return { ...place, x, y, [SHUT]: place[SHUT] ?? found[2] };
+    const shut = { [SHUT]: place[SHUT] ?? found[2] };
+    if (!chosen || ![found, chosen].some((known) => String(corner(place)) === String(known.slice(0, 2)))) {
+        return { ...place, ...shut };
+    }
+    const [x, y, ...base] = chosen;
+    return { ...place, x, y, ...(base.length && { [BASE]: base }), ...shut };
 }
 const ofTasks = (id) => /^(tasks\/|task-\d)/.test(id);
 const plus = ([x, y], [dx, dy]) => [x + dx, y + dy];
@@ -564,7 +571,8 @@ export class LivePlan {
         const place = this._places(this.own.content.nodes).get(keyOf(id));
         if (place) {
             const pos = plus(corner(place), minus(to, corner(part.frame))).map(Math.round);
-            this.own.live.patch(this.own.live.nodes, id, { pos, [CHOSEN]: pos, ...this._size(part) });
+            const base = place[BASE];
+            this.own.live.patch(this.own.live.nodes, id, { pos, ...(base && { [BASE]: base }), [CHOSEN]: [...pos, ...(base || [])], ...this._size(part) });
         }
     }
 
@@ -1304,7 +1312,12 @@ export function hostOf(live, host) {
     return {
         ...host,
         readRecords: (refs, complete) => host.readCards(refs, complete ? live.tasksShown() : false),
-        readComments: async () => (await host.readComments(live.canvases())).map((comment) => live.commentShown(comment)),
+        readComments: async () => {
+            // Somebody may open the project and none of its canvases: Odoo then refuses to look.
+            const canvases = live.canvases();
+            const comments = canvases.length ? await host.readComments(canvases) : [];
+            return comments.map((comment) => live.commentShown(comment));
+        },
         addComment: ({ name, ...where }) => host.addComment({ name, ...live.commentPlace(where) }),
         setField: (ask) => host.setField({ ...ask, canvas: live.canvases()[0] }),
     };
