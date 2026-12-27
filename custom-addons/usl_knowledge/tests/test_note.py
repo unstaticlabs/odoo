@@ -432,6 +432,9 @@ class TestNote(NoteCase):
         self.assertEqual(self.week.with_user(self.outsider).suggest("visi"), [{"name": "Vision", "link": "Vision.canvas"}], "nothing says that a hidden one has this name")
         self.assertFalse(self.week.with_user(self.outsider).suggest("Secret"))
         self.assertEqual(self.kiln.suggest("Week"), [{"name": "Week", "link": "Week"}])
+        self.note("Vente 2027", project=self.private)
+        self.note("Tente")
+        self.assertEqual([one["name"] for one in self.kiln.suggest("vente")], ["Vente 2027", "Tente"], "names typed with no mistake come first")
 
     def test_records_of_a_note(self):
         site = self.kiln.get_base_url()

@@ -66,7 +66,7 @@ class TestSearch(NoteCase):
         self.assertNotIn("Émaillage", without.mapped("name"))
 
     def test_one_typing_mistake_in_a_word_of_a_name(self):
-        for name in ("Émaillage", "Vision", "Budget 2027", "La facture d’atelier", "Réunion du lancement"):
+        for name in ("Émaillage", "Vision", "Budget 2027", "La facture d’atelier", "Réunion du lancement", "plan_de_cuisson", "projet13"):
             self.note(name, "Trois couches.")
         for query, name in (
             ("vison", "Vision"), ("visoin", "Vision"), ("vissionn", None), ("visiom", "Vision"), ("ivsion", "Vision"),
@@ -74,6 +74,7 @@ class TestSearch(NoteCase):
             ("bugdet 2027", "Budget 2027"), ("budgt 2028", None), ("factrue", "La facture d’atelier"),
             ("facture d'atleier", "La facture d’atelier"), ("lancemnet reunoin", "Réunion du lancement"),
             ("lancemnet couches", "Réunion du lancement"), ("couhces", None), ("duu", None),
+            ("cuison", "plan_de_cuisson"), ("prjet13", "projet13"), ("projet12", None), ("projet31", None),
         ):
             self.assertEqual(self.names(self.find(query)), [name] if name else [], query)
         self.note("The vison coat")

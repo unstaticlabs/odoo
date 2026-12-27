@@ -26,6 +26,8 @@ MARKDOWN = re.compile(r"(?P<before>\]\()(?P<target><[^<>\n]+>|(?:[^()\s<>]|\([^(
 ADDRESS = re.compile(r"https?://[^\s<>()\[\]\"]+")
 # What a card and a mention show of a note.
 EXCERPT = 240
+# The relevance of a name found in spite of a typing mistake: under all the exact ones.
+MISTAKEN = 0.5
 
 Link = namedtuple("Link", "markup target rename line")
 
@@ -197,13 +199,15 @@ class KnowledgeNote(models.Model):
         """The notes and canvases a person may mean after `[[`, with the link to write for each."""
         self._enter()
         asked = Domain("search_text", "ilike", query) if query.strip() else Domain.TRUE
-        found = self.search(asked & Domain("id", "!=", self.id), order="changed_at desc, id desc", limit=100)
+        files = self.with_context(usl_knowledge_query=" ".join(query.split()))
+        found = files.search(asked & Domain("id", "!=", self.id), order="changed_at desc, id desc", limit=100)
         names = self._read_group([("link_key", "in", found.mapped("link_key"))], ["link_key"], ["__count"])
         alone = {key for key, count in names if count == 1}
 
         def rank(file):
             name, wanted = file.name.lower(), query.strip().lower()
-            return file.project_id != self.project_id, not name.startswith(wanted), wanted not in name
+            # First the names typed with no mistake.
+            return file.relevance <= MISTAKEN, file.project_id != self.project_id, not name.startswith(wanted), wanted not in name
 
         return [
             {"name": file.name, "link": target.split("/")[-1] if file.link_key in alone else target}

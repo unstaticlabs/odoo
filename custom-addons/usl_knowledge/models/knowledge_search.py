@@ -17,7 +17,7 @@ from odoo.tools import SQL, remove_accents, split_every
 
 from odoo.addons.usl_home.models.task_semantics import TEXT_LIMIT, _configured_model, _embeddings
 
-from .knowledge_note import EXCERPT, plain
+from .knowledge_note import EXCERPT, MISTAKEN, plain
 
 # In a shorter word, one letter makes another word. A longer one, or many words, were pasted.
 MISTAKE_LETTERS, MISTAKE_WORDS = range(5, 31), 8
@@ -67,19 +67,20 @@ def words(query):
 
 def mistaken(word):
     """What finds a word typed with one mistake, in a text without accents: a letter
-    left out, added or changed, or two letters that changed places."""
+    left out, added or changed, or two letters that changed places. Not a digit."""
     plain = remove_accents(word).replace("’", "'")
     if len(plain) not in MISTAKE_LETTERS or sum(map(str.isalpha, plain)) < MISTAKE_LETTERS[0]:
         return None
     ways = []
     for at in range(len(plain) + 1):
         start, end = re.escape(plain[:at]), plain[at:]
-        ways.append(rf"{start}\w{re.escape(end)}")
-        if end:
-            ways.append(rf"{start}\w?{re.escape(end[1:])}")
-        if len(end) > 1:
+        ways.append(f"{start}[[:alpha:]]{re.escape(end)}")
+        if end and not end[0].isdigit():
+            ways.append(f"{start}[[:alpha:]]?{re.escape(end[1:])}")
+        if len(end) > 1 and not end[0].isdigit() and not end[1].isdigit():
             ways.append(f"{start}{re.escape(end[1] + end[0] + end[2:])}")
-    return rf"\m(?:{'|'.join(ways)})\M"
+    # Not \m and \M: for them, `_` is a letter.
+    return f"(?<![[:alnum:]])(?:{'|'.join(ways)})(?![[:alnum:]])"
 
 
 def pieces(paragraph):
@@ -177,7 +178,8 @@ class KnowledgeSearch(models.Model):
             """CASE WHEN %(name)s ~* %(is_name)s THEN 1 WHEN %(name)s ~* %(starts_name)s THEN 0.95
                     WHEN %(name)s ~* %(whole)s THEN 0.9 WHEN %(all_in_name)s THEN 0.85
                     WHEN %(text)s ~* %(whole)s THEN 0.75 WHEN %(all_in_text)s THEN 0.65
-                    ELSE 0.5 END""",
+                    ELSE %(mistaken)s END""",
+            mistaken=MISTAKEN,
             name=table.name, text=table.text, whole=whole, is_name=f"^{whole}$", starts_name=f"^{whole}",
             all_in_name=SQL(" AND ").join(SQL("%s ~* %s", table.name, word) for word in every),
             all_in_text=SQL(" AND ").join(self._says(table, word) for word in every),
