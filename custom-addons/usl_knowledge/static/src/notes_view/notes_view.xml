@@ -26,13 +26,13 @@
                 <t t-set-slot="control-panel-navigation-additional">
                     <t t-component="this.searchBarToggler.component" t-props="this.searchBarToggler.props"/>
                 </t>
-                <button t-if="this.ui.isSmall and this.state.stack.length" class="btn btn-link d-flex align-items-center gap-1 text-start" t-on-click="() => this.back()">
+                <button t-if="this.ui.isSmall and this.state.stack.length" class="btn btn-link d-flex align-items-center gap-1 text-start" data-available-offline="" t-on-click="() => this.back()">
                     <i class="oi oi-chevron-left" aria-hidden="true"/><span class="text-truncate" t-out="this.backName"/>
                 </button>
                 <div t-ref="strip" class="o_usl_strip" t-att-class="{ o_usl_stack: this.stacks }" t-on-scroll="() => this.onScroll()" t-on-keydown="(event) => this.onKeydown(event)">
-                    <div class="o_usl_sheets" t-attf-style="--last: {{this.state.stack.length || 1}}">
-                        <nav t-if="!this.ui.isSmall or !this.state.stack.length" class="o_usl_files" aria-label="Notes and canvases" tabindex="-1">
-                            <button class="o_usl_spine" t-on-click="() => this.goToList()"><span class="text-truncate">Notes and canvases</span></button>
+                    <div class="o_usl_sheets">
+                        <nav t-if="!this.hidesList" class="o_usl_files" aria-label="Notes and canvases" tabindex="-1">
+                            <button class="o_usl_spine" data-available-offline="" t-on-click="() => this.goToList()"><span class="text-truncate">Notes and canvases</span></button>
                             <div class="o_usl_rows">
                                 <t t-foreach="this.rows" t-as="row" t-key="row.folder ? row.folder.key : row.file.id">
                                     <button t-if="row.folder" class="o_usl_row fw-bold" t-attf-style="--level: {{row.level}}" t-att-aria-expanded="row.closed ? 'false' : 'true'" t-on-click="() => this.toggle(row.folder.key)">
@@ -55,10 +55,11 @@
                                 <button t-if="this.hasMore" class="btn btn-link" t-on-click="() => this.showMore()">Show more</button>
                             </div>
                         </nav>
-                        <section t-foreach="this.sheets" t-as="sheet" t-key="sheet.id + '/' + (sheet.turn || 0)" class="o_usl_sheet" t-att-data-id="sheet.id" t-attf-style="--at: {{sheet_index + 1}}" t-att-aria-label="this.nameOf(sheet.id)" tabindex="-1" t-on-focusin="(event) => this.onFocus(event, sheet.id)">
-                            <button class="o_usl_spine" t-on-click="() => this.goTo(sheet.id)"><span class="text-truncate" t-out="this.nameOf(sheet.id)"/></button>
+                        <section t-foreach="this.sheets" t-as="sheet" t-key="sheet.id + '/' + (sheet.turn || 0)" class="o_usl_sheet" t-att-class="{ 'd-none': this.hidesSheets }" t-att-data-id="sheet.id" t-attf-style="--at: {{sheet_index + 1}}" t-att-aria-label="this.nameOf(sheet.id)" t-on-focusin="(event) => this.onReach(event, sheet.id)" t-on-pointerdown.capture="(event) => this.onReach(event, sheet.id)">
+                            <button class="o_usl_spine" data-available-offline="" t-on-click="() => this.goTo(sheet.id)"><span class="text-truncate" t-out="this.nameOf(sheet.id)"/></button>
                             <FileSheet t-if="sheet.starts"
-                                id="sheet.id" heading="sheet.heading" isNew="sheet.isNew" openPage="this.openPage"
+                                id="sheet.id" name="this.nameOf(sheet.id)" heading="sheet.heading" isNew="sheet.isNew" openPage="this.openPage"
+                                isNear="sheet.isNear" isActive="() => this.state.note === sheet.id"
                                 close="this.stacks and !this.ui.isSmall ? () => this.close(sheet.id) : undefined"
                                 openFile="(file, how) => this.open(file, how, sheet.id)"
                                 onChange="(given) => this.onChange(sheet.id, given)"

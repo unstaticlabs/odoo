@@ -20,7 +20,7 @@ import { kanbanView } from "@web/views/kanban/kanban_view";
 import { KanbanController } from "@web/views/kanban/kanban_controller";
 import { standardViewProps } from "@web/views/standard_view_props";
 
-import { idsOf, useOpenPage } from "../file/file_action";
+import { idsOf, openIn, useOpenPage } from "../file/file_action";
 import { FileSheet, pageOf } from "../file/file_sheet";
 import { FILES } from "../file/live_files";
 import { FilesModel, isSearch } from "./files_model";
@@ -32,6 +32,8 @@ const FOUND = [...LIST, "excerpt", "relevance", "by_meaning"];
 const LIMIT = 500;
 /** When less of a file shows, its name takes the place of its text. */
 const LEAST = 90;
+/** The widths of a name on a side. */
+const [NARROW, SPINE] = [24, 40];
 const CLOSED = "usl_knowledge/closed_folders";
 
 /** The list alone needs little of each file: their texts are read only to show what a search found. */
@@ -63,9 +65,9 @@ class NotesController extends Component {
                 limit: LIMIT,
             })
         );
-        const { stack, note } = globalState?.usl_notes || { stack: idsOf(router.current.notes), note: router.current.note };
-        /** `note` is the file one reads now, among those that are open. */
-        this.state = useState({ stack, note: stack.includes(note) ? note : stack.at(-1), asked: {}, seen: {}, closed: this.readClosed() });
+        const { stack, note } = openIn(globalState) || { stack: idsOf(router.current.notes), note: router.current.note };
+        /** `note` is the file one reads now, among those that are open. `lists`: on a phone, the list hides them. */
+        this.state = useState({ stack, note: stack.includes(note) ? note : stack.at(-1), asked: {}, seen: {}, near: {}, lists: false, closed: this.readClosed() });
         /** What a file was opened with, such as the heading to show. */
         this.how = {};
         useSetupAction({ getGlobalState: () => ({ usl_notes: { stack: [...this.state.stack], note: this.state.note } }) });
@@ -95,21 +97,24 @@ class NotesController extends Component {
             },
             () => [this.state.stack.join("-"), this.ui.isSmall]
         );
-        let behavior = "instant";
+        this.behavior = "instant";
         useEffect(
             () => {
-                this.show(this.state.note, behavior);
-                behavior = undefined;
+                this.show(this.state.note, this.behavior);
+                this.behavior = undefined;
             },
             () => [this.state.asked]
         );
         onWillUpdateProps(({ domain }) => {
             // What a search finds is in the list.
-            JSON.stringify(domain) === JSON.stringify(this.props.domain) || this.scrollTo(0);
+            if (JSON.stringify(domain) !== JSON.stringify(this.props.domain)) {
+                this.state.lists = this.ui.isSmall;
+                this.scrollTo(0);
+            }
         });
         for (const [hotkey, step] of [["alt+p", -1], ["alt+n", 1]]) {
             const next = () => this.stacks && this.state.stack[this.state.stack.indexOf(this.state.note) + step];
-            useHotkey(hotkey, () => this.goTo(next()), { bypassEditableProtection: true, isAvailable: () => Boolean(next()) });
+            useHotkey(hotkey, () => this.goTo(next(), ".cm-content[contenteditable=true]"), { bypassEditableProtection: true, isAvailable: () => Boolean(next()) });
         }
     }
 
@@ -153,10 +158,20 @@ class NotesController extends Component {
 
     /** A file starts when it is about to show, then stays: what is written in it goes on out of sight. */
     get sheets() {
-        const { stack, note, seen } = this.state;
+        const { stack, note, seen, near } = this.state;
         // One without a name is gone: it starts at once, to say so.
         const starts = (id) => id === note || seen[id] || !this.nameOf(id);
-        return (this.stacks ? stack : stack.filter((id) => id === note)).map((id) => ({ id, starts: starts(id), ...this.how[id] }));
+        return (this.stacks ? stack : stack.filter((id) => id === note)).map((id) => ({ id, starts: starts(id), isNear: near[id], ...this.how[id] }));
+    }
+
+    /** On a phone, the list and the files take turns. */
+    get hidesList() {
+        const { stack, lists } = this.state;
+        return this.ui.isSmall && stack.length > 0 && !lists;
+    }
+
+    get hidesSheets() {
+        return this.ui.isSmall && this.state.lists;
     }
 
     isOpen(id) {
@@ -185,9 +200,17 @@ class NotesController extends Component {
         } else {
             state.stack = stack.length ? stack.map((id) => (id === state.note ? file.id : id)) : [file.id];
         }
-        state.note = file.id;
-        state.asked = {};
+        this.read(file.id);
         isNew && this.reload();
+    }
+
+    /** Shows a file that is open. */
+    read(id) {
+        const { state } = this;
+        if (state.lists) {
+            this.behavior = "instant";
+        }
+        Object.assign(state, { note: id, asked: {}, lists: false });
     }
 
     onPick(event, file) {
@@ -208,16 +231,19 @@ class NotesController extends Component {
         }
     }
 
-    /** On a phone: closes the file on the screen, and what came after it. */
+    /** On a phone: leaves the list for the file one was reading, or closes this file and what came after it. */
     back() {
         const { state } = this;
+        if (state.lists) {
+            return this.read(state.note);
+        }
         state.stack = state.stack.slice(0, state.stack.indexOf(state.note));
         state.note = state.stack.at(-1);
     }
 
     get backName() {
-        const { stack, note } = this.state;
-        return this.nameOf(stack[stack.indexOf(note) - 1]) || this.env.config.getDisplayName();
+        const { stack, note, lists } = this.state;
+        return this.nameOf(lists ? note : stack[stack.indexOf(note) - 1]) || this.env.config.getDisplayName();
     }
 
     onChange(id, { name }) {
@@ -240,9 +266,28 @@ class NotesController extends Component {
         return [...this.strip.el.firstElementChild.children];
     }
 
+    /**
+     * The names on both sides: how wide, how many, and after which file they start at a place of the
+     * scroll. The first one is always the list. When they do not all fit, the nearest files keep
+     * theirs, as many on each side.
+     */
+    get names() {
+        const { clientWidth, scrollWidth } = this.strip.el;
+        const last = this.columns.length - 1;
+        const room = this.ui.isSmall ? 0 : clientWidth - this.columns[last].offsetWidth;
+        const count = Math.min(last, Math.floor(room / NARROW));
+        const from = (left) => Math.min(Math.max(Math.round((last * left) / (scrollWidth - clientWidth || 1) - count / 2), 0), last - count);
+        return { width: count ? Math.min(SPINE, room / count) : 0, count, from };
+    }
+
     /** Whether each column shows its text, or only its name on a side. */
     look() {
-        const { columns, state } = this;
+        const { columns, names, state } = this;
+        const from = names.from(this.strip.el.scrollLeft);
+        for (const [name, value] of Object.entries({ "--spine": `${names.width}px`, "--names": names.count, "--from": from })) {
+            this.strip.el.style.setProperty(name, value);
+        }
+        columns.forEach((column, at) => column.classList.toggle("o_usl_far", at > 0 && (at <= from || at > from + names.count)));
         const strip = this.strip.el.getBoundingClientRect();
         const boxes = columns.map((column) => column.getBoundingClientRect());
         const shows = boxes.map(({ left, right }, at) => Math.min(right, strip.right, boxes[at + 1]?.left ?? right) - Math.max(left, strip.left) >= LEAST);
@@ -250,7 +295,12 @@ class NotesController extends Component {
         const { scrollLeft } = this.strip.el;
         if (Math.abs(scrollLeft - this.passed) < LEAST) {
             // Those that show, and the next ones on each side. Not those that only pass by.
-            columns.forEach(({ dataset: { id } }, at) => id && (shows[at - 1] || shows[at] || shows[at + 1]) && (state.seen[id] = true));
+            columns.forEach(({ dataset: { id } }, at) => {
+                if (id) {
+                    state.near[id] = Boolean(shows[at - 1] || shows[at] || shows[at + 1]);
+                    state.seen[id] ||= state.near[id];
+                }
+            });
         }
         this.passed = scrollLeft;
     }
@@ -264,11 +314,14 @@ class NotesController extends Component {
         }
         const widths = columns.map((column) => column.getBoundingClientRect().width);
         const start = widths.slice(0, at).reduce((sum, width) => sum + width, 0);
-        // The room of the names on each side. There are none on a phone.
-        const last = columns.length - 1;
-        const spine = parseFloat(getComputedStyle(columns[last]).left) / last || 0;
         const { clientWidth, scrollLeft } = this.strip.el;
-        const left = Math.max(start + widths[at] + (last - at) * spine - clientWidth, Math.min(scrollLeft, start - at * spine));
+        const { width, count, from } = this.names;
+        let left = scrollLeft;
+        // The names that show on each side depend on the place it goes to: a few turns find it.
+        for (let turn = 0; turn < 5; turn++) {
+            const before = Math.min(Math.max(at - from(left), 1), count);
+            left = Math.max(start + widths[at] + (count - before) * width - clientWidth, Math.min(scrollLeft, start - before * width));
+        }
         this.scrollTo(left, behavior);
     }
 
@@ -282,10 +335,16 @@ class NotesController extends Component {
         el.scrollTo({ left, behavior });
     }
 
-    goTo(id) {
+    /** `text` says what takes the focus in it. */
+    goTo(id, text) {
         this.state.note = id;
         this.show(id);
-        this.columns.find(({ dataset }) => dataset.id === String(id)).focus({ preventScroll: true });
+        const column = this.columns.find(({ dataset }) => dataset.id === String(id));
+        // Out of sight, it would not take the focus.
+        column.classList.remove("o_usl_covered");
+        const place = (text && column.querySelector(text)) || column.querySelector(".o_usl_file_root");
+        // Before it has started, at least nothing goes to the one that one leaves.
+        place ? place.focus({ preventScroll: true }) : document.activeElement.blur();
     }
 
     goToList() {
@@ -299,8 +358,14 @@ class NotesController extends Component {
     }
 
     /** After a scroll, the file one reads is one that shows. */
-    settled() {
+    async settled() {
         this.look();
+        const { scrollLeft } = this.strip.el;
+        // On a busy computer, a smooth one can stop on its way: it goes on in the next frame.
+        await new Promise((resolve) => browser.requestAnimationFrame(resolve));
+        if (this.strip.el?.scrollLeft !== scrollLeft) {
+            return;
+        }
         const { note, stack } = this.state;
         const shown = this.columns.filter(({ dataset, classList }) => dataset.id && !classList.contains("o_usl_covered")).map(({ dataset }) => Number(dataset.id));
         if (shown.length && !shown.includes(note)) {
@@ -308,17 +373,19 @@ class NotesController extends Component {
         }
     }
 
-    onFocus({ target }, id) {
-        if (!target.matches(".o_usl_spine")) {
+    /** A click or the focus in a file: it is the one that one reads. */
+    onReach({ target }, id) {
+        if (!target.closest(".o_usl_spine")) {
             this.state.note = id;
         }
     }
 
     /** What is written in a file out of sight brings it back, as in any long text. */
     onKeydown(event) {
-        const hotkey = getActiveHotkey(event);
         const sheet = event.target.closest(".o_usl_sheet:not(:has(> .o_usl_spine:focus))");
-        if (sheet && hotkey !== "shift" && !/^(alt|control)\b/.test(hotkey)) {
+        // Not with a modifier alone, a shortcut of Odoo or a copy: they write nothing.
+        if (sheet && !/^(shift|alt.*|control(\+shift|\+c)?)$/.test(getActiveHotkey(event))) {
+            this.state.note = Number(sheet.dataset.id);
             // At once: the editor also scrolls to its cursor, which would stop a smooth one.
             this.show(sheet.dataset.id, "instant");
         }

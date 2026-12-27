@@ -19,11 +19,12 @@
 
 .o_usl_files {
     --wide: 300px;
-    --at: 0;
     flex: 0 0 var(--wide);
+    // Not as wide as the longest name.
+    min-width: 0;
 
     @include media-breakpoint-down(md) {
-        --wide: 100%;
+        --wide: 100cqw;
     }
 }
 
@@ -124,18 +125,16 @@
     @include media-breakpoint-up(md) {
         .o_usl_sheets {
             --wide: min(560px, 100cqw);
-            // Narrower when there are many: one file always shows whole between them.
-            --spine: min(40px, (100cqw - var(--wide)) / var(--last));
         }
 
         .o_usl_files,
         .o_usl_sheet {
             position: sticky;
-            left: calc(var(--at) * var(--spine));
-            right: calc((var(--last) + 1 - var(--at)) * var(--spine) - var(--wide));
+            left: 0;
 
             // Reached by keyboard: above the text, and inside, where the next file does not cover it.
-            &:focus-visible {
+            &:focus-visible,
+            &:has(.o_usl_file_root:focus-visible) {
                 outline: 0;
 
                 &::after {
@@ -148,6 +147,13 @@
                     pointer-events: none;
                 }
             }
+        }
+
+        // Files --from + 1 to --from + --names have their name on a side, next to the one of the list.
+        // Those before and after are under them, or outside. See `names` in notes_view.js.
+        .o_usl_sheet {
+            left: calc(max(1, var(--at) - var(--from)) * var(--spine));
+            right: calc(max(0, var(--from) + var(--names) + 1 - var(--at)) * var(--spine) - var(--wide));
         }
 
         .o_usl_spine {
@@ -186,7 +192,7 @@
         }
 
         .o_usl_covered {
-            > .o_usl_spine {
+            &:not(.o_usl_far) > .o_usl_spine {
                 visibility: visible;
             }
 
