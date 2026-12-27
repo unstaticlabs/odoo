@@ -67,6 +67,7 @@ class TestPlan(PlanCase):
         })
         # The page of a plan is the one of its project: its own page has to know.
         self.assertEqual((plan.open_info()["plan"], self.canvas.open_info()["plan"]), (True, False))
+        self.assertEqual([one["is_plan"] for one in self.canvas.resolve([plan.path, other.path])], [True, False])
 
     def test_without_the_live_service_there_is_no_plan(self):
         with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": ""}):

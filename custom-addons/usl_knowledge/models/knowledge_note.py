@@ -193,7 +193,7 @@ class KnowledgeNote(models.Model):
 
     @api.model
     def _link_card(self, file):
-        return bool(file) and {"id": file.id, "name": file.name, "kind": file.kind, "project": file.project_id.display_name}
+        return bool(file) and {"id": file.id, "name": file.name, "kind": file.kind, "project": file.project_id.display_name, "is_plan": file.is_plan}
 
     def suggest(self, query):
         """The notes and canvases a person may mean after `[[`, with the link to write for each."""
