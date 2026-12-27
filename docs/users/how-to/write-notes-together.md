@@ -28,13 +28,29 @@ top right change the view:
 
 - **Kanban** shows each note as a card, with its first lines.
 - **Folders** shows the folders on the left and the note beside them.
-- **Side by side** keeps the notes you come from: a link opens the next note to the
-  right of the one you are reading.
+- **Side by side** keeps every note you open, one next to the other.
 - **List** sorts and groups notes by project or by date.
+
+An open note has the same buttons. **Folders** and **Side by side** keep it open.
 
 The search looks in titles and in text. In a title, it forgives one typing mistake per
 word of five letters or more: "vison" finds "Vision". It then adds the notes near your words by their subject. The percentage says how close each result is.
 The search of **Home** finds notes too.
+
+## Keep many notes open
+
+In **Side by side**, each note is a column:
+
+- A note you choose in the list opens after the others.
+- A link opens its note to the right of the one you are reading, and closes the ones that
+  were there. The Back button of the browser opens them again.
+- Scroll sideways to go from one to the other. With a mouse, hold **Shift** and turn the wheel.
+- A note that leaves the screen keeps its name on the edge. Click the name to go back to it.
+- **Alt+N** goes to the next note, **Alt+P** to the previous one. On a Mac, use **Ctrl**.
+
+On a phone, one note fills the screen: swipe to see the next one.
+
+The notes stay open when you go to another view and come back, and when you reload the page.
 
 ## Write
 

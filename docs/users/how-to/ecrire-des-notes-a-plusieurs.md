@@ -29,13 +29,31 @@ haut à droite changent la vue :
 
 - **Kanban** montre chaque note en carte, avec ses premières lignes.
 - **Dossiers** montre les dossiers à gauche et la note à côté.
-- **Côte à côte** garde les notes d'où vous venez : un lien ouvre la note suivante à
-  droite de celle que vous lisez.
+- **Côte à côte** garde toutes les notes que vous ouvrez, l'une à côté de l'autre.
 - **Liste** trie et regroupe les notes par projet ou par date.
+
+Une note ouverte a les mêmes boutons. **Dossiers** et **Côte à côte** la gardent ouverte.
 
 La recherche porte sur les titres et sur le texte. Dans un titre, elle pardonne une faute de
 frappe par mot d'au moins cinq lettres : « vison » trouve « Vision ». Elle ajoute ensuite les notes dont le sujet est proche de vos mots. Le pourcentage dit
 à quel point chaque résultat correspond. La recherche de l'**Accueil** trouve aussi les notes.
+
+## Garder beaucoup de notes ouvertes
+
+Dans **Côte à côte**, chaque note est une colonne :
+
+- Une note choisie dans la liste s'ouvre après les autres.
+- Un lien ouvre sa note à droite de celle que vous lisez, et ferme celles qui s'y trouvaient.
+  Le bouton Précédent du navigateur les rouvre.
+- Faites défiler sur le côté pour aller de l'une à l'autre. Avec une souris, tenez **Maj** et
+  tournez la molette.
+- Une note qui sort de l'écran garde son nom au bord. Cliquez sur ce nom pour y revenir.
+- **Alt+N** va à la note suivante, **Alt+P** à la précédente. Sur un Mac, utilisez **Ctrl**.
+
+Sur un téléphone, une note remplit l'écran : balayez pour voir la suivante.
+
+Les notes restent ouvertes quand vous passez à une autre vue puis revenez, et quand vous
+rechargez la page.
 
 ## Écrire
 
