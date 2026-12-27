@@ -136,6 +136,15 @@ function read(shell) {
     };
 }
 
+/** The card as it was read, at the place its shell has now. `null` when more than its place changed. */
+export function movedTo(card, { style }) {
+    if (`${card.width}px` !== style.width || `${card.height}px` !== style.height) {
+        return null;
+    }
+    const { e: x, f: y } = new DOMMatrix(style.transform);
+    return { ...card, x, y, level: Number(style.zIndex) };
+}
+
 const NONE = "rgba(0, 0, 0, 0)";
 
 export function paint(pen, card, zoom) {
@@ -308,7 +317,8 @@ export function sketch(root, canvas, last) {
         again();
     };
     const watch = new window.MutationObserver((changes) => {
-        for (const { target } of changes) {
+        const moving = new Set();
+        for (const { target, attributeName } of changes) {
             const element = target.nodeType === 1 ? target : target.parentElement;
             if (element === body || element === root) {
                 // Light or dark; many cards chosen, or few.
@@ -321,7 +331,18 @@ export function sketch(root, canvas, last) {
                 // It moves, and the drawing stays.
                 continue;
             }
+            if (element === shell && attributeName === "style" && known.get(shell)) {
+                moving.add(shell);
+                continue;
+            }
             known.delete(shell);
+            stale = true;
+        }
+        // A whole canvas may move at each frame: its cards look the same, and reading them takes long.
+        for (const shell of moving) {
+            const card = known.get(shell);
+            const moved = card && movedTo(card, shell);
+            moved ? known.set(shell, moved) : known.delete(shell);
             stale = true;
         }
         stale && again();

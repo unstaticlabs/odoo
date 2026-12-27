@@ -2,7 +2,7 @@ import { ConnectionMode, MarkerType, MiniMap, Panel, ReactFlow, ReactFlowProvide
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { FACING, arrange, beside, bounds, sameZones, tidied } from "./arrange.js";
-import { Finder, Help, SelectionBar, Toolbar, ZoomBar, toolOf } from "./bars.jsx";
+import { BoardBar, Finder, Help, SelectionBar, Toolbar, ZoomBar, toolOf } from "./bars.jsx";
 import { COMMENT, CommentList, Pins, placeOf, useComments } from "./comments.jsx";
 import { useDrag } from "./drag.js";
 import { History, PastBar } from "./history.jsx";
@@ -13,8 +13,8 @@ import { Draft, INKS, drawn, isDrawing, useDrawing } from "./draw.jsx";
 import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
 import {
-    LINKS, LOCK, LOOK, PREVIEW, RECORD, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isRecord, linkedTo, loosePoints, named, newId, onlyLink, pack, pictured,
-    recordKey, resized, textSize, touch, valueOf, whyRefused, zonesUnder,
+    COLUMN, FRAME, HOME, LINKS, LOCK, LOOK, PREVIEW, RECORD, TASKS, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isFixed, isRecord, linkedTo, loosePoints, named, newId,
+    onlyLink, pack, pictured, recordKey, resized, textSize, touch, valueOf, whyRefused, zonesUnder,
 } from "./model.js";
 import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
@@ -45,6 +45,9 @@ const loads = (source) =>
         image.onerror = () => answer(false);
         image.src = source;
     });
+
+/** A card without the canvas it is kept in: where it goes says which one takes it. */
+const loose = ({ [HOME]: _home, ...card }) => card;
 
 /** The same object while it says the same: what every card reads would draw all of them again. */
 function useSame(value) {
@@ -93,7 +96,7 @@ function Canvas({ live, host, element, t }) {
     const picked = useRef(new Set());
     const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
     // Somebody else may delete the card, or turn it into a task.
-    const editing = byId.has(writing) && kindOf(byId.get(writing)) === "text" ? writing : null;
+    const editing = byId.has(writing) && (kindOf(byId.get(writing)) === "text" || byId.get(writing)[FRAME]) ? writing : null;
     const { links, applyZone, putAway, choosing, settle, ...stages } = useStages(live, host, t, fail, state, known, held);
     const { mismatches, zoneCounts } = useSame(stages);
 
@@ -110,9 +113,12 @@ function Canvas({ live, host, element, t }) {
                 const [x, y] = mine || remoteDrag[node.id] || [node.x, node.y];
                 const type = kindOf(node);
                 const zIndex = depth.get(node.id) ?? index + 1;
-                if (old && old.data.node === node && old.zIndex === zIndex && old.position.x === x && old.position.y === y && old.type === type && old.draggable === (movable && !node[LOCK])) {
+                const draggable = movable && !node[LOCK] && type !== "column";
+                if (old && old.data.node === node && old.zIndex === zIndex && old.position.x === x && old.position.y === y && old.type === type && old.draggable === draggable) {
                     return old;
                 }
+                // Below the cards, and only its name takes the pointer.
+                const isArea = ["area", "frame", "column"].includes(type);
                 return {
                     ...old,
                     id: node.id,
@@ -122,10 +128,11 @@ function Canvas({ live, host, element, t }) {
                     height: node.height,
                     data: { node },
                     zIndex,
-                    draggable: movable && !node[LOCK],
+                    draggable,
+                    ...(type === "column" && { selectable: false }),
                     ...(!old && { selected: picked.current.has(node.id) }),
-                    dragHandle: type === "area" ? ".uk-group-label" : undefined,
-                    className: type === "area" ? "uk-shell-group" : node[LOOK]?.shape === "pen" ? "uk-shell-pen" : undefined,
+                    dragHandle: isArea ? ".uk-group-label" : undefined,
+                    className: isArea ? "uk-shell-group" : node[LOOK]?.shape === "pen" ? "uk-shell-pen" : undefined,
                 };
             });
         });
@@ -215,13 +222,13 @@ function Canvas({ live, host, element, t }) {
     };
     const remove = (cards, arrows) => {
         opening.current = null;
-        const gone = new Set([...cards.filter((node) => !node[LOCK]).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
+        const gone = new Set([...cards.filter((node) => !node[LOCK] && !isFixed(node)).map(({ id }) => id), ...arrows.map(({ id }) => id)]);
         const cutOff = edges.filter(({ id, fromNode, toNode }) => gone.has(id) || gone.has(fromNode) || gone.has(toNode)).map(({ id }) => id);
         live.undo.stopCapturing();
         live.remove([...cards.filter(({ id }) => gone.has(id)).map(({ id }) => id), ...loosePoints(nodes, edges, new Set(cutOff))], cutOff);
     };
     const lineUp = (how) => {
-        const places = arrange(how, nodes, chosen.filter((node) => !node[LOCK]));
+        const places = arrange(how, nodes, chosen.filter((node) => !node[LOCK] && node[HOME] !== TASKS));
         if (how === "tidy") {
             return tidy(sameZones(nodes, places) && { places, sizes: {} });
         }
@@ -242,7 +249,7 @@ function Canvas({ live, host, element, t }) {
     };
     const nudge = ([dx, dy], far) => {
         const step = far ? 50 : 10;
-        const all = new Set(chosen.filter((node) => !node[LOCK]).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
+        const all = new Set(chosen.filter((node) => !node[LOCK] && node[HOME] !== TASKS).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
         settle(Object.fromEntries([...all].map((n) => [n.id, [n.x + dx * step, n.y + dy * step]])), Object.fromEntries([...all].map((n) => [n.id, [n.x, n.y]])));
     };
     /** Copies keep the link of a zone only for a stage or a milestone without a zone here. */
@@ -277,8 +284,12 @@ function Canvas({ live, host, element, t }) {
         );
         brought.includes(false) && fail(new Error(t("An image of another project does not show here. Copy the image itself, then paste it.")));
     };
-    const duplicate = () => chosen.length && place(pack(nodes, edges, chosen), 30, 30);
-    const { guides, onDragStart, onDrag, onDragStop } = useDrag({
+    /** The boards of a plan and the block of its tasks are there once. */
+    const duplicate = () => {
+        const own = chosen.filter((node) => !isFixed(node));
+        own.length && place(pack(nodes, edges, own), 30, 30);
+    };
+    const { guides, target, onDragStart, onDrag, onDragStop } = useDrag({
         live, flow, nodes, held, setItems, inView,
         drop({ start, positions, copy }) {
             const [id] = Object.keys(start);
@@ -286,17 +297,20 @@ function Canvas({ live, host, element, t }) {
                 live.undo.stopCapturing();
                 settle(positions, start);
             } else if (id) {
-                place(pack(nodes, edges, nodes.filter((node) => start[node.id])), positions[id][0] - start[id][0], positions[id][1] - start[id][1]);
+                const content = pack(nodes, edges, nodes.filter((node) => start[node.id] && !node[FRAME]));
+                place({ ...content, nodes: content.nodes.map(loose) }, positions[id][0] - start[id][0], positions[id][1] - start[id][1]);
             }
         },
     });
+    /** In the canvas of that card, on a plan: also when it goes a little out of it. */
+    const homeAs = (node) => (node[HOME] === undefined || node[HOME] === TASKS ? {} : { [HOME]: node[HOME] });
     /** Another card like this one, on one side of it. */
     const addBeside = (id, side, tied) => {
         const node = byId.get(id);
         const shape = node[LOOK]?.shape;
         const like = kindOf(node) === "text" && !/^(pen|point|text)$/.test(shape) ? { color: node.color, [LOOK]: dress(node, { author: undefined }) } : { [LOOK]: { center: true } };
         const size = kindOf(node) === "text" && shape !== "point" ? node : { ...node, width: 200, height: 120 };
-        const next = { id: newId(), type: "text", text: "", ...beside(nodes, size, side, tied ? 80 : 20), ...like };
+        const next = { id: newId(), type: "text", text: "", ...beside(nodes, size, side, tied ? 80 : 20), ...like, ...homeAs(node) };
         add({ nodes: [next], edges: tied ? [{ id: newId(), fromNode: id, fromSide: side, toNode: next.id, toSide: FACING[side] }] : [] });
         write(next.id);
     };
@@ -385,6 +399,8 @@ function Canvas({ live, host, element, t }) {
         const point = middle();
         const [width, height] = TASK_SIZE;
         const card = { id: newId(), type: "text", width, height, x: point.x - width / 2, y: point.y - height / 2, ...cardOf(record) };
+        const under = live.frameOf?.(point);
+        under && Object.assign(card, homeAs({ [HOME]: under.part }));
         const [stage, milestone] = Object.keys(LINKS).map((field) => ({ field, value: valueOf(record, field) }));
         // A task without a milestone has a zone too, where there is one.
         const inMilestone = homeOf(all, card, milestone, []);
@@ -418,7 +434,7 @@ function Canvas({ live, host, element, t }) {
                 });
             } else {
                 // Changed while Odoo answered, or about to: the note stays, next to its task.
-                live.addNode({ id: newId(), type: "text", x: node.x + node.width + 20, y: node.y, width: size[0], height: size[1], ...card });
+                live.addNode({ id: newId(), type: "text", x: node.x + node.width + 20, y: node.y, width: size[0], height: size[1], ...card, ...homeAs(node) });
             }
         } catch (error) {
             fail(error);
@@ -501,12 +517,15 @@ function Canvas({ live, host, element, t }) {
         const on = !chosen.every((node) => node[LOCK]);
         live.change(() => chosen.forEach((node) => live.patch(live.nodes, node.id, { [LOCK]: on || undefined })));
     };
-    const zone = chosen.length === 1 && chosen[0].type === "group" ? chosen[0] : null;
+    const zone = chosen.length === 1 && chosen[0].type === "group" && !isFixed(chosen[0]) ? chosen[0] : null;
+    const board = chosen.length === 1 && !cut.length && chosen[0][FRAME] ? chosen[0] : null;
+    // On a plan, the other canvases are not concerned.
+    const sameCanvas = zone && nodes.filter((node) => node[HOME] === zone[HOME]);
     const doing = {
         findPeople: (query) => host.searchPeople(query).catch((error) => (fail(error), [])),
         edits, convert, takePicture, duplicate, lock, order, comment: host.discuss && comment,
         arrange: lineUp,
-        tidy: zone && carried(nodes, zone).length > 0 && (() => tidy(tidied(nodes, zone))),
+        tidy: zone && carried(nodes, zone).length > 0 && (() => tidy(tidied(sameCanvas, zone))),
         remove: () => remove(chosen, cut),
         resizeText: (cards, size) => live.change(() => cards.forEach((node) => live.patch(live.nodes, node.id, resized(node, size)))),
     };
@@ -515,7 +534,7 @@ function Canvas({ live, host, element, t }) {
         z: (event) => (event.shiftKey ? choosing(() => live.undo.redo()) : undo()),
         y: () => choosing(() => live.undo.redo()),
         d: duplicate,
-        a: () => choose(nodes.map(({ id }) => id)),
+        a: () => choose(live.together?.(chosen.map(({ id }) => id)) || nodes.map(({ id }) => id)),
         l: (event) => event.shiftKey && chosen.length && lock(),
         Enter: () => chosen.length === 1 && addBeside(chosen[0].id, "right"),
     };
@@ -588,7 +607,7 @@ function Canvas({ live, host, element, t }) {
             event.preventDefault();
             // What is locked stays where it is, also in a zone that goes.
             const cutting = event.type === "cut" && canWrite;
-            const free = ({ [LOCK]: locked }) => !(cutting && locked);
+            const free = (node) => !node[FRAME] && !node[COLUMN] && !(cutting && (node[LOCK] || isFixed(node)));
             const content = pack(nodes.filter(free), edges, chosen.filter(free));
             if (!content.nodes.length) {
                 return;
@@ -635,11 +654,18 @@ function Canvas({ live, host, element, t }) {
         leader?.view && flow.fitBounds(leader.view, { padding: 0, duration: 200 });
     }, [leader?.view]);
     const lastShare = useRef({ cursor: 0, view: 0 });
+    const lateShare = useRef();
+    useEffect(() => () => clearTimeout(lateShare.current), []);
     const share = (what, value) => {
-        if (performance.now() - lastShare.current[what] > 40) {
-            lastShare.current[what] = performance.now();
-            live.share({ [what]: value() });
+        const wait = 40 - performance.now() + lastShare.current[what];
+        clearTimeout(lateShare.current);
+        if (wait > 0) {
+            // Where it stops counts too.
+            lateShare.current = setTimeout(share, wait, what, value);
+            return;
         }
+        lastShare.current[what] = performance.now();
+        live.share({ [what]: value() });
     };
 
     const editors = useSame(useMemo(() => Object.fromEntries((past ? [] : people).filter((p) => p.editing).map((p) => [p.editing, p.user])), [people, past]));
@@ -653,9 +679,21 @@ function Canvas({ live, host, element, t }) {
     };
     const context = useMemo(
         // The stages of now say nothing about a card in an earlier version.
-        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, opening, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
+        () => ({ live, host, openRecord: outside(host.openRecord), t, canWrite, records, links, editors, editing, setEditing, fail, opening, mismatches: past ? {} : mismatches, zoneCounts, applyZone, putAway, picture: taken, addBeside: quick, version: past?.id }),
         [live, host, t, canWrite, records, links, editors, editing, mismatches, zoneCounts, applyZone, putAway, taken, quick, past, presenting]
     );
+    const [making, setMaking] = useState(false);
+    const createBoard = async () => {
+        setMaking(true);
+        try {
+            const made = await host.createBoard();
+            // Once it is among the cards.
+            setTimeout(() => (choose([made]), goTo([{ id: made }]), setEditing(made)), 300);
+        } catch (error) {
+            fail(error);
+        }
+        setMaking(false);
+    };
     const list = (which) => {
         setListing(listing === which ? null : which);
         // Comments are about the canvas of now.
@@ -749,12 +787,16 @@ function Canvas({ live, host, element, t }) {
                     share("cursor", () => flow.screenToFlowPosition(pointer.current));
                 }}
                 onPointerLeave={() => {
+                    clearTimeout(lateShare.current);
                     pointer.current = null;
                     live.share({ cursor: null });
                 }}
                 // Not while following somebody: two people who follow each other would never stop.
                 onMove={() => people.length && !leader && share("view", seen)}
-                onMoveEnd={() => people.length && !leader && live.share({ view: seen() })}
+                onMoveEnd={() => {
+                    shown && host.place?.set(flow.getViewport());
+                    people.length && !leader && live.share({ view: seen() });
+                }}
                 onClick={(event) => {
                     const note = host.openNote && event.target.closest("[data-note]");
                     note && outside(host.openNote)(note.dataset.note, event);
@@ -796,13 +838,14 @@ function Canvas({ live, host, element, t }) {
                 nodesFocusable={!presenting}
                 proOptions={{ hideAttribution: false }}
             >
-                <FirstView ready={shown} empty={!nodes.length} />
+                <FirstView ready={shown} empty={!nodes.length} place={host.place} />
                 {!copying && <Distance element={element} items={items} pointer={pointer} />}
                 <Grid />
                 <MiniMap pannable zoomable nodeColor={(item) => colorOf(item.data.node.color) || "var(--uk-minimap)"} />
                 <ViewportPortal>
                     <Draft draft={draft} ink={inks[tool]} />
                     {!past && <Pins {...{ t, comments, cards }} onOpen={openComment} />}
+                    {byId.has(target) && <Target {...byId.get(target)} />}
                     {guides.length > 0 && <svg className="uk-draft">{guides.map(([x1, y1, x2, y2]) => <line key={`${x1},${y1},${x2}`} {...{ x1, y1, x2, y2 }} />)}</svg>}
                     {!past && people.filter((person) => person.cursor).map((person) => (
                         <div key={person.id} className="uk-cursor" style={{ transform: `translate(${person.cursor.x}px, ${person.cursor.y}px)`, "--uk-editor": person.user.color }}>
@@ -824,18 +867,21 @@ function Canvas({ live, host, element, t }) {
                 <Panel position="top-left" className="uk-status" role="status">
                     <span className={`uk-dot is-${state.problem || state.expired ? "offline" : state.link} ${saved ? "" : "is-busy"}`} />
                     <span title={status === t("Saved") && typeof state.inGit === "boolean" ? t(state.inGit ? "Also in Git" : "Not in Git yet") : undefined}>{status}</span>
-                    {host.project && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
+                    {/* The page of a plan has its name already. */}
+                    {host.project && !live.tasks && <span className="uk-project" title={t("Zones and new tasks use this Odoo project")}>📁 {host.project}</span>}
+                    {host.up && <Button className="uk-up" onClick={host.up}>{t("All projects")}</Button>}
                     {stuck && <Button onClick={download}>{t("Download my changes")}</Button>}
                     {state.expired && !state.problem && <Button onClick={host.signIn}>{t("Sign in")}</Button>}
                 </Panel>
                 <Panel position="top-right" className="uk-top">
+                    {now.canWrite && host.createBoard && <Button className="uk-list" disabled={making || state.link !== "live"} title={t("New canvas")} onClick={createBoard}><Icon name="zone" /> <span>{t("New canvas")}</span></Button>}
                     <Button className="uk-list" disabled={state.link !== "live"} aria-expanded={listing === "history"} aria-label={t("Earlier versions")} title={t("Earlier versions")} onClick={() => list("history")}><Icon name="history" /></Button>
                     {comments.length > 0 && (
                         <Button className="uk-list" aria-expanded={listing === "comments"} aria-label={t("Comments")} title={t("Comments")} onClick={() => list("comments")}>
                             <Icon name="comment" /> {comments.filter(({ done }) => !done).length}
                         </Button>
                     )}
-                    {listing === "history" && <History {...{ t, live, past, fail }} lang={host.lang} show={showVersion} onClose={() => list("history")} />}
+                    {listing === "history" && <History {...{ t, live, past, fail }} onPlan={Boolean(live.tasks)} lang={host.lang} show={showVersion} onClose={() => list("history")} />}
                     {listing === "comments" && <CommentList {...{ t, comments }} onPick={openComment} onClose={() => list("comments")} />}
                     <div className="uk-people">
                         {[{ id: 0, user: host.user }, ...people].map(({ id, user }) => (
@@ -850,9 +896,10 @@ function Canvas({ live, host, element, t }) {
                 </Panel>
                 {presenting && <Panel position="bottom-center" className="uk-slides"><SlideBar {...{ t, ...slides }} /></Panel>}
                 {past && !presenting && <Panel position="bottom-center" className="uk-bottom"><PastBar {...{ t, past }} restore={now.canWrite && restore} close={() => showVersion(null)} /></Panel>}
-                {canWrite && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
+                {canWrite && board && !dragging && tool === "select" && <BoardBar {...{ t, live, host, lock }} node={board} />}
+                {canWrite && !board && (chosen.length > 0 || cut.length > 0) && !editing && !dragging && tool === "select" && (
                     <SelectionBar
-                        {...{ t, chosen, cut, live, links, doing, copying }} me={host.user}
+                        {...{ t, chosen, cut, live, links, doing, copying }} me={host.user} fixed={chosen.some(isFixed)}
                         tasks={chosen.map((node) => records[recordKey(node[RECORD] || {})]).filter((record) => record?.users)}
                         project={host.project}
                     />
@@ -869,14 +916,18 @@ function Canvas({ live, host, element, t }) {
     );
 }
 
-/** Shows everything once. A canvas that opens empty stays still when its first card comes. */
-function FirstView({ ready, empty }) {
+/** The canvas of a plan where a card would go. */
+const Target = ({ x, y, width, height }) => <svg className="uk-draft"><rect {...{ x, y, width, height }} rx={14} fill="none" stroke="var(--uk-accent)" strokeWidth={3} vectorEffect="non-scaling-stroke" /></svg>;
+
+/** Shows everything once, or what this person last saw. A canvas that opens empty stays still when its first card comes. */
+function FirstView({ ready, empty, place }) {
     const flow = useReactFlow();
     const done = useRef(false);
     useEffect(() => {
         if (ready && !done.current) {
             done.current = true;
-            empty || requestAnimationFrame(() => flow.fitView({ padding: ROOM, maxZoom: 1 }));
+            const before = place?.get();
+            before ? flow.setViewport(before) : empty || requestAnimationFrame(() => flow.fitView({ padding: ROOM, maxZoom: 1 }));
         }
     }, [ready]);
     return null;

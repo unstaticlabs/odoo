@@ -2,7 +2,6 @@
 // it shows. No React, no network. A zone is a project (or all tasks), its columns
 // are the values of one field, and the sizes come from the counts alone, so that
 // nothing moves when the cards arrive.
-import { newId } from "./model.js";
 
 export const CARD = [260, 90];
 export const BOARD = [260, 56];
@@ -200,34 +199,4 @@ export function moved({ zones, columns }, zoneId, id, from, to, point) {
                 : zone
         ),
     };
-}
-
-/**
- * A JSON Canvas of what a zone shows: a zone a column, linked to its stage or its
- * milestone as the zones of a shared canvas are, and its tasks in it. Everyone on the canvas
- * reads the file: a task has there the label they may all see, not its name, and
- * Odoo offers this only for columns whose titles they may all see (`can_create`).
- */
-export function board(zone, columns, cards, groupBy, url) {
-    const [read] = counted([zone], columns, [zone.id]);
-    const placed = layout([{ ...read, title: false, boards: [] }]).zones[0];
-    const nodes = [];
-    for (const column of placed.columns) {
-        // In a project with milestones, the tasks without one have a zone too.
-        const linked = column.value ? ["stage_id", "milestone_id"].includes(groupBy) : groupBy === "milestone_id" && placed.columns.some(({ value }) => value);
-        nodes.push({
-            id: newId(), type: "group", label: column.title, x: column.x, y: column.y, width: column.width, height: column.height,
-            ...(linked && { "x-odoo-zone": { model: "project.task", field: groupBy, value: column.value } }),
-        });
-        (columns[`${zone.id}:${column.key}`] || []).forEach((id, at) => {
-            const card = cards[id];
-            if (card) {
-                nodes.push({
-                    id: newId(), type: "text", text: `[${card.label.replace(/[[\]]/g, "")}](${url(id)})`,
-                    ...slot(column, at), width: CARD[0], height: CARD[1], "x-odoo": { model: "project.task", id },
-                });
-            }
-        });
-    }
-    return { nodes };
 }

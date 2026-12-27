@@ -16,10 +16,11 @@ import { SearchBar } from "@web/search/search_bar/search_bar";
 import { useSearchBarToggler } from "@web/search/search_bar/search_bar_toggler";
 import { standardViewProps } from "@web/views/standard_view_props";
 
-import { choicesOf, keyOf, person } from "../file/live_files";
+import { callModel, choicesOf, person } from "../file/live_files";
+import { useOpenPage } from "../file/file_action";
 import { RecordDialog } from "../record_dialog/record_dialog";
+import { MAP, PlanSheet } from "./plan_sheet";
 
-const MAP = "usl.knowledge.map";
 /** The project to arrive on, told once to the map of all projects. */
 const ARRIVAL = "usl_canvas_view/arrive";
 /** What the columns of a project may be. */
@@ -29,7 +30,7 @@ const TaskSearch = ProjectTaskModelMixin(class {});
 
 export class CanvasViewController extends Component {
     static template = "usl_knowledge.CanvasView";
-    static components = { Layout, SearchBar, CogMenu };
+    static components = { Layout, SearchBar, CogMenu, PlanSheet };
     static props = { ...standardViewProps };
 
     setup() {
@@ -40,20 +41,29 @@ export class CanvasViewController extends Component {
         this.notification = useService("notification");
         this.searchBarToggler = useSearchBarToggler();
         this.root = useRef("root");
+        const openFile = useOpenPage();
         onWillStart(async () => {
-            await loadBundle("usl_knowledge.assets_canvas_editor");
+            const { projectId } = this;
+            const [plan] = await Promise.all([projectId && this.orm.call(MAP, "open_plan", [projectId]), loadBundle("usl_knowledge.assets_canvas_editor")]);
+            if (plan?.live) {
+                this.map = {};
+                this.plan = {
+                    projectId, plan, openFile, handle: this.map, comment: this.props.context.usl_comment_id || Number(router.current.comment) || undefined, up: () => this.openAllProjects(projectId),
+                    tasks: { groupBy: () => this.groupBy(), load: (groupBy) => callModel(this.env, MAP, "plan_tasks", [projectId, this.searched(), groupBy, this.order()], this.props.context) },
+                };
+            }
         });
         onMounted(() => {
-            this.map = USLCanvasEditor.mountMap(this.root.el, this.host());
+            this.map ??= USLCanvasEditor.mountMap(this.root.el, this.host());
         });
         onWillUpdateProps((next) => {
             const searched = ({ domain, groupBy, context }) => JSON.stringify([domain, groupBy, context.active_id]);
             if (searched(next) !== searched(this.props)) {
                 // Once Odoo has the new search as the props of this view.
-                browser.setTimeout(() => this.map?.refresh());
+                browser.setTimeout(() => this.map?.refresh?.());
             }
         });
-        onWillUnmount(() => this.map?.unmount());
+        onWillUnmount(() => this.plan || this.map?.unmount());
     }
 
     get projectId() {
@@ -68,6 +78,15 @@ export class CanvasViewController extends Component {
         return groupBy[0] || usual;
     }
 
+    searched() {
+        const { domain, resModel } = this.props;
+        return resModel === "project.task" ? Object.assign(new TaskSearch(), { env: this.env })._processSearchDomain(domain) : domain;
+    }
+
+    order() {
+        return (this.props.orderBy || []).map(({ name, asc }) => `${name} ${asc === false ? "desc" : "asc"}`).join(", ");
+    }
+
     async openAllProjects(projectId) {
         const staged = await user.hasGroup("project.group_project_stages");
         const name = staged ? "open_view_project_all_group_stage" : "open_view_project_all";
@@ -75,23 +94,6 @@ export class CanvasViewController extends Component {
         const action = await this.action.loadAction(`project.${name}`);
         // On a phone, Odoo opens this one whatever `viewType` says.
         await this.action.doAction({ ...action, mobile_view_mode: "canvas" }, { viewType: "canvas", clearBreadcrumbs: true });
-    }
-
-    async createCanvas(projectId, content) {
-        let give;
-        try {
-            give = await USLCanvasEditor.seed(content);
-        } catch {
-            this.notification.add(_t("This browser refuses to keep the tasks on this device. The canvas was not created."), { type: "danger" });
-            return;
-        }
-        let canvas;
-        try {
-            canvas = await this.orm.call(MAP, "new_canvas", [projectId]);
-        } finally {
-            await give(canvas && keyOf(canvas.id));
-        }
-        await this.openCanvas(canvas.id);
     }
 
     openCanvas(id) {
@@ -105,10 +107,6 @@ export class CanvasViewController extends Component {
         const root = this.projectId || resModel === "project.project" ? _t("All projects") : this.env.config.getDisplayName();
         // The context too: an archived project shows its archived tasks.
         const call = (method, ...args) => this.orm.silent.call(MAP, method, args, { context: this.props.context });
-        const searched = () => {
-            const { domain } = this.props;
-            return resModel === "project.task" ? Object.assign(new TaskSearch(), { env: this.env })._processSearchDomain(domain) : domain;
-        };
         const arrival = resModel === "project.project" && Number(browser.sessionStorage.getItem(ARRIVAL));
         browser.sessionStorage.removeItem(ARRIVAL);
         return {
@@ -124,14 +122,11 @@ export class CanvasViewController extends Component {
             show: ({ columns, project }) =>
                 resModel === "project.project" && router.replaceState({ columns: columns === LENSES[0] ? undefined : columns, project: project || undefined }, { sync: true }),
             groupBy: () => this.groupBy(),
-            loadScene: (groupBy) =>
-                call("scene", resModel, searched(), groupBy, (this.props.orderBy || []).map(({ name, asc }) => `${name} ${asc === false ? "desc" : "asc"}`).join(", "), this.projectId),
-            loadCards: (zones, groupBy) => call("cards", resModel, searched(), groupBy, zones),
+            loadScene: (groupBy) => call("scene", resModel, this.searched(), groupBy, this.order(), this.projectId),
+            loadCards: (zones, groupBy) => call("cards", resModel, this.searched(), groupBy, zones),
             up: this.projectId ? (id) => this.openAllProjects(id) : null,
             openRecord: (id, title) => new Promise((onClose) => this.dialog.add(RecordDialog, { resModel: "project.task", resId: id, title }, { onClose })),
             openBoard: (id) => this.openCanvas(id),
-            createCanvas: (projectId, content) => this.createCanvas(projectId, content),
-            taskUrl: (id) => `${browser.location.origin}/odoo/project.task/${id}`,
             place: {
                 get: () => JSON.parse(browser.sessionStorage.getItem(place) || "null"),
                 set: (value) => browser.sessionStorage.setItem(place, JSON.stringify(value)),

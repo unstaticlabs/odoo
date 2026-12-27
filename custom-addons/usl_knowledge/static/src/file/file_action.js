@@ -43,6 +43,11 @@ export class FileAction extends Component {
         onWillStart(async () => {
             // Not through FileSheet: Odoo explains a missing or closed file itself.
             this.sheet.info = await services.orm.call(FILES, "open_info", [[id]]);
+            if (this.sheet.info.plan) {
+                // The plan of a project is its Canvas view. This page never shows.
+                await services.action.doAction(await services.orm.call(FILES, "action_open", [[id]]));
+                return new Promise(() => {});
+            }
             config.setDisplayName(this.sheet.info.name);
         });
     }
@@ -53,8 +58,9 @@ registry.category("actions").add("usl_knowledge.canvas", FileAction).add("usl_kn
 /** A notification opens the comment on its canvas, not as a form. */
 registry.category("actions").add("usl_knowledge.comment", async ({ services: { action, orm } }, { params }) => {
     const wanted = await orm.call(COMMENT, "get_formview_action", [[params.id]]);
-    const shown = action.currentController?.action;
-    const here = shown?.tag === wanted.tag && shown.context.active_id === wanted.context.active_id;
+    const { action: shown, view } = action.currentController || {};
+    const isPage = wanted.tag || view?.type === "canvas";
+    const here = isPage && shown?.tag === wanted.tag && shown.context.active_id === wanted.context.active_id;
     return action.doAction(wanted, here ? { stackPosition: "replaceCurrentAction" } : {});
 });
 patch(Thread.prototype, {

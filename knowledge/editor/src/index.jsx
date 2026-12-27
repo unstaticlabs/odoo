@@ -6,10 +6,11 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.jsx";
 import { MapView } from "./Map.jsx";
 import { device } from "./keep.js";
-import { LiveCanvas, seed } from "./live.js";
+import { LiveCanvas } from "./live.js";
 import { LiveNote } from "./note.js";
 import { goTo } from "./note/editor.js";
 import { outbox } from "./outbox.js";
+import { LivePlan, hostOf } from "./plan.js";
 import { NotePage } from "./page.jsx";
 import { translator } from "./words.js";
 import "@xyflow/react/dist/style.css";
@@ -17,7 +18,6 @@ import "./styles.css";
 import "./page.css";
 
 export { waiting } from "./keep.js";
-export { seed };
 
 const boxes = {};
 /** What this person chose on the cards of tasks: one queue for all that this page shows. */
@@ -92,6 +92,38 @@ export async function flush(host) {
     const { changes, images } = await device.read(host.key);
     const isNote = [...changes, ...images].some(({ kind }) => kind === "note");
     follow(isNote ? LiveNote : LiveCanvas, host, () => {}).leave();
+}
+
+/** The "Canvas" view of one project: its canvases, open side by side, and its tasks. See plan.js. */
+export function mountPlan(element, host) {
+    const root = createRoot(element);
+    const t = translator(host.lang);
+    const live = new LivePlan(host, t);
+    // Made, renamed or gone since. Without an answer, the next time.
+    const readBoards = () => host.readBoards().then((boards) => live.setBoards(boards), () => {});
+    const changed = (refs) => refs.some(([model]) => model === "project.project") && readBoards();
+    const back = () => document.visibilityState === "visible" && readBoards();
+    live.recordListeners.add(changed);
+    document.addEventListener("visibilitychange", back);
+    const createBoard = host.createBoard && (async () => {
+        const id = await host.createBoard();
+        await readBoards();
+        return `board-${id}`;
+    });
+    const renameBoard = host.renameBoard && (async (id, name) => {
+        await host.renameBoard(id, name);
+        await readBoards();
+    });
+    root.render(<App live={live} host={{ ...hostOf(live, host), createBoard, renameBoard }} element={element} t={t} />);
+    return {
+        live,
+        refresh: () => live.tasks.refresh(),
+        unmount() {
+            document.removeEventListener("visibilitychange", back);
+            live.close();
+            root.unmount();
+        },
+    };
 }
 
 /** The "Canvas" view of projects and tasks: see Map.jsx. */

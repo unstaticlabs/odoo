@@ -12,6 +12,16 @@ export const LOCK = "x-lock";
 // An arrow: { path: "elbow" | "straight", offset: how far an elbow goes around, dashed: true, width: number,
 //   start, end: where it touches the side of each card, from 0 to 1 }
 export const LOOK = "x-look";
+// On the plan of a project (plan.js), never in a file. HOME is where a card is kept: the number of a
+// canvas, "tasks" for what Odoo lists, nothing on the plan itself. FRAME is on the frame around one of
+// these: { part: its HOME, canvas: its number, name, closed }.
+export const HOME = Symbol("home");
+export const FRAME = Symbol("frame");
+export const TASKS = "tasks";
+/** On a column of the block of tasks: { key, value, title, count, more }. */
+export const COLUMN = Symbol("column");
+/** What the plan draws around cards, or from Odoo: nobody deletes it, colors it or copies it. */
+export const isFixed = (node) => Boolean(node[FRAME]) || node[HOME] === TASKS;
 
 /** The look of a card or an arrow with these values changed; undefined takes one away. */
 export function dress(one, values) {
@@ -99,6 +109,13 @@ export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.mo
 export const center = (node) => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
 
 export function contains(group, node) {
+    if (group[FRAME]) {
+        return node[HOME] === group[FRAME].part;
+    }
+    if (group[HOME] !== undefined && group[HOME] !== node[HOME]) {
+        // Two canvases may lie one over the other on a plan.
+        return false;
+    }
     const point = center(node);
     return point.x >= group.x && point.x <= group.x + group.width && point.y >= group.y && point.y <= group.y + group.height;
 }
@@ -112,7 +129,7 @@ export function zonesOf(nodes, model) {
 export function zonesUnder(nodes, card) {
     const found = new Map();
     for (const zone of zonesOf(nodes, card[RECORD].model)) {
-        if (!found.has(zone[ZONE].field) && contains(zone, card)) {
+        if (!found.has(zone[ZONE].field) && zone[HOME] === card[HOME] && contains(zone, card)) {
             found.set(zone[ZONE].field, zone);
         }
     }
@@ -125,7 +142,7 @@ export function zonesUnder(nodes, card) {
  * service does the same (`home` in canvas_doc.py).
  */
 export function homeOf(nodes, card, link, others = zonesUnder(nodes, card).filter((zone) => zone[ZONE].field !== link.field)) {
-    const targets = zonesOf(nodes, card[RECORD].model).filter((zone) => linkedTo(zone[ZONE], link));
+    const targets = zonesOf(nodes, card[RECORD].model).filter((zone) => zone[HOME] === card[HOME] && linkedTo(zone[ZONE], link));
     for (const zone of targets) {
         const all = [zone, ...others];
         const [x, y] = ["x", "y"].map((side) => Math.max(...all.map((one) => one[side])));
@@ -147,7 +164,7 @@ export const insideGroup = (nodes, group) =>
 /** What goes along when a group is moved: a locked zone stays, with what it holds. */
 export function carried(nodes, group) {
     const inside = insideGroup(nodes, group);
-    const stays = new Set(inside.filter((n) => n[LOCK]).flatMap((n) => (n.type === "group" ? [n, ...insideGroup(nodes, n)] : [n])));
+    const stays = new Set(inside.filter((n) => n[LOCK] && n[HOME] === group[HOME]).flatMap((n) => (n.type === "group" ? [n, ...insideGroup(nodes, n)] : [n])));
     return inside.filter((n) => !stays.has(n));
 }
 
