@@ -1434908,7 +1434908,7 @@
       "delegates": [
         "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "7ddcedea71c00f03c14db85821b142f6909c05c3b2ea2b03b0790cacf50a621e",
+      "digest": "6e6b443000f78bc60d65f7c082a06c34d8bab1b1f5552fd17fa072258cc92b89",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.suggest",
       "kind": "rpc",
@@ -1434919,7 +1434919,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "89c74eac784e2b251ebc5406394bd44b9cc0cbfababfb71f6d48038833d42b4e",
+      "runtime_digest": "f6ab5ea59da988869ff4918e7bad54a5fabf6bc38e49ad11cf2107271e033e56",
       "sinks": [],
       "sources": [
         {
@@ -1794734,7 +1794734,7 @@
       "manifest_sha256": "6eee52430f0a6b68281490985695b20aa21668fbb46ec18c14a04dfea922efd1",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "33693a3dce4238cc8857efccf358f3758c281339f1aa95003066cb0da07482e2",
+      "source_sha256": "0871d9ffe813ac0fad4f67968cdfa4904dcf34863127e5fbd7956c5b6b611d83",
       "version": "saas~19.3.0.7.0"
     },
     {
