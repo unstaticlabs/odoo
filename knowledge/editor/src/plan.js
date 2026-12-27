@@ -761,13 +761,21 @@ export class LivePlan {
         });
     }
 
-    /** Each card goes in the canvas under its middle, or the one it says. They keep their ids on this page. */
+    /** A new card goes in the canvas it says, or the one under its middle, or under the middle of the group that holds it. */
+    _destination(node, lead = node) {
+        const wanted = node[HOME] === undefined ? null : this._part(node[HOME]);
+        return wanted?.open ? wanted : this._goal(lead);
+    }
+
+    /** The canvas that would get this card, as its cards say it: none for the plan itself. */
+    homeFor(node) {
+        return this._destination(node).key;
+    }
+
+    /** They keep their ids on this page. */
     add({ nodes = [], edges = [] }) {
         const lead = leading(nodes);
-        const homes = new Map(nodes.map((node) => {
-            const wanted = node[HOME] === undefined ? null : this._part(node[HOME]);
-            return [node.id, wanted?.open ? wanted : this._goal(lead.get(node))];
-        }));
+        const homes = new Map(nodes.map((node) => [node.id, this._destination(node, lead.get(node))]));
         const end = (id) => (homes.has(id) ? { key: homes.get(id).key, id } : this._endOf(id));
         const made = new Map();
         const put = (part, kind, item) => {

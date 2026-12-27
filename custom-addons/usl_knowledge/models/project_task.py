@@ -7,8 +7,8 @@ from .knowledge_canvas import ZONE_FIELDS
 
 # What a card shows. Any other field leaves canvases alone.
 CARD_FIELDS = {*ZONE_FIELDS, "name", "state", "user_ids", "date_deadline", "priority", "description"}
-# The plan of a project also lists its tasks: a task comes and goes with these.
-PLAN_FIELDS = {*CARD_FIELDS, "project_id", "parent_id", "active", "display_in_project"}
+# The plan of a project also lists its tasks: a task comes, goes and changes column with these.
+PLAN_FIELDS = {*CARD_FIELDS, "project_id", "parent_id", "active", "display_in_project", "tag_ids", "partner_id", "company_id", "task_properties"}
 # What a task counts as its notes and canvases. All the tasks of a project are on its plan.
 SHOWN_ON = [("res_model", "=", "project.task"), ("canvas_id.is_plan", "=", False)]
 

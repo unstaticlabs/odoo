@@ -421,7 +421,7 @@ class TestPlan(PlanCase):
         task = made[0]
         self.assertEqual(event, self.about(task, plan))
         parent = self.task
-        for vals in ({"name": "Other"}, {"active": False}, {"active": True}, {"parent_id": parent.id}, {"parent_id": False}, {"priority": "1"}, {"stage_id": self.stages[1].id}):
+        for vals in ({"name": "Other"}, {"active": False}, {"active": True}, {"parent_id": parent.id}, {"parent_id": False}, {"priority": "1"}, {"stage_id": self.stages[1].id}, {"tag_ids": [Command.create({"name": "Kiln"})]}, {"partner_id": self.member.partner_id.id}):
             self.assertEqual(self.announced(lambda vals=vals: task.write(vals)), [self.about(task, plan)], vals)
         self.assertFalse(self.announced(lambda: task.write({"sequence": 99})))
         # A sub-task goes with its parent.

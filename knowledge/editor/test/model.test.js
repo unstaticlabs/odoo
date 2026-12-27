@@ -224,6 +224,7 @@ test("copies are tied to each other, and never make a second zone for a stage", 
     assert.ok(!("x-odoo-zone" in made.nodes[0]) && !["z", "a"].includes(made.nodes[0].id));
     assert.deepEqual(made.edges.map(({ fromNode, toNode }) => [fromNode, toNode]), [made.nodes.map(({ id }) => id)]);
     assert.deepEqual(copies({ nodes: [zone] }, 0, 0, () => false).nodes[0]["x-odoo-zone"], { value: 7 });
+    copies({ nodes: [zone] }, 10, 20, (link, copy) => assert.deepEqual([link, copy.x, copy.y], [{ value: 7 }, 10, 20]));
 });
 
 test("a task copied to another canvas keeps its note and not its name", () => {

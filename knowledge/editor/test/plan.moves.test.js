@@ -5,6 +5,7 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
 
+import { HOME } from "../src/model.js";
 import { alone, card, Page, PLAN, Project } from "./project.js";
 import { crash, Device, files, python, start, stop, up, wait } from "./tabs.js";
 
@@ -266,6 +267,9 @@ test("a zone takes what it holds, and goes in a canvas only when it fits", { ski
     const zoned = page.live.getState().nodes.find(({ label }) => label === "Zone");
     const inner = page.say("inside");
     const over = (left, top) => page.drop({ [zoned.id]: [left, top], [inner.id]: [left + 50, top + 50] });
+    // Where a copy of it would go.
+    const copied = (left, top, home) => page.live.homeFor({ type: "group", x: left, y: top, width: 400, height: 300, ...(home && { [HOME]: home }) });
+    assert.deepEqual([copied(x + 100, y + 50), copied(x + 250, y + 150), copied(x + 100, y + 50, 1)], [2, undefined, 1]);
     over(x + 250, y + 150);
     await page.saved();
     assert.deepEqual((await texts(project))[2], ["inside"]);

@@ -252,10 +252,11 @@ function Canvas({ live, host, element, t }) {
         const all = new Set(chosen.filter((node) => !node[LOCK] && node[HOME] !== TASKS).flatMap((node) => [node, ...(node.type === "group" ? carried(nodes, node) : [])]));
         settle(Object.fromEntries([...all].map((n) => [n.id, [n.x + dx * step, n.y + dy * step]])), Object.fromEntries([...all].map((n) => [n.id, [n.x, n.y]])));
     };
-    /** Copies keep the link of a zone only for a stage or a milestone without a zone here. */
+    /** Copies keep the link of a zone only for a stage or a milestone without a zone in the canvas they go to. */
     const place = (content, dx, dy) => {
         const all = live.getState().nodes;
-        const made = copies(content, dx, dy, (zone) => !links.some((link) => linkedTo(zone, link)) || all.some((node) => linkedTo(node[ZONE], zone)));
+        const there = (zone, copy) => all.some((node) => linkedTo(node[ZONE], zone) && node[HOME] === live.homeFor?.(copy));
+        const made = copies(content, dx, dy, (zone, copy) => !links.some((link) => linkedTo(zone, link)) || there(zone, copy));
         add(made);
         return made.nodes;
     };

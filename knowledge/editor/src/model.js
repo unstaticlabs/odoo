@@ -190,9 +190,10 @@ export function pack(nodes, edges, chosen) {
 export function copies({ nodes = [], edges = [] }, dx, dy, taken = () => true) {
     const ids = new Map(nodes.map(({ id }) => [id, newId()]));
     return {
-        nodes: nodes.map(({ [ZONE]: zone, ...node }) => ({
-            ...unvoted(node), id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
-        })),
+        nodes: nodes.map(({ [ZONE]: zone, ...node }) => {
+            const copy = { ...unvoted(node), id: ids.get(node.id), x: node.x + dx, y: node.y + dy };
+            return zone && !taken(zone, copy) ? { ...copy, [ZONE]: zone } : copy;
+        }),
         edges: edges
             .filter((edge) => ids.has(edge.fromNode) && ids.has(edge.toNode))
             .map((edge) => ({ ...edge, id: newId(), fromNode: ids.get(edge.fromNode), toNode: ids.get(edge.toNode) })),
