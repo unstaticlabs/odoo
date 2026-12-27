@@ -1,10 +1,13 @@
-// The views of notes and canvases: cards are Odoo's own Kanban; "Folders" and "Side by side"
-// keep the list in sight and open the files next to it.
-import { Component, onMounted, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
+// The views of notes and canvases: cards are Odoo's own Kanban; "Folders" shows a file next to the
+// list, and "Side by side" stacks them in one strip that scrolls.
+import { Component, onWillStart, onWillUpdateProps, useEffect, useRef, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { router } from "@web/core/browser/router";
+import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
+import { getActiveHotkey } from "@web/core/hotkeys/hotkey_service";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { useDebounced, useThrottleForAnimation } from "@web/core/utils/timing";
 import { useModel } from "@web/model/model";
 import { makeActiveField } from "@web/model/relational_model/utils";
 import { useSetupAction } from "@web/search/action_hook";
@@ -17,8 +20,9 @@ import { kanbanView } from "@web/views/kanban/kanban_view";
 import { KanbanController } from "@web/views/kanban/kanban_controller";
 import { standardViewProps } from "@web/views/standard_view_props";
 
-import { useOpenPage } from "../file/file_action";
+import { idsOf, useOpenPage } from "../file/file_action";
 import { FileSheet, pageOf } from "../file/file_sheet";
+import { FILES } from "../file/live_files";
 import { FilesModel, isSearch } from "./files_model";
 import { NewFile } from "./new_file";
 
@@ -26,9 +30,8 @@ const LIST = ["name", "kind", "place", "project_id"];
 const FOUND = [...LIST, "excerpt", "relevance", "by_meaning"];
 // Enough for a list on the screen. The rest comes with "Show more".
 const LIMIT = 500;
-/** The least width of a note on the screen, and the one of a note that shows only its name. */
-const WIDE = 460;
-const SPINE = 44;
+/** When less of a file shows, its name takes the place of its text. */
+const LEAST = 90;
 const CLOSED = "usl_knowledge/closed_folders";
 
 /** The list alone needs little of each file: their texts are read only to show what a search found. */
@@ -47,10 +50,11 @@ class NotesController extends Component {
 
     setup() {
         this.notification = useService("notification");
+        this.orm = useService("orm");
         this.ui = useService("ui");
         this.openPage = useOpenPage();
         this.searchBarToggler = useSearchBarToggler();
-        this.sheets = useRef("sheets");
+        this.strip = useRef("strip");
         const { resModel, fields, globalState } = this.props;
         this.model = useState(
             useModel(ListModel, {
@@ -59,27 +63,59 @@ class NotesController extends Component {
                 limit: LIMIT,
             })
         );
-        const named = String(router.current.notes || "").split("-").map(Number).filter(Boolean);
-        const stack = (named.length ? named : globalState?.usl_notes || []).slice(this.stacks ? 0 : -1);
-        this.state = useState({ stack, first: stack.length, width: 0, closed: this.readClosed() });
+        const { stack, note } = globalState?.usl_notes || { stack: idsOf(router.current.notes), note: router.current.note };
+        /** `note` is the file one reads now, among those that are open. */
+        this.state = useState({ stack, note: stack.includes(note) ? note : stack.at(-1), asked: {}, seen: {}, closed: this.readClosed() });
         /** What a file was opened with, such as the heading to show. */
         this.how = {};
-        useSetupAction({ getGlobalState: () => ({ usl_notes: [...this.state.stack] }) });
-        let move = router.replaceState;
+        useSetupAction({ getGlobalState: () => ({ usl_notes: { stack: [...this.state.stack], note: this.state.note } }) });
+        this.props.updateActionState?.(this.address);
+        onWillStart(async () => {
+            // The list may not have them all, and only their name shows when they are out of sight.
+            const named = stack.length ? await this.orm.searchRead(FILES, [["id", "in", stack]], ["name"]) : [];
+            named.forEach(({ id, name }) => (this.how[id] = { name }));
+        });
+        // Each file is a step for the Back button. Going to one that is open is none.
         useEffect(
-            (stack) => {
-                // Once Odoo has written its own address. Then each file is a step for the Back button.
-                const timer = browser.setTimeout(() => {
-                    move({ notes: stack || undefined }, { sync: true });
-                    move = router.pushState;
-                });
-                return () => browser.clearTimeout(timer);
+            () => {
+                const { address } = this;
+                this.stacks && address.notes === String(router.current.notes ?? "") && router.replaceState(address, { sync: true });
+                this.props.updateActionState?.(address);
             },
-            () => [this.state.stack.join("-")]
+            () => [this.state.stack.join("-"), this.state.note]
         );
-        const observer = new ResizeObserver(([{ contentRect }]) => (this.state.width = contentRect.width));
-        onMounted(() => observer.observe(this.sheets.el));
-        onWillUnmount(() => observer.disconnect());
+        this.passed = 0;
+        this.lookSoon = useThrottleForAnimation(() => this.look());
+        this.settle = useDebounced(() => this.settled(), 150);
+        useEffect(
+            () => {
+                const observer = new ResizeObserver(() => this.look());
+                observer.observe(this.strip.el);
+                return () => observer.disconnect();
+            },
+            () => [this.state.stack.join("-"), this.ui.isSmall]
+        );
+        let behavior = "instant";
+        useEffect(
+            () => {
+                this.show(this.state.note, behavior);
+                behavior = undefined;
+            },
+            () => [this.state.asked]
+        );
+        onWillUpdateProps(({ domain }) => {
+            // What a search finds is in the list.
+            JSON.stringify(domain) === JSON.stringify(this.props.domain) || this.scrollTo(0);
+        });
+        for (const [hotkey, step] of [["alt+p", -1], ["alt+n", 1]]) {
+            const next = () => this.stacks && this.state.stack[this.state.stack.indexOf(this.state.note) + step];
+            useHotkey(hotkey, () => this.goTo(next()), { bypassEditableProtection: true, isAvailable: () => Boolean(next()) });
+        }
+    }
+
+    get address() {
+        const { stack, note } = this.state;
+        return { notes: stack.join("-") || undefined, note: note === stack.at(-1) ? undefined : note };
     }
 
     // -- the list -------------------------------------------------------------
@@ -115,40 +151,42 @@ class NotesController extends Component {
         return false;
     }
 
-    /** The files that are not on the screen show their name only. */
-    get shown() {
-        const { stack, first, width } = this.state;
-        const room = this.ui.isSmall ? 1 : Math.min(stack.length, Math.max(1, Math.floor((width - stack.length * SPINE) / (WIDE - SPINE))));
-        const start = Math.max(0, Math.min(first, stack.length - room));
-        return stack.map((id, at) => ({ id, at, isShown: at >= start && at < start + room, ...this.how[id] }));
+    /** A file starts when it is about to show, then stays: what is written in it goes on out of sight. */
+    get sheets() {
+        const { stack, note, seen } = this.state;
+        // One without a name is gone: it starts at once, to say so.
+        const starts = (id) => id === note || seen[id] || !this.nameOf(id);
+        return (this.stacks ? stack : stack.filter((id) => id === note)).map((id) => ({ id, starts: starts(id), ...this.how[id] }));
     }
 
     isOpen(id) {
-        return this.state.stack.includes(id);
+        return this.stacks ? this.state.stack.includes(id) : this.state.note === id;
     }
 
     nameOf(id) {
         return this.how[id]?.name || this.files.find((file) => file.id === id)?.name;
     }
 
-    /** `from` is the place of the file that leads to this one; none for the list. */
-    open(file, { newTab, heading, isNew } = {}, from = -1) {
+    /** `from` is the file that leads to this one; none for the list. */
+    open(file, { newTab, heading, isNew } = {}, from) {
         if (newTab) {
             return browser.open(pageOf(file, heading), "_blank");
         }
         const { state } = this;
-        const at = state.stack.indexOf(file.id);
+        const { stack } = state;
         const known = this.how[file.id];
         this.how[file.id] = { name: file.name || known?.name, heading, isNew };
-        if (at >= 0) {
-            state.first = from >= 0 ? Math.min(at, from) : at;
+        if (stack.includes(file.id)) {
             // The same file again at another heading: shown once more, from there.
             this.how[file.id].turn = heading ? (known?.turn || 0) + 1 : known?.turn;
-            this.render();
+        } else if (this.stacks) {
+            // What was open after the file with the link leaves.
+            state.stack = [...(from ? stack.slice(0, stack.indexOf(from) + 1) : stack), file.id];
         } else {
-            state.stack = [...(this.stacks ? state.stack.slice(0, from + 1) : []), file.id];
-            state.first = Math.max(0, state.stack.length - 2);
+            state.stack = stack.length ? stack.map((id) => (id === state.note ? file.id : id)) : [file.id];
         }
+        state.note = file.id;
+        state.asked = {};
         isNew && this.reload();
     }
 
@@ -156,12 +194,13 @@ class NotesController extends Component {
         this.open(file, { newTab: event.ctrlKey || event.metaKey });
     }
 
-    show(at) {
-        this.state.first = at;
-    }
-
     close(id, message) {
-        this.state.stack = this.state.stack.filter((one) => one !== id);
+        const { state } = this;
+        const at = state.stack.indexOf(id);
+        state.stack = state.stack.filter((one) => one !== id);
+        if (state.note === id) {
+            state.note = state.stack[at] || state.stack.at(-1);
+        }
         delete this.how[id];
         if (message !== undefined) {
             message && this.notification.add(message, { type: "warning" });
@@ -169,12 +208,16 @@ class NotesController extends Component {
         }
     }
 
+    /** On a phone: closes the file on the screen, and what came after it. */
     back() {
-        this.state.stack = this.state.stack.slice(0, -1);
+        const { state } = this;
+        state.stack = state.stack.slice(0, state.stack.indexOf(state.note));
+        state.note = state.stack.at(-1);
     }
 
     get backName() {
-        return this.nameOf(this.state.stack.at(-2)) || this.env.config.getDisplayName();
+        const { stack, note } = this.state;
+        return this.nameOf(stack[stack.indexOf(note) - 1]) || this.env.config.getDisplayName();
     }
 
     onChange(id, { name }) {
@@ -185,10 +228,100 @@ class NotesController extends Component {
     /** The project of a new file: the one of this page, or of the file that is open. */
     get newIn() {
         const { files } = this;
-        const last = files.find(({ id }) => id === this.state.stack.at(-1));
+        const last = files.find(({ id }) => id === this.state.note);
         const [first] = files;
         const alone = first && files.every(({ project_id }) => project_id.id === first.project_id.id);
         return this.props.context.default_project_id || (last || (alone ? first : null))?.project_id.id;
+    }
+
+    // -- the strip ------------------------------------------------------------
+
+    get columns() {
+        return [...this.strip.el.firstElementChild.children];
+    }
+
+    /** Whether each column shows its text, or only its name on a side. */
+    look() {
+        const { columns, state } = this;
+        const strip = this.strip.el.getBoundingClientRect();
+        const boxes = columns.map((column) => column.getBoundingClientRect());
+        const shows = boxes.map(({ left, right }, at) => Math.min(right, strip.right, boxes[at + 1]?.left ?? right) - Math.max(left, strip.left) >= LEAST);
+        columns.forEach((column, at) => column.classList.toggle("o_usl_covered", !shows[at]));
+        const { scrollLeft } = this.strip.el;
+        if (Math.abs(scrollLeft - this.passed) < LEAST) {
+            // Those that show, and the next ones on each side. Not those that only pass by.
+            columns.forEach(({ dataset: { id } }, at) => id && (shows[at - 1] || shows[at] || shows[at + 1]) && (state.seen[id] = true));
+        }
+        this.passed = scrollLeft;
+    }
+
+    /** Scrolls to a file no more than what shows the whole of it. */
+    show(id, behavior) {
+        const { columns } = this;
+        const at = columns.findIndex(({ dataset }) => dataset.id === String(id));
+        if (!this.stacks || at < 0) {
+            return;
+        }
+        const widths = columns.map((column) => column.getBoundingClientRect().width);
+        const start = widths.slice(0, at).reduce((sum, width) => sum + width, 0);
+        // The room of the names on each side. There are none on a phone.
+        const last = columns.length - 1;
+        const spine = parseFloat(getComputedStyle(columns[last]).left) / last || 0;
+        const { clientWidth, scrollLeft } = this.strip.el;
+        const left = Math.max(start + widths[at] + (last - at) * spine - clientWidth, Math.min(scrollLeft, start - at * spine));
+        this.scrollTo(left, behavior);
+    }
+
+    /** Smooth, but for most of a long way: from the first file to the twentieth would take a second and a half. */
+    scrollTo(left, behavior) {
+        const { el } = this.strip;
+        const way = left - el.scrollLeft;
+        if (Math.abs(way) > 2 * el.clientWidth) {
+            el.scrollTo({ left: left - Math.sign(way) * el.clientWidth, behavior: "instant" });
+        }
+        el.scrollTo({ left, behavior });
+    }
+
+    goTo(id) {
+        this.state.note = id;
+        this.show(id);
+        this.columns.find(({ dataset }) => dataset.id === String(id)).focus({ preventScroll: true });
+    }
+
+    goToList() {
+        this.scrollTo(0);
+        this.columns[0].focus({ preventScroll: true });
+    }
+
+    onScroll() {
+        this.lookSoon();
+        this.settle();
+    }
+
+    /** After a scroll, the file one reads is one that shows. */
+    settled() {
+        this.look();
+        const { note, stack } = this.state;
+        const shown = this.columns.filter(({ dataset, classList }) => dataset.id && !classList.contains("o_usl_covered")).map(({ dataset }) => Number(dataset.id));
+        if (shown.length && !shown.includes(note)) {
+            this.state.note = stack.indexOf(shown[0]) > stack.indexOf(note) ? shown[0] : shown.at(-1);
+        }
+    }
+
+    onFocus({ target }, id) {
+        if (!target.matches(".o_usl_spine")) {
+            this.state.note = id;
+        }
+    }
+
+    /** What is written in a file out of sight brings it back, as in any long text. */
+    onKeydown(event) {
+        const hotkey = getActiveHotkey(event);
+        const sheet = event.target.closest(".o_usl_sheet:not(:has(> .o_usl_spine:focus))");
+        if (sheet && hotkey !== "shift" && !/^(alt|control)\b/.test(hotkey)) {
+            // At once: the editor also scrolls to its cursor, which would stop a smooth one.
+            this.show(sheet.dataset.id, "instant");
+        }
     }
 
     // -- folders --------------------------------------------------------------

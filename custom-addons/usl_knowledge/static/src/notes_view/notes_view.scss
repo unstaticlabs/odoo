@@ -1,18 +1,36 @@
 .o_usl_notes.o_content {
     display: flex;
     flex: 1 1 auto;
+    flex-direction: column;
     min-height: 0;
     overflow: hidden;
+    container-type: inline-size;
+}
+
+.o_usl_strip {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.o_usl_sheets {
+    display: flex;
+    height: 100%;
 }
 
 .o_usl_files {
-    flex: 0 0 300px;
-    padding: 8px 6px;
-    overflow-y: auto;
+    --wide: 300px;
+    --at: 0;
+    flex: 0 0 var(--wide);
 
     @include media-breakpoint-down(md) {
-        flex: 1 1 100%;
+        --wide: 100%;
     }
+}
+
+.o_usl_rows {
+    height: 100%;
+    padding: 8px 6px;
+    overflow-y: auto;
 }
 
 .o_usl_row {
@@ -71,43 +89,124 @@
     }
 }
 
-.o_usl_sheets {
-    display: flex;
-    flex: 1 1 0;
-    min-width: 0;
-
-    @include media-breakpoint-down(md) {
-        flex-direction: column;
-
-        &:not(:has(.o_usl_sheet)) {
-            display: none;
-        }
-    }
-}
-
 .o_usl_sheet {
     display: flex;
     flex: 1 1 0;
     min-width: 0;
-    min-height: 0;
-    background: $o-view-background-color;
     border-inline-start: 1px solid $border-color;
+    background: $o-view-background-color;
 }
 
 .o_usl_spine {
-    flex: 0 0 44px;
-    padding: 20px 0;
-    border: 0;
-    border-inline-start: 1px solid $border-color;
-    background: $o-view-background-color;
-    color: inherit;
-    writing-mode: vertical-rl;
-    text-align: start;
+    display: none;
+}
 
-    > span {
-        display: block;
-        max-height: 100%;
-        margin-inline: auto;
+// The files side by side: one strip that scrolls. Each file stops at both ends of it and leaves
+// its name there, next to the names of the others.
+.o_usl_stack {
+    overflow: auto hidden;
+    // The strip ends here: a longer swipe does not leave the page.
+    overscroll-behavior-x: contain;
+
+    @media (prefers-reduced-motion: no-preference) {
+        scroll-behavior: smooth;
+    }
+
+    .o_usl_sheets {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .o_usl_sheet {
+        flex: 0 0 var(--wide);
+    }
+
+    @include media-breakpoint-up(md) {
+        .o_usl_sheets {
+            --wide: min(560px, 100cqw);
+            // Narrower when there are many: one file always shows whole between them.
+            --spine: min(40px, (100cqw - var(--wide)) / var(--last));
+        }
+
+        .o_usl_files,
+        .o_usl_sheet {
+            position: sticky;
+            left: calc(var(--at) * var(--spine));
+            right: calc((var(--last) + 1 - var(--at)) * var(--spine) - var(--wide));
+
+            // Reached by keyboard: above the text, and inside, where the next file does not cover it.
+            &:focus-visible {
+                outline: 0;
+
+                &::after {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    z-index: 1;
+                    outline: auto;
+                    outline-offset: -2px;
+                    pointer-events: none;
+                }
+            }
+        }
+
+        .o_usl_spine {
+            display: block;
+            position: absolute;
+            inset: 0 auto 0 0;
+            z-index: 1;
+            width: var(--spine);
+            padding: 20px 0;
+            border: 0;
+            background: $o-view-background-color;
+            color: inherit;
+            line-height: 18px;
+            text-align: start;
+            writing-mode: vertical-rl;
+            visibility: hidden;
+
+            &:hover {
+                background: color-mix(in srgb, var(--emphasis-color) 5%, $o-view-background-color);
+            }
+
+            > span {
+                display: block;
+                max-height: 100%;
+                margin-inline: auto;
+            }
+        }
+
+        .o_usl_sheet > .o_usl_file,
+        .o_usl_rows {
+            isolation: isolate;
+
+            @media (prefers-reduced-motion: no-preference) {
+                transition: opacity .15s;
+            }
+        }
+
+        .o_usl_covered {
+            > .o_usl_spine {
+                visibility: visible;
+            }
+
+            // Out of reach of the Tab key too, unless somebody writes there.
+            > :not(.o_usl_spine, :focus-within) {
+                visibility: hidden;
+                opacity: 0;
+            }
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        scroll-snap-type: x mandatory;
+
+        .o_usl_sheet {
+            --wide: 100cqw;
+            border: 0;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+        }
     }
 }
 

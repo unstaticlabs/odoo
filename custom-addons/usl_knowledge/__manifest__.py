@@ -1,7 +1,7 @@
 {
     "name": "USL Knowledge",
     "summary": "Shared notes and canvases kept as Obsidian files, with live Odoo records",
-    "version": "saas~19.3.0.7.0",
+    "version": "saas~19.3.0.7.1",
     "category": "Productivity",
     "author": "Unstatic Labs",
     "license": "LGPL-3",

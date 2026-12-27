@@ -2,15 +2,22 @@ import { Component, onWillStart } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { router } from "@web/core/browser/router";
 import { registry } from "@web/core/registry";
-import { patch } from "@web/core/utils/patch";
+import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
+import { omit } from "@web/core/utils/objects";
+import { patch } from "@web/core/utils/patch";
+import { ControlPanel } from "@web/search/control_panel/control_panel";
 import { Layout } from "@web/search/layout";
+import { session } from "@web/session";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { Thread } from "@mail/core/common/thread_model";
 
 import { COMMENT } from "./discussion";
 import { FileSheet, pageOf } from "./file_sheet";
 import { FILES } from "./live_files";
+
+/** The files that an address names: "3-1-2". */
+export const idsOf = (notes) => String(notes || "").split("-").map(Number).filter(Boolean);
 
 /** Opens a file on its page, with the way back in the breadcrumbs. */
 export function useOpenPage() {
@@ -20,6 +27,19 @@ export function useOpenPage() {
             ? browser.open(pageOf({ id, kind }, heading), "_blank")
             : action.doAction(`usl_knowledge.action_${kind}`, { additionalContext: { active_id: id, usl_heading: heading, usl_is_new: isNew } });
 }
+
+/** The buttons of the views lead from the page of a file to its list. */
+class FileControlPanel extends ControlPanel {
+    switchView(type, newWindow) {
+        return this.env.config.showInList(type, newWindow);
+    }
+}
+
+/** The last list that a page was opened from, with its domain, its context and its search. */
+let listBelow = null;
+
+/** Where the list of a project is kept for a reload: Odoo then knows its address only, not its domain. */
+const placeOf = (trail) => `usl_knowledge.list${trail.map(({ action, active_id }) => `/${active_id || ""}/${action}`).join("")}`;
 
 /** The page of one note or canvas. */
 export class FileAction extends Component {
@@ -31,6 +51,7 @@ export class FileAction extends Component {
         const { active_id: id, usl_comment_id: comment, usl_heading: heading, usl_is_new: isNew } = this.props.action.context || {};
         const openPage = useOpenPage();
         const { config, services } = this.env;
+        this.action = services.action;
         this.sheet = {
             id,
             heading: heading || router.current.heading || undefined,
@@ -40,11 +61,78 @@ export class FileAction extends Component {
             onChange: ({ name }) => config.setDisplayName(name),
             onGone: () => config.historyBack(),
         };
+        // This page is not the current one yet: it is the one below.
+        const below = this.action.currentController;
+        if (below?.action.res_model === FILES && below.views) {
+            listBelow = below;
+            const { _originalAction, context, domain } = below.action;
+            const kept = { _originalAction, domain, context: omit(context, ...Object.keys(user.context)) };
+            browser.sessionStorage.setItem(placeOf(below.state.actionStack), JSON.stringify(kept));
+        }
+        // The files that are open in the list stay in the address: the way back to them, after a reload too.
+        const { notes, note } = router.current;
+        this.props.updateActionState?.({ notes, note });
         onWillStart(async () => {
             // Not through FileSheet: Odoo explains a missing or closed file itself.
-            this.sheet.info = await services.orm.call(FILES, "open_info", [[id]]);
+            [this.sheet.info, this.list] = await Promise.all([
+                services.orm.call(FILES, "open_info", [[id]]),
+                this.action.loadAction("usl_knowledge.action_canvases"),
+            ]);
             config.setDisplayName(this.sheet.info.name);
+            Object.assign(config, { ControlPanel: FileControlPanel, viewSwitcherEntries: this.views, showInList: this.showInList.bind(this) });
         });
+    }
+
+    get views() {
+        const views = this.list.views.map(([, type]) => ({ type, ...session.view_info[type] })).filter(({ type, multi_record }) => multi_record && type !== "search");
+        // On a phone, one button shows the current view. This page is none of them.
+        return views.map(({ type, icon, display_name: name }, at) => ({ type, icon, name, active: this.env.isSmall && !at }));
+    }
+
+    /** Shows the list in this view, with the files that are open in it and those of the pages that lead here. */
+    async showInList(type, newWindow) {
+        const { actionStack, notes } = router.current;
+        const first = actionStack.findLastIndex(({ action }) => !["note", "canvas"].includes(action)) + 1;
+        const pages = actionStack.slice(first).map(({ active_id }) => active_id);
+        const below = actionStack[first - 1]?.action === this.list.path && actionStack[first - 1];
+        const crumb = below && this.env.config.breadcrumbs[first - 1];
+        const known = crumb && crumb.jsId === listBelow?.jsId && listBelow.action;
+        const isCards = !["usl_folders", "usl_columns"].includes(type);
+        if (known && isCards && !newWindow && type === below.view_type) {
+            return crumb.onSelected();
+        }
+        const { _originalAction, context, domain } = known || (below ? this.keptList(actionStack.slice(0, first)) : await this.projectList()) || this.list;
+        const { stack } = known?.globalState?.usl_notes || { stack: idsOf(notes) };
+        const globalState = { ...known?.globalState, usl_notes: { stack: isCards ? stack : [...new Set([...stack, ...pages])], note: this.sheet.id } };
+        return this.action.doAction(
+            { ...JSON.parse(_originalAction), context, domain, help: this.list.help },
+            {
+                index: below ? first - 1 : first,
+                newWindow,
+                props: { globalState },
+                // The next view gets it from there.
+                onActionReady: (action) => Object.assign(action, { globalState }),
+                viewType: type,
+            }
+        );
+    }
+
+    keptList(trail) {
+        return JSON.parse(browser.sessionStorage.getItem(placeOf(trail)));
+    }
+
+    /** The tab of a project opens its only file at once: its list has not been there yet. */
+    async projectList() {
+        const { context } = this.props.action;
+        if (!context.parent_action_id) {
+            return null;
+        }
+        const [{ project_id: [id] }] = await this.env.services.orm.read(FILES, [this.sheet.id], ["project_id"]);
+        return {
+            ...this.list,
+            context: { ...context, active_id: id, active_model: "project.project", default_project_id: id },
+            domain: [...this.list.domain, ["project_id", "=", id]],
+        };
     }
 }
 
