@@ -46,7 +46,7 @@ class TestSearch(NoteCase):
         self.assertFalse(self.find("arrive purple"))
 
     def test_accents_and_capitals(self):
-        """In any database: the one of production has neither unaccent nor pg_trgm."""
+        """In any database: the one of production has no unaccent."""
         self.note("Émaillage", "Les pièces de Noël, à la main d’œuvre près. Lætitia en veut nº 12, soit 12 m² (environ).")
         self.note("Pied", "Un pied, puis ce bol.")
         self.note("E\u0301tage", "Accents written apart.")
