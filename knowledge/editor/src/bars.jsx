@@ -6,7 +6,7 @@ import { bounds, ways } from "./arrange.js";
 
 import { Icon } from "./icons.jsx";
 import { PRIORITIES } from "./edits.js";
-import { COLORS, EMOJIS, LOCK, LOOK, PREVIEW, RECORD, ZONE, dress, gave, isRecord, linkedTo, react, recordKey } from "./model.js";
+import { COLORS, EMOJIS, FRAME, LOCK, LOOK, PREVIEW, RECORD, ZONE, dress, gave, isRecord, linkedTo, react, recordKey } from "./model.js";
 import { Button, kindOf } from "./nodes.jsx";
 import { copyPicture, savePicture } from "./picture.js";
 
@@ -134,13 +134,13 @@ export function Finder({ t, nodes, records, onPick, onClose }) {
     const texts = useMemo(
         () => nodes.map((node) => {
             const record = isRecord(node) && records[recordKey(node[RECORD])];
-            const text = isRecord(node) ? (record?.name ?? "") : node.label || node.text || node[PREVIEW]?.title || node.url || node.file?.split("/").pop() || "";
+            const text = node[FRAME] ? node[FRAME].name || node.label : isRecord(node) ? (record?.name ?? "") : node.label || node.text || node[PREVIEW]?.title || node.url || node.file?.split("/").pop() || "";
             return { node, text, plain: plain(text) };
         }),
         [nodes, records]
     );
     const words = plain(query).split(/\s+/).filter(Boolean);
-    const found = texts.filter((one) => one.plain && (words.length ? words.every((word) => one.plain.includes(word)) : one.node.type === "group")).slice(0, 50);
+    const found = texts.filter((one) => one.plain && (words.length ? words.every((word) => one.plain.includes(word)) : one.node.type === "group" || one.node[FRAME])).slice(0, 50);
     return (
         <div className="uk-picker uk-finder" onKeyDown={(event) => event.key === "Escape" && onClose()}>
             <input autoFocus value={query} placeholder={t("Find on this canvas")} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && found[0] && onPick(found[0].node)} />
@@ -148,7 +148,7 @@ export function Finder({ t, nodes, records, onPick, onClose }) {
                 {found.map(({ node, text }) => (
                     <Button key={node.id} onClick={() => onPick(node)}>
                         <span>{text.replace(/^[#>\-*\s]+/, "").split("\n")[0].slice(0, 80)}</span>
-                        <Icon name={node.type === "group" ? "zone" : isRecord(node) ? "task" : "note"} />
+                        <Icon name={node.type === "group" || node[FRAME] ? "zone" : isRecord(node) ? "task" : "note"} />
                     </Button>
                 ))}
                 {!found.length && <p>{t("Nothing found")}</p>}
@@ -268,8 +268,26 @@ function ZoneLink({ t, live, zone, links, project }) {
     );
 }
 
-/** `doing` holds what the page can do with the chosen cards and arrows. */
-export function SelectionBar({ t, chosen, cut, live, me, links, tasks, project, doing, copying }) {
+/** What one does with a canvas on the plan of its project. */
+export function BoardBar({ t, node, live, host, lock }) {
+    const { canvas, closed } = node[FRAME];
+    return (
+        <Floating box={node}>
+            {node[LOCK] ? (
+                <Button onClick={lock}><Icon name="unlock" /> {t("Unlock")}</Button>
+            ) : (
+                <>
+                    {canvas && <Button onClick={() => host.openBoard(canvas)}>{t("Open the canvas")}</Button>}
+                    {canvas && <Button title={t("For everyone on this plan")} onClick={() => live.setClosed(canvas, !closed)}>{t(closed ? "Show its cards" : "Hide its cards")}</Button>}
+                    <Tool icon="lock" label={t("Lock")} onClick={lock} />
+                </>
+            )}
+        </Floating>
+    );
+}
+
+/** `doing` holds what the page can do with the chosen cards and arrows; `fixed` when one of them is not a card of a canvas. */
+export function SelectionBar({ t, chosen, cut, live, me, links, tasks, project, doing, copying, fixed }) {
     const [only] = chosen.length === 1 && !cut.length ? chosen : [];
     const first = chosen[0] || cut[0];
     const look = first[LOOK] || {};
@@ -291,9 +309,9 @@ export function SelectionBar({ t, chosen, cut, live, me, links, tasks, project, 
     }
     return (
         <Floating box={between}>
-            <Menu label={t("Color")} face={<span className="uk-swatch is-face" style={{ background: COLORS[first.color] || first.color || "var(--uk-paper)" }} />}>
+            {!fixed && <Menu label={t("Color")} face={<span className="uk-swatch is-face" style={{ background: COLORS[first.color] || first.color || "var(--uk-paper)" }} />}>
                 <div className="uk-row"><Swatches t={t} value={first.color} onPick={(color) => live.change(() => (cards({ color }), arrows({ color })))} /></div>
-            </Menu>
+            </Menu>}
             {written && (
                 <Menu label={t("Shape")} face={<Icon name={now[0]} />}>
                     <div className="uk-row">
@@ -337,7 +355,8 @@ export function SelectionBar({ t, chosen, cut, live, me, links, tasks, project, 
             )}
             {written && chosen.some((node) => node.text) && <Button onClick={doing.convert} title={toTasks}><Icon name="task" /> <span>{toTasks}</span></Button>}
             {tasks.length > 0 && tasks.length === chosen.length && !cut.length && <TaskFields {...{ t, tasks, doing }} />}
-            {chosen.length > 0 && (
+            {fixed && only && doing.comment && <Tool icon="comment" label={t("Comment")} onClick={() => doing.comment(only)} />}
+            {chosen.length > 0 && !fixed && (
                 <>
                     <Menu label={t("React")} face={<Icon name="smile" />}>
                         <div className="uk-row">
@@ -357,7 +376,7 @@ export function SelectionBar({ t, chosen, cut, live, me, links, tasks, project, 
                     </Menu>
                 </>
             )}
-            <Tool icon="trash" label={t("Delete")} hint="⌫" onClick={doing.remove} />
+            {!fixed && <Tool icon="trash" label={t("Delete")} hint="⌫" onClick={doing.remove} />}
         </Floating>
     );
 }

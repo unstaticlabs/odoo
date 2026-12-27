@@ -193,14 +193,14 @@ class KnowledgeNote(models.Model):
 
     @api.model
     def _link_card(self, file):
-        return bool(file) and {"id": file.id, "name": file.name, "kind": file.kind, "project": file.project_id.display_name}
+        return bool(file) and {"id": file.id, "name": file.name, "kind": file.kind, "project": file.project_id.display_name, "is_plan": file.is_plan}
 
     def suggest(self, query):
         """The notes and canvases a person may mean after `[[`, with the link to write for each."""
         self._enter()
         asked = Domain("search_text", "ilike", query) if query.strip() else Domain.TRUE
         files = self.with_context(usl_knowledge_query=" ".join(query.split()))
-        found = files.search(asked & Domain("id", "!=", self.id), order="relevance desc, changed_at desc, id desc", limit=100)
+        found = files.search(asked & Domain("id", "!=", self.id) & Domain("is_plan", "=", False), order="relevance desc, changed_at desc, id desc", limit=100)
         names = self._read_group([("link_key", "in", found.mapped("link_key"))], ["link_key"], ["__count"])
         alone = {key for key, count in names if count == 1}
 

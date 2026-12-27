@@ -7,7 +7,7 @@ import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, use
 import { Menu, PictureChoices, ZoomBar } from "./bars.jsx";
 import { Grid } from "./distance.jsx";
 import { Icon } from "./icons.jsx";
-import { CARD, FURTHEST, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
+import { CARD, FURTHEST, asks, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, overlaps, putBack, shown, slot, whereAmI, zoneView } from "./map.js";
 import { Button, CanvasContext, TaskBody } from "./nodes.jsx";
 import { copyPicture, picture } from "./picture.js";
 import { usePinch } from "./pinch.js";
@@ -81,7 +81,6 @@ function TheMap({ host, element, t, handle }) {
     const [placed, setPlaced] = useState(false);
     const [items, setItems] = useState([]);
     const [again, setAgain] = useState(0);
-    const [busy, setBusy] = useState(false);
     const detail = useViewportStore((view) => level(view.transform[2]));
     const byProject = host.model === "project.project";
     const groupBy = () => (byProject ? lensNow.current : host.groupBy());
@@ -338,20 +337,6 @@ function TheMap({ host, element, t, handle }) {
         setPicturing(false);
     };
     const only = data.zones.length === 1 && data.zones[0].title ? data.zones[0] : null;
-    const create = async () => {
-        setBusy(true);
-        try {
-            // As Odoo has them now: a task may have gone to a column that is not on the screen.
-            await choices.send();
-            const { zones } = await host.loadScene(data.groupBy);
-            const found = await host.loadCards([only.id], data.groupBy);
-            const cards = Object.fromEntries(found.cards.map((card) => [card.id, card]));
-            await host.createCanvas(only.id, board(zones.find(({ id }) => id === only.id) || only, found.columns, cards, data.groupBy, host.taskUrl));
-        } catch (error) {
-            fail(error);
-        }
-        setBusy(false);
-    };
 
     // -- the path -------------------------------------------------------------
     const zone = map.zones.find((one) => one.id === focus.zone) || (map.zones.length === 1 ? map.zones[0] : null);
@@ -462,7 +447,6 @@ function TheMap({ host, element, t, handle }) {
                         </div>
                     )}
                     <div className="uk-tools">
-                        {data.can_create && only && <Button aria-label={t("Create a canvas")} title={t("Create a canvas")} disabled={busy} onClick={create}><Icon name="zone" /> <span>{t("Create a canvas")}</span></Button>}
                         <Menu label={t("More")} face="⋯" busy={picturing}><PictureChoices t={t} take={takePicture} /></Menu>
                     </div>
                 </Panel>

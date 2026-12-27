@@ -27,6 +27,12 @@ msgid "A canvas cannot change this in Odoo."
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/project_plan.py:0
+msgid "A discussion stays in the project where it began."
+msgstr ""
+
+#. module: usl_knowledge
 #: model_terms:ir.actions.act_window,help:usl_knowledge.action_canvases
 msgid ""
 "A note is a Markdown file. A canvas is a board for ideas, images and tasks. "
@@ -662,6 +668,12 @@ msgid "Odoo chooses the file of a note or of a canvas."
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/project_plan.py:0
+msgid "Odoo chooses which canvas is the plan of a project."
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
 msgid "Odoo does not answer. This file opens as soon as it does."
@@ -704,6 +716,11 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__path
 msgid "Path of the Obsidian file in the shared Git repository."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__is_plan
+msgid "Plan of its project"
 msgstr ""
 
 #. module: usl_knowledge
@@ -858,6 +875,12 @@ msgid "Task"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_view/plan_sheet.js:0
+msgid "Tasks"
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/canvas_view.py:0
 msgid "Tasks cannot be grouped by “%s”."
@@ -890,6 +913,11 @@ msgstr ""
 msgid ""
 "The canvas service does not answer. People can go on: their work is sent "
 "later."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__is_plan
+msgid "The canvas where all those of the project lie side by side."
 msgstr ""
 
 #. module: usl_knowledge
@@ -938,6 +966,14 @@ msgstr ""
 msgid ""
 "The notes service does not answer, so nothing changed. Try again in a "
 "moment."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/project_plan.py:0
+msgid ""
+"The plan of “%s” stays as long as the project. Remove from it what you no "
+"longer want."
 msgstr ""
 
 #. module: usl_knowledge
@@ -998,14 +1034,6 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
-msgid ""
-"This browser refuses to keep the tasks on this device. The canvas was not "
-"created."
-msgstr ""
-
-#. module: usl_knowledge
-#. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
 msgid "This file was deleted, or you no longer have access to it."
 msgstr ""
@@ -1030,6 +1058,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This name is too long for a file. Choose a shorter one."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_plan_unique
+msgid "This project already has a plan."
 msgstr ""
 
 #. module: usl_knowledge
@@ -1204,6 +1237,12 @@ msgstr ""
 msgid ""
 "You can no longer change a note or a canvas. What you wrote there was not "
 "sent."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_view/plan_sheet.js:0
+msgid "You no longer have access to this canvas."
 msgstr ""
 
 #. module: usl_knowledge

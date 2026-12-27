@@ -881487,7 +881487,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 73,
+          "line": 97,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
@@ -896721,7 +896721,7 @@
         "rpc:project.task.ensure_one",
         "rpc:usl.knowledge.record.search"
       ],
-      "digest": "66b1d3b598c8817a211268111cea96d092cfe4aac31d30ef4201faaab5aaeae2",
+      "digest": "7ba0a776fb9cc28ae58bb39705d9a5e72b2b58385471b5448a9235c6f2c8341a",
       "guards": [],
       "key": "rpc:project.task.action_usl_open_canvases",
       "kind": "rpc",
@@ -896732,11 +896732,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "82fb234bb25b40dc6e0e931969b67ddea8a7cd3472f5a54a7c891fc0efe8615f",
+      "runtime_digest": "62deff601e6d482e102cc85c231dd73236ef2fd9041d75c255862c6abb5aa81d",
       "sinks": [],
       "sources": [
         {
-          "line": 25,
+          "line": 29,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
@@ -898868,7 +898868,7 @@
         "rpc:project.task.with_context",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "e9081e2359efa78c9227fedb09f8948d67d5df93d3bb2568981f2c6cd97e414d",
+      "digest": "e593ee21fe940dbd7db5a19d4daf8657c6b66ebc77b327f1d735818b5d886594",
       "guards": [],
       "key": "rpc:project.task.create",
       "kind": "rpc",
@@ -898883,11 +898883,12 @@
         "project_todo",
         "usl_access_control",
         "usl_feedback",
+        "usl_knowledge",
         "usl_project"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "6d14a414bbe5757297df676df556ac57a6ca74b6aa1dbf9defd9b65d9283eef8",
+      "runtime_digest": "d580a648000ceddc3df82d72d3eb9ab255ebd00ac7554054bb85ad90b332b18e",
       "sinks": [
         "message_send",
         "orm_create",
@@ -898918,6 +898919,10 @@
         {
           "line": 341,
           "path": "addons/mail/models/mail_thread.py"
+        },
+        {
+          "line": 35,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
           "line": 3980,
@@ -908836,7 +908841,7 @@
         "rpc:rating.rating.sudo",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "91e2a9adede92db67dab618d0ea459e71a5ecdc70765a36baaedfff0f0c17941",
+      "digest": "042b1aaedd28f5d9102e82006372f1f672e36be0adce0d73c9b1922cdc67b2de",
       "guards": [],
       "key": "rpc:project.task.unlink",
       "kind": "rpc",
@@ -908849,12 +908854,13 @@
         "rating",
         "usl_access_control",
         "usl_feedback",
+        "usl_knowledge",
         "usl_mattermost",
         "usl_project"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "cb0c5f27bcbf03c93b61613fe5089a37ebf98cd789c69108c9bdda79db01df85",
+      "runtime_digest": "189cc926cec94d9d50134cc7679ef8aa337c94eff76d250479f1b677a0a689a4",
       "sinks": [
         "orm_unlink",
         "sudo"
@@ -908889,6 +908895,10 @@
           "path": "addons/mail/models/models.py"
         },
         {
+          "line": 53,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
+        },
+        {
           "line": 55,
           "path": "custom-addons/usl_mattermost/models/project.py"
         },
@@ -908901,6 +908911,9 @@
         },
         {
           "path": "custom-addons/usl_feedback/models/project_task.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
           "path": "custom-addons/usl_mattermost/models/project.py"
@@ -909364,7 +909377,7 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.document.link.sudo"
       ],
-      "digest": "90235f59ff45facc505cc829e3292e3de913b585d697993f600704434d21251d",
+      "digest": "879fd4e5361dcf8a52eac0b46141c3cedbdabe2e448a4cd15db6f04f8b916f18",
       "guards": [],
       "key": "rpc:project.task.write",
       "kind": "rpc",
@@ -909386,7 +909399,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "d3fe761ba1c81dd82e2c258102565a01e76bb1a2cbd12933f546f7909e088f7e",
+      "runtime_digest": "a6653f4991f25f17fd9c2785db8fb9b339a92ce0b90c269c88ef7ee1da140390",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -909415,10 +909428,6 @@
         },
         {
           "line": 30,
-          "path": "custom-addons/usl_knowledge/models/project_task.py"
-        },
-        {
-          "line": 30,
           "path": "custom-addons/usl_project/models/task_lexical_index.py"
         },
         {
@@ -909432,6 +909441,10 @@
         {
           "line": 377,
           "path": "custom-addons/usl_access_control/models/project_contributor.py"
+        },
+        {
+          "line": 40,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
           "line": 410,
@@ -1431774,7 +1431787,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 22,
+          "line": 21,
           "path": "custom-addons/usl_knowledge/models/home_search.py"
         },
         {
@@ -1433002,7 +1433015,7 @@
       "delegates": [
         "rpc:usl.knowledge.canvas.ensure_one"
       ],
-      "digest": "457cecb99e7942d4028f082f204069150e56cc3fbc61d165e1cf8aa92321e478",
+      "digest": "a09f08b4f7a196747a223b55b2c6de46f06356d27a98ea7a13a22170610b3311",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.action_open",
       "kind": "rpc",
@@ -1433013,7 +1433026,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "b5a43d3a0f46567cb208f0ad9c89bd02d057e7efa2deb8f3eab905efffcb334c",
+      "runtime_digest": "01e293bde1e9c89925f87745bafb0a4876c03619f1503dd1117353e1baf8cfb4",
       "sinks": [],
       "sources": [
         {
@@ -1433021,7 +1433034,14 @@
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
+          "line": 79,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        },
+        {
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
         }
       ],
       "transient": false,
@@ -1433079,7 +1433099,7 @@
       ],
       "sources": [
         {
-          "line": 108,
+          "line": 115,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         },
         {
@@ -1433117,7 +1433137,7 @@
       ],
       "sources": [
         {
-          "line": 611,
+          "line": 632,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1433253,7 +1433273,7 @@
         "rpc:usl.knowledge.canvas.sudo",
         "rpc:usl.knowledge.repository.sudo"
       ],
-      "digest": "d68fb4ec766ef8098ccdd9f57069848d3299397c5c0f9a367c5967f47b09dae0",
+      "digest": "cf52ec5076fe874b82b60c50a61473791cd00c1c028a5cdfd73a425763d25f42",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.create",
       "kind": "rpc",
@@ -1433266,7 +1433286,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "00aad74762d2a3a61d7de568d996a550bf68555dc26a3d777f43ea3c1779355a",
+      "runtime_digest": "313ca0b46551714085eeaea407125ba7aac408a498c7e839f2f13cbdbe8ff7f2",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -1433276,6 +1433296,10 @@
         {
           "line": 166,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
+        },
+        {
+          "line": 25,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
         },
         {
           "line": 3980,
@@ -1433324,7 +1433348,7 @@
       ],
       "sources": [
         {
-          "line": 580,
+          "line": 601,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1433528,12 +1433552,12 @@
       ],
       "sources": [
         {
-          "line": 321,
-          "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
-        },
-        {
           "line": 3258,
           "path": "odoo/orm/models.py"
+        },
+        {
+          "line": 339,
+          "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
@@ -1434018,6 +1434042,41 @@
     {
       "abstract": false,
       "archiveable": true,
+      "delegates": [
+        "rpc:usl.knowledge.canvas.browse"
+      ],
+      "digest": "0cd55113e919a25519ea0ab18d7e6b1a7b0e769f723d3c0d5bcff8520e9ed409",
+      "guards": [],
+      "key": "rpc:usl.knowledge.canvas.move_comments",
+      "kind": "rpc",
+      "method": "move_comments",
+      "model": "usl.knowledge.canvas",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "5277d3665ddeda8acf18c2045c4ccfb1632198a06f2af9bc5a779ecd1d21bb1e",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 88,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.knowledge.canvas.browse"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": true,
       "digest": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.name_create",
@@ -1434192,7 +1434251,7 @@
         "rpc:usl.knowledge.canvas.get_base_url",
         "rpc:usl.knowledge.canvas.has_access"
       ],
-      "digest": "30790c20e950008a3dba16b561fb8378226c73e0cb45c5435b42714829f0780b",
+      "digest": "d3de21ed2d84fd88bb966431e1ba488eb1d2b1193d705f2bf83aec030701eeed",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.open_info",
       "kind": "rpc",
@@ -1434203,11 +1434262,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "f75c53510721923516aba636c188e24a452363d1eae391ab5f39a53247940305",
+      "runtime_digest": "144953c97c7ac6324afaf418089e3b7a9a0ed4a80471c84069bb68370b06cd3e",
       "sinks": [],
       "sources": [
         {
-          "line": 302,
+          "line": 325,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434229,7 +1434288,7 @@
         "rpc:usl.knowledge.canvas.ensure_one",
         "rpc:usl.knowledge.canvas.sudo"
       ],
-      "digest": "eaaa35862a77a97ef6b62014ab3defd24b67d56e5e132e431b5886b46a847510",
+      "digest": "243db73747383f820b44c80b15d0f93538e051ea79a8aaaf144593c8880f7f11",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.open_session",
       "kind": "rpc",
@@ -1434240,7 +1434299,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "85d5080d758c9383407d21a7e54814513c81b538465dbd68a92356809150a342",
+      "runtime_digest": "ec45fcba0c96839512311e518a0c1f94afac9177638c1f85a1e9f44494801fa2",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1434260,6 +1434319,39 @@
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.ensure_one",
         "rpc:usl.knowledge.canvas.sudo"
+      ]
+    },
+    {
+      "abstract": false,
+      "archiveable": true,
+      "delegates": [
+        "rpc:usl.knowledge.canvas.with_context"
+      ],
+      "digest": "ac657dc335b66da3f57c83b97f36c3fcfcea9bcad546ed23901147204b89b5a4",
+      "guards": [],
+      "key": "rpc:usl.knowledge.canvas.open_sessions",
+      "kind": "rpc",
+      "method": "open_sessions",
+      "model": "usl.knowledge.canvas",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "df907c04ef28d735def2c90f4fdd4efc6c3db629fb6d344b6a2c21087bda24fb",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 269,
+          "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
+        }
+      ],
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.knowledge.canvas.with_context"
       ]
     },
     {
@@ -1434288,7 +1434380,7 @@
       ],
       "sources": [
         {
-          "line": 490,
+          "line": 511,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434331,7 +1434423,7 @@
     {
       "abstract": false,
       "archiveable": true,
-      "digest": "a16f2e6413b64fa85553eeb9f0c944ff7360acf42ee2b6bfc23e863b6d384b33",
+      "digest": "2a98cd0e9d88e0cef3f333b9b072792813200aa7ce4fd3d83ec0fa1560967abb",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.read_comments",
       "kind": "rpc",
@@ -1434342,11 +1434434,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "095f8107b84f7772b2583d0f715beeb704f5f6f2d99cb90043d181a040c14c03",
+      "runtime_digest": "d4a3801c454f02c71c7c8503c739a02a51537fc1dbfca1612c5d4497033595b8",
       "sinks": [],
       "sources": [
         {
-          "line": 104,
+          "line": 108,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         },
         {
@@ -1434364,7 +1434456,7 @@
         "rpc:usl.knowledge.canvas.get_base_url",
         "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "742dc0b62e955b3996413d37850d49bcc0cbe81b95f764218e60753060eec062",
+      "digest": "7be8ee90fc0590c3cdeb18ca587da1252daf955db47668b2806f36594e54f3a6",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.read_links",
       "kind": "rpc",
@@ -1434375,13 +1434467,13 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "64343f4cdf4858bc0cf8225789200fa039fe62cb909b652100be8d0a79ae1303",
+      "runtime_digest": "017bb8f4d6ef54eb609b0db98611e2e26d5244d2f2725c71539a980d02a40ad7",
       "sinks": [
         "sudo"
       ],
       "sources": [
         {
-          "line": 463,
+          "line": 480,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434493,14 +1434585,13 @@
       "abstract": false,
       "archiveable": true,
       "delegates": [
-        "rpc:project.task.browse",
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.ensure_one",
         "rpc:usl.knowledge.canvas.sudo",
         "rpc:usl.knowledge.canvas.with_context",
         "rpc:usl.knowledge.record.sudo"
       ],
-      "digest": "2e868aef6f66c78e11575efc4771e9d0c05224458ea00114d82d2613c20d0618",
+      "digest": "361bce4ce25bbc6b1c7141d858d9e3e9209c7c7b39cc8b6d58748371c3af5cda",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.read_records",
       "kind": "rpc",
@@ -1434511,14 +1434602,14 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "41941e84b29c0a6ede3bea0bba01638ecfd98c48e1b56b6f0bbf7e827f189580",
+      "runtime_digest": "f38dc83886afe370d666f7f960c24052a7a6b58ca068100aefc48b2089a63f2f",
       "sinks": [
         "orm_unlink",
         "sudo"
       ],
       "sources": [
         {
-          "line": 451,
+          "line": 469,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434527,7 +1434618,6 @@
       ],
       "transient": false,
       "unresolved_delegates": [
-        "rpc:project.task.browse",
         "rpc:usl.knowledge.canvas.check_access",
         "rpc:usl.knowledge.canvas.ensure_one",
         "rpc:usl.knowledge.canvas.sudo",
@@ -1434747,7 +1434837,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 712,
+          "line": 733,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434814,7 +1434904,7 @@
       ],
       "sources": [
         {
-          "line": 555,
+          "line": 576,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434834,7 +1434924,7 @@
       "delegates": [
         "rpc:usl.knowledge.canvas.check_access"
       ],
-      "digest": "2bf152fef13304738ac5d37e21617bdde14cd87078e37c0cb333ba709fe244fa",
+      "digest": "b70bcf44c994b5370a0c36a2e4b5ab6736a06bb00a905d8c7b32f8eb84e0fffb",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.search_related",
       "kind": "rpc",
@@ -1434845,11 +1434935,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "ee56ae1d9396a6342df8017680faacf9bdec911cef8cf75b5c4e63b09902416d",
+      "runtime_digest": "63cf746b49a44d6c3a6a4e6302486aaf1fc3b8932d309924b042cdaa02a8b68c",
       "sinks": [],
       "sources": [
         {
-          "line": 249,
+          "line": 261,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1434888,7 +1434978,7 @@
       ],
       "sources": [
         {
-          "line": 596,
+          "line": 617,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         },
         {
@@ -1434908,7 +1434998,7 @@
       "delegates": [
         "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "6e6b443000f78bc60d65f7c082a06c34d8bab1b1f5552fd17fa072258cc92b89",
+      "digest": "2f07ade09674a839cb8a838f8b441a5badfdd3d4230549f727de8d240287a1ab",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.suggest",
       "kind": "rpc",
@@ -1434919,7 +1435009,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "f6ab5ea59da988869ff4918e7bad54a5fabf6bc38e49ad11cf2107271e033e56",
+      "runtime_digest": "d727e1e2fa64413281ba077c9e0e7230157ce55a714c83fe380520942f11bdbd",
       "sinks": [],
       "sources": [
         {
@@ -1435170,25 +1435260,33 @@
         "rpc:usl.knowledge.canvas.search",
         "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
+      "digest": "70f9c4237144bee5705849058295a6b01a4add1dbc665d80d77225c29bffc62f",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.web_read_group",
       "kind": "rpc",
       "method": "web_read_group",
       "model": "usl.knowledge.canvas",
       "modules": [
+        "usl_knowledge",
         "web"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "7cdc0dc7cd7348ca758ab89f1d40dd19c9157f3cd41788ad93bab7d62848bb5a",
+      "runtime_digest": "953693f166e3c006bfae6d2e93c8f76be477070bf3857d82e1b742b3b3e1c345",
       "sinks": [
         "orm_write"
       ],
       "sources": [
         {
+          "line": 247,
+          "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
+        },
+        {
           "line": 346,
           "path": "addons/web/models/models.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
           "path": "odoo/addons/web/models/models.py"
@@ -1435346,7 +1435444,7 @@
         "rpc:usl.knowledge.canvas.search_fetch",
         "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "a56f187ac828d0664695cdcf80c531bc5a6ffde06cb0deb0c0955e850309cc67",
+      "digest": "cba196615022a33767904356655588b09f72a4a2c6cdeb347dab62995fb70d00",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.web_search_read",
       "kind": "rpc",
@@ -1435358,11 +1435456,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "96e798ce15f570941bd3edc0ad2fdfa91f4a4f4726ae3b4c6c42481df0ab651c",
+      "runtime_digest": "64f0dcca19dc17e83939bdb0bee365a8862840d9187c4806c5dc07231ad8a8a0",
       "sinks": [],
       "sources": [
         {
-          "line": 234,
+          "line": 241,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1435389,9 +1435487,10 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.knowledge.canvas.browse",
         "rpc:usl.knowledge.canvas.check_access",
-        "rpc:usl.knowledge.canvas.filtered"
+        "rpc:usl.knowledge.canvas.filtered",
+        "rpc:usl.knowledge.canvas.sudo"
       ],
-      "digest": "31f472417a75c1e9672c73cfa4d41f867f6d9bfbfd968153c74aa907db9d3d56",
+      "digest": "b2170282b49de1d10f40f19fd2fa107abdf85869a27fc266910fdec7e83333b5",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.write",
       "kind": "rpc",
@@ -1435404,7 +1435503,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "766dd88029bb70a0a77638c8b2ddcb1175ef4e46f4f4b5325afccfee658ac334",
+      "runtime_digest": "58cc265e9ae7a816f171deb0017ba809ab9c4b0744f059b35adf9cf594c5a052",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1435417,6 +1435516,10 @@
         {
           "line": 185,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
+        },
+        {
+          "line": 35,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
         },
         {
           "line": 3696,
@@ -1435436,6 +1435539,9 @@
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        },
+        {
           "path": "odoo/orm/models.py"
         }
       ],
@@ -1435444,7 +1435550,8 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.knowledge.canvas.browse",
         "rpc:usl.knowledge.canvas.check_access",
-        "rpc:usl.knowledge.canvas.filtered"
+        "rpc:usl.knowledge.canvas.filtered",
+        "rpc:usl.knowledge.canvas.sudo"
       ]
     },
     {
@@ -1435715,7 +1435822,7 @@
       ],
       "sources": [
         {
-          "line": 81,
+          "line": 83,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         },
         {
@@ -1436024,7 +1436131,7 @@
           "path": "odoo/addons/base/models/ir_ui_view.py"
         },
         {
-          "line": 89,
+          "line": 91,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         },
         {
@@ -1438064,7 +1438171,7 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.knowledge.comment.sudo"
       ],
-      "digest": "80ca2f36595e1bfab80cef994b67718a6bba1ff7f1f53601c430cb7d555890f0",
+      "digest": "c7dde1279095f6b632cc8174f47999bbd95a691beb1320dec920be5511ce87cc",
       "guards": [],
       "key": "rpc:usl.knowledge.comment.write",
       "kind": "rpc",
@@ -1438078,7 +1438185,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "af1553b7ace334d6d43cd379dd607dde603464ab744f570ec0bc27bf563b9ccb",
+      "runtime_digest": "4169b4c8b07fb37435a82d74e468810d20e99ca4dacfff956dd1e25d2cc1a122",
       "sinks": [
         "orm_write",
         "sudo"
@@ -1438180,11 +1438287,10 @@
       "abstract": true,
       "archiveable": false,
       "delegates": [
-        "rpc:project.project.browse",
         "rpc:project.project.search_count",
         "rpc:project.task.with_context"
       ],
-      "digest": "16d494212b268096d12ef2d337dbebb497bbd310e481d9f94c7be06f9bbd4e8a",
+      "digest": "dd9596513130937f02409dc78d3554b5fb99f818edd6eee4d601480d324624f5",
       "guards": [],
       "key": "rpc:usl.knowledge.map.cards",
       "kind": "rpc",
@@ -1438195,11 +1438301,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "b318c0651545d5419b37569523f1cb516d9bd16f549cc7e578b4f1f65f751d69",
+      "runtime_digest": "060810beb65e6a7ab628b4c8a7f0a01cc85a8b50901cbd877cf4eb1d30269509",
       "sinks": [],
       "sources": [
         {
-          "line": 214,
+          "line": 215,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         },
         {
@@ -1438208,7 +1438314,6 @@
       ],
       "transient": false,
       "unresolved_delegates": [
-        "rpc:project.project.browse",
         "rpc:project.task.with_context"
       ]
     },
@@ -1439101,7 +1439206,7 @@
         "rpc:project.project.browse",
         "rpc:usl.knowledge.canvas.create"
       ],
-      "digest": "80b0cb24e0c24bd4bca02c187ac7ff56afc33de051024d4d0630f4c835454c79",
+      "digest": "45b91ee9653c8eb5b6c9775242c2ee43d587db237c1ade5b5ff3e11b56a5eb42",
       "guards": [],
       "key": "rpc:usl.knowledge.map.new_canvas",
       "kind": "rpc",
@@ -1439112,13 +1439217,13 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "9d019cead1c030757d7235fcea8e7e6235c91b0eddd5e68f7892ff1b533d4803",
+      "runtime_digest": "d6ec7e46cf80945610212acc507926bd5ceab0bfd616626be95c7fb2c611418b",
       "sinks": [
         "orm_create"
       ],
       "sources": [
         {
-          "line": 258,
+          "line": 264,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         },
         {
@@ -1439211,6 +1439316,62 @@
     {
       "abstract": true,
       "archiveable": false,
+      "digest": "6459f03fb10aa19a950cd94efaca453e06fef3bbb95975829de64dfe7e08485a",
+      "guards": [],
+      "key": "rpc:usl.knowledge.map.open_plan",
+      "kind": "rpc",
+      "method": "open_plan",
+      "model": "usl.knowledge.map",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "a213fe406f66e703b50ae8af0aabe5d9464e35052a3fdf746314d245f970b6ab",
+      "sinks": [
+        "orm_write"
+      ],
+      "sources": [
+        {
+          "line": 103,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": true,
+      "archiveable": false,
+      "digest": "6119ad172cf120bcb91094f965b1172d3479a402f04cf4f5797a85137f5ea5f9",
+      "guards": [],
+      "key": "rpc:usl.knowledge.map.plan_tasks",
+      "kind": "rpc",
+      "method": "plan_tasks",
+      "model": "usl.knowledge.map",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "f520f46fa8dc3f4dc0f3a45d8d6b8705c7d56382743912a48e3eb5aaf03398dd",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 124,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": true,
+      "archiveable": false,
       "digest": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
       "guards": [],
       "key": "rpc:usl.knowledge.map.read",
@@ -1439231,6 +1439392,33 @@
         },
         {
           "path": "odoo/orm/models.py"
+        }
+      ],
+      "transient": false
+    },
+    {
+      "abstract": true,
+      "archiveable": false,
+      "digest": "24e6a1e3fb8a2cd167d2193a853b820cf5387fb611e71ea55308a4fc264ed8a0",
+      "guards": [],
+      "key": "rpc:usl.knowledge.map.read_cards",
+      "kind": "rpc",
+      "method": "read_cards",
+      "model": "usl.knowledge.map",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [],
+      "risk_flags": [],
+      "runtime_digest": "08acf8c40233f6411ee095b4658706d46d57a047cb147267305af733ada68bf7",
+      "sinks": [],
+      "sources": [
+        {
+          "line": 147,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
         }
       ],
       "transient": false
@@ -1439278,7 +1439466,7 @@
         "rpc:usl.knowledge.canvas.has_access",
         "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "09200884e871cc54a8250333c4fbfb47256daf496b4a21231643448b2483100a",
+      "digest": "64206a1721a71a16813f39e962090c5915565fa4c28498895a94ffdcd896d5bc",
       "guards": [],
       "key": "rpc:usl.knowledge.map.scene",
       "kind": "rpc",
@@ -1439289,11 +1439477,11 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "cfc8c70783cb38ff9380d72ba68a2b650eaad4ea8d0e7a627996b5bb26ca5903",
+      "runtime_digest": "42f22c7ebe38f060292bc8ebd41cf5d6aa959615e1938edae0092acfeb350b02",
       "sinks": [],
       "sources": [
         {
-          "line": 142,
+          "line": 159,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         },
         {
@@ -1718839,7 +1719027,7 @@
       ]
     },
     {
-      "digest": "21ae823755e644e689072e22395bcdd77bcac3dad903aa27363fb12c3ef46519",
+      "digest": "2d5e1c078af5d418660d6c5e2cb123a9b48997fc1d28b8ae29165eb54fc71f38",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/canvas_view.py:usl.knowledge.map.new_canvas:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1718851,7 +1719039,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 258,
+          "line": 264,
           "path": "custom-addons/usl_knowledge/models/canvas_view.py"
         }
       ]
@@ -1718866,7 +1719054,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 391,
+          "line": 409,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718881,7 +1719069,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 677,
+          "line": 698,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718896,7 +1719084,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 650,
+          "line": 671,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718911,7 +1719099,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 650,
+          "line": 671,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718926,7 +1719114,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 293,
+          "line": 303,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1718971,7 +1719159,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 504,
+          "line": 525,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719007,7 +1719195,7 @@
       ]
     },
     {
-      "digest": "19e29d19b3e488ee9e69eead02d598f6aba604c0ba493b2f875ab9206298698a",
+      "digest": "43a06cbba59f3730eff78ef318fb929b27cc8a218b59cfa231b6b404b0f067f2",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:orm_unlink:1",
       "kind": "sink",
       "modules": [
@@ -1719016,13 +1719204,13 @@
       "sink_kind": "orm_unlink",
       "sources": [
         {
-          "line": 534,
+          "line": 555,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
     },
     {
-      "digest": "e6b6e4293584635810868c3c7fec96b826a4e32f594daac666d1e7b968795043",
+      "digest": "6a03cc663b5c2f74d809e2b728819b08d35278382b3bdd496ee064e78afdee1b",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1719031,13 +1719219,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 534,
+          "line": 555,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
     },
     {
-      "digest": "68746a9a9a4c554fbf5217937b02d8777938dc835c93e0cb6e2e8201c3b198de",
+      "digest": "e181ce568f2a9770d2a520fcecd58abaaa27c87f99276bab31b093a449bf2b68",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1719046,13 +1719234,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 534,
+          "line": 555,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
     },
     {
-      "digest": "193aa0051ad8b8825398d94642e6fada623b7276a5d17821712fc7ea71216674",
+      "digest": "599244376322779af8c6f82805b211f7c6d7b091aa40eaf5fe0a11953b47e15e",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1719061,7 +1719249,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 534,
+          "line": 555,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719076,7 +1719264,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 672,
+          "line": 693,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719091,7 +1719279,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 283,
+          "line": 293,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719106,7 +1719294,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 270,
+          "line": 280,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719121,7 +1719309,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 270,
+          "line": 280,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719169,7 +1719357,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 611,
+          "line": 632,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719205,7 +1719393,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 580,
+          "line": 601,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719223,7 +1719411,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 596,
+          "line": 617,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719346,7 +1719534,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 729,
+          "line": 750,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1719364,13 +1719552,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 108,
+          "line": 115,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         }
       ]
     },
     {
-      "digest": "ed5ed6346d278255d4c323a18469b6884ba826234bdbd0c9bb202f6c18946217",
+      "digest": "edb43a2835214b8a1e355664917e91341df7ab481472d3326f5f355f38244ee8",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._announce:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1719394,7 +1719582,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 55,
+          "line": 56,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         }
       ]
@@ -1719409,7 +1719597,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 37,
+          "line": 38,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         }
       ]
@@ -1719424,7 +1719612,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 41,
+          "line": 42,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         }
       ]
@@ -1719439,7 +1719627,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 41,
+          "line": 42,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         }
       ]
@@ -1719457,13 +1719645,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 81,
+          "line": 83,
           "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
         }
       ]
     },
     {
-      "digest": "f836c6e59aa5d0367d75e88a811ea2f4c4e2f5be80d75b6391b0e25d148b1823",
+      "digest": "4367ba92285fd4e561603db9df70c37994073984b403999d57a6d310b104ee81",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1719473,6 +1719661,24 @@
         "rpc:usl.knowledge.comment.write"
       ],
       "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 31,
+          "path": "custom-addons/usl_knowledge/models/knowledge_comment.py"
+        }
+      ]
+    },
+    {
+      "digest": "13d6b94493881977eb8d026abfa56dbde410e973b719bfe5317155cf488275d4",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.comment.write"
+      ],
+      "sink_kind": "sudo",
       "sources": [
         {
           "line": 31,
@@ -1720213,7 +1720419,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 311,
+          "line": 322,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720228,7 +1720434,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 311,
+          "line": 322,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720246,7 +1720452,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 293,
+          "line": 304,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720261,7 +1720467,7 @@
       "sink_kind": "external_call",
       "sources": [
         {
-          "line": 91,
+          "line": 96,
           "path": "custom-addons/usl_knowledge/models/live_service.py"
         }
       ]
@@ -1720276,7 +1720482,7 @@
       "sink_kind": "external_call",
       "sources": [
         {
-          "line": 91,
+          "line": 96,
           "path": "custom-addons/usl_knowledge/models/live_service.py"
         }
       ]
@@ -1720291,7 +1720497,7 @@
       "sink_kind": "external_call",
       "sources": [
         {
-          "line": 73,
+          "line": 78,
           "path": "custom-addons/usl_knowledge/models/live_service.py"
         }
       ]
@@ -1720306,13 +1720512,181 @@
       "sink_kind": "external_call",
       "sources": [
         {
-          "line": 60,
+          "line": 65,
           "path": "custom-addons/usl_knowledge/models/live_service.py"
         }
       ]
     },
     {
-      "digest": "98c75ee25a61e93e34e8ec527a06645c17c763033ccc0cdde717ce48e269d3e9",
+      "digest": "09bfd371c5339c524ad87a731fd6b51a1817b4afda1351114efe38ef52ec4e89",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 54,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "39d3b35a4a995f4d80161e4ad420f2e0efcc01cb3348014f4bf5c517643560e4",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 54,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "b8d69495bee8cd871bd1c9d1ccde215d7b1766694597fb1a54db5d7b525415b4",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._plans:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 63,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "48e417e5c8dbf73f616523d2597e5cac08e7a5b67852b378ce2c63936e55b1e6",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._tell_their_plans:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 74,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "4d7f9fde3f84c7acb1350efb4a4677f2b8fd840a3f9f7122623988a2fc98c2c4",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.create:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.canvas.create"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 25,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "8dbfdab640be77e9752e70dcecb3a2529591815c01bdc88aecc49f07d0111ba6",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.move_comments:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.canvas.move_comments"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 88,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "33e2fc12f36216a3b591629c9f83dbec3e1f7bd002015d8bcf23c48a6781ceea",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.canvas.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 35,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "64d3c497de861630e05574cb7398129d06584d7f818b9ea91bae751e10fe4cfc",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.canvas.write"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 35,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "f3bf005f72ade241b906b9d788762aa249e4ca8cd88690b45846f7ad0289119f",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:2",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.canvas.write"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 35,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "69a02f343fbf02cb34dbbf4839abfd022ebda20126fd4d551edf9b75d2d18825",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.map.open_plan:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:usl.knowledge.map.open_plan"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 103,
+          "path": "custom-addons/usl_knowledge/models/project_plan.py"
+        }
+      ]
+    },
+    {
+      "digest": "71d076cc6614673fe0686300663a2a0bd3e6fb9c5b6b6a63e72906e96f5b8bbd",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1720321,13 +1720695,64 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 38,
+          "line": 66,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         }
       ]
     },
     {
-      "digest": "1d38fb456badc14bc8903dec197818f6de480c5f8ea90ec6a32ab9d6e0fe3642",
+      "digest": "8f934d6a4389555c76af5acbe74ceb397d53b90beaf12172f267b64e20283ef5",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_tell_plans:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 59,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
+        }
+      ]
+    },
+    {
+      "digest": "656a9215f49e67f504478724c6a60a12f423e9ca98848d50871319478842c530",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.create:orm_create:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:project.task.create"
+      ],
+      "sink_kind": "orm_create",
+      "sources": [
+        {
+          "line": 35,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
+        }
+      ]
+    },
+    {
+      "digest": "07dc2e907abfaeff0af2f378828f7897045cacab35b7a399db82e731cf03a934",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.unlink:orm_unlink:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:project.task.unlink"
+      ],
+      "sink_kind": "orm_unlink",
+      "sources": [
+        {
+          "line": 53,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
+        }
+      ]
+    },
+    {
+      "digest": "933e495e09965a88da535b92bb19ff6893ac65f55437d2c31a478148e34f64da",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1720339,7 +1720764,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 30,
+          "line": 40,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         }
       ]
@@ -1788975,7 +1789400,7 @@
       "xmlid": "usl_knowledge.action_canvas"
     },
     {
-      "digest": "cab2a4825512dc67871a0ef64cf5f683775843bb6df2413672372414ac2e344b",
+      "digest": "fc34b9a32753822dda306ae8fbbd7301960275d598183e6689936497a4755d8a",
       "guards": [],
       "key": "ui:usl_knowledge.action_canvases",
       "kind": "ui",
@@ -1794731,11 +1795156,11 @@
       "version": "saas~19.3.1.0.21"
     },
     {
-      "manifest_sha256": "54314c8bdb425aa3236c840f4998ce9c6de09979f40607898e4b3ff2ad866011",
+      "manifest_sha256": "ed7f63fe929cc5931e72de4f895a29d7e1f68224248a07b2be8f23cd282510b6",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "a8403f12f7174261c59aeba3c514b74f7d6a829b3f40faf933399d441d8152d6",
-      "version": "saas~19.3.0.7.1"
+      "source_sha256": "c4052b0394fcc262805906be38ce31aed1e936e8e21f7a3e0ff553bf0b51bbe5",
+      "version": "saas~19.3.0.8.0"
     },
     {
       "manifest_sha256": "bb43850f670e0acf9f0173cad4c0c93680767addca24c5251f053d2d1eaf7e0b",

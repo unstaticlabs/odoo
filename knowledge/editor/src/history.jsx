@@ -5,7 +5,7 @@ import { Icon } from "./icons.jsx";
 import { Button } from "./nodes.jsx";
 
 /** `past` is the version on the screen, null for the canvas as it is now. */
-export function History({ t, lang, live, past, show, onClose, fail }) {
+export function History({ t, lang, live, past, show, onClose, fail, onPlan }) {
     const [versions, setVersions] = useState(null);
     const [more, setMore] = useState(false);
     const load = async (before) => {
@@ -30,6 +30,7 @@ export function History({ t, lang, live, past, show, onClose, fail }) {
     return versions && (
         <div className="uk-picker uk-comments" onKeyDown={(event) => event.key === "Escape" && (event.preventDefault(), onClose())}>
             <div className="uk-picker-list">
+                {onPlan && <p>{t("Only what is on the plan itself. Each canvas has its own versions on its page.")}</p>}
                 <Button autoFocus aria-pressed={!past} onClick={() => show(null)}>{t("Now")}</Button>
                 {[...days].map(([day, list]) => (
                     <section key={day}>

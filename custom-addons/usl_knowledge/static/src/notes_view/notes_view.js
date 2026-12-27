@@ -27,7 +27,7 @@ import { FilesModel, isSearch } from "./files_model";
 import { NewFile } from "./new_file";
 
 const LIST = ["name", "kind", "place", "project_id"];
-const FOUND = [...LIST, "excerpt", "relevance", "by_meaning"];
+const FOUND = [...LIST, "excerpt", "relevance", "by_meaning", "is_plan"];
 // Enough for a list on the screen. The rest comes with "Show more".
 const LIMIT = 500;
 /** When less of a file shows, its name takes the place of its text. */
@@ -186,6 +186,10 @@ class NotesController extends Component {
     open(file, { newTab, heading, isNew } = {}, from) {
         if (newTab) {
             return browser.open(pageOf(file, heading), "_blank");
+        }
+        if (file.is_plan) {
+            // The plan of a project is its Canvas view, not one more file here.
+            return this.orm.call(FILES, "action_open", [[file.id]]).then((action) => this.env.services.action.doAction(action));
         }
         const { state } = this;
         const { stack } = state;

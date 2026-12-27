@@ -237,7 +237,7 @@ class KnowledgeCanvas(models.Model):
         if len(self) == 1:
             return self.action_open()
         action = self.env["ir.actions.actions"]._for_xml_id("usl_knowledge.action_canvases")
-        action["domain"] = [("project_id", "=", project.id)] if project else [("id", "in", self.ids)]
+        action["domain"] = [("is_plan", "=", False), ("project_id", "=", project.id)] if project else [("id", "in", self.ids)]
         action["context"] = {"default_project_id": project.id} if project else {}
         return action
 
@@ -263,9 +263,19 @@ class KnowledgeCanvas(models.Model):
     def open_session(self):
         """Check access and return what the editor needs to join the canvas."""
         self._check_person()
-        file = self._to_join()
+        return self._to_join()._session()
+
+    @api.model
+    def open_sessions(self, ids):
+        """The same for several canvases, in this order: a page that shows them all asks once."""
+        self._check_person()
+        # The rule of a canvas also asks for its project.
+        found = {canvas.id: canvas for canvas in self.with_context(active_test=False).search([("id", "in", ids)])}
+        return [{"id": id_, **(found[id_]._session() if id_ in found else {"denied": True})} for id_ in ids]
+
+    def _session(self):
         # Its name too: somebody may have changed it since the page was opened.
-        return {**live_service.session(file, write=self._may_change()), "name": file.name, "place": file.place}
+        return {**live_service.session(self, write=self._may_change()), "name": self.name, "place": self.place}
 
     def _to_join(self):
         """This file, if this person may join it."""
@@ -299,24 +309,32 @@ class KnowledgeCanvas(models.Model):
     def _may_change(self):
         return self.env.user.has_group("project.group_project_user")
 
+    @api.model
+    def _person(self):
+        user = self.env.user
+        return {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]}
+
+    @api.model
+    def _zones(self, project):
+        """What a zone of a canvas of this project can stand for."""
+        return {
+            "stages": project.type_ids.sorted("sequence").read(["name", "fold"], load=False),
+            "milestones": project.milestone_ids.sorted().read(["name", "is_reached"], load=False) if project.allow_milestones else [],
+        }
+
     def open_info(self):
         self._enter()
-        user = self.env.user
         info = {
             "name": self.name,
             "kind": self.kind,
             "project": self.project_id.display_name,
-            "uid": user.id,
-            "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
+            "uid": self.env.uid,
+            "user": self._person(),
             "write": self._may_change(),
         }
         if self.kind == "note":
             return {**info, "sites": self._sites(), "place": self.place, "text": self.text or "", "delete": self.has_access("unlink")}
-        return {
-            **info,
-            "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
-            "milestones": self.project_id.milestone_ids.sorted().read(["name", "is_reached"], load=False) if self.project_id.allow_milestones else [],
-        }
+        return {**info, **self._zones(self.project_id), "plan": self.is_plan}
 
     def get_base_url(self):
         # The address this person uses: a copy of a database keeps the address of the original in its settings.
@@ -454,17 +472,20 @@ class KnowledgeCanvas(models.Model):
         A record the reader cannot open is only reported as hidden.
         """
         self._enter()
-        found = self._read_cards(refs)
+        cards = self._cards(refs)
         if complete:
-            tasks = self.env["project.task"].browse([record_id for model, record_id in found if model == "project.task"])
-            self._remember(tasks, {ref["id"] for ref in refs if ref["model"] == "project.task"})
-        return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
+            self._remember(cards, {ref["id"] for ref in refs if ref["model"] == "project.task"})
+        return cards
 
     def read_links(self, urls):
         """What the record behind each address says, or nothing when it leads to no record."""
         if self:
             self._enter()
-        refs = [self._is_ours(url) and self._linked_record(url) or None for url in urls]
+        return self._cards([self._is_ours(url) and self._linked_record(url) or None for url in urls])
+
+    @api.model
+    def _cards(self, refs):
+        """A card for each of these, None where there is none, in this order."""
         found = self._read_cards(filter(None, refs))
         return [ref and (found.get((ref["model"], ref["id"])) or {**ref, "hidden": True}) for ref in refs]
 
@@ -531,8 +552,8 @@ class KnowledgeCanvas(models.Model):
         }
         return {key: value for key, value in preview.items() if value}
 
-    def _remember(self, tasks, ids):
-        """Keep the list of records shown here, to know which canvas to update.
+    def _remember(self, cards, ids):
+        """Keep the list of the tasks shown here, to know which canvas to update. `cards` holds theirs.
 
         Only records the reader can open are added: otherwise a card pointing at
         a hidden task would reveal its stage by moving between zones. The list may
@@ -542,7 +563,7 @@ class KnowledgeCanvas(models.Model):
         recent = self.env.cr.now() - LATE_LIST
         gone = [link.id for res_id, link in known.items() if res_id not in ids and link.create_date < recent]
         self.env["usl.knowledge.record"].sudo().browse(gone).unlink()
-        new = [task.id for task in tasks if task.id not in known]
+        new = [card["id"] for card in cards if card["model"] == "project.task" and not card.get("hidden") and card["id"] in ids and card["id"] not in known]
         if new:
             # Everyone on the canvas reports a new card at the same time.
             self.env.cr.execute(SQL(

@@ -25,7 +25,9 @@ vues. Rien n'y est enregistré : elle montre toujours ce que contient Odoo.
 
 Ouvrez la liste des projets, les tâches d'un projet, **Mes tâches** ou **Toutes
 les tâches**, puis choisissez **Canvas** dans le sélecteur de vues. Sur un
-téléphone, le sélecteur est un seul bouton à côté de la recherche.
+téléphone, le sélecteur est un seul bouton à côté de la recherche. Les tâches
+d'un seul projet s'ouvrent sur
+[son plan](travailler-sur-le-plan-d-un-projet.md), avec ses canvas.
 
 ## Regarder de plus près
 
@@ -58,12 +60,9 @@ la barre de recherche.
   et la colonne que vous aviez choisie.
 - Sur un téléphone, touchez la carte avant de la faire glisser.
 
-## En faire un tableau
+## Aller à un canvas
 
-Sur les tâches d'un projet, **Créer un canvas** crée un
-[canvas partagé](travailler-a-plusieurs-sur-un-canvas.md) avec une zone par
-colonne et ses tâches. Le bouton est là quand les colonnes sont des étapes, des
-jalons, des priorités ou des dates. Les canvas partagés d'un projet sont aussi des cartes sur
-cette vue : cliquez sur l'une d'elles pour l'ouvrir.
+Les [canvas partagés](travailler-a-plusieurs-sur-un-canvas.md) d'un projet sont aussi
+des cartes sur cette vue : cliquez sur l'une d'elles pour l'ouvrir.
 
 **⋯**, en haut à droite, copie ou télécharge ce que vous voyez en PNG.

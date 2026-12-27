@@ -9,8 +9,7 @@ class HomeSearch(models.AbstractModel):
     def _search_ranked_records(self, model, domain, text, limit, offset):
         if model._name != "usl.knowledge.canvas":
             return super()._search_ranked_records(model, domain, text, limit, offset)
-        domain = [("search_text", "ilike", text)]
-        files, order = model.with_context(active_test=True)._searched(domain, None)
+        files, domain, order = model.with_context(active_test=True)._searched([("search_text", "ilike", text)])
         return files.search(domain, order=order, limit=limit, offset=offset)
 
     def _search_preview(self, record, query):

@@ -6,11 +6,11 @@ import { device } from "./keep.js";
 import { imageName, newId, textChange } from "./model.js";
 import { asCanvas, bothNames, byTab, carry, combine, CONTENT, content } from "./pending.js";
 
-// Not an edit of this person now: cards put back after somebody else deleted them.
-const BACK = "back";
+// Not an edit of this person now: cards put back after somebody else deleted them. No step of undo.
+export const BACK = "back";
 const COMPLETED = "completed";
 // The mark of a deleted card or arrow, see canvas_doc.py: its data stays.
-const GONE = "x-usl-gone";
+export const GONE = "x-usl-gone";
 const nothing = () => ({ nodes: {}, edges: {} });
 /** Without the values that are not there: in the file they would be `null`. */
 const given = (values) => Object.entries(values).filter(([, value]) => value !== undefined);
@@ -149,12 +149,7 @@ export class LiveCanvas extends Live {
         this.pending = this.pending.filter(({ epoch }) => epoch === this.epoch);
         const { nodes, edges, gone } = carry(strangers, this.state);
         gone.length && this.remove(gone, gone);
-        this.doc.transact(() => {
-            for (const node of nodes) {
-                this.nodes.has(node.id) ? this._rewrite(this.nodes.get(node.id), nodeValues(node), node.text) : this.nodes.set(node.id, nodeMap(node));
-            }
-            edges.forEach(({ id, ...edge }) => this.edges.set(id, new Y.Map(given(edge))));
-        }, BACK);
+        this.put({ nodes, edges });
         // Only once they are on this device again, as changes of the new history.
         const again = [...this.pending];
         Promise.all(again.map(({ row }) => row)).then(() => again.some(({ loose }) => loose) || this._forget("changes", strangers));
@@ -243,6 +238,43 @@ export class LiveCanvas extends Live {
         this.change(() => added.forEach(([container, id]) => container.get(id).delete(GONE)));
     }
 
+    /** Cards and arrows that say this from now on, deleted before or not. No step of undo. */
+    put({ nodes = [], edges = [] }) {
+        const order = this._nextOrder();
+        this.doc.transact(() => {
+            nodes.forEach((node, at) => {
+                const said = { ...node, ord: node.ord ?? order + at };
+                this.nodes.has(node.id) ? this._rewrite(this.nodes.get(node.id), nodeValues(said), node.text) : this.nodes.set(node.id, nodeMap(said));
+            });
+            for (const { id, ...edge } of edges) {
+                const said = { ...edge, ord: edge.ord ?? this.edges.size + 1 };
+                this.edges.has(id) ? this._rewrite(this.edges.get(id), said) : this.edges.set(id, new Y.Map(given(said)));
+            }
+        }, BACK);
+    }
+
+    /**
+     * What every page writes the first time, maybe without seeing the others: the places on a
+     * plan. Of two cards made under one id, the document keeps one, and loses what was then said
+     * on the other. So all make the very same one, as if `maker(id)` had, a number no page has.
+     */
+    found(nodes, maker) {
+        const fresh = nodes.filter(({ id }) => !this.nodes.has(id));
+        const made = new Y.Doc();
+        for (const node of fresh) {
+            const first = new Y.Doc();
+            first.clientID = maker(node.id);
+            first.getMap("nodes").set(node.id, new Y.Map());
+            Y.applyUpdate(made, Y.encodeStateAsUpdate(first));
+            const map = made.getMap("nodes").get(node.id);
+            given({ ...nodeValues(node), text: node.text && new Y.Text(node.text) }).forEach(([key, value]) => map.set(key, value));
+        }
+        fresh.length && Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(made), BACK);
+        // Those of another app, and those that somebody deleted there since.
+        const others = nodes.filter((node) => !fresh.includes(node) || !this.nodes.has(node.id));
+        others.length && this.put({ nodes: others });
+    }
+
     addNode(node) {
         this.add({ nodes: [node] });
     }
@@ -327,9 +359,9 @@ export class LiveCanvas extends Live {
         });
     }
 
-    remove(nodeIds, edgeIds) {
+    remove(nodeIds, edgeIds, origin = LOCAL) {
         const gone = newId();
-        this.change(() => {
+        this.doc.transact(() => {
             nodeIds.forEach((id) => this.nodes.get(id)?.set(GONE, gone));
             this.edges.forEach((edge, id) => {
                 const tied = [id, edge.get("fromNode"), edge.get("toNode")];
@@ -337,7 +369,7 @@ export class LiveCanvas extends Live {
                     edge.set(GONE, gone);
                 }
             });
-        });
+        }, origin);
     }
 
     text(id) {
@@ -383,20 +415,4 @@ export class LiveCanvas extends Live {
         }
         return Boolean(name);
     }
-}
-
-/**
- * Write on a canvas about to be made: on this device first, like any change, as a
- * browser may refuse. Gives a function that takes the key of the canvas, once
- * made; without one, nothing stays. It is sent when the canvas opens.
- */
-export async function seed({ nodes }, keep = device) {
-    const made = nodes.map((node, at) => [node.id, { was: null, now: { ...node, ord: at + 1 } }]);
-    // No server wrote with this history: `_carry` puts it on the one of the canvas.
-    const change = { epoch: "", tab: newId(), turn: 0, update: new Uint8Array(), nodes: Object.fromEntries(made), edges: {} };
-    const held = await keep.put("changes", { ...change, canvas: "" }, true);
-    return async (canvas) => {
-        canvas && (await keep.put("changes", { ...change, canvas }, true));
-        await keep.remove("changes", [held]);
-    };
 }

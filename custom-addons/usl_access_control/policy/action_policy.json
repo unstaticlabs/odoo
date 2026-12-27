@@ -4137,12 +4137,12 @@
             "model": "project.task",
             "operation": "unlink"
           },
-          "rationale": "Public deletion retains central protected model-operation guard; private sink also disables recurrence on remaining tasks before deletion. usl_mattermost adds an override after the native unlink: it marks the deleted task's Mattermost cards for refresh so the plugin empties them; the protected model-operation guard is unchanged."
+          "rationale": "Public deletion retains central protected model-operation guard; private sink also disables recurrence on remaining tasks before deletion. usl_mattermost adds an override after the native unlink: it marks the deleted task's Mattermost cards for refresh so the plugin empties them; the protected model-operation guard is unchanged. usl_knowledge adds an override before it: it only tells the open plans that the task goes."
         }
       },
       "rationale": "Exact upstream review: docs/operations/chore-stack-20260905.md; per-action rationale records the inspected consequence and authority boundary.",
       "reviewed_digests": {
-        "rpc:project.task.unlink": "91e2a9adede92db67dab618d0ea459e71a5ecdc70765a36baaedfff0f0c17941"
+        "rpc:project.task.unlink": "042b1aaedd28f5d9102e82006372f1f672e36be0adce0d73c9b1922cdc67b2de"
       }
     },
     {
@@ -114932,7 +114932,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
-        "rpc:project.task.write": "90235f59ff45facc505cc829e3292e3de913b585d697993f600704434d21251d",
+        "rpc:project.task.write": "879fd4e5361dcf8a52eac0b46141c3cedbdabe2e448a4cd15db6f04f8b916f18",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -126635,7 +126635,7 @@
         "rpc:usl.expense.batch.unlink": "cc1056de88234fba1db66a4909f392ec698296bc3a2f959edfb25adcc23347cf",
         "rpc:usl.knowledge.comment.create": "f9cdc05693c7d6df47b128850cc28b46e16fa347476ed0f7706aff56e499e990",
         "rpc:usl.knowledge.comment.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
-        "rpc:usl.knowledge.comment.write": "80ca2f36595e1bfab80cef994b67718a6bba1ff7f1f53601c430cb7d555890f0",
+        "rpc:usl.knowledge.comment.write": "c7dde1279095f6b632cc8174f47999bbd95a691beb1320dec920be5511ce87cc",
         "rpc:usl.knowledge.map.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:usl.knowledge.map.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.knowledge.map.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a",
@@ -209307,7 +209307,7 @@
       "rationale": "Task creation only normalizes an empty imported priority; existing follower, portal, assignee and company controls retain their previous scope.",
       "reversal_action": "rpc:project.task.unlink",
       "reviewed_digests": {
-        "rpc:project.task.create": "e9081e2359efa78c9227fedb09f8948d67d5df93d3bb2568981f2c6cd97e414d"
+        "rpc:project.task.create": "e593ee21fe940dbd7db5a19d4daf8657c6b66ebc77b327f1d735818b5d886594"
       }
     },
     {
@@ -224354,8 +224354,8 @@
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/canvases": "7132153c56226bc7d0c710a9904471e99e589b05be896c7ef4cd4cb716940c62",
         "route:jsonrpc:POST:/usl_knowledge/pass": "01dde39a59833c29549fcbc84a8d2d84f91fa1c20c585dabc7324a7b13bb1394",
         "rpc:project.project.action_usl_open_canvases": "9b0d5e1e4739d0ded78722bc2151b0a77b0be5e419d1e9690cf56d6799a03f7c",
-        "rpc:project.task.action_usl_open_canvases": "66b1d3b598c8817a211268111cea96d092cfe4aac31d30ef4201faaab5aaeae2",
-        "rpc:usl.knowledge.canvas.action_open": "457cecb99e7942d4028f082f204069150e56cc3fbc61d165e1cf8aa92321e478",
+        "rpc:project.task.action_usl_open_canvases": "7ba0a776fb9cc28ae58bb39705d9a5e72b2b58385471b5448a9235c6f2c8341a",
+        "rpc:usl.knowledge.canvas.action_open": "a09f08b4f7a196747a223b55b2c6de46f06356d27a98ea7a13a22170610b3311",
         "rpc:usl.knowledge.canvas.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:usl.knowledge.canvas.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
         "rpc:usl.knowledge.canvas.default_get": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
@@ -224377,7 +224377,7 @@
         "rpc:usl.knowledge.canvas.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
         "rpc:usl.knowledge.canvas.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
         "rpc:usl.knowledge.canvas.name_search": "45bb51564af96e99f69f6bd58803ec683e2a7e1e5b725697943204a8fe34f09d",
-        "rpc:usl.knowledge.canvas.open_info": "30790c20e950008a3dba16b561fb8378226c73e0cb45c5435b42714829f0780b",
+        "rpc:usl.knowledge.canvas.open_info": "d3de21ed2d84fd88bb966431e1ba488eb1d2b1193d705f2bf83aec030701eeed",
         "rpc:usl.knowledge.canvas.preview_link": "83159ea34908d9ec1f85177198063ac8c52daaf8909070746c21390d5b45ed65",
         "rpc:usl.knowledge.canvas.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
         "rpc:usl.knowledge.canvas.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
@@ -224422,7 +224422,7 @@
         "rpc:usl.knowledge.record.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
         "rpc:usl.knowledge.record.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0",
         "ui:usl_knowledge.action_canvas": "d30e5e6331bc6247f131347c08d202d4dd35ea0aad9ee001212a7a98dcd8fc3c",
-        "ui:usl_knowledge.action_canvases": "cab2a4825512dc67871a0ef64cf5f683775843bb6df2413672372414ac2e344b"
+        "ui:usl_knowledge.action_canvases": "fc34b9a32753822dda306ae8fbbd7301960275d598183e6689936497a4755d8a"
       }
     },
     {
@@ -224534,24 +224534,24 @@
         "rpc:usl.knowledge.canvas.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:usl.knowledge.canvas.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
         "rpc:usl.knowledge.canvas.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
-        "rpc:usl.knowledge.canvas.create": "d68fb4ec766ef8098ccdd9f57069848d3299397c5c0f9a367c5967f47b09dae0",
+        "rpc:usl.knowledge.canvas.create": "cf52ec5076fe874b82b60c50a61473791cd00c1c028a5cdfd73a425763d25f42",
         "rpc:usl.knowledge.canvas.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:usl.knowledge.canvas.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
         "rpc:usl.knowledge.canvas.load": "1cb60f15bd8725efd98a7849ce72775f98d570530ad819f4a88f695cbbf05451",
         "rpc:usl.knowledge.canvas.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
         "rpc:usl.knowledge.canvas.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
         "rpc:usl.knowledge.canvas.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
-        "rpc:usl.knowledge.canvas.open_session": "eaaa35862a77a97ef6b62014ab3defd24b67d56e5e132e431b5886b46a847510",
-        "rpc:usl.knowledge.canvas.read_records": "2e868aef6f66c78e11575efc4771e9d0c05224458ea00114d82d2613c20d0618",
+        "rpc:usl.knowledge.canvas.open_session": "243db73747383f820b44c80b15d0f93538e051ea79a8aaaf144593c8880f7f11",
+        "rpc:usl.knowledge.canvas.read_records": "361bce4ce25bbc6b1c7141d858d9e3e9209c7c7b39cc8b6d58748371c3af5cda",
         "rpc:usl.knowledge.canvas.unlink": "15fbc8e712dd2029e0ffe190b729d5d7cdca2bce5aa88a4e1dff50f6fee3cb0a",
         "rpc:usl.knowledge.canvas.update_field_translations": "ce6e0d0ead281fa9476ee00889ec0a771fa5d325be6b10b5baf6c36a8bf79382",
         "rpc:usl.knowledge.canvas.web_override_translations": "5aaf1f75da0fa8582cce83724b382834112d4f74abe8fedbd7b78bd0afa67942",
-        "rpc:usl.knowledge.canvas.web_read_group": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
+        "rpc:usl.knowledge.canvas.web_read_group": "70f9c4237144bee5705849058295a6b01a4add1dbc665d80d77225c29bffc62f",
         "rpc:usl.knowledge.canvas.web_resequence": "b4d515daa6436f99940f53284033b12aa4e95c3f7c0f8522a4946768ef9f8c2c",
         "rpc:usl.knowledge.canvas.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
         "rpc:usl.knowledge.canvas.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
-        "rpc:usl.knowledge.canvas.web_search_read": "a56f187ac828d0664695cdcf80c531bc5a6ffde06cb0deb0c0955e850309cc67",
-        "rpc:usl.knowledge.canvas.write": "31f472417a75c1e9672c73cfa4d41f867f6d9bfbfd968153c74aa907db9d3d56",
+        "rpc:usl.knowledge.canvas.web_search_read": "cba196615022a33767904356655588b09f72a4a2c6cdeb347dab62995fb70d00",
+        "rpc:usl.knowledge.canvas.write": "b2170282b49de1d10f40f19fd2fa107abdf85869a27fc266910fdec7e83333b5",
         "rpc:usl.knowledge.record.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
         "rpc:usl.knowledge.record.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
         "rpc:usl.knowledge.record.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
@@ -224726,10 +224726,10 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._folder_project:sudo:1": "9930b0a9f7065b37fd0d5396f57f418fb507a8b13209b9ce2f9406014ed3bfe2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._folder_project:sudo:2": "538a47e25e4ae7a569bb52df08eef293a3f94305cf86978dbfbe0e725910f924",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._linked_record:sudo:1": "b43b32f3e9642e6721a5cd2eb31ee821334a1da5ffe866ee02395c0c15826043",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:orm_unlink:1": "19e29d19b3e488ee9e69eead02d598f6aba604c0ba493b2f875ab9206298698a",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:1": "e6b6e4293584635810868c3c7fec96b826a4e32f594daac666d1e7b968795043",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2": "68746a9a9a4c554fbf5217937b02d8777938dc835c93e0cb6e2e8201c3b198de",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3": "193aa0051ad8b8825398d94642e6fada623b7276a5d17821712fc7ea71216674",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:orm_unlink:1": "43a06cbba59f3730eff78ef318fb929b27cc8a218b59cfa231b6b404b0f067f2",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:1": "6a03cc663b5c2f74d809e2b728819b08d35278382b3bdd496ee064e78afdee1b",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2": "e181ce568f2a9770d2a520fcecd58abaaa27c87f99276bab31b093a449bf2b68",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3": "599244376322779af8c6f82805b211f7c6d7b091aa40eaf5fe0a11953b47e15e",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1": "26f2f73c8494c81b71f75265295923b6dd6a2f902b44dbc2fbf41306cb9c09d5",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1": "1c033e19e677debb1683a8e7e78088ff57eb160ce117a5252a259e9847c31908",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1": "7fd14e5bc6b3430f1b6fc3fb65eda5848b68dc92e27561a152e346764d62d863",
@@ -224743,8 +224743,8 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.record._canvases:sudo:1": "32b950ebaa609a744eac0c29a4e6f16d9963be02e183bb29aee4e2c6cb17166a",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1": "bc780918337362b92d06810ca53356214320da89d768d5ce4322c951b40d69cc",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2": "240e8153aae4b2b59547d5f37b68f4b3b700b337292206ef02c8dc835ac37c30",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "98c75ee25a61e93e34e8ec527a06645c17c763033ccc0cdde717ce48e269d3e9",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "1d38fb456badc14bc8903dec197818f6de480c5f8ea90ec6a32ab9d6e0fe3642"
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "71d076cc6614673fe0686300663a2a0bd3e6fb9c5b6b6a63e72906e96f5b8bbd",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "933e495e09965a88da535b92bb19ff6893ac65f55437d2c31a478148e34f64da"
       }
     },
     {
@@ -225132,7 +225132,7 @@
       "id": "read_only.projects.knowledge_comments_20261223",
       "overrides": {
         "rpc:usl.knowledge.canvas.read_comments": {
-          "rationale": "Reads the discussions of one canvas, for whoever may see it. A discussion without a message is shown only to the person who opened it."
+          "rationale": "Reads the discussions of the canvases asked for, among those the caller may see. A discussion without a message is shown only to the person who opened it."
         },
         "rpc:usl.knowledge.canvas.search_people": {
           "rationale": "Names of internal users, read with the caller's rights, to assign a task from its card."
@@ -225140,7 +225140,7 @@
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.canvas.read_comments": "a16f2e6413b64fa85553eeb9f0c944ff7360acf42ee2b6bfc23e863b6d384b33",
+        "rpc:usl.knowledge.canvas.read_comments": "2a98cd0e9d88e0cef3f333b9b072792813200aa7ce4fd3d83ec0fa1560967abb",
         "rpc:usl.knowledge.canvas.search_people": "1cd550af473fad680a9496b5a93fd87cc3a8c66286a44bfa9aea5bae74674da3"
       }
     },
@@ -225208,13 +225208,13 @@
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.canvas.add_comment:orm_create:1": "b87aebee95c0f084f54c1f5deb1a7f523aaadc0860b5e7dbd69ae7c47b7c4ddf",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._announce:sudo:1": "ed5ed6346d278255d4c323a18469b6884ba826234bdbd0c9bb202f6c18946217",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._announce:sudo:1": "edb43a2835214b8a1e355664917e91341df7ab481472d3326f5f355f38244ee8",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._last_messages:sudo:1": "92b69ba7094f11cc46155096d4196974d1a026cb1e4d76319b9f5b9311783c66",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._message_post_after_hook:orm_write:1": "ae10e7723a4ffd6ddba3dbd1a7d114b878c3c25d73a28c88c38f4910c6f4722b",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._notify_get_recipients:sudo:1": "c523c62581d33fe031961a0a8c6a63d2a79db1086c1007516d8e8f7bbad97462",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment._notify_get_recipients:sudo:2": "2daf80585b9d872f3688ab29424f0656d76125fb2167584448c6d535a50d4d8f",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.discard:sudo:1": "dabcc1ef06a7bf593a026656b51acd4a60a53a929fbbe3bcc4cd4dcc28f79674",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:orm_write:1": "f836c6e59aa5d0367d75e88a811ea2f4c4e2f5be80d75b6391b0e25d148b1823"
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:orm_write:1": "4367ba92285fd4e561603db9df70c37994073984b403999d57a6d310b104ee81"
       }
     },
     {
@@ -225237,8 +225237,8 @@
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.map.cards": "16d494212b268096d12ef2d337dbebb497bbd310e481d9f94c7be06f9bbd4e8a",
-        "rpc:usl.knowledge.map.scene": "09200884e871cc54a8250333c4fbfb47256daf496b4a21231643448b2483100a"
+        "rpc:usl.knowledge.map.cards": "dd9596513130937f02409dc78d3554b5fb99f818edd6eee4d601480d324624f5",
+        "rpc:usl.knowledge.map.scene": "64206a1721a71a16813f39e962090c5915565fa4c28498895a94ffdcd896d5bc"
       }
     },
     {
@@ -225258,7 +225258,7 @@
       },
       "rationale": "The declared exact reversal restores the relevant state; native record identity/history and Distribution agent before/submitted-value evidence preserve how to perform and verify recovery.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.map.new_canvas": "80b0cb24e0c24bd4bca02c187ac7ff56afc33de051024d4d0630f4c835454c79"
+        "rpc:usl.knowledge.map.new_canvas": "45b91ee9653c8eb5b6c9775242c2ee43d587db237c1ade5b5ff3e11b56a5eb42"
       }
     },
     {
@@ -225277,7 +225277,7 @@
       },
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/canvas_view.py:usl.knowledge.map.new_canvas:orm_create:1": "21ae823755e644e689072e22395bcdd77bcac3dad903aa27363fb12c3ef46519"
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/canvas_view.py:usl.knowledge.map.new_canvas:orm_create:1": "2d5e1c078af5d418660d6c5e2cb123a9b48997fc1d28b8ae29165eb54fc71f38"
       }
     },
     {
@@ -225434,12 +225434,12 @@
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.canvas.read_links": "742dc0b62e955b3996413d37850d49bcc0cbe81b95f764218e60753060eec062",
+        "rpc:usl.knowledge.canvas.read_links": "7be8ee90fc0590c3cdeb18ca587da1252daf955db47668b2806f36594e54f3a6",
         "rpc:usl.knowledge.canvas.read_mentions": "9ad650de0acb1ff880ce546fd5dbb1b7d081b2b5c7da7b85aad31441b82497cd",
         "rpc:usl.knowledge.canvas.read_places": "4bbf1cb63c522d7e0df1fd2b486bb3de0aae1f183ad3d5d9ab204da9500a4f5a",
         "rpc:usl.knowledge.canvas.resolve": "b1c9949d528fd072b7a1e12c8f6fc28dd1e296eddc47ce9086e38aad2eb7a98c",
-        "rpc:usl.knowledge.canvas.search_related": "2bf152fef13304738ac5d37e21617bdde14cd87078e37c0cb333ba709fe244fa",
-        "rpc:usl.knowledge.canvas.suggest": "6e6b443000f78bc60d65f7c082a06c34d8bab1b1f5552fd17fa072258cc92b89",
+        "rpc:usl.knowledge.canvas.search_related": "b70bcf44c994b5370a0c36a2e4b5ab6736a06bb00a905d8c7b32f8eb84e0fffb",
+        "rpc:usl.knowledge.canvas.suggest": "2f07ade09674a839cb8a838f8b441a5badfdd3d4230549f727de8d240287a1ab",
         "rpc:usl.knowledge.passage.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:usl.knowledge.passage.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
         "rpc:usl.knowledge.passage.default_get": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
@@ -225793,6 +225793,158 @@
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:project.task.write:orm_write:1": "201105051303918e835f8a6650712ec7828906db7b81df1d40fbc3a90928c35a",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:res.partner._search_usl_takes_part:sudo:1": "def91474ecc443524ea17e0bba6a5349e5053b25d73df4b4e3cea40206c16e77",
         "sink:usl_access_control:custom-addons/usl_access_control/models/project_contributor.py:res.users._get_group_ids:sudo:1": "5d62ecbb6f99e45b812ac501d7bfa90f43092f9f4f633cfd39100a08fe81ce2a"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:usl.knowledge.canvas.open_sessions",
+        "rpc:usl.knowledge.map.open_plan",
+        "rpc:usl.knowledge.map.read_cards"
+      ],
+      "classification": "operational",
+      "consequence": "Performs attributable day-to-day product work or cleans derived, temporary, or user-owned state without crossing the protected authority and destructive control-plane boundary.",
+      "domain": "projects",
+      "evidence_id": "knowledge-plan-20261227",
+      "id": "operational.projects.knowledge_plan_20261227",
+      "overrides": {
+        "rpc:usl.knowledge.canvas.open_sessions": {
+          "rationale": "What open_session does, for several canvases in one call. Each one is checked alone, and one that the caller cannot open gives no pass."
+        },
+        "rpc:usl.knowledge.map.open_plan": {
+          "rationale": "Reads what the page of a project needs, with the caller's rights. The first time that somebody who may change canvases opens it, Odoo makes the empty plan of that project, one at most."
+        },
+        "rpc:usl.knowledge.map.read_cards": {
+          "rationale": "Reads what the records on the canvases of one project say, with the caller's rights, and refreshes the derived lists of tasks that these canvases show. One record that the caller cannot open is only said to be hidden."
+        }
+      },
+      "rationale": "The fixed reviewed implementation remains subject to native Odoo ACLs and record rules. It cannot author unreviewed code, change security authority or locks, or permanently remove governed roots or immutable evidence, so requiring the separate Irreversible Actions capability would block normal accountable work.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.canvas.open_sessions": "ac657dc335b66da3f57c83b97f36c3fcfcea9bcad546ed23901147204b89b5a4",
+        "rpc:usl.knowledge.map.open_plan": "6459f03fb10aa19a950cd94efaca453e06fef3bbb95975829de64dfe7e08485a",
+        "rpc:usl.knowledge.map.read_cards": "24e6a1e3fb8a2cd167d2193a853b820cf5387fb611e71ea55308a4fc264ed8a0"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:usl.knowledge.map.plan_tasks"
+      ],
+      "classification": "read_only",
+      "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
+      "domain": "projects",
+      "evidence_id": "knowledge-plan-20261227",
+      "id": "read_only.projects.knowledge_plan_20261227",
+      "overrides": {
+        "rpc:usl.knowledge.map.plan_tasks": {
+          "rationale": "The tasks of one project that the caller's own search finds, in columns, read with the caller's rights."
+        }
+      },
+      "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.map.plan_tasks": "6119ad172cf120bcb91094f965b1172d3479a402f04cf4f5797a85137f5ea5f9"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:usl.knowledge.canvas.move_comments"
+      ],
+      "classification": "recoverable",
+      "consequence": "Changes ordinary business or transient state through a supported Odoo/OCA workflow.",
+      "domain": "projects",
+      "evidence_id": "knowledge-plan-20261227",
+      "id": "recoverable.projects.knowledge_plan_20261227",
+      "overrides": {
+        "rpc:usl.knowledge.canvas.move_comments": {
+          "rationale": "The discussions on some cards follow them to another canvas of the same project. Checks that the caller may open both canvases, and writes with the caller's rights.",
+          "reversal_action": "rpc:usl.knowledge.canvas.move_comments"
+        }
+      },
+      "rationale": "The declared exact reversal restores the relevant state; native record identity/history and Distribution agent before/submitted-value evidence preserve how to perform and verify recovery.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.canvas.move_comments": "0cd55113e919a25519ea0ab18d7e6b1a7b0e769f723d3c0d5bcff8520e9ed409"
+      }
+    },
+    {
+      "action_keys": [
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:orm_create:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._plans:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._tell_their_plans:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.create:orm_create:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.move_comments:orm_write:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:orm_write:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:2",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.map.open_plan:orm_write:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_tell_plans:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.create:orm_create:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.unlink:orm_unlink:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Runs only as an internal helper, detected sink, or scheduler-owned job rather than an ordinary actor entry point.",
+      "domain": "projects",
+      "evidence_id": "knowledge-plan-20261227",
+      "id": "system_internal.projects.knowledge_plan_20261227",
+      "overrides": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:orm_create:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._plans:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._tell_their_plans:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.create:orm_create:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.move_comments:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:2": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.map.open_plan:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_tell_plans:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.create:orm_create:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.unlink:orm_unlink:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        }
+      },
+      "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
+      "reviewed_digests": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_comment.py:usl.knowledge.comment.write:sudo:1": "13d6b94493881977eb8d026abfa56dbde410e973b719bfe5317155cf488275d4",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:orm_create:1": "09bfd371c5339c524ad87a731fd6b51a1817b4afda1351114efe38ef52ec4e89",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._create_plan:sudo:1": "39d3b35a4a995f4d80161e4ad420f2e0efcc01cb3348014f4bf5c517643560e4",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._plans:sudo:1": "b8d69495bee8cd871bd1c9d1ccde215d7b1766694597fb1a54db5d7b525415b4",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas._tell_their_plans:sudo:1": "48e417e5c8dbf73f616523d2597e5cac08e7a5b67852b378ce2c63936e55b1e6",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.create:orm_create:1": "4d7f9fde3f84c7acb1350efb4a4677f2b8fd840a3f9f7122623988a2fc98c2c4",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.move_comments:orm_write:1": "8dbfdab640be77e9752e70dcecb3a2529591815c01bdc88aecc49f07d0111ba6",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:orm_write:1": "33e2fc12f36216a3b591629c9f83dbec3e1f7bd002015d8bcf23c48a6781ceea",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:1": "64d3c497de861630e05574cb7398129d06584d7f818b9ea91bae751e10fe4cfc",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.canvas.write:sudo:2": "f3bf005f72ade241b906b9d788762aa249e4ca8cd88690b45846f7ad0289119f",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_plan.py:usl.knowledge.map.open_plan:orm_write:1": "69a02f343fbf02cb34dbbf4839abfd022ebda20126fd4d551edf9b75d2d18825",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_tell_plans:sudo:1": "8f934d6a4389555c76af5acbe74ceb397d53b90beaf12172f267b64e20283ef5",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.create:orm_create:1": "656a9215f49e67f504478724c6a60a12f423e9ca98848d50871319478842c530",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.unlink:orm_unlink:1": "07dc2e907abfaeff0af2f378828f7897045cacab35b7a399db82e731cf03a934"
       }
     }
   ],
@@ -226218,6 +226370,22 @@
         "custom-addons/usl_knowledge/tests/test_note.py::TestNote.test_a_note_renamed_here_while_its_report_is_on_its_way",
         "custom-addons/usl_knowledge/tests/test_note.py::TestNote.test_a_note_takes_in_git_the_name_of_a_deleted_one",
         "custom-addons/usl_knowledge/tests/test_note.py::TestNote.test_a_note_that_outlived_its_deletion_is_back"
+      ]
+    },
+    "knowledge-plan-20261227": {
+      "contract": "The plan of a project: one more canvas, the same for everybody, where all those of the project lie side by side with its tasks. Odoo alone makes it, one for each project, when somebody who may write opens it first. Whoever opens the project opens its plan, and reads there only the canvases, tasks and records that they can open elsewhere.",
+      "tests": [
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_whoever_writes_first_makes_the_plan_of_everybody",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_two_people_who_open_it_first_get_the_same_one",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_only_odoo_chooses_the_plan",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_it_stays_as_long_as_its_project",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_the_audience_of_the_project",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_who_only_reads_the_project_reads_its_tasks",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_a_contributor_works_on_the_plan_of_their_projects",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_a_page_acts_only_for_who_opened_it",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_one_call_for_the_passes_of_all_canvases",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_the_comments_of_a_card_follow_it",
+        "custom-addons/usl_knowledge/tests/test_plan.py::TestPlan.test_the_plan_hears_of_the_tasks_of_its_project"
       ]
     },
     "knowledge-project-view-20261223": {

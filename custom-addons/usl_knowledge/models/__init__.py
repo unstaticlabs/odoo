@@ -8,4 +8,5 @@ from . import knowledge_repository
 from . import knowledge_search
 from . import live_service
 from . import notes_view
+from . import project_plan
 from . import project_task

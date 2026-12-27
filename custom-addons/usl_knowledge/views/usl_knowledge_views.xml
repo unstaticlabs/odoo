@@ -110,6 +110,7 @@
         <field name="res_model">usl.knowledge.canvas</field>
         <field name="path">knowledge</field>
         <field name="view_mode">kanban,usl_folders,usl_columns,list,form</field>
+        <field name="domain">[('is_plan', '=', False)]</field>
         <!-- A phone keeps the view that one chose too. -->
         <field name="mobile_view_mode"/>
         <field name="help" type="html">

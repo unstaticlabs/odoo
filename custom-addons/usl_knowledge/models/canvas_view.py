@@ -106,6 +106,23 @@ class KnowledgeMap(models.AbstractModel):
         return {"key": str(value), "value": value, "title": title, "count": count}
 
     @api.model
+    def _columns(self, declared, counts, titles):
+        """The declared columns, also empty, then the others that hold a task."""
+        columns = [self._column(one.id, one.display_name, counts.get(one.id, 0)) for one in declared]
+        known = {column["value"] for column in columns}
+        others = sorted((value for value in counts if value not in known), key=lambda value: value is False)
+        return columns + [self._column(value, titles[value], counts[value]) for value in others]
+
+    @api.model
+    def _rank(self, tasks):
+        return {task_id: index for index, task_id in enumerate(tasks._ids)}
+
+    @api.model
+    def _ranked(self, group, rank):
+        """The tasks of a group of formatted_read_group(), in this order."""
+        return sorted((task_id for task_id in group["id:array_agg"] if task_id in rank), key=rank.get)
+
+    @api.model
     def _title(self, field, value, title):
         if field.type == "boolean":
             return _("Yes") if value else _("No")
@@ -175,39 +192,23 @@ class KnowledgeMap(models.AbstractModel):
         declared = self._declared(field, projects)
         boards = {}
         if self.env["usl.knowledge.canvas"].has_access("read"):
-            for canvas in self.env["usl.knowledge.canvas"].with_context(active_test=True).search([("kind", "=", "canvas"), ("project_id", "in", projects.ids)]):
+            for canvas in self.env["usl.knowledge.canvas"].with_context(active_test=True).search([("kind", "=", "canvas"), ("is_plan", "=", False), ("project_id", "in", projects.ids)]):
                 boards.setdefault(canvas.project_id.id, []).append({"id": canvas.id, "name": canvas.name})
         by_id = {project.id: project for project in projects}
         zones = []
         for key in keys:
             project = by_id.get(key)
-            found = counts[key]
-            columns = [self._column(one.id, one.display_name, found.get(one.id, 0)) for one in declared.get(key, [])]
-            seen = {column["value"] for column in columns}
-            columns += [
-                self._column(value, titles[value], count)
-                for value, count in sorted(found.items(), key=lambda item: item[0] is False)
-                if value not in seen
-            ]
             zones.append({
                 "id": key,
                 "title": project.display_name if project else False,
                 "color": project and COLORS[project.color % len(COLORS)] or False,
                 "count": totals.get(key, 0),
-                "columns": columns,
+                "columns": self._columns(declared.get(key, []), counts[key], titles),
                 "boards": boards.get(key, []),
             })
         return {
             "zones": zones,
             "movable": self._movable(group_by) and Task.has_access("write"),
-            "can_create": bool(
-                not by_project
-                and projects
-                # The titles of the columns go in a file that every reader of the canvas has:
-                # other records, such as a client or a parent task, may be hidden from some.
-                and (group_by in ("stage_id", "milestone_id") or field.type in ("boolean", "date", "datetime", "selection"))
-                and self.env["usl.knowledge.canvas"].has_access("create")
-            ),
         }
 
     @api.model
@@ -222,7 +223,7 @@ class KnowledgeMap(models.AbstractModel):
         groupby = [group_by] if field.name == "project_id" or not by_project else ["project_id", group_by]
         groups = Task.formatted_read_group(domain, groupby, ["id:array_agg"])
         tasks = Task.search(domain)
-        rank = {task_id: index for index, task_id in enumerate(tasks.ids)}
+        rank = self._rank(tasks)
         columns = {}
         for group in groups:
             value = self._value(group[group_by])[0]
@@ -230,17 +231,14 @@ class KnowledgeMap(models.AbstractModel):
                 zone = value if field.name == "project_id" else self._value(group["project_id"])[0]
             else:
                 zone = zone_ids[0]
-            ids = [task_id for task_id in group["id:array_agg"] if task_id in rank]
-            columns[f"{zone}:{value}"] = sorted(ids, key=rank.get)
+            columns[f"{zone}:{value}"] = self._ranked(group, rank)
         today = fields.Date.context_today(self)
-        project = self.env["project.project"].browse([] if by_project else zone_ids[0])
         # A stage column already says the stage.
         stage = field.name != "stage_id"
         cards = [
             {
                 "id": task.id,
                 "name": task.name,
-                "label": self.env["usl.knowledge.canvas"]._label(task, task.project_id if by_project else project),
                 "stage": stage and bool(task.stage_id) and {"id": task.stage_id.id, "name": task.stage_id.name},
                 "closed": task.is_closed,
                 "waiting": task.state == "04_waiting_normal",
@@ -255,10 +253,17 @@ class KnowledgeMap(models.AbstractModel):
         return {"cards": cards, "columns": columns}
 
     @api.model
-    def new_canvas(self, project_id):
-        """Make an empty shared canvas of a project; the page then writes on it what it shows."""
+    def _opened(self, project_id):
+        """The project of a page, if its person may open it."""
+        self.env["usl.knowledge.canvas"]._check_person()
         project = self.env["project.project"].browse(project_id)
         project.check_access("read")
+        return project
+
+    @api.model
+    def new_canvas(self, project_id):
+        """Make an empty shared canvas of a project; the page then writes on it what it shows."""
+        project = self._opened(project_id)
         if not self.env.user.has_group("project.group_project_user"):
             raise AccessError(_("Only project users can create a canvas."))
         canvas = self.env["usl.knowledge.canvas"].create({"name": project.name, "project_id": project.id})

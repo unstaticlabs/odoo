@@ -30,7 +30,7 @@ class TestComment(CanvasCase):
         comment.with_user(self.other).message_post(body="Yes, it is lighter.", message_type="comment", subtype_xmlid="mail.mt_comment")
         [seen] = self.shown(self.member)
         self.assertEqual(seen, {
-            "id": comment.id, "name": "Cover photo", "card": "card1", "x": 12, "y": 8, "done": False,
+            "id": comment.id, "canvas": self.canvas.id, "name": "Cover photo", "card": "card1", "x": 12, "y": 8, "done": False,
             "count": 2, "author": self.other.name, "text": "Yes, it is lighter.",
         })
         # Who wrote before is told of the answer.

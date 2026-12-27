@@ -33,6 +33,7 @@ class File extends models.Model {
     relevance = fields.Float();
     by_meaning = fields.Boolean();
     search_text = fields.Char();
+    is_plan = fields.Boolean();
 
     _records = [
         { id: 1, name: "Bricks", kind: "note", place: "", project_id: 1, changed_at: "2026-12-01 08:00:00", search_text: "bricks", excerpt: "Red ones", relevance: 0.9 },
@@ -610,6 +611,26 @@ test("a page opened from elsewhere has the same views, with the pages it leads t
     expect(await address()).toBe("1-3");
     expect(pages()).toEqual(["page of 1 See Heat 9", "page of 3"]);
     expect(".o_breadcrumb").toHaveText("Notes");
+});
+
+test("the plan of a project opens as the Canvas view of this project", async () => {
+    onRpc("action_open", ({ args: [[id]] }) => {
+        expect.step(`plan ${id}`);
+        return { type: "ir.actions.act_window", name: "Tasks", res_model: "usl.knowledge.canvas", views: [[false, "kanban"]] };
+    });
+    onRpc("resolve", () => [{ id: 4, kind: "canvas", name: "Window", is_plan: true }]);
+    await open("usl_folders");
+    MockServer.env["usl.knowledge.canvas"].write([4], { is_plan: true });
+    await contains(".o_usl_row:contains(Bricks)").click();
+    await hosts[1].links.openLink("Window");
+    await expect.waitForSteps(["plan 4"]);
+    await waitFor(".o_kanban_view");
+    expect(Object.keys(hosts)).toEqual(["1"]);
+    // Only a search finds it.
+    await getService("action").doAction({ type: "ir.actions.act_window", name: "Notes", res_model: "usl.knowledge.canvas", views: [[false, "usl_folders"]], domain: [["search_text", "ilike", "window"]] });
+    await contains(".o_usl_row:contains(Window)").click();
+    await expect.waitForSteps(["plan 4"]);
+    expect(Object.keys(hosts)).toEqual(["1"]);
 });
 
 test("a search shows what it found, then what is near by subject", async () => {

@@ -3,13 +3,15 @@
 import { useRef, useState } from "react";
 
 import { bounds, leaders, snap } from "./arrange.js";
-import { carried, insideGroup } from "./model.js";
+import { FRAME, HOME, carried, insideGroup } from "./model.js";
 
 const REACH = 6;
 
 /** `held` tells the rest of the page what is being dragged. */
 export function useDrag({ live, flow, nodes, held, setItems, inView, drop }) {
     const [guides, setGuides] = useState([]);
+    // On a plan: the canvas that takes these cards when they are let go.
+    const [target, setTarget] = useState(null);
     const lastShare = useRef(0);
     const onDragStart = (event, lead, dragged = [lead]) => {
         const start = {};
@@ -22,9 +24,10 @@ export function useDrag({ live, flow, nodes, held, setItems, inView, drop }) {
             }
         }
         held.current = {
-            start, positions: { ...start }, copy: event.altKey,
+            own, start, positions: { ...start }, copy: event.altKey,
             box: own.length && bounds(leaders(nodes, own)),
-            others: nodes.filter((n) => !start[n.id] && n.width > 20 && inView(n)),
+            // Lined up with what is on the same canvas; a whole one, with the others.
+            others: nodes.filter((n) => !start[n.id] && n.width > 20 && n[HOME] === own[0]?.[HOME] && inView(n)),
         };
     };
     const onDrag = (event, lead) => {
@@ -32,7 +35,7 @@ export function useDrag({ live, flow, nodes, held, setItems, inView, drop }) {
         if (!drag?.box) {
             return;
         }
-        const { start, positions, box, others } = drag;
+        const { start, positions, box, others, own } = drag;
         let [dx, dy] = [lead.position.x - start[lead.id][0], lead.position.y - start[lead.id][1]];
         // Ctrl or Cmd lets a card go anywhere.
         const pull = event.ctrlKey || event.metaKey ? { dx: 0, dy: 0, lines: [] } : snap({ ...box, x: box.x + dx, y: box.y + dy }, others, REACH / flow.getZoom());
@@ -42,9 +45,12 @@ export function useDrag({ live, flow, nodes, held, setItems, inView, drop }) {
         }
         setGuides((shown) => (shown.length || pull.lines.length ? pull.lines : shown));
         place(positions);
+        live.over && setTarget(own.some((node) => node[FRAME]) ? null : live.over(positions));
         if (performance.now() - lastShare.current > 50) {
             lastShare.current = performance.now();
-            live.share({ drag: drag.copy ? null : { ...positions } });
+            // The place of a whole canvas says where all its cards are.
+            const said = own.every((node) => node[FRAME]) ? Object.fromEntries(own.map(({ id }) => [id, positions[id]])) : { ...positions };
+            live.share({ drag: drag.copy ? null : said });
         }
     };
     const place = (positions) =>
@@ -54,10 +60,11 @@ export function useDrag({ live, flow, nodes, held, setItems, inView, drop }) {
         held.current = null;
         live.share({ drag: null });
         setGuides([]);
+        setTarget(null);
         if (drag) {
             place(drag.copy ? drag.start : drag.positions);
             drop(drag);
         }
     };
-    return { guides, onDragStart, onDrag, onDragStop };
+    return { guides, target, onDragStart, onDrag, onDragStop };
 }

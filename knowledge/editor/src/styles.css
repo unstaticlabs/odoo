@@ -1,5 +1,7 @@
 .uk-canvas { --uk-paper: var(--o-view-background-color, #fff); --uk-ink: var(--body-color, #22262b); --uk-line: #7b8694; --uk-minimap: #c9d0d8; --uk-accent: #714b67; --uk-ground: var(--o-webclient-background-color, #f3f4f6); background: var(--uk-ground); color: var(--uk-ink); font-size: 14px; container-type: inline-size; }
 .uk-canvas button, .uk-canvas select, .uk-canvas input { font: inherit; color: inherit; }
+/* React Flow follows the computer, which may be dark while the page is not. */
+.uk-canvas.react-flow { color-scheme: inherit; }
 .uk-shell-group { pointer-events: none !important; }
 .react-flow__node[data-away] { visibility: hidden !important; }
 /* A drawing shows the cards (sketch.js), each at its place among the others; the browser goes on painting the zones, the handles of the chosen cards, and what somebody moves or writes in. Those under the pointer are there to be clicked, and all of them for the keyboard. */
@@ -93,12 +95,19 @@
 @container (max-width: 900px) { .react-flow__minimap { display: none; } }
 /* The two bars at the bottom no longer fit side by side. */
 @container (max-width: 1100px) { .uk-corner { margin-bottom: 72px; } }
-@container (max-width: 640px) { .uk-status { max-width: 46cqw; } .uk-top { gap: 8px; } .uk-floating button > span:not(.uk-swatch) { display: none; } .uk-tools:not(.uk-zoom) { overflow-x: auto; max-width: 96cqw; } .uk-tools > button { min-width: 38px; height: 38px; } .uk-picker { width: 92cqw; } .uk-help { grid-template-columns: 1fr; max-height: 50cqh; overflow: auto; } }
+@container (max-width: 640px) { .uk-status { max-width: 46cqw; } .uk-status:has(.uk-up) { max-width: 90cqw; } .uk-status:has(.uk-up) ~ .uk-top.react-flow__panel { top: 40px; } .uk-top { gap: 8px; } .uk-top .uk-list span { display: none; } .uk-floating button > span:not(.uk-swatch) { display: none; } .uk-tools:not(.uk-zoom) { overflow-x: auto; max-width: 96cqw; } .uk-tools > button { min-width: 38px; height: 38px; } .uk-picker { width: 92cqw; } .uk-help { grid-template-columns: 1fr; max-height: 50cqh; overflow: auto; } }
 .uk-canvas .react-flow__resize-control.line { border-color: transparent; } .uk-canvas .react-flow__resize-control.handle { width: 8px; height: 8px; border: 1.5px solid var(--uk-accent); border-radius: 2px; background: var(--uk-paper); }
 .uk-hint { top: 38% !important; pointer-events: none !important; font-size: 15px; text-align: center; } .uk-hint > p:first-child, .uk-body > .uk-hint { opacity: .6; } .uk-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; } .uk-starts button { padding: 7px 14px; border: 0; border-radius: 8px; background: var(--uk-paper); box-shadow: 0 1px 5px #0000002b; font-size: 14px; pointer-events: all; }
 .uk-reactions { position: absolute; left: 6px; bottom: -13px; z-index: 2; display: flex; gap: 4px; } .uk-reactions button { padding: 1px 7px; border: 1px solid transparent; border-radius: 12px; background: var(--uk-paper); box-shadow: 0 1px 4px #0000003d; color: var(--body-color, #22262b) !important; font-size: 13px; line-height: 20px; } .uk-canvas .uk-reactions button[aria-pressed=true] { border-color: var(--uk-accent); background: var(--uk-paper); } .uk-reactions button:disabled { opacity: 1; }
 .uk-field { width: 100%; min-width: 210px; padding: 6px 8px; border: 1px solid #0000002b; border-radius: 6px; background: transparent; color: inherit; }
 .is-presenting .react-flow__panel:not(.uk-slides), .is-presenting .react-flow__minimap, .is-presenting .uk-pin, .is-presenting .uk-cursor { display: none; } .is-presenting :is(.uk-title, .uk-body a, .uk-wikilink) { pointer-events: auto; } .uk-slides { opacity: .25; transition: opacity .15s; } .uk-slides:hover, .uk-slides:focus-within { opacity: 1; }
+
+/* The plan of a project: each canvas is a sheet that holds its cards, and so are the tasks. */
+.uk-node.uk-board { background: color-mix(in srgb, var(--uk-paper) 62%, var(--uk-ground)); border: 0; border-radius: 14px; } .uk-node.uk-board.is-selected { box-shadow: 0 0 0 2px var(--uk-accent); }
+.uk-status .uk-up { padding: 2px 6px; background: none; color: inherit; } .uk-status .uk-up:hover { background: #0000000d; }
+.uk-waiting { display: grid; place-items: center; opacity: .6; }
+.uk-canvas .uk-more { padding: 2px 8px; border: 0; border-radius: 6px; background: #0000000d; font-size: 13px; pointer-events: all; } .uk-canvas .uk-more:hover { background: #0000001a; }
+.uk-column { background: none; border: 0; } .uk-column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 50px; padding: 0 12px; line-height: 1.1; font-weight: 600; } .uk-column-head .uk-group-name { white-space: nowrap; } .uk-column .uk-more { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 32px; }
 
 /* The "Canvas" view of projects and tasks (Map.jsx). Text keeps its size on the screen, up to its room. */
 .uk-map.is-placing .react-flow__viewport { opacity: 0; }
