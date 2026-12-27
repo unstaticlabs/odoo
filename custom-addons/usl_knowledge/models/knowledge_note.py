@@ -200,7 +200,7 @@ class KnowledgeNote(models.Model):
         self._enter()
         asked = Domain("search_text", "ilike", query) if query.strip() else Domain.TRUE
         files = self.with_context(usl_knowledge_query=" ".join(query.split()))
-        found = files.search(asked & Domain("id", "!=", self.id), order="relevance desc, changed_at desc, id desc", limit=100)
+        found = files.search(asked & Domain("id", "!=", self.id) & Domain("is_plan", "=", False), order="relevance desc, changed_at desc, id desc", limit=100)
         names = self._read_group([("link_key", "in", found.mapped("link_key"))], ["link_key"], ["__count"])
         alone = {key for key, count in names if count == 1}
 

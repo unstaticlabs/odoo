@@ -110,6 +110,7 @@
         <field name="res_model">usl.knowledge.canvas</field>
         <field name="path">knowledge</field>
         <field name="view_mode">kanban,usl_folders,usl_columns,list,form</field>
+        <field name="domain">[('is_plan', '=', False)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Write the first note</p>
             <p>A note is a Markdown file. A canvas is a board for ideas, images and tasks. Everyone in the project writes in them at once, here or in Obsidian.</p>

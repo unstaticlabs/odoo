@@ -8,6 +8,7 @@ import logging
 import os
 import threading
 import time
+from collections import namedtuple
 from datetime import timedelta
 
 import requests
@@ -24,6 +25,10 @@ NOTICE_SECONDS = 60
 # How long the service may report what files say, without a new list of repositories.
 REPORT_SECONDS = 24 * 60 * 60
 PUBLIC_PATH = "/usl_knowledge/live/"
+# With more tasks changed at once, a plan hears of its project instead of each of them.
+MOST_TASKS = 5
+
+Waiting = namedtuple("Waiting", "events plans")
 
 
 def is_set_up():
@@ -95,6 +100,34 @@ def _send(url, notices):
         except requests.RequestException as error:
             # The canvas compares with Odoo when it is opened, so nothing is lost.
             _logger.warning("A canvas could not follow record %s,%s: %s", event["model"], event["id"], error)
+
+
+def waiting(env):
+    """What the live service hears of this transaction once it is saved.
+
+    `events` are the changes of records that canvases show. `plans` maps the file of the plan
+    of a project to (this project, the records that changed there).
+    """
+    postcommit = env.cr.postcommit
+    if "usl_knowledge" not in postcommit.data:
+        postcommit.data["usl_knowledge"] = Waiting({}, {})
+        postcommit.add(lambda: announce(env, _notices(*postcommit.data.pop("usl_knowledge"))))
+    return postcommit.data["usl_knowledge"]
+
+
+def _notices(events, plans):
+    """One request a record, also for the plan. `still`: its tasks are in no zone that the service knows of."""
+    notices = list(events.values())
+    for path, (project, records) in plans.items():
+        whole = ("project.project", project)
+        for model, record_id in [whole] if whole in records or len(records) > MOST_TASKS else sorted(records):
+            said = [event for event in notices if (event["model"], event["id"]) == (model, record_id)]
+            if not said:
+                notices.append({"model": model, "id": record_id, "field": None, "value": None, "at": 0, "paths": [path], "still": [path]})
+            elif path not in said[0]["paths"]:
+                # Somebody may also have put a card of this task on the plan, which then goes with its zone.
+                said[0].update(paths=[*said[0]["paths"], path], still=[*said[0]["still"], path])
+    return notices
 
 
 def announce(env, events):

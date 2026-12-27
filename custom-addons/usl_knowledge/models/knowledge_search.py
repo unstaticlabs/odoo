@@ -225,15 +225,27 @@ class KnowledgeSearch(models.Model):
     # -- the views of Odoo, in the order of relevance ---------------------------
 
     @api.model
-    def _searched(self, domain, order):
-        """This model and the order of the results, when the domain has a search."""
-        asked = " ".join(str(one.value) for one in Domain(domain or []).iter_conditions() if one.field_expr == "search_text")
-        return (self.with_context(usl_knowledge_query=asked), "relevance desc, changed_at desc, id desc") if asked else (self, order)
+    def _searched(self, domain, order=None):
+        """This model, the domain and the order of the results, when the domain has a search."""
+        domain, asked = self._with_plans(domain)
+        return (self.with_context(usl_knowledge_query=asked), domain, "relevance desc, changed_at desc, id desc") if asked else (self, domain, order)
+
+    @api.model
+    def _with_plans(self, domain):
+        """This domain and what it searches. A search also finds the plans, which the lists leave out."""
+        domain = Domain(domain or [])
+        asked = " ".join(str(one.value) for one in domain.iter_conditions() if one.field_expr == "search_text").strip()
+        return domain.map_conditions(lambda one: Domain.TRUE if asked and one.field_expr == "is_plan" else one), asked
 
     @api.model
     def web_search_read(self, domain, specification, offset=0, limit=None, order=None, count_limit=None):
-        model, order = self._searched(domain, order)
+        model, domain, order = self._searched(domain, order)
         return super(KnowledgeSearch, model).web_search_read(domain, specification, offset=offset, limit=limit, order=order, count_limit=count_limit)
+
+    @api.model
+    @api.readonly
+    def web_read_group(self, domain, *args, **kwargs):
+        return super().web_read_group(self._with_plans(domain)[0], *args, **kwargs)
 
     def _order_field_to_sql(self, table, field_expr, direction, nulls):
         if field_expr != "relevance":
@@ -253,8 +265,7 @@ class KnowledgeSearch(models.Model):
         its domain, and gives them back in its context, as JSON. None: this server cannot tell.
         """
         self.check_access("read")
-        domain = Domain(domain)
-        query = " ".join(str(one.value) for one in domain.iter_conditions() if one.field_expr == "search_text").strip()
+        domain, query = self._with_plans(domain)
         model = _configured_model()
         if not query or not model or not self.env["usl.knowledge.passage"]._has_vectors():
             return None
