@@ -32,8 +32,8 @@ top right change the view:
   right of the one you are reading.
 - **List** sorts and groups notes by project or by date.
 
-The search looks in titles and in text, and forgives a typing mistake in a title. It then
-adds the notes near your words by their subject. The percentage says how close each result is.
+The search looks in titles and in text. In a title, it forgives one typing mistake per
+word of five letters or more: "vison" finds "Vision". It then adds the notes near your words by their subject. The percentage says how close each result is.
 The search of **Home** finds notes too.
 
 ## Write
