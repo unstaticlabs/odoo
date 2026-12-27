@@ -29,6 +29,9 @@ retrospective.
 The same canvas opens from Obsidian once your vault is
 linked to Odoo.
 
+To see and change all the canvases of a project side by side, open its
+[plan](work-on-the-plan-of-a-project.md).
+
 ## Put something on it
 
 Pick a tool at the bottom, or press its key, then click or drag on the canvas.

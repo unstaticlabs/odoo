@@ -29,6 +29,9 @@ points de départ : les étapes ou les jalons du projet, un remue-méninges, une
 impact et effort, une rétrospective. Le même canvas s'ouvre depuis Obsidian une fois votre
 coffre relié à Odoo.
 
+Pour voir et modifier tous les canvas d'un projet côte à côte, ouvrez son
+[plan](travailler-sur-le-plan-d-un-projet.md).
+
 ## Y poser quelque chose
 
 Choisissez un outil en bas, ou tapez sa lettre, puis cliquez ou tirez sur le
