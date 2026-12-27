@@ -33,9 +33,9 @@ haut à droite changent la vue :
   droite de celle que vous lisez.
 - **Liste** trie et regroupe les notes par projet ou par date.
 
-La recherche porte sur les titres et sur le texte, et pardonne une faute de frappe. Elle
-ajoute ensuite les notes dont le sujet est proche de vos mots. Le pourcentage dit à quel
-point chaque résultat correspond. La recherche de l'**Accueil** trouve aussi les notes.
+La recherche porte sur les titres et sur le texte, et pardonne une faute de frappe dans un
+titre. Elle ajoute ensuite les notes dont le sujet est proche de vos mots. Le pourcentage dit
+à quel point chaque résultat correspond. La recherche de l'**Accueil** trouve aussi les notes.
 
 ## Écrire
 

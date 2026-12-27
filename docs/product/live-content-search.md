@@ -72,7 +72,10 @@ When a category has no readable content matches, Home and the direct Projects
 dropdown can offer **Similar titles**. For example, `Attelier Ambre` can suggest
 `Atelier Ambre` after its title is indexed. These suggestions compare readable
 titles and follow the same record, company and translation rules as ordinary
-results. A renamed title becomes eligible after the search index refreshes. The
+results. They need the PostgreSQL extension `pg_trgm`, as the near spellings of
+Knowledge do. Odoo adds it to a database it creates. `usl_project` adds it, with
+the indexes that use it, to a database created by a release. A renamed title
+becomes eligible after the search index refreshes. The
 native list filters and generic MCP content domain continue to use their
 ordinary search. The annotated synthetic FR/EN corpus is in
 `custom-addons/usl_home/tests/data/search_relevance.json`.
@@ -197,8 +200,8 @@ the native indexer explicitly. The feature flag applies to the whole Odoo
 process. Jobs classified as always active can still run on neutralized databases.
 A separate process and database keep the evaluation confined to its fixture.
 
-Production activation remains separate from the staging evaluation. For a
-feature rollback, disable the semantic search flag and retain the
+Production takes the image and the settings of staging, once staging has shown
+them on its copy of the data. For a feature rollback, disable the semantic search flag and retain the
 pgvector-capable database image. Qualify restoration separately before changing
 that image while vector data or its extension remain.
 
