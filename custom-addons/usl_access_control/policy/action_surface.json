@@ -1434096,7 +1434096,7 @@
       ],
       "sources": [
         {
-          "line": 227,
+          "line": 231,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434417,7 +1434417,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 240,
+          "line": 244,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434450,7 +1434450,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 214,
+          "line": 218,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434558,7 +1434558,7 @@
       ],
       "sources": [
         {
-          "line": 221,
+          "line": 225,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434589,7 +1434589,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 186,
+          "line": 188,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
@@ -1434849,7 +1434849,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 247,
+          "line": 249,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1434906,9 +1434906,9 @@
       "abstract": false,
       "archiveable": true,
       "delegates": [
-        "rpc:usl.knowledge.canvas.search"
+        "rpc:usl.knowledge.canvas.with_context"
       ],
-      "digest": "f079a4e484912ed7804a3b734640b21e14f6eca771e413a8512d8cfe591bc328",
+      "digest": "7ddcedea71c00f03c14db85821b142f6909c05c3b2ea2b03b0790cacf50a621e",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.suggest",
       "kind": "rpc",
@@ -1434919,18 +1434919,21 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "0c2734e9f11f6b0384323c9ce1c5970ef13cb720c6194b9d5ff03dd882825f92",
+      "runtime_digest": "89c74eac784e2b251ebc5406394bd44b9cc0cbfababfb71f6d48038833d42b4e",
       "sinks": [],
       "sources": [
         {
-          "line": 196,
+          "line": 198,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         },
         {
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ],
-      "transient": false
+      "transient": false,
+      "unresolved_delegates": [
+        "rpc:usl.knowledge.canvas.with_context"
+      ]
     },
     {
       "abstract": false,
@@ -1435359,7 +1435362,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 232,
+          "line": 234,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1435408,7 +1435411,7 @@
       ],
       "sources": [
         {
-          "line": 140,
+          "line": 141,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         },
         {
@@ -1719487,7 +1719490,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 275,
+          "line": 279,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719502,7 +1719505,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 275,
+          "line": 279,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719517,7 +1719520,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 408,
+          "line": 412,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719532,7 +1719535,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 340,
+          "line": 344,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719547,7 +1719550,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 340,
+          "line": 344,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719562,7 +1719565,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 340,
+          "line": 344,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719577,7 +1719580,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 250,
+          "line": 254,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719592,7 +1719595,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 250,
+          "line": 254,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719607,7 +1719610,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 418,
+          "line": 422,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719622,7 +1719625,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719637,7 +1719640,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719652,7 +1719655,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719667,7 +1719670,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719682,7 +1719685,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719697,7 +1719700,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719712,7 +1719715,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 353,
+          "line": 357,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719730,7 +1719733,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 227,
+          "line": 231,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1719748,7 +1719751,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 221,
+          "line": 225,
           "path": "custom-addons/usl_knowledge/models/knowledge_note.py"
         }
       ]
@@ -1720162,7 +1720165,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 202,
+          "line": 204,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720177,7 +1720180,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 191,
+          "line": 193,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720195,7 +1720198,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 140,
+          "line": 141,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720210,7 +1720213,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 309,
+          "line": 311,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720225,7 +1720228,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 309,
+          "line": 311,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1720243,7 +1720246,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 291,
+          "line": 293,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1794731,7 +1794734,7 @@
       "manifest_sha256": "6eee52430f0a6b68281490985695b20aa21668fbb46ec18c14a04dfea922efd1",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "1adbd11058bcc45077f67a3da1fc59a1aa1bae6bd275e68e01a3e3a2e8d8b4b4",
+      "source_sha256": "33693a3dce4238cc8857efccf358f3758c281339f1aa95003066cb0da07482e2",
       "version": "saas~19.3.0.7.0"
     },
     {

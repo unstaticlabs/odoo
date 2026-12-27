@@ -225439,7 +225439,7 @@
         "rpc:usl.knowledge.canvas.read_places": "4bbf1cb63c522d7e0df1fd2b486bb3de0aae1f183ad3d5d9ab204da9500a4f5a",
         "rpc:usl.knowledge.canvas.resolve": "b1c9949d528fd072b7a1e12c8f6fc28dd1e296eddc47ce9086e38aad2eb7a98c",
         "rpc:usl.knowledge.canvas.search_related": "2bf152fef13304738ac5d37e21617bdde14cd87078e37c0cb333ba709fe244fa",
-        "rpc:usl.knowledge.canvas.suggest": "f079a4e484912ed7804a3b734640b21e14f6eca771e413a8512d8cfe591bc328",
+        "rpc:usl.knowledge.canvas.suggest": "7ddcedea71c00f03c14db85821b142f6909c05c3b2ea2b03b0790cacf50a621e",
         "rpc:usl.knowledge.passage.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
         "rpc:usl.knowledge.passage.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
         "rpc:usl.knowledge.passage.default_get": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
