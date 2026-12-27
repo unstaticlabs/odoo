@@ -225798,7 +225798,8 @@
     {
       "action_keys": [
         "rpc:usl.knowledge.canvas.open_sessions",
-        "rpc:usl.knowledge.map.open_plan"
+        "rpc:usl.knowledge.map.open_plan",
+        "rpc:usl.knowledge.map.read_cards"
       ],
       "classification": "operational",
       "consequence": "Performs attributable day-to-day product work or cleans derived, temporary, or user-owned state without crossing the protected authority and destructive control-plane boundary.",
@@ -225811,18 +225812,21 @@
         },
         "rpc:usl.knowledge.map.open_plan": {
           "rationale": "Reads what the page of a project needs, with the caller's rights. The first time that somebody who may change canvases opens it, Odoo makes the empty plan of that project, one at most."
+        },
+        "rpc:usl.knowledge.map.read_cards": {
+          "rationale": "Reads what the records on the canvases of one project say, with the caller's rights, and refreshes the derived lists of tasks that these canvases show. One record that the caller cannot open is only said to be hidden."
         }
       },
       "rationale": "The fixed reviewed implementation remains subject to native Odoo ACLs and record rules. It cannot author unreviewed code, change security authority or locks, or permanently remove governed roots or immutable evidence, so requiring the separate Irreversible Actions capability would block normal accountable work.",
       "reviewed_digests": {
         "rpc:usl.knowledge.canvas.open_sessions": "ac657dc335b66da3f57c83b97f36c3fcfcea9bcad546ed23901147204b89b5a4",
-        "rpc:usl.knowledge.map.open_plan": "6459f03fb10aa19a950cd94efaca453e06fef3bbb95975829de64dfe7e08485a"
+        "rpc:usl.knowledge.map.open_plan": "6459f03fb10aa19a950cd94efaca453e06fef3bbb95975829de64dfe7e08485a",
+        "rpc:usl.knowledge.map.read_cards": "24e6a1e3fb8a2cd167d2193a853b820cf5387fb611e71ea55308a4fc264ed8a0"
       }
     },
     {
       "action_keys": [
-        "rpc:usl.knowledge.map.plan_tasks",
-        "rpc:usl.knowledge.map.read_cards"
+        "rpc:usl.knowledge.map.plan_tasks"
       ],
       "classification": "read_only",
       "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
@@ -225832,15 +225836,11 @@
       "overrides": {
         "rpc:usl.knowledge.map.plan_tasks": {
           "rationale": "The tasks of one project that the caller's own search finds, in columns, read with the caller's rights."
-        },
-        "rpc:usl.knowledge.map.read_cards": {
-          "rationale": "What the records on the canvases of one project say, read with the caller's rights. One that the caller cannot open is only said to be hidden."
         }
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.map.plan_tasks": "6119ad172cf120bcb91094f965b1172d3479a402f04cf4f5797a85137f5ea5f9",
-        "rpc:usl.knowledge.map.read_cards": "24e6a1e3fb8a2cd167d2193a853b820cf5387fb611e71ea55308a4fc264ed8a0"
+        "rpc:usl.knowledge.map.plan_tasks": "6119ad172cf120bcb91094f965b1172d3479a402f04cf4f5797a85137f5ea5f9"
       }
     },
     {
