@@ -163,6 +163,17 @@ class TestProjectContributor(TransactionCase):
         self.assertEqual(task.with_user(self.colleague).user_ids, self.colleague)
         self.assertEqual(self.task.with_user(self.contributor).message_ids, self.task.message_ids)
 
+    def test_creates_the_milestone_of_a_card(self):
+        delivery = self.env["project.project"].create({"name": "Delivery", "allow_milestones": True})
+        delivery.message_subscribe(partner_ids=self.contributor.partner_id.ids)
+        card = self.task.with_user(self.contributor)
+        self.forget()
+        action = card.action_usl_create_milestone()
+        self.env[action["res_model"]].with_user(self.contributor).with_context(action["context"]).create(
+            {"project_id": delivery.id},
+        ).action_create()
+        self.assertEqual(self.task.usl_milestone_id.project_id, delivery)
+
     def test_cannot_go_further(self):
         partner = self.contributor.partner_id
         for project in (self.hidden.with_user(self.contributor), self.shared.with_user(self.contributor)):

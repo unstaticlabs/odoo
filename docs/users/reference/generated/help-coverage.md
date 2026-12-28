@@ -53,6 +53,6 @@ documentation work done in the code.
 | `usl_locale` | 1 | 1 | 100 % |
 | `usl_platform_billing` | 9 | 98 | 9 % |
 | `usl_pocketid` | 10 | 41 | 24 % |
-| `usl_project` | 6 | 8 | 75 % |
+| `usl_project` | 7 | 13 | 54 % |
 | `usl_sign` | 6 | 384 | 2 % |
 | `usl_tese_payroll` | 3 | 174 | 2 % |
