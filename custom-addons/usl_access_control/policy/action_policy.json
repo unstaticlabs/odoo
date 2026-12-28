@@ -209336,7 +209336,7 @@
       "rationale": "Task creation only normalizes an empty imported priority; existing follower, portal, assignee and company controls retain their previous scope.",
       "reversal_action": "rpc:project.task.unlink",
       "reviewed_digests": {
-        "rpc:project.task.create": "f657147623fabfc8832fb142214920182f9c52e71b4ac50609f39c99a3b207eb"
+        "rpc:project.task.create": "f794bdb34e205000c8c554d4df19b09a808798d865b024f8fcf6b21037f06bbd"
       }
     },
     {
@@ -226314,8 +226314,8 @@
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1": "ce1bdfd6a11af1395d0bd9745828997a183a49f8717ac3b3cfc0952442fe67bb",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2": "c727d21f69e3905a78f6884158d6dd3d204ad2fa1f3ca59aa826263c919680ae",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3": "2d9efe07f2250bf9e3ca92f57e52eae2b7b73d54fff8f5fb540cf0d4461f36c1",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": "6d68751fc0b5f56bd73686ec9704150efba82939c999317856cb86b21b0ce40d",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1": "f67b7cdac029c444230b6a296b8d95ac6e844e131a2d69388f01e14ab404e2da",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": "93d06d16a3481dad055ec4501ab4ddcf613c70efa51a88ba852eb6cebb22e6c8",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1": "2c5a6ca9d77333d7acb987bc93a240102509f0907474532923ef304154a1c52a",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": "c48a6f3b87b232d6930f1184dcbd5ddb6ddb7ca1d8b26d6385ac50314cdd7543",
         "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1": "33acf874167332b080bd8f4000b44b290f7b8fb25a4a831a2205317dc7b9defa",
         "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": "5e058d1f13f6b750eef85e4e314cd59e8c9e076a398b5505c554a126c22a0dde",

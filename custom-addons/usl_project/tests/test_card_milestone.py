@@ -120,6 +120,21 @@ class TestCardMilestone(TransactionCase):
         self.assertFalse(loose.milestone_id)
         self.assertTrue(loose.exists())
 
+    def test_cards_created_together_each_get_their_own_task_list(self):
+        other = self._milestone("[QA Card] Second opening")
+        first, second = self._task("[QA Card] First"), self._task("[QA Card] Second")
+        vals_list = [{
+            "name": name, "project_id": self.planning.id, "usl_milestone_id": milestone.id,
+            **({"usl_milestone_task_ids": [Command.link(task.id)]} if task else {}),
+        } for name, milestone, task in (
+            ("[QA Card] A", self.milestone, first),
+            ("[QA Card] B", self._milestone("[QA Card] No list"), None),
+            ("[QA Card] C", other, second),
+        )]
+        cards = self.env["project.task"].with_user(self.user).create(vals_list)
+        self.assertEqual(cards.mapped("name"), ["[QA Card] A", "[QA Card] B", "[QA Card] C"])
+        self.assertEqual((first.milestone_id, second.milestone_id), (self.milestone, other))
+
     def test_only_tasks_of_the_milestone_project_can_be_attached(self):
         self.card.usl_milestone_id = self.milestone
         elsewhere = self._task("[QA Card] Elsewhere", project=self.planning)
