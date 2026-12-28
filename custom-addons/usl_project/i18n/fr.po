@@ -23,11 +23,15 @@ msgstr "Avertissement relatif au calendrier de dépendance"
 
 #. module: usl_project
 #: model:ir.model.fields,field_description:usl_project.field_project_task__display_name
+#: model:ir.model.fields,field_description:usl_project.field_project_milestone__display_name
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__display_name
 msgid "Display Name"
 msgstr "Nom d'affichage"
 
 #. module: usl_project
 #: model:ir.model.fields,field_description:usl_project.field_project_task__id
+#: model:ir.model.fields,field_description:usl_project.field_project_milestone__id
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__id
 msgid "ID"
 msgstr "ID"
 
@@ -65,6 +69,7 @@ msgstr "Rôle de réactivation"
 
 #. module: usl_project
 #: model:ir.model,name:usl_project.model_project_task
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__task_id
 msgid "Task"
 msgstr "Tâche"
 
@@ -870,3 +875,166 @@ msgstr "<i class=\"fa fa-hourglass-o me-1\" title=\"Tâche en attente\"/>"
 #: model_terms:ir.ui.view,arch_db:usl_project.view_project_kanban_company_label
 msgid "<span class=\"fa fa-building-o me-2\" aria-label=\"Company\" title=\"Company\"/>"
 msgstr "<span class=\"fa fa-building-o me-2\" aria-label=\"Société\" title=\"Société\"/>"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__card_project_id
+msgid "Card Project"
+msgstr "Projet de la carte"
+
+#. module: usl_project
+#. odoo-python
+#: code:addons/usl_project/models/card_milestone.py:0
+msgid "Choose a milestone of another project than the card's own."
+msgstr "Choisissez un jalon d’un autre projet que celui de la carte."
+
+#. module: usl_project
+#. odoo-python
+#: code:addons/usl_project/models/card_milestone.py:0
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_form_card_milestone
+#: model_terms:ir.ui.view,arch_db:usl_project.usl_project_milestone_create_form
+msgid "Create milestone"
+msgstr "Créer le jalon"
+
+#. module: usl_project
+#: model:ir.model,name:usl_project.model_usl_project_milestone_create
+msgid "Create the milestone of a card"
+msgstr "Créer le jalon d’une carte"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__deadline
+msgid "Deadline"
+msgstr "Date limite"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_milestone__usl_card_id
+msgid "Delivers"
+msgstr "Livre"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.usl_project_milestone_create_form
+msgid "Discard"
+msgstr "Ignorer"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__write_uid
+msgid "Last Updated by"
+msgstr "Mis à jour par"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__write_date
+msgid "Last Updated on"
+msgstr "Mis à jour le"
+
+#. module: usl_project
+#. odoo-python
+#: code:addons/usl_project/models/card_milestone.py:0
+msgid "Link a milestone before adding its tasks."
+msgstr "Reliez un jalon avant d’y ajouter des tâches."
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_form_card_milestone
+msgid "Link an existing milestone"
+msgstr "Relier un jalon existant"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_milestone_id
+msgid "Linked Milestone"
+msgstr "Jalon lié"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_form_card_milestone
+msgid "Milestone"
+msgstr "Jalon"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_milestone_deadline
+msgid "Milestone Deadline"
+msgstr "Date limite du jalon"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_milestone_task_ids
+msgid "Milestone Tasks"
+msgstr "Tâches du jalon"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__name
+msgid "Name"
+msgstr "Nom"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_form_card_milestone
+msgid "Next Activity"
+msgstr "Activité suivante"
+
+#. module: usl_project
+#. odoo-python
+#: code:addons/usl_project/models/card_milestone.py:0
+msgid "Only tasks of the milestone's project can be attached."
+msgstr "Seules les tâches du projet du jalon peuvent être rattachées."
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_usl_project_milestone_create__project_id
+msgid "Project"
+msgstr "Projet"
+
+#. module: usl_project
+#: model:ir.model,name:usl_project.model_project_milestone
+msgid "Project Milestone"
+msgstr "Jalon du projet"
+
+#. module: usl_project
+#: model:ir.model.fields,help:usl_project.field_project_milestone__usl_card_id
+msgid "The card of another project that this milestone delivers."
+msgstr "La carte d’un autre projet que ce jalon livre."
+
+#. module: usl_project
+#: model:ir.model.fields,help:usl_project.field_project_task__usl_milestone_id
+msgid "The milestone of another project that delivers this card."
+msgstr "Le jalon d’un autre projet qui livre cette carte."
+
+#. module: usl_project
+#. odoo-python
+#: code:addons/usl_project/wizard/milestone_create.py:0
+msgid "This card already has a milestone."
+msgstr "Cette carte a déjà un jalon."
+
+#. module: usl_project
+#: model:ir.model.constraint,message:usl_project.constraint_project_task_usl_milestone_unique
+msgid "This milestone is already the milestone of another card. Unlink it there first."
+msgstr "Ce jalon est déjà celui d’une autre carte. Déliez-le d’abord de cette carte."
+
+#. module: usl_project
+#. odoo-python
+#: code:addons/usl_project/wizard/milestone_create.py:0
+msgid "This project does not use milestones."
+msgstr "Ce projet n’utilise pas les jalons."
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.project_task_form_card_milestone
+msgid "Unlink milestone"
+msgstr "Délier le jalon"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_milestone_closed_count
+msgid "Closed Milestone Tasks"
+msgstr "Tâches closes du jalon"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_milestone_project_id
+msgid "Milestone Project"
+msgstr "Projet du jalon"
+
+#. module: usl_project
+#: model:ir.model.fields,field_description:usl_project.field_project_task__usl_show_milestone_tab
+msgid "Show Milestone Tab"
+msgstr "Afficher l’onglet Jalon"
