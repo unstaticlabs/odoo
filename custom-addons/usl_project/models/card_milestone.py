@@ -94,6 +94,9 @@ class ProjectTask(models.Model):
     def write(self, vals):
         self._usl_check_milestone_link(vals)
         vals, commands = self._usl_pop_milestone_tasks(vals)
+        if commands:
+            # The list alone leaves nothing for the native write to check.
+            self.check_access("write")
         result = super().write(vals) if vals else True
         for task in self:
             task._usl_apply_milestone_tasks(commands)
