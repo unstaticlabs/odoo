@@ -13,6 +13,17 @@
         </field>
     </record>
 
+    <record id="project_task_kanban_milestone_tasks" model="ir.ui.view">
+        <field name="name">project.task.kanban.milestone.tasks</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.project_sub_task_view_kanban_mobile"/>
+        <field name="mode">primary</field>
+        <!-- The tab already names the milestone of every task in it. -->
+        <field name="arch" type="xml">
+            <xpath expr="//t[@t-name='card']//field[@name='milestone_id']" position="replace"/>
+        </field>
+    </record>
+
     <record id="project_task_form_card_milestone" model="ir.ui.view">
         <field name="name">project.task.form.card.milestone</field>
         <field name="model">project.task</field>
@@ -50,7 +61,7 @@
                                'search_default_project_id': usl_milestone_project_id,
                                'list_view_ref': 'usl_project.project_task_list_attach_to_milestone',
                                'search_default_open_tasks': 1,
-                               'kanban_view_ref': 'project.project_sub_task_view_kanban_mobile',
+                               'kanban_view_ref': 'usl_project.project_task_kanban_milestone_tasks',
                                'closed_X2M_count': usl_milestone_closed_count,
                                'render_task_templates': False,
                            }"
