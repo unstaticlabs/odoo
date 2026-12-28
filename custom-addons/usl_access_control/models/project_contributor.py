@@ -48,6 +48,7 @@ WORK = frozenset({
     "usl.home.favorite",
     "usl.knowledge.canvas",
     "usl.knowledge.comment",
+    "usl.project.milestone.create",
 })
 READ = WORK | {
     "hr.department",
