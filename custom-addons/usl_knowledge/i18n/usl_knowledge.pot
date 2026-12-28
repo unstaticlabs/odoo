@@ -48,8 +48,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"A repository for all projects cannot be used together with another one. "
-"Remove first: %s."
+"There is already a repository for all projects. Remove it first: %s."
 msgstr ""
 
 #. module: usl_knowledge
@@ -992,9 +991,7 @@ msgstr ""
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
-msgid ""
-"The project “%s” already has this repository. Use another one, or one "
-"repository for all projects."
+msgid "“%s” already has this repository. Use another one."
 msgstr ""
 
 #. module: usl_knowledge
@@ -1196,7 +1193,15 @@ msgstr ""
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid ""
-"Whoever can open this repository can read the canvases of all projects."
+"If you remove this repository, what people write in the project stays in "
+"Odoo only."
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
+msgid ""
+"Whoever can open this repository can read the notes and canvases of all "
+"projects that have no repository of their own."
 msgstr ""
 
 #. module: usl_knowledge
