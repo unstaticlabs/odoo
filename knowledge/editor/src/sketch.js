@@ -114,6 +114,10 @@ function read(shell) {
         bars.length && texts.push({ color, font, opacity, step, bars, room, struck: Boolean(text.parentElement.closest("del")), lines: () => (lines ??= written(text, inside(shell))) });
     }
     const images = Array.from(card.querySelectorAll("img:not([hidden])"), (image) => ({ image, box: within(image.getBoundingClientRect()), fit: page.defaultView.getComputedStyle(image).objectFit }));
+    const chips = Array.from(card.querySelectorAll(".uk-stage"), (chip) => ({
+        box: within(chip.getBoundingClientRect()),
+        fill: page.defaultView.getComputedStyle(chip).backgroundColor,
+    }));
     const paths = Array.from(card.querySelectorAll(".uk-diamond path, .uk-stroke path:last-child"), (path) => {
         const { width: wide, height: high } = path.ownerSVGElement.viewBox.baseVal;
         const { fill, stroke, strokeWidth, vectorEffect } = page.defaultView.getComputedStyle(path);
@@ -125,7 +129,7 @@ function read(shell) {
         return { shape, scale: fixed ? [1, 1] : [size.a, size.d], fill, stroke, thick: parseFloat(strokeWidth) };
     });
     return {
-        shell, x: place.e, y: place.f, width, height, texts, images, paths,
+        shell, x: place.e, y: place.f, width, height, texts, chips, images, paths,
         level: Number(shell.style.zIndex),
         round: look.borderTopLeftRadius === "50%",
         fill: look.backgroundColor,
@@ -202,6 +206,10 @@ export function paint(pen, card, zoom) {
     pen.rect(x, y, width, height);
     pen.clip();
     pen.translate(x, y);
+    for (const { box, fill: tint } of card.chips) {
+        pen.fillStyle = tint;
+        pen.fillRect(...box);
+    }
     for (const { color, font, opacity, step, bars, room, struck, lines } of card.texts) {
         if (room) {
             pen.save();

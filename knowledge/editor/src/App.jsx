@@ -14,7 +14,7 @@ import { CanvasEdge } from "./edges.jsx";
 import { useEdits } from "./edits.js";
 import {
     COLUMN, FRAME, HOME, LINKS, LOCK, LOOK, PREVIEW, RECORD, TASKS, ZONE, carried, colorOf, copies, dress, edgeSides, freeSlot, homeOf, isFixed, isRecord, linkedTo, loosePoints, named, newId,
-    onlyLink, pack, pictured, recordKey, resized, textSize, touch, valueOf, whyRefused, zonesUnder,
+    onlyLink, pack, packFree, pictured, recordKey, resized, textSize, touch, valueOf, whyRefused, zonesUnder,
 } from "./model.js";
 import { Icon } from "./icons.jsx";
 import { Button, CanvasContext, Safe, kindOf, nodeTypes } from "./nodes.jsx";
@@ -285,21 +285,21 @@ function Canvas({ live, host, element, t }) {
         );
         brought.includes(false) && fail(new Error(t("An image of another project does not show here. Copy the image itself, then paste it.")));
     };
-    /** The boards of a plan and the block of its tasks are there once. */
     const duplicate = () => {
-        const own = chosen.filter((node) => !isFixed(node));
-        own.length && place(pack(nodes, edges, own), 30, 30);
+        // A task that Odoo lists shows once in its column.
+        const content = packFree(nodes.filter((node) => node[HOME] !== TASKS), edges, chosen);
+        content.nodes.length && place(content, 30, 30);
     };
     const { guides, target, onDragStart, onDrag, onDragStop } = useDrag({
         live, flow, nodes, held, setItems, inView,
-        drop({ start, positions, copy }) {
+        drop({ own, start, positions, copy }) {
             const [id] = Object.keys(start);
             if (!copy) {
                 live.undo.stopCapturing();
                 settle(positions, start);
             } else if (id) {
-                const content = pack(nodes, edges, nodes.filter((node) => start[node.id] && !node[FRAME]));
-                place({ ...content, nodes: content.nodes.map(loose) }, positions[id][0] - start[id][0], positions[id][1] - start[id][1]);
+                const content = packFree(nodes, edges, own);
+                content.nodes.length && place({ ...content, nodes: content.nodes.map(loose) }, positions[id][0] - start[id][0], positions[id][1] - start[id][1]);
             }
         },
     });

@@ -386,15 +386,15 @@ class KnowledgeCanvas(models.Model):
         today = fields.Date.context_today(self)
         # A person may do a task of a project they do not follow.
         milestones = tasks.milestone_id._filtered_access("read")
+        standing = self._standing(tasks)
         return [
             {
                 **self._card(task),
                 "name": task.name,
                 "excerpt": self._excerpt(task),
-                "stage": {"id": task.stage_id.id, "name": task.stage_id.name} if task.stage_id else False,
+                **standing[task.id],
                 "milestone": {"id": task.milestone_id.id, "name": task.milestone_id.name if task.milestone_id in milestones else "…"} if task.milestone_id else False,
                 "closed": task.is_closed,
-                "waiting": task.state == "04_waiting_normal",
                 "priority": int(task.priority or 0),
                 "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
@@ -404,6 +404,43 @@ class KnowledgeCanvas(models.Model):
             }
             for task in tasks
         ]
+
+    @api.model
+    def _standing(self, tasks):
+        """The stage and the state of each task, as its card shows them."""
+        states = dict(self.env["project.task"].fields_get(["state"], ["selection"])["state"]["selection"])
+        # A card tells how far a stage is, also in a project that this person does not follow.
+        known = tasks.sudo()
+        progress = {project: self._progress(project, found.stage_id) for project, found in known.grouped("project_id").items()}
+        return {
+            task.id: {
+                "stage": bool(task.stage_id) and {
+                    "id": task.stage_id.id,
+                    "name": task.stage_id.name,
+                    "progress": progress[full.project_id].get(task.stage_id.id, False),
+                },
+                "state": {"id": task.state, "name": states[task.state]},
+            }
+            for task, full in zip(tasks, known, strict=True)
+        }
+
+    @api.model
+    def _progress(self, project, stages):
+        """How far each stage is, from 0 to 1, in the order of the board of the project.
+
+        The tasks set aside are nowhere on that way: those of Later, and of the folded columns right after it.
+        """
+        board = project.with_context(active_test=True).type_ids
+        steps, at, aside = {}, -1, False
+        for stage in (board | stages).sorted(lambda stage: (stage.sequence, stage.id)):
+            later = stage.usl_reactivation_role == "later"
+            if stage in board:
+                aside = later or (aside and stage.fold)
+                at += not aside
+            # A stage that the board no longer shows is as far as the column before it.
+            if not (aside or later):
+                steps[stage.id] = max(at, 0)
+        return {stage: round(step / max(at, 1), 2) for stage, step in steps.items()}
 
     @api.model
     def _above(self, task):

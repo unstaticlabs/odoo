@@ -54,7 +54,6 @@
 
 .un-note .un-record { white-space: normal; text-indent: 0; }
 .un-note div.un-record { padding: 4px 0; }
-.un-note .un-chip { display: inline-block; max-width: 100%; vertical-align: bottom; }
 .un-note .un-together { white-space: nowrap; }
 
 .un-note .un-table { overflow-x: auto; padding: 4px 0; white-space: normal; word-break: normal; overflow-wrap: normal; }

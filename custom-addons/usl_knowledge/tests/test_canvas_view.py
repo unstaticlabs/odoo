@@ -70,6 +70,9 @@ class TestCanvasView(TransactionCase):
         self.assertEqual({card["name"] for card in found["cards"]}, {"In Demo: open", "In Demo: shared"})
         self.assertEqual({card["deadline"] for card in found["cards"]}, {"2030-01-12", False}, "the page writes the date")
         self.assertEqual(found["columns"][f"{self.open.id}:{self.ideas.id}"], self.tasks[0].ids)
+        self.assertEqual({(card["stage"], card["state"]["id"]) for card in found["cards"]}, {(False, "01_in_progress")}, "the column says the stage")
+        [card] = self.as_user(self.member).cards("project.task", [("id", "=", self.tasks[0].id)], "priority", [0])["cards"]
+        self.assertEqual((card["stage"]["name"], type(card["stage"]["progress"])), ("Ideas", float))
 
     def test_the_tasks_of_a_hidden_project_stay_hidden(self):
         for project in (self.private, self.elsewhere):

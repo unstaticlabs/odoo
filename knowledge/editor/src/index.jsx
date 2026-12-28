@@ -99,20 +99,16 @@ export function mountPlan(element, host) {
     const root = createRoot(element);
     const t = translator(host.lang);
     const live = new LivePlan(host, t);
-    // Made, renamed or gone since. Without an answer, the next time.
-    const readBoards = () => host.readBoards().then((boards) => live.setBoards(boards), () => {});
-    const changed = (refs) => refs.some(([model]) => model === "project.project") && readBoards();
-    const back = () => document.visibilityState === "visible" && readBoards();
-    live.recordListeners.add(changed);
+    const back = () => document.visibilityState === "visible" && live.readBoards();
     document.addEventListener("visibilitychange", back);
     const createBoard = host.createBoard && (async () => {
         const id = await host.createBoard();
-        await readBoards();
+        await live.readBoards();
         return `board-${id}`;
     });
     const renameBoard = host.renameBoard && (async (id, name) => {
         await host.renameBoard(id, name);
-        await readBoards();
+        await live.readBoards();
     });
     root.render(<App live={live} host={{ ...hostOf(live, host), createBoard, renameBoard }} element={element} t={t} />);
     return {

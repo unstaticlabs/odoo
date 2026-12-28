@@ -195,6 +195,26 @@ test("a card stays in its canvas when the other one does not take it", { skip },
     await page.kill();
 });
 
+test("what somebody writes on a card stays when its move is undone before it arrives", { skip }, async () => {
+    const project = await two("meanwhile");
+    const [anna, bob] = await Promise.all([new Page("anna", project).ready(), new Page("bob", project).ready()]);
+    const saved = () => Promise.all([anna.saved(), bob.saved()]);
+    await anna.away(2);
+    anna.dropIn("1/a", "board-2", 0, 120);
+    bob.live.writeText("1/a", "one from Bob");
+    await anna.until(() => anna.live.boards.get(1).content.nodes.some(({ text }) => text === "one from Bob"), "nothing from Bob");
+    anna.live.undo.undo();
+    assert.ok(anna.say("one from Bob") && !anna.say("one"), "not what Bob wrote");
+    anna.back();
+    await saved();
+    assert.deepEqual(await texts(project), [["one from Bob", "stays"], ["other"], []]);
+    // And there again, with it.
+    anna.live.undo.redo();
+    await saved();
+    assert.deepEqual(await texts(project), [["stays"], ["one from Bob", "other"], []]);
+    await Promise.all([anna.kill(), bob.kill()]);
+});
+
 test("undo and redo of a move that did not arrive yet", { skip }, async () => {
     const project = await two("undone");
     const page = await new Page("anna", project).ready();

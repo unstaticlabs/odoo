@@ -89,6 +89,17 @@ class ProjectTask(models.Model):
                 events[task.id, name] = {**event, "field": name, "value": task[name].id, "at": time.time()}
 
 
+class ProjectTaskStagePersonal(models.Model):
+    _inherit = "project.task.stage.personal"
+
+    def write(self, vals):
+        result = super().write(vals)
+        if "stage_id" in vals:
+            # The plan can show the tasks in the stages of whoever looks at it.
+            self.task_id._usl_tell_plans()
+        return result
+
+
 class ProjectProject(models.Model):
     _inherit = "project.project"
 

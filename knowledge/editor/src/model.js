@@ -183,6 +183,19 @@ export function pack(nodes, edges, chosen) {
 }
 
 /**
+ * The same to make a copy on this page. A canvas on a plan and the block of its tasks are there
+ * once: a group around one leaves it, with all it holds. A rectangle drawn inside one chooses it
+ * with some of its cards: these alone are copied.
+ */
+export function packFree(nodes, edges, chosen) {
+    const own = chosen.filter((node) => !node[FRAME]);
+    const { nodes: cards } = pictured(nodes, edges, own);
+    const once = new Set(nodes.filter((node) => node[FRAME] && cards.has(node.id)).map((node) => node[FRAME].part));
+    const free = (node) => !node[FRAME] && !node[COLUMN] && !once.has(node[HOME]);
+    return pack(nodes.filter(free), edges, own);
+}
+
+/**
  * Copies to add, moved by `dx` and `dy`. A stage or a milestone has one zone on a
  * canvas: the copy of a zone keeps its link only where there is none. Nobody
  * voted for a copy yet.

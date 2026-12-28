@@ -85,6 +85,11 @@ Seule sur sa ligne, c'est une carte ; dans une phrase, c'est un nom avec son ét
 montrent la fiche telle qu'elle est maintenant. Sur la carte d'une tâche, vous pouvez changer
 ses responsables, son échéance et sa priorité.
 
+La couleur d'une étape va du violet au vert à mesure que la tâche approche de la fin de son
+tableau. **Plus tard** et les colonnes repliées qui la suivent sont grises. L'icône devant
+l'étape est le statut de la tâche : en cours, modifications demandées, approuvée, en attente,
+faite ou annulée.
+
 Une personne qui ne peut pas ouvrir la fiche ne voit que son type et son numéro. La tâche liste
 les notes qui la montrent : cliquez sur **Notes et canvas** dans sa fiche.
 
