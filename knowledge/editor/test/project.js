@@ -132,6 +132,7 @@ export class Page {
             ...file(plan),
             plan,
             boards,
+            readBoards: async () => project.boards,
             boardHost: file,
             notify: (words) => this.said.push(words),
             readCards: async (refs) => refs.map(({ id }) => project.record(id)),

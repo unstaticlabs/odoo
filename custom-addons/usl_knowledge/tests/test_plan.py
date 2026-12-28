@@ -428,6 +428,13 @@ class TestPlan(PlanCase):
         child = task.create({"name": "Part", "project_id": self.project.id, "parent_id": task.id})
         self.assertEqual({event["id"] for event in self.announced(task.unlink)}, {task.id, child.id})
 
+    def test_the_plan_hears_of_my_own_stage_of_a_task(self):
+        self.task.user_ids = self.member
+        plan, task = self.plan(), self.task.with_user(self.member)
+        other = self.env["project.task.type"].search([("user_id", "=", self.member.id), ("id", "!=", task.personal_stage_type_id.id)], limit=1)
+        self.assertEqual(self.announced(lambda: task.write({"personal_stage_type_id": other.id})), [self.about(self.task, plan)])
+        self.assertEqual(task.personal_stage_type_id, other)
+
     def test_both_plans_hear_of_a_task_that_moves(self):
         here, there = self.plan(), self.plan(self.private)
         [event] = self.announced(lambda: self.task.write({"project_id": self.private.id}))
