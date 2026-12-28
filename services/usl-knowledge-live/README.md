@@ -84,8 +84,12 @@ A project with its own one is a clone inside the shared folder:
   shared one, they leave it with the next synchronisation; the history there keeps them.
 - A file that somebody puts under its name in the shared repository stays there. It
   changes nothing here.
-- After its repository is removed in Odoo, its files stay on this server only: the
-  shared repository does not take them. A shared repository that is added later does.
+- After its repository is removed in Odoo, its files stay on this server only. The
+  shared repository never takes them, because its readers may not be the same people.
+  To share them, copy the notes to another project.
+
+A project that only ever had its own repository, without a shared one beside it, goes in
+the shared repository that is added after its own one is removed.
 
 ## A live document
 

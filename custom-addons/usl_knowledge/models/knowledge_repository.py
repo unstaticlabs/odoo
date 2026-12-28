@@ -118,7 +118,8 @@ class KnowledgeRepository(models.Model):
             if taken := others.filtered(lambda other, url=repository.url: self._same_address(other.url, url)):
                 raise ValidationError(_("“%s” already has this repository. Use another one.", taken[0].display_name))
 
-    @api.constrains("project_id")
+    # A new one for all projects gives no value for the project.
+    @api.constrains("project_id", "url")
     def _check_projects(self):
         everything = self.search([("folder", "=", False)])
         if len(everything) > 1:

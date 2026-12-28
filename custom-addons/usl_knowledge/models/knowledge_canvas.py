@@ -142,7 +142,7 @@ class KnowledgeCanvas(models.Model):
         deleted = self.with_context(active_test=False).search([("project_id", "=", False)])
         if folder:
             return deleted.filtered(lambda canvas: canvas.path.startswith(f"{folder}/"))
-        own = {*self.env["usl.knowledge.repository"].sudo().search([("project_id", "!=", False)]).mapped("folder")}
+        own = {*self.env["usl.knowledge.repository"].search([("project_id", "!=", False)]).mapped("folder")}
         return deleted.filtered(lambda canvas: canvas.path.split("/")[0] not in own)
 
     @api.model

@@ -145,12 +145,17 @@ class Repositories:
             done, taken = [[path for path in before.get(state, []) if path in same] for state in ("done", "taken")]
             links[link["folder"]] = {
                 "url": link["url"], "branch": link["branch"], "deleted": deleted, "since": since, "done": done, "taken": taken,
-                # The shared repository takes the folders without a repository only when it is new. A folder
-                # whose own one is removed later may hold what its readers alone may read.
-                "take": before.get("take", False) if before else True,
             }
+        async with self.store.git_lock:
+            for folder in links.keys() - {""}:
+                await self._split(folder)
+                if "" in links:
+                    self._stays_apart(folder).touch()
         if "" in links and "" not in self.links:
+            # It takes the folders of the repositories that were removed before.
             self.left.pop("", None)
+        elif "" in self.left:
+            self.left[""] = {name for name in self.left[""] if top(name) not in links}
         changed = [folder for folder, link in self.links.items() if not same_place(link, links.get(folder))]
         self.links = links
         self._keep_links()
@@ -316,16 +321,10 @@ class Repositories:
         (store.root / folder).mkdir(parents=True, exist_ok=True)
         async with store.git_lock:
             if folder not in self.left:
-                if folder and not (store.root / folder / ".git").exists():
-                    await self._finish("")
-                    # Its history went on in the shared folder until now.
-                    await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
-                    if await store.git("diff", "--cached", "--name-only", "--", folder):
-                        await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
-                elif not folder and self.links[""].get("take"):
+                if folder:
+                    await self._split(folder)
+                else:
                     await self._take_back()
-                    self.links[""]["take"] = False
-                    self._keep_links()
                 await store.start_git(folder)
                 head = await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD")
                 apart = self._apart(folder)
@@ -333,9 +332,27 @@ class Repositories:
                 self.left[folder] = refused | await asyncio.to_thread(self._unreadable, folder)
             await self._finish(folder)
 
+    async def _split(self, folder: str) -> None:
+        """Give a folder its own history. From here nothing of it goes in the shared one; the caller holds the lock."""
+        store = self.store
+        if (store.root / folder / ".git").exists():
+            return
+        (store.root / folder).mkdir(parents=True, exist_ok=True)
+        await self._finish("")
+        await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
+        if await store.git("diff", "--cached", "--name-only", "--", folder):
+            await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
+        await store.start_git(folder)
+
+    def _stays_apart(self, folder: str) -> Path:
+        """The mark of a folder that had its own repository beside the shared one: its readers alone may read it."""
+        return self.store.root / folder / ".git" / "usl-apart"
+
     async def _take_back(self) -> None:
-        """Put the folders whose own repository was removed in Odoo in the shared one."""
+        """Put the folders whose own repository was removed in Odoo in the shared one, except those that stay apart."""
         for folder in self._apart("") - self.links.keys():
+            if self._stays_apart(folder).exists():
+                continue
             await self._finish(folder)
             # Nothing is thrown away: its history stays on this server.
             aside = self.home / "removed" / f"{folder} {time.time_ns()}"

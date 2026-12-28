@@ -1350,6 +1350,43 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.both(studio)
         self.assertEqual((self.note(), self.in_git("Idea.md", team=studio)), ("secret\n", "secret\n"))
 
+    async def test_a_project_is_apart_before_its_repository_is_ready(self):
+        await self.link("")
+        studio, prepare = self.other_team({}), self.links._prepare
+
+        async def failing(folder):
+            if folder:
+                raise RuntimeError("no space left")
+            await prepare(folder)
+
+        self.links._prepare = failing
+        links = [{"folder": folder, "url": str(url), "branch": "main"} for folder, url in (("", self.team), ("Studio", studio))]
+        self.assertEqual((await self.links.follow(links))["Studio"]["problem"], "other")
+        await self.shared_canvas("Studio/V.canvas")
+        await self.shared_canvas("Shop/P.canvas")
+        await self.links.follow(links)
+        self.assertEqual(self.in_git(), ["Shop/P.canvas"])
+        self.assertNotIn("Studio", self.git("log", "--all", "-p", at=self.team))
+        self.links._prepare = prepare
+        await self.both(studio)
+        self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/P.canvas"], ["V.canvas"]))
+
+    async def test_what_the_repository_of_all_did_not_get_yet_never_goes_there(self):
+        self.push({"Shop/Plan.md": "1"})
+        await self.link("")
+        hook = self.team / "hooks/pre-receive"
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+        await self.shared_canvas("Studio/Salaries.canvas")
+        self.assertIsNotNone((await self.link(""))["problem"])
+        hook.unlink()
+        studio = self.other_team({})
+        await self.both(studio)
+        await self.shared_canvas("Shop/P.canvas")
+        await self.both(studio)
+        self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/P.canvas", "Shop/Plan.md"], ["Salaries.canvas"]))
+        self.assertNotIn("Salaries", self.git("log", "--all", "-p", at=self.team))
+
     async def test_a_note_moves_out_of_the_repository_of_all(self):
         self.push({"Shop/Idea.md": "mine\n", "Shop/Plan.md": "1"})
         await self.link("")
@@ -1372,6 +1409,10 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
             await self.link("")
             await self.restart()
         self.assertEqual((self.in_git(), self.in_git("Idea.md", team=studio)), (["Shop/P.canvas", "Shop/Plan.md"], "secret\n"))
+        # The shared one is removed and added again, as after a new identity of its Git server.
+        await self.links.follow([])
+        await self.link("")
+        self.assertEqual(self.in_git(), ["Shop/P.canvas", "Shop/Plan.md"])
         # Added again, it goes on.
         await self.both(studio)
         self.assertEqual(self.in_git("Idea.md", team=studio), "our our secret\n")

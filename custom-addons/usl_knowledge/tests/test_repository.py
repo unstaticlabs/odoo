@@ -307,6 +307,8 @@ class TestRepository(TransactionCase, CronMixinCase):
         self.link(project_id=False, url="git@github.com:demo/knowledge.git")
         with self.assertRaisesRegex(ValidationError, "demo/knowledge"), self.cr.savepoint():
             self.link(project_id=False, url="git@github.com:demo/second.git")
+        with self.assertRaisesRegex(ValidationError, "demo/knowledge"), self.cr.savepoint():
+            self.Repository.create({"url": "git@github.com:demo/second.git"})
         with self.assertRaises(ValidationError), self.cr.savepoint():
             self.link(url="git@github.com:demo/knowledge.git")
         mine = self.link()

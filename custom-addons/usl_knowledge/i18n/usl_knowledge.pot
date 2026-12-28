@@ -1193,6 +1193,12 @@ msgstr ""
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid ""
+"If you remove this repository, new notes of the project stay in Odoo only."
+msgstr ""
+
+#. module: usl_knowledge
+#: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
+msgid ""
 "Whoever can open this repository can read the notes and canvases of all "
 "projects that have no repository of their own."
 msgstr ""
