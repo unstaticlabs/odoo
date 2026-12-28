@@ -114932,7 +114932,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
-        "rpc:project.task.write": "4c19ca07d37da53731c8317739cda0fb132adb99bfc44ba1467e7217dd4b34f1",
+        "rpc:project.task.write": "9dade96988b1f02042af8ad88d2380d302b0640ffa84b2a9758cf47eba76255a",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -226307,7 +226307,7 @@
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2": "19d142ab904ed954f34b5e78a216c377cb0648e400715331902c31dff1ca17f8",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3": "26013a923a63703fc7e632e50330d2917e7ef260840b9308150ce6e316bcb4f2",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": "90f66ca76e9b18a318faceb49602b9348bacb44020fc9df4feeae2a8c7e35fd6",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": "e9dd1407de27bb9d15b678d1facfbc4be5662438101386450ba1836a707d3219",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": "a9eaa09fc2405a09eac6bf9c3c269f906b2036149b53a886e63d6de19d0f3df8",
         "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": "faacafcac7897adcc323a5f56dcf6eafe0661c5d2a887655e667ca2d45152cca",
         "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1": "a6d238bbbca5890c5eba8f254023677f946a2d3a8832fd15ee972d8319a6dfc4"
       }
