@@ -45,8 +45,8 @@ test("the places that somebody chose stay when another page writes the first one
     await Promise.all(Array.from({ length: 6 }, async (_, at) => {
         const project = await new Project(`chosen${at}`, { 1: [card("a", 0, 0)], 2: [card("b", 0, 0)], 3: [card("c", 0, 0)] }).make();
         const all = project.boards;
-        const open = async (boards) => Promise.all(["anna", "bob"].map((person) => new Page(person, project, { boards }).ready()));
-        const [anna, bob] = await open(all.slice(0, 2));
+        project.boards = all.slice(0, 2);
+        const [anna, bob] = await Promise.all(["anna", "bob"].map((person) => new Page(person, project).ready()));
         const meanwhile = async (choose) => {
             await anna.away();
             anna.dropBy(["tasks"], 0, -40);
@@ -68,6 +68,7 @@ test("the places that somebody chose stay when another page writes the first one
         });
         assert.equal(anna.nodes["board-2"]["x-lock"], true);
         // Then one more canvas.
+        project.boards = all;
         [anna, bob].forEach((page) => page.live.setBoards(all));
         await Promise.all([anna.ready(), bob.ready()]);
         await meanwhile(async () => {

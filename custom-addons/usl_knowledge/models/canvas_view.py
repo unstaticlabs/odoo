@@ -233,15 +233,16 @@ class KnowledgeMap(models.AbstractModel):
                 zone = zone_ids[0]
             columns[f"{zone}:{value}"] = self._ranked(group, rank)
         today = fields.Date.context_today(self)
+        standing = self.env["usl.knowledge.canvas"]._standing(tasks)
         # A stage column already says the stage.
-        stage = field.name != "stage_id"
+        said = {"stage": False} if field.name == "stage_id" else {}
         cards = [
             {
                 "id": task.id,
                 "name": task.name,
-                "stage": stage and bool(task.stage_id) and {"id": task.stage_id.id, "name": task.stage_id.name},
+                **standing[task.id],
+                **said,
                 "closed": task.is_closed,
-                "waiting": task.state == "04_waiting_normal",
                 "priority": int(task.priority or 0),
                 "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),

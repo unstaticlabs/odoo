@@ -183,7 +183,7 @@ class NotesController extends Component {
     }
 
     /** `from` is the file that leads to this one; none for the list. */
-    open(file, { newTab, heading, isNew } = {}, from) {
+    open(file, { newTab, heading, isNew, isMade } = {}, from) {
         if (newTab) {
             return browser.open(pageOf(file, heading), "_blank");
         }
@@ -205,7 +205,7 @@ class NotesController extends Component {
             state.stack = stack.length ? stack.map((id) => (id === state.note ? file.id : id)) : [file.id];
         }
         this.read(file.id);
-        isNew && this.reload();
+        (isNew || isMade) && this.reload();
     }
 
     /** Shows a file that is open. */

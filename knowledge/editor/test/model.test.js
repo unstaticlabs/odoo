@@ -4,7 +4,7 @@ import test from "node:test";
 import { arrange, beside, readingOrder, sameZones, smooth, snap, tidied } from "../src/arrange.js";
 import { starts } from "../src/starts.js";
 import {
-    FRAME, HOME, besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, imageName, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, whyRefused, zonesUnder,
+    COLUMN, FRAME, HOME, TASKS, besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, imageName, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, packFree, pictured, react, reactions, resized, textChange, textSize, touch, whyRefused, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -363,4 +363,24 @@ test("a zone of a canvas gives its stage to the tasks of that canvas alone", () 
 test("a zone drawn on the plan holds the canvases inside it, with their cards", () => {
     const around = { id: "around", type: "group", x: -100, y: -100, width: 1400, height: 700 };
     assert.deepEqual(named1(carried([around, ...onPlan], around)), named1(onPlan));
+});
+
+test("a copy leaves the canvases and the tasks of a plan, which are there once, with what they hold", () => {
+    const around = { id: "around", type: "group", x: -100, y: -100, width: 2400, height: 700 };
+    const over = { id: "over", type: "group", x: 470, y: 90, width: 120, height: 120 };
+    const block = { id: "tasks", type: "group", x: 1400, y: 0, width: 600, height: 400, [FRAME]: { part: TASKS } };
+    const column = { id: "tasks/1", type: "group", x: 1420, y: 60, width: 280, height: 300, [HOME]: TASKS, [COLUMN]: { key: "1" } };
+    const task = { id: "task-7", type: "text", x: 1430, y: 100, width: 260, height: 90, [HOME]: TASKS, "x-odoo": { model: "project.task", id: 7 } };
+    const all = [around, over, ...onPlan, block, column, task];
+    const edges = [{ id: "in", fromNode: "over", toNode: "note" }, { id: "out", fromNode: "note", toNode: "1/a" }];
+    const copied = (...chosen) => named1(packFree(all, edges, chosen).nodes);
+    assert.deepEqual(copied(around), ["around", "over", "note"]);
+    assert.deepEqual(packFree(all, edges, [around]).edges.map(({ id }) => id), ["in"]);
+    assert.deepEqual(copied(onPlan[0], block), []);
+    // As a rectangle drawn inside a canvas, or in the block, chooses them.
+    assert.deepEqual([copied(onPlan[0], onPlan[3]), copied(block, task)], [["1/a"], ["task-7"]]);
+    assert.deepEqual(copied(around, onPlan[0], onPlan[3], block, task), ["around", "over", "note"]);
+    // Cards of a canvas that stays out of the group, and a task alone.
+    assert.deepEqual(copied(over), ["over", "1/a", "2/a", "note"]);
+    assert.deepEqual([copied(task), copied(column)], [["task-7"], ["task-7"]]);
 });

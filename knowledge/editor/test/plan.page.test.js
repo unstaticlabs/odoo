@@ -1,11 +1,13 @@
 // What the page of a plan shows and does besides moving cards between canvases: people, tasks, closed canvases, versions.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import test, { after, before } from "node:test";
 
-import { COLUMN, FRAME, HOME } from "../src/model.js";
+import { COLUMN, FRAME, HOME, copies, packFree } from "../src/model.js";
 import { alone, card, Page, PLAN, Project, TASK, ZONE_OF } from "./project.js";
-import { python, start, stop, wait } from "./tabs.js";
+import { crash, files, python, start, stop, up, wait } from "./tabs.js";
 
 const skip = !existsSync(python) && "no Python environment for the live service";
 before(() => skip || start());
@@ -426,4 +428,45 @@ test("a list of canvases that comes once the page is left opens nothing", { skip
     other.live.setBoards([...project.boards, { id: 3, name: "Board 3", path: "late/3.canvas" }]);
     assert.equal(other.live.boards, before);
     await Promise.all([page.kill(), other.kill()]);
+});
+
+test("the canvases made, renamed or gone during a cut show once the connection is back", { skip }, async () => {
+    const project = await new Project("meanwhile", { 1: [card("a", 0, 0, "one")], 2: [card("a", 0, 0, "two")] }).make();
+    const page = await new Page("anna", project).ready();
+    await page.away();
+    await project.write(3, [card("a", 0, 0, "three")]);
+    project.boards = [{ ...project.boards[0], name: "Renamed" }, { id: 3, name: "New", path: "meanwhile/3.canvas" }];
+    page.back();
+    await page.until(() => page.nodes["3/a"], "no new canvas");
+    assert.deepEqual([page.nodes["board-1"].label, page.nodes["board-2"]], ["Renamed", undefined]);
+    // The service comes back without what it knew of the plan.
+    page.live.addNode(card("n", -900, -900, "note"));
+    await page.saved();
+    const before = page.live.own.live;
+    await crash();
+    await rm(join(files(), `../state/meanwhile%2F${PLAN}.canvas.state`));
+    await project.write(4, [card("a", 0, 0, "four")]);
+    project.boards = [...project.boards, { id: 4, name: "Last", path: "meanwhile/4.canvas" }];
+    await up();
+    page.back();
+    await page.until(() => page.nodes["4/a"], "no last canvas");
+    assert.ok(page.live.own.live !== before && page.say("note"), "the same history");
+    await page.kill();
+});
+
+test("a copy of a group around a canvas and the tasks has only the cards of the plan", { skip }, async () => {
+    const project = await new Project("around", { 1: [card("a", 0, 0, "one")] }, { tasks: { 7: 1, 8: 2 } }).make();
+    const page = await new Page("anna", project).ready();
+    await page.until(() => page.nodes["task-7"], "no tasks");
+    const shown = Object.values(page.nodes);
+    const [x, y] = ["x", "y"].map((side) => Math.min(...shown.map((node) => node[side])) - 200);
+    const [width, height] = [["x", "width", x], ["y", "height", y]].map(([side, size, from]) => Math.max(...shown.map((node) => node[side] + node[size])) + 200 - from);
+    page.live.add({ nodes: [{ id: "g", type: "group", label: "Around", x, y, width, height }, card("n", x + 10, y + 10, "note")], edges: [{ id: "e", fromNode: "n", toNode: "1/a" }] });
+    await page.saved();
+    const { nodes, edges } = page.live.getState();
+    page.live.add(copies(packFree(nodes, edges, [page.nodes.g]), 30, 30));
+    await page.saved();
+    const said = async (id) => Object.values((await project.file(id)).nodes).map(({ label, text }) => label ?? text).filter((words) => words && !/^\[Project\]/.test(words)).sort();
+    assert.deepEqual([await said(), await said(1)], [["Around", "Around", "note", "note"], ["one"]]);
+    await page.kill();
 });

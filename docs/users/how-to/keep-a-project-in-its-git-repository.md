@@ -70,9 +70,13 @@ Obsidian Git plugin do it.
   from Odoo.
 - **A canvas that nobody can open any more**, often after a merge made by hand, takes
   the version of Odoo again. The commit says so, and Git keeps the other version.
-- **A note** is always what Git says.
+- **A note** merges word by word, also while people write in it. When nobody changed it
+  in Odoo, it is what Git says.
+- **A note deleted in Git** leaves Odoo too, unless somebody changed it in Odoo in the
+  meantime.
+- **A note renamed in Git** takes its new name in Odoo when nearly all its text is the same.
 - **A password to take out of the history of Git**: delete it from Odoo first. What a
-  canvas still says comes back.
+  canvas still says comes back, and so does a note changed in Odoo.
 
 ## When something is to settle
 
@@ -91,10 +95,13 @@ and leaves as soon as the repository answers.
 | Git server changed | Ask whoever runs the Git server why it shows another identity, then remove the repository in Odoo and add it again |
 
 You can change the address of a repository. The canvases go to the
-new one; the notes and the history of the previous one do not. On GitHub a key opens
+new one, with the notes written or changed in Odoo. The other notes leave
+Odoo, and stay in the previous repository with the history. To keep them in Odoo, copy
+them to the new one first. On GitHub a key opens
 one repository: remove it from the previous one before you add it to the new one.
 
 To go from one repository for each project to one for all, remove the first ones in
-Odoo, then add the new one. The canvases go to it. Copy the notes yourself, and take
-the old submodules out of your vault. The earlier versions of the canvases stay in
+Odoo, then add the new one. The canvases and all the notes go to it, with
+the images they show: whoever can open the new repository reads them. Copy the other
+files yourself, and take the old submodules out of your vault. The earlier versions of the canvases and notes stay in
 the previous repositories.

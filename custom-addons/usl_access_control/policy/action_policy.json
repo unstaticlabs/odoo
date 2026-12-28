@@ -125805,7 +125805,7 @@
         "rpc:project.task.stage.personal.create": "8f82126ea77d380badda8bf2bd1647bfa0f03fd33cc18fb28ae1f73ebb3f8877",
         "rpc:project.task.stage.personal.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:project.task.stage.personal.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
-        "rpc:project.task.stage.personal.write": "6fba594af1fd5096241c8135640a6bc5e946076b3b20e9a97cf69e9f02ab1d71",
+        "rpc:project.task.stage.personal.write": "c5496b86bd9f4be6b8a7e4fd2a079b75d438e9b7919f7b30ed138dc22b69fed2",
         "rpc:project.task.type.delete.wizard.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:project.task.type.delete.wizard.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:project.task.type.delete.wizard.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -205908,12 +205908,12 @@
         "sink:usl_mattermost:custom-addons/usl_mattermost/controllers/main.py:UslMattermostApi.health:sudo:1": "c49c142c16c5d4f72b4e2fa9f72e568e06430632ef6db8767fd7fe925839cad6",
         "sink:usl_mattermost:custom-addons/usl_mattermost/controllers/main.py:UslMattermostApi.health:sudo:2": "0f9d49c7fe8e484079ed9a442bbf848b1fe2d52e2e6554b065d27ca5a4faea58",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._cron_push:sudo:1": "3ce2faf07d2f59715cf8263fc5779f425b510c3474a3431fae4d8a3d2fc596e4",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_changed:orm_write:1": "b0cd738f52324ab437c9bb89b7a79a34a9ddd8bd08cdc05dbaf828ea83dcfb6c",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_changed:sudo:1": "aaddfc52a6a58890f40e33177286b187eb4113bc20f244668fcb36b28722a37a",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_changed:sudo:2": "b3653323cec629b2cb3557e2bcc362a22ca7a552978c4174dddfa76f1acf6797",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_push_task:external_call:1": "760839ef5c0f96d71e480db4a1eb180d802ea708e18f8092b9efccbe5eb1c150",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_push_task:orm_write:1": "aa8832732256665888b33d80dd71a1a3abf74065f4bb359d80c73abd3bb2deba",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_push_task:orm_write:2": "87c60b3f1a645b34cbc5e72357d3dc4e60477f7beb61d8b76df16fe46938319a",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_changed:orm_write:1": "49580b63235dfb9a59defbcae58a7c2ea286336041f357df453cae0cd06f107e",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_changed:sudo:1": "4f9c387a9aea00d87524dc8fdc5c84e37482c919580ab5c69776b5e06cdc2faf",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_changed:sudo:2": "1602ae0a458e37aec5b899ee7ce0fc265a9f299deb3f10f4af413f650de55b0e",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_push_task:external_call:1": "afe287a5c20f3ece5b9021dc446b3eaa522f4f66b53e2ca627bf57b96f7481d4",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_push_task:orm_write:1": "87e6edddfeb593adb08365c9aef2a04f415c54592afc7daf63280fa1de621dfd",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_push_task:orm_write:2": "1c023abbc472be3f2e02667b37bac82cb8803f507d078ae36100b3b895cabbaf",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/channel_link.py:usl.mattermost.channel.link._usl_post_note:message_send:1": "36beb1ea292df75453ea5914136026c708376538ab8438c3eccfdddf74800973",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/channel_link.py:usl.mattermost.channel.link._usl_post_note:sudo:1": "9b5a2310cd39c15e80e3570de344aebcf59b408a1ea6ff37697d83cd1228138e",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/channel_link.py:usl.mattermost.channel.link.unlink:orm_unlink:1": "7700ac30ce8cbb9e5d67603194bf537ceb94bd921b82569be082ca8e03315cc4",
@@ -206121,15 +206121,39 @@
       "rationale": "Reviewed usl_mattermost 0.2.0 helper; see the exact per-action reachability proof.",
       "reviewed_digests": {
         "sink:usl_mattermost:custom-addons/usl_mattermost/controllers/main.py:UslMattermostApi._authenticated:sudo:2": "d41caaf22d13f19a30be73a9e820261dfd40be5e420ac19451e24fc2c72c83bf",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_all_changed:orm_write:1": "1f7e307a09ec6478e29655115d7b913895654ebf232b9c8e01540f4e3bf4856d",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_all_changed:sudo:1": "1b630d5bbeb30fd48c2e0dafa5c6bab2f8728bc6737766030f182199e9641ba2",
-        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_all_changed:sudo:2": "e2106930c967f2b576dd2f8f84ab4c5a8aa94683fdd2a1efc935b085a03e104a",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_all_changed:orm_write:1": "2226a40df23510ae82ccc4a80926fbc939a6f01606606694b91d22618dc37b15",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_all_changed:sudo:1": "8bfc580ede86cbcbf40ed05be2cb8a34d820e1f38185927db3d2a4e53a48e3aa",
+        "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_all_changed:sudo:2": "424659c6309a70acaac32961bd76cefea5903e7a7b246bb37a333d4aad689a5f",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mark_projects_changed:sudo:1": "d75744f5e224e75d476bf49998612a65e8ee62b534f48dbe0c41d40bb550371a",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/card.py:usl.mattermost.card._usl_mattermost_url:sudo:1": "8eb200249a45553186023bbdf5d895b6243bb6c0f1fb136bd0bd81777b0bad06",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/nonce.py:usl.mattermost.nonce._usl_first_use:raw_sql_mutation:1": "8cd7afc56ff65231eaa9f542e7f4fc852cd961451bd9024d4f77602450854653",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/nonce.py:usl.mattermost.nonce._usl_first_use:raw_sql_mutation:2": "abc3ff6f734e976cc61c6e0485695b1067af3e14bc62984d1b89e73e1ffd293d",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/project.py:project.project.write:orm_write:1": "2f989062dd69e1a444127e1353c9da9c56ae84e196326e091f9b3706c90bdec0",
         "sink:usl_mattermost:custom-addons/usl_mattermost/models/project.py:res.users.write:orm_write:1": "b51c8e2305ae6efc82e7365ff1b3deb21324d6c288c1a8d11a87dd58f46127f9"
+      }
+    },
+    {
+      "action_keys": [
+        "route:http:POST:/usl/mattermost/note/read",
+        "route:http:POST:/usl/mattermost/records/read"
+      ],
+      "classification": "operational",
+      "consequence": "Answers the signed Mattermost plugin with what one Pocket ID user may read in Odoo: a card for each link, or the text of one Knowledge note. Its only write is the record of the accepted signature.",
+      "domain": "projects",
+      "evidence_id": "mattermost-previews-20261228",
+      "id": "operational.projects.mattermost_v030_20261228",
+      "overrides": {
+        "route:http:POST:/usl/mattermost/note/read": {
+          "rationale": "Public route that refuses any request without a valid HMAC signature from the plugin key file, then delegates to the private _api_read_note, which is not callable over RPC. It searches the Knowledge file as the one active internal user that the Pocket ID subject names, without superuser mode, so the record rules decide; a hidden note and a missing one both give null."
+        },
+        "route:http:POST:/usl/mattermost/records/read": {
+          "rationale": "Public route that refuses any request without a valid HMAC signature from the plugin key file, then delegates to the private _api_read_records, which is not callable over RPC. It takes at most 100 addresses and reads each record as the one active internal user that the Pocket ID subject names, without superuser mode; an address of a hidden record, of a missing one or of another site gives null."
+        }
+      },
+      "rationale": "Reviewed usl_mattermost 0.3.0 read routes behind the same signature, replay check and size limit as the other routes of the module.",
+      "reviewed_digests": {
+        "route:http:POST:/usl/mattermost/note/read": "f4dd63b0c66eb09c956c5d47ba49e96abf2b417869f0f9176c5caa207553a017",
+        "route:http:POST:/usl/mattermost/records/read": "55af9423e3f07938b3f9f1ff801326e97ee9743f777023df831d5332ef6a8645"
       }
     },
     {
@@ -224613,6 +224637,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._standing:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create:orm_create:1",
@@ -224626,6 +224651,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1"
       ],
       "classification": "system_internal",
@@ -224673,6 +224699,9 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._standing:sudo:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
@@ -224712,6 +224741,9 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         }
@@ -224731,6 +224763,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:2": "e181ce568f2a9770d2a520fcecd58abaaa27c87f99276bab31b093a449bf2b68",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._remember:sudo:3": "599244376322779af8c6f82805b211f7c6d7b091aa40eaf5fe0a11953b47e15e",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._since:sudo:1": "26f2f73c8494c81b71f75265295923b6dd6a2f902b44dbc2fbf41306cb9c09d5",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._standing:sudo:1": "032d7066b6ca4bb62e3d2d7cd4712f449937711008a7167e5b8f1312122de144",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas._used_paths:sudo:1": "1c033e19e677debb1683a8e7e78088ff57eb160ce117a5252a259e9847c31908",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.change_tasks:sudo:1": "7fd14e5bc6b3430f1b6fc3fb65eda5848b68dc92e27561a152e346764d62d863",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_canvas.py:usl.knowledge.canvas.create:orm_create:1": "b8a4530f54654040ef7da054b22db587586e5934bd67194db3649de20c7b4f70",
@@ -224744,6 +224777,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1": "bc780918337362b92d06810ca53356214320da89d768d5ce4322c951b40d69cc",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2": "240e8153aae4b2b59547d5f37b68f4b3b700b337292206ef02c8dc835ac37c30",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "71d076cc6614673fe0686300663a2a0bd3e6fb9c5b6b6a63e72906e96f5b8bbd",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1": "c26026e8ecb1b39cb05dca141d8c1f067fb81729f24c2040863ab17e8b5b296a",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "933e495e09965a88da535b92bb19ff6893ac65f55437d2c31a478148e34f64da"
       }
     },
@@ -225237,7 +225271,7 @@
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.map.cards": "dd9596513130937f02409dc78d3554b5fb99f818edd6eee4d601480d324624f5",
+        "rpc:usl.knowledge.map.cards": "5e185fa26b42160561d1f2c49845aeaf45360e61686013447b5c8b4da10c9e15",
         "rpc:usl.knowledge.map.scene": "64206a1721a71a16813f39e962090c5915565fa4c28498895a94ffdcd896d5bc"
       }
     },
@@ -226468,6 +226502,17 @@
         "custom-addons/usl_mattermost/tests/test_api.py::TestMattermostApi.test_links_are_for_project_managers",
         "custom-addons/usl_mattermost/tests/test_api.py::TestMattermostApi.test_lost_access_refreshes_the_cards",
         "custom-addons/usl_mattermost/tests/test_api.py::TestMattermostApi.test_only_an_https_mattermost_url_is_used"
+      ]
+    },
+    "mattermost-previews-20261228": {
+      "contract": "Signed read of the records and notes that Mattermost links to: every answer follows the Odoo rights of the Pocket ID user who looks at the message, and an address that this person cannot open looks like one that leads to nothing.",
+      "tests": [
+        "custom-addons/usl_mattermost/tests/test_preview.py::TestMattermostPreview.test_rpc_cannot_call_the_previews",
+        "custom-addons/usl_mattermost/tests/test_preview.py::TestMattermostPreview.test_each_person_sees_what_they_may_open",
+        "custom-addons/usl_mattermost/tests/test_preview.py::TestMattermostPreview.test_a_task",
+        "custom-addons/usl_mattermost/tests/test_preview.py::TestMattermostPreview.test_a_note_and_a_canvas",
+        "custom-addons/usl_mattermost/tests/test_preview.py::TestMattermostPreview.test_other_records_and_other_addresses",
+        "custom-addons/usl_mattermost/tests/test_preview.py::TestMattermostPreview.test_the_text_that_one_reads"
       ]
     },
     "medusa-native-identities-2588-v1": {

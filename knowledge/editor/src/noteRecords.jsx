@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { TaskFields } from "./bars.jsx";
 import { useEdits } from "./edits.js";
 import { recordKey } from "./model.js";
-import { Button, TaskBody } from "./nodes.jsx";
+import { Standing, TaskBody } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { useRecords } from "./records.js";
 
@@ -13,13 +13,14 @@ const PATHS = /^\/(?:odoo\/(?:[^?#]*\/)?\d+\/?(?:[?#]|$)|(?:web|mail\/view)\b.*[
 /** Whether an address leads to a record of this Odoo, as far as its text says. */
 export const leadsToRecord = (sites, url) => sites.some((site) => url.startsWith(`${site}/`) && PATHS.test(url.slice(site.length)));
 
-/** In a sentence: its name, and where it stands. */
-function Inline({ record, t, onOpen }) {
+/** In a sentence: its name, and where it stands. Not a <button>, which never goes on the next line as text does. */
+export function Inline({ record, t, onOpen }) {
+    const onKeyDown = (event) => ["Enter", " "].includes(event.key) && (event.preventDefault(), onOpen());
     return (
-        <Button className="uk-chip" title={record.kind || t("Open")} onClick={onOpen}>
-            {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}<span className="uk-link">{record.name}</span>
-            {record.stage && <span className="uk-stage">{record.stage.name}</span>}
-        </Button>
+        <span className="uk-chip" role="button" tabIndex={0} title={record.kind || t("Open")} onClick={onOpen} onKeyDown={onKeyDown}>
+            <span className="uk-link">{record.name}</span>
+            <Standing record={record} gap=" " />
+        </span>
     );
 }
 

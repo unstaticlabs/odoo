@@ -235,7 +235,12 @@ export class LivePlan {
         return key === undefined ? this.own : this.boards.get(key);
     }
 
-    /** Those made, renamed or gone since. */
+    /** Those made, renamed or gone since. Without an answer, the next time. */
+    async readBoards() {
+        const boards = !this.left && (await this.host.readBoards().catch(() => null));
+        boards && this.setBoards(boards);
+    }
+
     setBoards(list) {
         if (this.left) {
             return;
@@ -259,6 +264,7 @@ export class LivePlan {
                 const writing = before.awareness.getLocalState()?.editing;
                 // The field on the page is about the text of before: it closes.
                 writing && this._name(part, writing, newId());
+                part === this.own && this._missed();
             }
             if (part === this.own) {
                 this.me = live.doc.clientID;
@@ -286,6 +292,13 @@ export class LivePlan {
         const told = all ? [...refs, ...this.state.nodes.filter(isRecord).map(({ [RECORD]: { model, id } }) => [model, id])] : refs;
         this.recordListeners.forEach((listener) => listener(told));
         (all || refs.some(([model]) => model === TASK)) && this.block.soon();
+        all && this.readBoards();
+    }
+
+    /** What changed while this page was away was not said here. */
+    _missed() {
+        this.block.soon();
+        this.readBoards();
     }
 
     /** With changes still waiting, the files keep sending them unseen. */
@@ -398,8 +411,7 @@ export class LivePlan {
         this.again = false;
         this.byId = null;
         const visits = this.own.live?.getState().visits || 0;
-        // What changed while this page was away was not said here.
-        visits > this.visits && this.visits && this.block.soon();
+        visits > this.visits && this.visits && this._missed();
         this.visits = visits;
         this.moving?.start();
         this.listeners.forEach((listener) => listener());
@@ -1057,7 +1069,8 @@ export class LivePlan {
                 this._name(second, target.id, mine);
                 this._name(first, source.id, other);
                 put(second, one.kind, { ...(theirs ? there : now), ...target.fixed, id: target.id });
-                one.said = theirs ? before : said;
+                // What the one that goes away says: _finish() lets it go only as long as it says that.
+                one.said = said;
             }
         }
         for (const { id, was, now } of move.ends) {

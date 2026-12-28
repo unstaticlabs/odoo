@@ -34,9 +34,11 @@ export function drawRecord({ url, name, inline }, host, resized = () => {}) {
         }
         resized();
     });
-    watch.observe(place);
+    // What is drawn in a sentence has no size of its own to watch.
+    const words = new MutationObserver(resized);
+    inline ? words.observe(place, { childList: true, characterData: true, subtree: true }) : watch.observe(place);
     const end = host.record(place, url, { inline, name });
-    drawn.set(element, () => { clearTimeout(timer); watch.disconnect(); end?.(); });
+    drawn.set(element, () => { clearTimeout(timer); watch.disconnect(); words.disconnect(); end?.(); });
     return element;
 }
 
