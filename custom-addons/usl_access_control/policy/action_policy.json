@@ -125805,7 +125805,7 @@
         "rpc:project.task.stage.personal.create": "8f82126ea77d380badda8bf2bd1647bfa0f03fd33cc18fb28ae1f73ebb3f8877",
         "rpc:project.task.stage.personal.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:project.task.stage.personal.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
-        "rpc:project.task.stage.personal.write": "6fba594af1fd5096241c8135640a6bc5e946076b3b20e9a97cf69e9f02ab1d71",
+        "rpc:project.task.stage.personal.write": "c5496b86bd9f4be6b8a7e4fd2a079b75d438e9b7919f7b30ed138dc22b69fed2",
         "rpc:project.task.type.delete.wizard.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
         "rpc:project.task.type.delete.wizard.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
         "rpc:project.task.type.delete.wizard.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
@@ -224627,6 +224627,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1"
       ],
       "classification": "system_internal",
@@ -224716,6 +224717,9 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         },
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1": {
+          "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
+        },
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": {
           "reachability_proof": "Sink inside an underscore helper of usl_knowledge, or inside a public method or route whose entry point carries its own reviewed classification; not an ordinary actor entry point by itself."
         }
@@ -224749,6 +224753,7 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:1": "bc780918337362b92d06810ca53356214320da89d768d5ce4322c951b40d69cc",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:_send:external_call:2": "240e8153aae4b2b59547d5f37b68f4b3b700b337292206ef02c8dc835ac37c30",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task._usl_announce_to_canvases:sudo:1": "71d076cc6614673fe0686300663a2a0bd3e6fb9c5b6b6a63e72906e96f5b8bbd",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1": "c26026e8ecb1b39cb05dca141d8c1f067fb81729f24c2040863ab17e8b5b296a",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.write:orm_write:1": "933e495e09965a88da535b92bb19ff6893ac65f55437d2c31a478148e34f64da"
       }
     },

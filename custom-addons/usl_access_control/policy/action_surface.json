@@ -881487,7 +881487,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 97,
+          "line": 108,
           "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
@@ -905183,7 +905183,7 @@
         "rpc:project.task.stage.personal.filtered",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "6fba594af1fd5096241c8135640a6bc5e946076b3b20e9a97cf69e9f02ab1d71",
+      "digest": "c5496b86bd9f4be6b8a7e4fd2a079b75d438e9b7919f7b30ed138dc22b69fed2",
       "guards": [],
       "key": "rpc:project.task.stage.personal.write",
       "kind": "rpc",
@@ -905192,11 +905192,12 @@
       "modules": [
         "base",
         "usl_access_control",
+        "usl_knowledge",
         "usl_project"
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "d9851aea41d89f52b5185ef7d7e44d401436a9e1a4065cb20c86097bdad12254",
+      "runtime_digest": "dcaec1f544672bd6e25e744da82eff6cf3d40410dabdbcb85d321bea9f4a9700",
       "sinks": [
         "orm_write",
         "sudo"
@@ -905215,7 +905216,14 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
+          "line": 95,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
+        },
+        {
           "path": "custom-addons/usl_access_control/models/base.py"
+        },
+        {
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
         },
         {
           "path": "custom-addons/usl_project/models/task_reactivation.py"
@@ -1720752,6 +1720760,24 @@
       ]
     },
     {
+      "digest": "c26026e8ecb1b39cb05dca141d8c1f067fb81729f24c2040863ab17e8b5b296a",
+      "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.stage.personal.write:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_knowledge"
+      ],
+      "parents": [
+        "rpc:project.task.stage.personal.write"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 95,
+          "path": "custom-addons/usl_knowledge/models/project_task.py"
+        }
+      ]
+    },
+    {
       "digest": "07dc2e907abfaeff0af2f378828f7897045cacab35b7a399db82e731cf03a934",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.unlink:orm_unlink:1",
       "kind": "sink",
@@ -1795177,7 +1795203,7 @@
       "manifest_sha256": "ed7f63fe929cc5931e72de4f895a29d7e1f68224248a07b2be8f23cd282510b6",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "81c4afedd42d605dc790d12362c182da8b71de100ec36f22cc2fc3754ed0a969",
+      "source_sha256": "08c92341527c84a9a59403dad9f34f51e72200b20def113e78c755a8350ddac8",
       "version": "saas~19.3.0.8.0"
     },
     {
