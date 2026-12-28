@@ -67,10 +67,10 @@ class ProjectTask(models.Model):
             if task.usl_milestone_id and task.usl_milestone_id.project_id == task.project_id:
                 raise ValidationError(_("Choose a milestone of another project than the card's own."))
 
-    def _usl_check_milestone_link(self, vals):
+    def _usl_check_milestone_link(self, milestone_ids):
         # Native code names the target of any link to whoever reads the card.
-        if vals.get("usl_milestone_id") and not self.env.su:
-            self.env["project.milestone"].browse(vals["usl_milestone_id"]).check_access("write")
+        if milestone_ids and not self.env.su:
+            self.env["project.milestone"].browse(milestone_ids).check_access("write")
 
     def _usl_pop_milestone_tasks(self, vals):
         if "usl_milestone_task_ids" not in vals:
@@ -82,22 +82,28 @@ class ProjectTask(models.Model):
     def create(self, vals_list):
         popped = []
         for index, vals in enumerate(vals_list):
-            self._usl_check_milestone_link(vals)
             vals, commands = self._usl_pop_milestone_tasks(vals)
             popped.append(commands)
             vals_list = [*vals_list[:index], vals, *vals_list[index + 1:]]
         tasks = super().create(vals_list)
+        # Checked once created: a default_ context key or a user default links too.
+        linked = tasks.sudo().usl_milestone_id
+        self._usl_check_milestone_link(linked.ids)
+        if linked:
+            self.env["project.milestone"].invalidate_model(["usl_card_id"])
         for task, commands in zip(tasks, popped):
             task._usl_apply_milestone_tasks(commands)
         return tasks
 
     def write(self, vals):
-        self._usl_check_milestone_link(vals)
+        self._usl_check_milestone_link(vals.get("usl_milestone_id"))
         vals, commands = self._usl_pop_milestone_tasks(vals)
         if commands:
             # The list alone leaves nothing for the native write to check.
             self.check_access("write")
         result = super().write(vals) if vals else True
+        if "usl_milestone_id" in vals:
+            self.env["project.milestone"].invalidate_model(["usl_card_id"])
         for task in self:
             task._usl_apply_milestone_tasks(commands)
         return result
@@ -113,26 +119,30 @@ class ProjectTask(models.Model):
         })
         current = Task.search([("milestone_id", "=", milestone.id)]) if milestone else Task
         attach, detach = Task, Task
+        # Commands apply in order: a later one overrides what an earlier one asked.
         for command in commands:
             code = command[0]
             if code == Command.CREATE:
                 if not milestone:
                     raise UserError(_("Link a milestone before adding its tasks."))
-                Task.create({
+                attach |= Task.create({
                     **command[2], "project_id": milestone.project_id.id, "milestone_id": milestone.id,
                 })
             elif code == Command.UPDATE:
                 Task.browse(command[1]).write(command[2])
             elif code == Command.LINK:
                 attach |= Task.browse(command[1])
+                detach -= Task.browse(command[1])
             elif code in (Command.UNLINK, Command.DELETE):
                 detach |= Task.browse(command[1])
+                attach -= Task.browse(command[1])
             elif code == Command.CLEAR:
-                detach |= current
+                detach |= current | attach
+                attach = Task
             elif code == Command.SET:
                 wanted = Task.browse(command[2])
-                attach |= wanted - current
-                detach |= current - wanted
+                detach = (detach | current | attach) - wanted
+                attach = wanted
         # A form that changes the link also reports the tasks of the former
         # milestone as removed: they keep it.
         detach.filtered(lambda task: milestone and task.milestone_id == milestone).write({"milestone_id": False})
@@ -141,6 +151,7 @@ class ProjectTask(models.Model):
             if not milestone or attach.project_id != milestone.project_id:
                 raise UserError(_("Only tasks of the milestone's project can be attached."))
             attach.write({"milestone_id": milestone.id})
+        self.invalidate_model(["usl_milestone_task_ids", "usl_milestone_closed_count"])
 
     def action_usl_create_milestone(self):
         self.ensure_one()

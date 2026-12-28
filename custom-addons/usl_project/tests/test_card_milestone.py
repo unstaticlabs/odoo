@@ -214,6 +214,75 @@ class TestCardMilestone(TransactionCase):
                 "name": "[QA Card] Probe", "project_id": self.planning.id, "usl_milestone_id": secret.id,
             })
 
+    def test_a_defaulted_link_needs_the_right_to_write_the_milestone(self):
+        secret = self._milestone("[QA Card] Secret", self.private)
+        tasks = self.env["project.task"].with_user(self.outsider).with_context(default_usl_milestone_id=secret.id)
+        for values in ({"name": "[QA Card] Probe", "project_id": self.planning.id}, {"name": "[QA Card] Private"}):
+            with self.assertRaises(AccessError):
+                tasks.create(values)
+        self.assertFalse(secret.usl_card_id)
+        card = tasks.with_user(self.user).create({"name": "[QA Card] Allowed", "project_id": self.planning.id})
+        self.assertEqual(card.usl_milestone_id, secret)
+
+    def test_the_list_applies_its_commands_in_order(self):
+        self.card.usl_milestone_id = self.milestone
+        task = self._task("[QA Card] Loose")
+        for commands, attached in (
+            ([Command.set([task.id]), Command.set([])], False),
+            ([Command.link(task.id), Command.unlink(task.id)], False),
+            ([Command.link(task.id), Command.clear()], False),
+            ([Command.unlink(task.id), Command.link(task.id)], True),
+            ([Command.clear(), Command.set([task.id])], True),
+        ):
+            task.milestone_id = False
+            self._card().write({"usl_milestone_task_ids": commands})
+            self.assertEqual(task.milestone_id, self.milestone if attached else self.milestone.browse(), commands)
+        archived = self._task("[QA Card] Archived", self.milestone)
+        archived.active = False
+        self._card().write({"usl_milestone_task_ids": [Command.set([])]})
+        self.assertFalse(task.milestone_id)
+        self.assertEqual(archived.milestone_id, self.milestone)
+
+    def test_values_read_before_a_change_of_the_list_or_the_link_are_read_again(self):
+        card = self._card()
+        milestone = self.milestone.with_user(self.user)
+        self.assertFalse(milestone.usl_card_id)
+        card.usl_milestone_id = self.milestone
+        self.assertEqual(milestone.usl_card_id, self.card)
+        self.assertFalse(card.usl_milestone_task_ids)
+        task = self._task("[QA Card] Added")
+        card.write({"usl_milestone_task_ids": [Command.link(task.id)]})
+        self.assertEqual(card.usl_milestone_task_ids, task)
+        card.action_usl_unlink_milestone()
+        self.assertFalse(milestone.usl_card_id)
+
+    def test_milestones_are_searched_by_the_text_of_a_card_the_person_reads(self):
+        hidden_board = self.env["project.project"].create(
+            {"name": "[QA Card] Closed board", "privacy_visibility": "followers"})
+        hidden = self.env["project.task"].create({"name": "[QA Card] Open the depot", "project_id": hidden_board.id})
+        other, free = self._milestone("[QA Card] Depot"), self._milestone("[QA Card] Free")
+        self.card.usl_milestone_id = self.milestone
+        hidden.usl_milestone_id = other
+
+        def search(*condition):
+            return self.env["project.milestone"].with_user(self.user).search(
+                [("id", "in", (self.milestone | other | free).ids), condition])
+
+        self.assertEqual(search("usl_card_id", "ilike", "Open the"), self.milestone)
+        self.assertEqual(search("usl_card_id", "=", self.card.name), self.milestone)
+        self.assertEqual(search("usl_card_id.name", "ilike", "Open the"), self.milestone)
+        self.assertFalse(search("usl_card_id", "ilike", "depot"))
+        self.assertEqual(search("usl_card_id", "not ilike", "Open the"), other | free)
+
+    def test_a_milestone_cannot_move_to_the_project_of_its_card(self):
+        self.planning.allow_milestones = True
+        self.card.usl_milestone_id = self.milestone
+        for active in (True, False):
+            self.card.active = active
+            with self.assertRaisesRegex(ValidationError, "another project"), self.env.cr.savepoint():
+                self.milestone.with_user(self.user).project_id = self.planning
+        self.assertEqual(self.milestone.project_id, self.delivery)
+
     def test_writing_the_list_needs_the_right_to_write_the_card(self):
         self.card.usl_milestone_id = self.milestone
         task = self._task("[QA Card] Kept", self.milestone)

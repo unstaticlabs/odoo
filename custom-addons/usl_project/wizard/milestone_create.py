@@ -5,6 +5,7 @@ from odoo.exceptions import UserError
 class UslProjectMilestoneCreate(models.TransientModel):
     _name = "usl.project.milestone.create"
     _description = "Create the milestone of a card"
+    _explanation = "The project, name and deadline of the milestone that will deliver a card."
 
     task_id = fields.Many2one("project.task", required=True, readonly=True)
     card_project_id = fields.Many2one(related="task_id.project_id", string="Card Project")

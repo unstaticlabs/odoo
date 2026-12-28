@@ -12,7 +12,8 @@ project as one of its milestones.
   milestone's project, or detach one. Attaching a task moves it from its former
   milestone; the selection list shows that milestone first.
 - **Unlink.** **Unlink milestone** keeps the milestone and its tasks.
-- **Return.** The milestone form and list name the card they deliver.
+- **Return.** The milestone form names the card it delivers. In milestone
+  lists, turn on the **Delivers** column.
 
 The tab appears on cards of projects that do not use milestones, and on cards
 that already have one. It follows the **Milestones** feature setting.

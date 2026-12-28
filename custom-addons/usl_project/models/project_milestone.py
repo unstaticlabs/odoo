@@ -19,7 +19,20 @@ class ProjectMilestone(models.Model):
         for milestone in self:
             milestone.usl_card_id = cards.get(milestone, False)
 
+    @api.constrains("project_id")
+    def _check_usl_card_is_elsewhere(self):
+        # The card's own constraint, reached from the milestone's side.
+        self.env["project.task"].sudo().with_context(active_test=False).search(
+            [("usl_milestone_id", "in", self.ids)],
+        )._check_usl_milestone_is_elsewhere()
+
     def _search_usl_card_id(self, operator, value):
+        if operator == "any":
+            # A text search or a condition on the card: only cards the person can read.
+            cards = self.env["project.task"].with_context(active_test=False).search(
+                Domain("usl_milestone_id", "!=", False) & Domain(value),
+            )
+            return Domain("id", "in", cards.usl_milestone_id.ids)
         if operator not in ("in", "not in"):
             return NotImplemented
         linked = self.env["project.task"].sudo().with_context(active_test=False).search(
