@@ -29,7 +29,7 @@ production-admission work.
 | Channel export ingestion into native sales, deliveries, invoices, destination VAT and settlement | `usl_b2c_ingest`, `usl_b2c` | **B2C > Channel Imports** | Delivered and proven against a production clone; the chart corrections it requires and the first production drop remain |
 | French-first terminology, European dates and company-aware presentation | `usl_locale` | All affected backend views | Operational |
 | French electronic-invoice reception for UBL, CII and Factur-X | `rebuild_account_migration`, native Accounting/localization | **Vendors > Incoming E-Invoices** | Ready but inactive pending approved-platform production onboarding |
-| Odoo task cards in Mattermost and links between projects and Mattermost channels | `usl_mattermost`, Mattermost plugin | **Projects** (project form) and Mattermost | Shipped in the image; inactive until the deployed stack mounts the plugin and webhook key files |
+| Odoo records and Knowledge notes shown in Mattermost, and links between projects and Mattermost channels | `usl_mattermost`, Mattermost plugin | **Projects** (project form) and Mattermost | Shipped in the image; inactive until the deployed stack mounts the plugin and webhook key files |
 | Agent-authenticated Odoo automation endpoint and tool contract | separately built `odoo-mcp` image admitted by its environment GitOps ledger | **My Agents** and the MCP service endpoint | MCP operational; governed Agent identities are qualified for compatibility, while MCP advances independently |
 
 Detailed behavior belongs in the relevant product, Accounting, user and
@@ -54,7 +54,7 @@ Only `custom-addons/` is part of the normal USL add-ons path.
 | `usl_feedback` | Shared conversational product feedback, private local page previews, bounded assistant processing and reporter-confirmed Project workflow. |
 | `usl_home` | Personal launcher, durable destinations and bounded attention summaries. |
 | `usl_locale` | European date conventions and company-aware presentation. |
-| `usl_mattermost` | Signed API for the Mattermost plugin, task-card refresh and project-channel links. Its source is pinned, not tracked; see below. |
+| `usl_mattermost` | Signed API for the Mattermost plugin: previews of records, notes to read, task-card refresh and project-channel links. It needs `usl_knowledge`. Its source is pinned, not tracked; see below. |
 | `usl_platform_billing` | Platform sessions, payouts, generated native Accounting documents and settlement. |
 | `usl_platform_billing_pocketid` | Pocket ID role mapping for Platform Billing administrators. |
 | `usl_pocketid` | Pocket ID authentication and identity governance. |
