@@ -1,4 +1,4 @@
-.uk-canvas { --uk-paper: var(--o-view-background-color, #fff); --uk-ink: var(--body-color, #22262b); --uk-line: #7b8694; --uk-minimap: #c9d0d8; --uk-accent: #714b67; --uk-ground: var(--o-webclient-background-color, #f3f4f6); background: var(--uk-ground); color: var(--uk-ink); font-size: 14px; container-type: inline-size; }
+.uk-canvas { --uk-paper: var(--o-view-background-color, #fff); --uk-ink: var(--body-color, #22262b); --uk-line: #7b8694; --uk-minimap: #c9d0d8; --uk-accent: #714b67; --uk-ground: var(--o-webclient-background-color, #f3f4f6); --uk-text: var(--uk-ink); background: var(--uk-ground); color: var(--uk-ink); font-size: 14px; container-type: inline-size; }
 .uk-canvas button, .uk-canvas select, .uk-canvas input { font: inherit; color: inherit; }
 /* React Flow follows the computer, which may be dark while the page is not. */
 .uk-canvas.react-flow { color-scheme: inherit; }
@@ -40,10 +40,19 @@
 .uk-group-label input { width: 180px; border: 0; background: transparent; outline: 0; font-weight: inherit; }
 .uk-group-name { overflow: hidden; text-overflow: ellipsis; }
 .uk-count { flex: none; padding: 0 7px; border-radius: 9px; background: #0000001a; font-size: 13px; } .uk-zone-mark.is-lost { color: #b3261e; }
-.uk-record.is-hidden { border: 1px dashed #aab2bb; opacity: .7; } .uk-record.is-closed { opacity: .65; }
+.uk-record.is-hidden { border: 1px dashed #aab2bb; opacity: .7; } .uk-record.is-closed { color: color-mix(in srgb, var(--uk-ink) 65%, transparent); }
 .uk-title { display: block; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; cursor: pointer; max-height: calc(100% - 1.6em); overflow: hidden; text-decoration: none; } .is-fitting .uk-title { max-height: none; overflow: visible; } .uk-note { margin-top: .35em; }
 .uk-title:hover { text-decoration: underline; } .uk-star { color: #d99a00; }
-.uk-meta { display: flex; flex-wrap: wrap; gap: .2em .6em; margin-top: .35em; font-size: .85em; opacity: .8; } .uk-stage { padding: 0 .5em; border-radius: 9px; background: #0000000f; } .is-late { color: #b3261e; } .uk-users { margin-left: auto; }
+.uk-meta { display: flex; flex-wrap: wrap; gap: .2em .6em; margin-top: .35em; font-size: .85em; } .uk-meta > :not(.uk-stage) { opacity: .8; } .uk-stage { display: inline-flex; align-items: baseline; gap: .35em; min-width: 0; max-width: 100%; padding: 0 .55em; border-radius: 9px; background: color-mix(in srgb, var(--uk-ink) 8%, transparent); color: var(--uk-ink); } .is-late { color: #b3261e; } .uk-users { margin-left: auto; }
+/* A stage goes from violet to green as the work of its project goes on. One where tasks only wait has no colour. */
+.uk-stage.is-step { background: color-mix(in oklab, oklch(.74 .15 calc(305 - 155 * var(--uk-far))) 30%, var(--uk-paper)); }
+/* On a card with a colour, a chip keeps the colours of the page. */
+.is-solid .uk-stage { --uk-ink: var(--uk-text); } .has-color .uk-stage:not(.is-step) { background: color-mix(in srgb, var(--uk-ink) 8%, var(--uk-paper)); }
+.uk-stage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uk-state { flex: none; width: 1em; height: 1em; vertical-align: -.125em; color: color-mix(in oklab, var(--uk-sign) var(--uk-vivid, 85%), var(--uk-ink)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.uk-stage > .uk-state { align-self: center; } .uk-title > .uk-state { margin-right: .35em; } .uk-state.is-open { --uk-sign: var(--uk-ink); opacity: .55; } .uk-state.is-canceled { --uk-sign: #6b7480; } .uk-state.is-changes { --uk-sign: #b85c00; } .uk-state.is-waiting { --uk-sign: #1d62b5; stroke-width: 1.5; } .uk-state:is(.is-done, .is-approved) { --uk-sign: #1c7f47; }
+.uk-state:is(.is-done, .is-canceled, .is-changes) circle { fill: currentColor; } .uk-state:is(.is-done, .is-canceled, .is-changes) path { stroke: var(--uk-paper); } .uk-state.is-approved circle { fill: currentColor; stroke: none; r: 5px; }
+.is-solid .uk-title > .uk-state { --uk-sign: var(--uk-ink); --uk-paper: var(--uk-color); }
 .uk-mismatch { position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border-radius: 6px; background: #fff3cd; color: #4d3b00; font-size: 12px; z-index: 2; }
 .uk-mismatch button { padding: 1px 8px; border: 1px solid #0003; border-radius: 5px; background: #fff; }
 .uk-image { overflow: hidden; background: none; border-color: transparent; box-shadow: none; } .uk-image img { width: 100%; height: 100%; object-fit: contain; display: block; } .uk-image img[hidden] { display: none; }

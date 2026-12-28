@@ -2,6 +2,7 @@
 .usl-canvas-live { width: 100%; height: 100%; }
 .workspace-leaf-content[data-type="usl-canvas-live"] .view-content { padding: 0; overflow: hidden; }
 .usl-canvas-live .uk-canvas, .usl-record { --uk-paper: var(--background-primary); --uk-ink: var(--text-normal); --uk-ground: var(--background-secondary); --uk-line: var(--text-faint); --uk-minimap: var(--background-modifier-border-hover); --uk-accent: var(--interactive-accent); --uk-frame: var(--background-modifier-border-hover); --xy-minimap-background-color: var(--background-primary); --xy-attribution-background-color: transparent; --xy-background-pattern-color: var(--background-modifier-border); --xy-minimap-mask-background-color: color-mix(in srgb, var(--background-secondary) 70%, transparent); font-family: var(--font-interface); }
+.theme-dark :is(.usl-canvas-live, .usl-record) { --uk-vivid: 50%; }
 .usl-canvas-live .uk-wikilink { cursor: pointer; }
 .usl-canvas-live .uk-mismatch button { color: #4d3b00; }
 /* Obsidian styles every button and field; the editor brings its own. */
@@ -22,7 +23,6 @@
 .usl-record.uk-page button { height: auto; box-shadow: none; white-space: normal; }
 .usl-record.uk-page .uk-chip { cursor: var(--cursor-link); }
 .usl-record.uk-page .uk-title { justify-content: flex-start; width: auto; padding-left: 0; background: none; font-size: inherit; cursor: var(--cursor-link); }
-.usl-record.uk-page .uk-stage { background: color-mix(in srgb, var(--text-normal) 9%, transparent); }
 .usl-record.uk-page .is-late { color: var(--text-error); }
 .usl-record.uk-page :is(.uk-meta, .uk-fields) { font-size: var(--font-ui-medium); }
 .usl-record.uk-page dl, .usl-record.uk-page dd { margin-block-end: 0; }

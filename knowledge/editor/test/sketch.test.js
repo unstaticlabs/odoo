@@ -82,7 +82,7 @@ test("a line drawn by hand is thicker when its card is larger, and a long title 
     const pen = new Proxy({}, { get: (_, name) => (...args) => (calls.push([name, ...args]), {}), set: () => true });
     const shape = {};
     paint(pen, {
-        x: 10, y: 20, width: 300, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [],
+        x: 10, y: 20, width: 300, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [], chips: [],
         paths: [{ shape, scale: [10, 10], fill: "none", stroke: "#000", thick: 2 }],
         texts: [{ color: "#000", font: "14px serif", opacity: 1, step: 14, bars: [[0, 0, 100, 5]], room: [0, 0, 300, 40] }],
     }, 0.1);
@@ -97,11 +97,23 @@ test("a text crossed out on its card is crossed out in the drawing while it can 
         const calls = [];
         const pen = new Proxy({}, { get: (_, name) => (...args) => (calls.push([name, ...args]), { fontBoundingBoxAscent: 100, width: 300 }), set: () => true });
         const line = { font: "120px serif", color: "#000", opacity: 1, step: 200, bars: [], lines: () => [{ said: "Fait", x: 5, y: 10 }] };
-        paint(pen, { x: 0, y: 0, width: 900, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [], paths: [], texts: [line, { ...line, struck: true }] }, zoom);
+        paint(pen, { x: 0, y: 0, width: 900, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [], chips: [], paths: [], texts: [line, { ...line, struck: true }] }, zoom);
         return calls.filter(([name]) => name === "fillText" || name === "fillRect").map(([name, ...args]) => [name, ...args.map((one) => (typeof one === "number" ? Math.round(one) : one))]);
     };
     assert.deepEqual(drawn(0.1), [["fillText", "Fait", 5, 110], ["fillText", "Fait", 5, 110], ["fillRect", 5, 80, 300, 8]]);
     assert.deepEqual(drawn(0.001), []);
+});
+
+test("a stage keeps its colour in the drawing, under its name", () => {
+    const calls = [];
+    const pen = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: (_, name, value) => calls.push([name, value]) });
+    paint(pen, {
+        x: 10, y: 20, width: 300, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [], paths: [],
+        chips: [{ box: [8, 40, 90, 18], fill: "violet", opacity: 0.8 }],
+        texts: [{ color: "#000", font: "14px serif", opacity: 1, step: 14, bars: [[12, 44, 60, 5]] }],
+    }, 0.1);
+    const seen = calls.filter(([name]) => name === "fillStyle" || name === "fillRect");
+    assert.deepEqual(seen, [["fillStyle", "violet"], ["fillRect", 8, 40, 90, 18], ["fillStyle", "#000"], ["fillRect", 12, 44, 60, 5]]);
 });
 
 test("a card that only moved is not read again", () => {

@@ -80,6 +80,10 @@ Paste the address of any Odoo record, or type **/** and choose **Odoo record**. 
 line it is a card; in a sentence it is a name with its stage. Both show the record as it is
 now. On the card of a task you can change who does it, its deadline and its priority.
 
+The colour of a stage goes from violet to green as the task gets closer to the end of its
+board. **Later** and the folded columns after it are grey. The icon in front of the stage is
+the status of the task: in progress, changes requested, approved, waiting, done or cancelled.
+
 Somebody who cannot open the record sees only its type and number. The task lists the notes
 that show it: click **Notes and canvases** on its form.
 

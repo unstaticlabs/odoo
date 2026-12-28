@@ -28,10 +28,11 @@
 .uk-page .uk-chip { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .uk-page :is(.uk-chip, .uk-live) .uk-quiet { color: var(--un-muted); }
 .uk-page .uk-chip .uk-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--un-link); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--un-link) 45%, transparent); }
-.uk-page .uk-chip .uk-stage { flex: none; font-size: .85em; }
+.uk-page .uk-chip > :is(.uk-stage, .uk-state) { flex: none; font-size: .85em; }
 .uk-page .uk-live { position: relative; padding: 10px 14px; border-radius: 6px; background: var(--un-ground); line-height: 1.5; }
 .uk-page .uk-live .uk-title { max-height: none; padding-right: 108px; font-size: 16px; font-weight: 600; }
-.uk-page .uk-live .uk-meta { margin-top: 2px; opacity: 1; color: var(--un-muted); font-size: 14px; }
+.uk-page .uk-live .uk-meta > * { opacity: 1; }
+.uk-page .uk-live .uk-meta { margin-top: 2px; color: var(--un-muted); font-size: 14px; }
 .uk-page .uk-live .uk-users { margin-left: 0; }
 .uk-page .uk-live .uk-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 24px; margin-top: 4px; font-size: 14px; }
 .uk-page .uk-live .uk-fields dt { flex: none; color: var(--un-muted); opacity: 1; }

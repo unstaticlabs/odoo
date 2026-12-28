@@ -235,13 +235,49 @@ const TextNode = memo(function TextNode({ id, data, selected }) {
     );
 });
 
+// The states of a task in Odoo, each with the sign that Odoo gives it.
+const STATES = {
+    "01_in_progress": ["open"],
+    "02_changes_requested": ["changes", "M8 4.3v4.4M8 11.5v.01"],
+    "03_approved": ["approved"],
+    "1_done": ["done", "M4.9 8.3l2.2 2.2 4-4.7"],
+    "1_canceled": ["canceled", "M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"],
+    "04_waiting_normal": ["waiting", "M4.5 2h7M4.5 14h7M5.5 2v2.5L8 8l2.5-3.5V2M5.5 14v-2.5L8 8l2.5 3.5V14"],
+};
+function State({ state }) {
+    const [look, sign] = STATES[state?.id] || [];
+    return look ? (
+        <svg className={`uk-state is-${look}`} viewBox="0 0 16 16" role="img">
+            <title>{state.name}</title>
+            {look !== "waiting" && <circle cx="8" cy="8" r="6.5" />}
+            {sign && <path d={sign} />}
+        </svg>
+    ) : null;
+}
+
+/** Where a task stands: its state, and its stage in the colour of how far that is in the project. */
+export function Standing({ record: { stage, state } }) {
+    if (!stage) {
+        // Nothing to say of a task that is simply open.
+        return state?.id !== "01_in_progress" && <State state={state} />;
+    }
+    const far = typeof stage.progress === "number";
+    return (
+        <span className={`uk-stage ${far ? "is-step" : ""}`} style={far ? { "--uk-far": stage.progress } : undefined}>
+            <State state={state} />
+            <span className="uk-stage-name">{stage.name}</span>
+        </span>
+    );
+}
+
 /** What a task card says: its title, then where it stands. Without `onOpen` the title is not a button. `staged`: its column says its stage. */
 export function TaskBody({ record, t, onOpen, staged }) {
     const Title = onOpen ? Button : "div";
+    const chip = record.stage && !staged;
     return (
         <>
             <Title className="uk-title" onClick={onOpen} title={onOpen ? t("Open") : record.name}>
-                {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
+                {!chip && <Standing record={{ state: record.state }} />}
                 {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
                 {record.name}
             </Title>
@@ -249,7 +285,7 @@ export function TaskBody({ record, t, onOpen, staged }) {
                 <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
             ) : (
                 <div className="uk-meta">
-                    {record.stage && !staged && <span className="uk-stage">{record.stage.name}</span>}
+                    {chip && <Standing record={record} />}
                     {record.deadline && <span className={record.late ? "is-late" : ""}>{new Date(record.deadline).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" })}</span>}
                     <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
                 </div>

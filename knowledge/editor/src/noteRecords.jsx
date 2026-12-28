@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { TaskFields } from "./bars.jsx";
 import { useEdits } from "./edits.js";
 import { recordKey } from "./model.js";
-import { Button, TaskBody } from "./nodes.jsx";
+import { Button, Standing, TaskBody } from "./nodes.jsx";
 import { TaskPicker } from "./picker.jsx";
 import { useRecords } from "./records.js";
 
@@ -17,8 +17,8 @@ export const leadsToRecord = (sites, url) => sites.some((site) => url.startsWith
 function Inline({ record, t, onOpen }) {
     return (
         <Button className="uk-chip" title={record.kind || t("Open")} onClick={onOpen}>
-            {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}<span className="uk-link">{record.name}</span>
-            {record.stage && <span className="uk-stage">{record.stage.name}</span>}
+            <span className="uk-link">{record.name}</span>
+            <Standing record={record} />
         </Button>
     );
 }
