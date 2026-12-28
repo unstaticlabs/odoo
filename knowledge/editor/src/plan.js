@@ -1069,7 +1069,8 @@ export class LivePlan {
                 this._name(second, target.id, mine);
                 this._name(first, source.id, other);
                 put(second, one.kind, { ...(theirs ? there : now), ...target.fixed, id: target.id });
-                one.said = theirs ? before : said;
+                // What the one that goes away says: _finish() lets it go only as long as it says that.
+                one.said = said;
             }
         }
         for (const { id, was, now } of move.ends) {
