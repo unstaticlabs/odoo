@@ -80,12 +80,12 @@ class ProjectTask(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        popped = []
-        for index, vals in enumerate(vals_list):
+        native_vals_list, popped = [], []
+        for vals in vals_list:
             vals, commands = self._usl_pop_milestone_tasks(vals)
+            native_vals_list.append(vals)
             popped.append(commands)
-            vals_list = [*vals_list[:index], vals, *vals_list[index + 1:]]
-        tasks = super().create(vals_list)
+        tasks = super().create(native_vals_list)
         # Checked once created: a default_ context key or a user default links too.
         linked = tasks.sudo().usl_milestone_id
         self._usl_check_milestone_link(linked.ids)
