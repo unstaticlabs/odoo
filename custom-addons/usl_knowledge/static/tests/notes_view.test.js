@@ -45,6 +45,7 @@ class File extends models.Model {
         usl_folders: "<usl_folders/>",
         usl_columns: "<usl_columns/>",
         list: `<list><field name="name"/></list>`,
+        form: `<form><field name="name"/><field name="kind"/><field name="project_id"/></form>`,
         kanban: `<kanban js_class="usl_knowledge_cards"><field name="kind"/><field name="project_id"/><templates><t t-name="card"><field name="name"/></t></templates></kanban>`,
         search: `<search><field name="search_text" string="Notes"/></search>`,
     };
@@ -748,3 +749,17 @@ test("a new note is made at once in the project of the page", async () => {
     expect.verifySteps([{ name: "", kind: "note", project_id: 1 }]);
     expect(pages()).toEqual(["page of 5 new"]);
 });
+
+for (const view of ["usl_folders", "usl_columns"]) {
+    test.tags("desktop");
+    test(`a file made in a dialog is in the list at once ${view}`, async () => {
+        await open(view);
+        await contains(".btn-secondary:contains(New canvas)").click();
+        await contains(".modal .o_field_widget[name=name] input").edit("Shelves");
+        await contains(".modal .o_form_button_save").click();
+        await still();
+        expect(".modal").toHaveCount(0);
+        expect(rows()).toInclude("Shelves");
+        expect(pages()).toEqual(["page of 5 new"]);
+    });
+}

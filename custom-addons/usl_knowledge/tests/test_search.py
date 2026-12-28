@@ -80,6 +80,14 @@ class TestSearch(NoteCase):
         self.note("The vison coat")
         self.assertEqual([(one["name"], one["relevance"]) for one in self.find("vison")], [("The vison coat", 0.9), ("Vision", 0.5)])
 
+    def test_a_mistake_shows_nothing_of_a_project_one_cannot_open(self):
+        note = self.note("Cerulean relay", "The lamp has a foot pedal.", project=self.private)
+        self.private.message_subscribe(partner_ids=self.member.partner_id.ids)
+        for query in ("Cerulean", "Cerulaen", "foot pedal"):
+            self.assertEqual(self.names(self.find(query)), [note.name], query)
+            self.assertFalse(self.find(query, self.outsider), query)
+            self.assertFalse(self.Files.with_user(self.outsider).search_count([("search_text", "ilike", query)]), query)
+
     def test_a_long_search(self):
         pasted = "Une très longue phrase collée ici. " * 60
         self.note("Glaze", f"Blue takes three weeks to arrive.\n\n{pasted}")
