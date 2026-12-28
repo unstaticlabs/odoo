@@ -35,7 +35,7 @@ export class NewFile extends Component {
             title: kind === "note" ? _t("New note") : _t("New canvas"),
             context: { default_kind: kind, default_project_id: project || false },
             canExpand: false,
-            onRecordSaved: ({ resId: id }) => this.props.open({ id, kind }),
+            onRecordSaved: ({ resId: id }) => this.props.open({ id, kind }, { isMade: true }),
         });
     }
 }
