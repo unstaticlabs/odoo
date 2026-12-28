@@ -90,7 +90,7 @@ class TestCardMilestone(TransactionCase):
         self.assertFalse(self.card.copy().usl_milestone_id)
         self.assertFalse(self.planning.copy().task_ids.usl_milestone_id)
         self.delivery.copy()
-        self.assertEqual(self.env["project.task"].search([("usl_milestone_id", "!=", False)]), self.card)
+        self.assertEqual(self.env["project.task"].search([("usl_milestone_id.project_id", "=", self.delivery.id)]), self.card)
 
     def test_deleting_the_milestone_clears_the_link_and_deleting_the_card_keeps_it(self):
         self.card.usl_milestone_id = self.milestone
@@ -106,13 +106,15 @@ class TestCardMilestone(TransactionCase):
         self.card.usl_milestone_id = self.milestone
         other = self._milestone("[QA Card] Earlier")
         loose, taken = self._task("[QA Card] Loose"), self._task("[QA Card] Taken", other)
-        card = self._card().with_context(default_project_id=self.planning.id, default_stage_id=False)
+        # Defaults of the screen the card was opened from must not reach the tasks.
+        card = self._card().with_context(default_project_id=self.planning.id, default_parent_id=self.card.id)
         card.write({"usl_milestone_task_ids": [
             Command.create({"name": "[QA Card] New"}), Command.link(loose.id), Command.link(taken.id),
         ]})
         tasks = card.usl_milestone_task_ids
         self.assertEqual(set(tasks.mapped("name")), {"[QA Card] New", "[QA Card] Loose", "[QA Card] Taken"})
         self.assertEqual(tasks.project_id, self.delivery)
+        self.assertFalse(tasks.parent_id)
         self.assertEqual(taken.milestone_id, self.milestone, "attaching moves it from the other milestone")
         card.write({"usl_milestone_task_ids": [Command.unlink(loose.id)]})
         self.assertFalse(loose.milestone_id)
