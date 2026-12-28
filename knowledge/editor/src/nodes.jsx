@@ -255,18 +255,21 @@ function State({ state }) {
     ) : null;
 }
 
-/** Where a task stands: its state, and its stage in the colour of how far that is in the project. */
-export function Standing({ record: { stage, state } }) {
+/** Where a task stands: its state, and its stage in the colour of how far that is in the project. `gap`: what separates it from the words before. */
+export function Standing({ record: { stage, state }, gap }) {
     if (!stage) {
         // Nothing to say of a task that is simply open.
-        return state?.id !== "01_in_progress" && <State state={state} />;
+        return STATES[state?.id] && state.id !== "01_in_progress" ? <>{gap}<State state={state} /></> : null;
     }
     const far = typeof stage.progress === "number";
     return (
-        <span className={`uk-stage ${far ? "is-step" : ""}`} style={far ? { "--uk-far": stage.progress } : undefined}>
-            <State state={state} />
-            <span className="uk-stage-name">{stage.name}</span>
-        </span>
+        <>
+            {gap}
+            <span className={`uk-stage ${far ? "is-step" : ""}`} style={far ? { "--uk-far": stage.progress } : undefined}>
+                <State state={state} />
+                <span className="uk-stage-name">{stage.name}</span>
+            </span>
+        </>
     );
 }
 

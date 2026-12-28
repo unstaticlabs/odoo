@@ -14,12 +14,12 @@ const PATHS = /^\/(?:odoo\/(?:[^?#]*\/)?\d+\/?(?:[?#]|$)|(?:web|mail\/view)\b.*[
 export const leadsToRecord = (sites, url) => sites.some((site) => url.startsWith(`${site}/`) && PATHS.test(url.slice(site.length)));
 
 /** In a sentence: its name, and where it stands. Not a <button>, which never goes on the next line as text does. */
-function Inline({ record, t, onOpen }) {
+export function Inline({ record, t, onOpen }) {
     const onKeyDown = (event) => ["Enter", " "].includes(event.key) && (event.preventDefault(), onOpen());
     return (
         <span className="uk-chip" role="button" tabIndex={0} title={record.kind || t("Open")} onClick={onOpen} onKeyDown={onKeyDown}>
-            <span className="uk-link">{record.name}</span>{" "}
-            <Standing record={record} />
+            <span className="uk-link">{record.name}</span>
+            <Standing record={record} gap=" " />
         </span>
     );
 }

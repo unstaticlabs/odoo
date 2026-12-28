@@ -4,12 +4,12 @@ import { test } from "node:test";
 import { build } from "esbuild";
 
 const { outputFiles: [{ text }] } = await build({
-    stdin: { contents: 'export { Standing, TaskBody } from "./src/nodes.jsx"; export { renderToStaticMarkup } from "react-dom/server"; export { createElement } from "react";', resolveDir: new URL("..", import.meta.url).pathname },
+    stdin: { contents: 'export { Standing, TaskBody } from "./src/nodes.jsx"; export { Inline } from "./src/noteRecords.jsx"; export { renderToStaticMarkup } from "react-dom/server"; export { createElement } from "react";', resolveDir: new URL("..", import.meta.url).pathname },
     bundle: true, write: false, format: "cjs", platform: "node", jsx: "automatic",
 });
 const module = { exports: {} };
 new Function("module", "exports", "require", text)(module, module.exports, (await import("node:module")).createRequire(import.meta.url));
-const { Standing, TaskBody, renderToStaticMarkup, createElement } = module.exports;
+const { Standing, TaskBody, Inline, renderToStaticMarkup, createElement } = module.exports;
 
 const state = (id, name) => ({ id, name });
 const stage = (name, progress) => ({ id: 1, name, progress });
@@ -31,6 +31,16 @@ test("without a stage, only a status that is not the usual one shows", () => {
     // What an older server or another model says.
     assert.equal(said({ stage: false }), "");
     assert.match(said({ stage: { id: 1, name: "Doing" } }), /^<span class="uk-stage ?"><span class="uk-stage-name">Doing/);
+});
+
+test("in a sentence, a space comes before where the record stands, and none when nothing follows its name", () => {
+    const link = (record) => renderToStaticMarkup(createElement(Inline, { record: { name: "Build", ...record }, t: (words) => words }));
+    const [open, done] = [state("01_in_progress", "In Progress"), state("1_done", "Done")];
+    for (const record of [{ kind: "Sales Order" }, { state: open }, { state: state("another", "Another") }]) {
+        assert.match(link(record), /<span class="uk-link">Build<\/span><\/span>$/);
+    }
+    assert.match(link({ stage: stage("Doing", 0.5), state: open }), /Build<\/span> <span class="uk-stage/);
+    assert.match(link({ state: done }), /Build<\/span> <svg/);
 });
 
 test("a card says its status once: in its stage, or before its title in a column", () => {
