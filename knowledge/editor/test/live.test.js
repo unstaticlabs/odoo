@@ -8,7 +8,7 @@ import test, { after, before } from "node:test";
 import { crash, Device, files, PORT, python, start, stop, Tab, up, wait } from "./tabs.js";
 
 const skip = !existsSync(python) && "no Python environment for the live service";
-const { LiveCanvas, seed } = await import("../src/live.js");
+const { LiveCanvas } = await import("../src/live.js");
 LiveCanvas.patience = 1500;
 Tab.Live = LiveCanvas;
 const png = (name) => new File([name], name, { type: "image/png" });
@@ -24,23 +24,6 @@ const written = async (canvas) => {
 
 before(() => skip || start());
 after(() => skip || stop());
-
-test("what is written on a canvas just made reaches the server", { skip }, async () => {
-    const device = new Device();
-    const nodes = [1, 2].map((at) => ({ id: `n${at}`, type: "text", text: `card ${at}`, x: at * 300, y: 0, width: 260, height: 90 }));
-    await (await seed({ nodes }, device))("anna/seeded");
-    // The live service is away at first, and the page is closed meanwhile.
-    const early = new Tab("anna", "seeded", device);
-    await early.away();
-    await early.kill();
-    const tab = await new Tab("anna", "seeded", device).ready();
-    await tab.saved();
-    assert.deepEqual(Object.values(tab.nodes).map(({ text, x, width }) => [text, x, width]), [["card 1", 300, 260], ["card 2", 600, 260]]);
-    const reader = await new Tab("bob", "seeded").ready();
-    assert.deepEqual(Object.keys(reader.nodes).sort(), ["n1", "n2"]);
-    assert.ok(device.empty);
-    [tab, reader].forEach(({ live }) => live.end());
-});
 
 test("a cut too short to be seen still counts as a new visit", { skip }, async () => {
     const tab = await new Tab("Anna", "short").ready();

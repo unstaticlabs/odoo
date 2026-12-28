@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server saas~19.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 03:59+0000\n"
-"PO-Revision-Date: 2026-12-24 03:59+0000\n"
+"POT-Creation-Date: 2026-12-27 21:25+0000\n"
+"PO-Revision-Date: 2026-12-27 21:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -24,6 +24,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "A canvas cannot change this in Odoo."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/project_plan.py:0
+msgid "A discussion stays in the project where it began."
 msgstr ""
 
 #. module: usl_knowledge
@@ -662,6 +668,18 @@ msgid "Odoo chooses the file of a note or of a canvas."
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/project_plan.py:0
+msgid "Odoo chooses which canvas is the plan of a project."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Odoo does not answer. This file opens as soon as it does."
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/live_files.js:0
 msgid "Odoo does not answer. Try again."
@@ -698,6 +716,11 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__path
 msgid "Path of the Obsidian file in the shared Git repository."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_canvas__is_plan
+msgid "Plan of its project"
 msgstr ""
 
 #. module: usl_knowledge
@@ -822,6 +845,12 @@ msgid "Side by side"
 msgstr ""
 
 #. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.xml:0
+msgid "Sign in"
+msgstr ""
+
+#. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/live_service.py:0
 msgid ""
@@ -843,6 +872,12 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model,name:usl_knowledge.model_project_task
 msgid "Task"
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_view/plan_sheet.js:0
+msgid "Tasks"
 msgstr ""
 
 #. module: usl_knowledge
@@ -878,6 +913,11 @@ msgstr ""
 msgid ""
 "The canvas service does not answer. People can go on: their work is sent "
 "later."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__is_plan
+msgid "The canvas where all those of the project lie side by side."
 msgstr ""
 
 #. module: usl_knowledge
@@ -926,6 +966,14 @@ msgstr ""
 msgid ""
 "The notes service does not answer, so nothing changed. Try again in a "
 "moment."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/project_plan.py:0
+msgid ""
+"The plan of “%s” stays as long as the project. Remove from it what you no "
+"longer want."
 msgstr ""
 
 #. module: usl_knowledge
@@ -986,14 +1034,6 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-javascript
-#: code:addons/usl_knowledge/static/src/canvas_view/canvas_view.js:0
-msgid ""
-"This browser refuses to keep the tasks on this device. The canvas was not "
-"created."
-msgstr ""
-
-#. module: usl_knowledge
-#. odoo-javascript
 #: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
 msgid "This file was deleted, or you no longer have access to it."
 msgstr ""
@@ -1016,8 +1056,13 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-python
-#: code:addons/usl_knowledge/models/knowledge_note.py:0
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This name is too long for a file. Choose a shorter one."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.constraint,message:usl_knowledge.constraint_usl_knowledge_canvas_plan_unique
+msgid "This project already has a plan."
 msgstr ""
 
 #. module: usl_knowledge
@@ -1192,6 +1237,18 @@ msgstr ""
 msgid ""
 "You can no longer change a note or a canvas. What you wrote there was not "
 "sent."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/canvas_view/plan_sheet.js:0
+msgid "You no longer have access to this canvas."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-javascript
+#: code:addons/usl_knowledge/static/src/file/file_sheet.js:0
+msgid "Your Odoo session has expired. Sign in, then come back here."
 msgstr ""
 
 #. module: usl_knowledge

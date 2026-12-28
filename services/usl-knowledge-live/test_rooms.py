@@ -526,6 +526,23 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             await self.store.commit("New.canvas")
         self.assertFalse(self.store.pending)
 
+    async def test_a_visit_alone_makes_no_file_and_no_commit(self):
+        """Odoo makes the plan of a project as soon as somebody opens it."""
+        for _visit in range(2):
+            room = self.store.room("Studio/Plan.canvas")
+            client = rooms.Client(None, ANNA, can_write=True)
+            room.join(client)
+            room.receive(client, create_sync_message(self.replica(room)))
+            self.assertFalse(room.save_due())
+            room.leave(client)
+            room.save()
+            self.store.to_commit(room)
+            await self.store.commit("Studio/Plan.canvas")
+            # The service starts again in between.
+            self.store = rooms.Store(self.root, self.state)
+        self.assertEqual({file.name for file in self.root.iterdir()}, {".git", "V.canvas"})
+        self.assertFalse(await self.store.git("log", "--all", "--format=%s"))
+
     async def test_unreadable_file_is_never_overwritten(self):
         room = self.store.room("V.canvas")
         (self.root / "V.canvas").write_text("<<<<<<< conflict", "utf-8")

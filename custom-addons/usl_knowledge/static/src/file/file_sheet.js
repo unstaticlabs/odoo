@@ -1,9 +1,11 @@
 /* global USLCanvasEditor */
-import { Component, onMounted, onWillUnmount, status, useRef, useState } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, onWillUpdateProps, status, useRef, useState } from "@odoo/owl";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
+import { rpcBus } from "@web/core/network/rpc";
 import { user } from "@web/core/user";
-import { useService } from "@web/core/utils/hooks";
+import { useBus, useService } from "@web/core/utils/hooks";
+import { useExternalListener } from "@web/owl2/utils";
 
 import { RecordDialog } from "../record_dialog/record_dialog";
 import { Discussion, useDiscussion } from "./discussion";
@@ -27,8 +29,13 @@ export class FileSheet extends Component {
         isNew: { type: Boolean, optional: true },
         openFile: Function,
         // Next to a list of files: what a page of its own does not need.
+        name: { type: String, optional: true },
         openPage: { type: Function, optional: true },
         close: { type: Function, optional: true },
+        // Whether it shows, or is about to.
+        isNear: { type: Boolean, optional: true },
+        // Whether it takes what is typed nowhere in particular.
+        isActive: { type: Function, optional: true },
         // Another name or folder, or gone.
         onChange: { type: Function, optional: true },
         onGone: { type: Function, optional: true },
@@ -41,29 +48,52 @@ export class FileSheet extends Component {
         this.notification = useService("notification");
         this.root = useRef("root");
         this.discussion = useDiscussion();
-        this.state = useState({ canvas: "" });
+        this.state = useState({ canvas: "", problem: null });
         onMounted(() => this.start());
         onWillUnmount(() => this.stop());
+        // A file that could not start does when Odoo answers, or when the person comes back to it.
+        const again = () => this.failed && this.start();
+        // Not after the answer to `start` itself: files without their editor would start each other without end.
+        useBus(rpcBus, "RPC:RESPONSE", ({ detail: { error, data } }) => error || data.params.method === "open_info" || again());
+        useExternalListener(window, "focus", again);
+        onWillUpdateProps(({ isNear }) => isNear && !this.props.isNear && again());
     }
 
     async start() {
         const { id } = this.props;
+        this.failed = false;
         try {
             [this.info] = await Promise.all([this.props.info || this.call("open_info"), loadEditor()]);
         } catch (error) {
             if (status(this) !== "destroyed") {
-                this.props.onGone?.(error.denied ? _t("This file was deleted, or you no longer have access to it.") : error.message);
+                this.failed = !error.denied;
+                this.state.problem = error;
+                error.denied && this.props.onGone?.(_t("This file was deleted, or you no longer have access to it."));
             }
             return;
         }
         if (status(this) === "destroyed") {
             return;
         }
+        this.state.problem = null;
         const isNote = this.info.kind === "note";
         this.state.canvas = isNote ? "" : this.info.name;
         this.editor = isNote ? USLCanvasEditor.mountNote(this.root.el, this.makeNoteHost()) : USLCanvasEditor.mount(this.root.el, this.canvasHost());
         this.left = opened(keyOf(id), this.editor);
         this.props.heading && this.editor.goTo(this.props.heading);
+    }
+
+    get problem() {
+        const { expired, refused, message } = this.state.problem;
+        if (expired) {
+            return _t("Your Odoo session has expired. Sign in, then come back here.");
+        }
+        return refused ? message : _t("Odoo does not answer. This file opens as soon as it does.");
+    }
+
+    // In a new tab: this one holds the changes not sent yet.
+    signIn() {
+        window.open(`/web/login?${new URLSearchParams({ redirect: window.location.pathname })}`, "_blank");
     }
 
     stop() {
@@ -103,8 +133,7 @@ export class FileSheet extends Component {
             choices: choicesOf(this.env),
             searchPeople: (query) => this.call("search_people", query),
             onEnd: (live) => live.getState().saved || tellRefused(this.notification, live),
-            // In a new tab: this one holds the changes not sent yet.
-            signIn: () => window.open(`/web/login?${new URLSearchParams({ redirect: window.location.pathname })}`, "_blank"),
+            signIn: () => this.signIn(),
             notify: (message, type = "danger") => this.notification.add(message, { type }),
         };
     }
@@ -112,6 +141,7 @@ export class FileSheet extends Component {
     canvasHost() {
         return {
             ...this.host(),
+            isActive: () => this.props.isActive?.() ?? true,
             readStages: async () => this.info.stages,
             readMilestones: async () => this.info.milestones,
             previewLink: (url) => this.call("preview_link", url),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { covers, LINED, paint, partOf, placed, written } from "../src/sketch.js";
+import { covers, LINED, movedTo, paint, partOf, placed, written } from "../src/sketch.js";
 
 /** A page where each letter is 10 wide and a line holds `most` letters. A line only breaks at a space, or in a longer word. */
 function text(data, most) {
@@ -102,4 +102,21 @@ test("a text crossed out on its card is crossed out in the drawing while it can 
     };
     assert.deepEqual(drawn(0.1), [["fillText", "Fait", 5, 110], ["fillText", "Fait", 5, 110], ["fillRect", 5, 80, 300, 8]]);
     assert.deepEqual(drawn(0.001), []);
+});
+
+test("a card that only moved is not read again", () => {
+    const before = globalThis.DOMMatrix;
+    globalThis.DOMMatrix = class {
+        constructor(said) {
+            [this.e, this.f] = said.match(/-?[\d.]+/g).map(Number);
+        }
+    };
+    try {
+        const card = { x: 0, y: 0, width: 260, height: 90, level: 1, fill: "red" };
+        const style = { transform: "translate(40px,-12.5px)", width: "260px", height: "90px", zIndex: "7" };
+        assert.deepEqual(movedTo(card, { style }), { ...card, x: 40, y: -12.5, level: 7 });
+        assert.equal(movedTo(card, { style: { ...style, height: "120px" } }), null);
+    } finally {
+        globalThis.DOMMatrix = before;
+    }
 });

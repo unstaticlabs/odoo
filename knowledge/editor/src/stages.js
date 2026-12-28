@@ -20,7 +20,11 @@ export function useStages(live, host, t, fail, { nodes, ready }, { records, keep
         };
         read().catch(fail);
     }, [host]);
-    const moves = useMemo(() => zoneMoves({ live, host, t, fail, keep, nextTurn }), [live, host, keep, nextTurn]);
+    const moves = useMemo(() => {
+        const deps = { live, host, t, fail, keep, nextTurn };
+        // A plan has several files, and cards that go from one to another.
+        return live.moves ? live.moves(deps) : zoneMoves(deps);
+    }, [live, host, keep, nextTurn]);
     useEffect(() => (ready ? moves.start() : undefined), [moves, ready]);
     const [mismatches, zoneCounts] = useMemo(() => {
         const wrong = {};

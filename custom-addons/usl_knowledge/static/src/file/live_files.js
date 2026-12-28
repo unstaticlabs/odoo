@@ -33,10 +33,10 @@ export function opened(key, editor) {
 }
 
 // Not through useService(): changes are still sent after the page is left.
-export const callOdoo = async (env, method, args, context = {}) => {
+export const callModel = async (env, model, method, args, context = {}) => {
     const expired = (value) => open.forEach(({ live }) => live.setExpired(value));
     try {
-        const result = await env.services.orm.silent.call(FILES, method, args, { context: { ...context, usl_knowledge_person: person() } });
+        const result = await env.services.orm.silent.call(model, method, args, { context: { ...context, usl_knowledge_person: person() } });
         expired(false);
         return result;
     } catch (reason) {
@@ -46,6 +46,7 @@ export const callOdoo = async (env, method, args, context = {}) => {
         throw error;
     }
 };
+export const callOdoo = (env, method, args, context) => callModel(env, FILES, method, args, context);
 export const callFile = (env, id, method, args = [], context) => callOdoo(env, method, [[id], ...args], context);
 
 /** What this person chose on the cards of tasks, for all pages of Odoo. */

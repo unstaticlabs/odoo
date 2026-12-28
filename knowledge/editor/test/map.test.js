@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CARD, asks, board, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, numberAt, overlaps, putBack, rowsFor, shown, slot, whereAmI, zoneView } from "../src/map.js";
+import { CARD, asks, columnAt, columnView, counted, dated, firstView, frame, layout, level, moved, numberAt, overlaps, putBack, rowsFor, shown, slot, whereAmI, zoneView } from "../src/map.js";
 
 const column = (key, count) => ({ key: String(key), value: key, title: `Column ${key}`, count });
 const zone = (id, counts, extra = {}) => ({ id, title: `Zone ${id}`, boards: [], columns: counts.map((count, at) => column(at + 1, count)), ...extra });
@@ -37,10 +37,6 @@ test("cards read after the counts make room for themselves", () => {
     assert.deepEqual([read.count, read.columns.map(({ count }) => count), waiting], [91, [90, 2], zones[1]]);
     const [first, second] = layout([read, waiting]).zones[0].columns;
     assert.ok(columns["1:1"].every((_, at) => overlaps(first, { ...slot(first, at), width: CARD[0], height: CARD[1] }) && slot(first, at).x + CARD[0] <= second.x));
-    // Also on the canvas made from it.
-    const cards = Object.fromEntries(columns["1:1"].map((id) => [id, { label: `Task ${id}` }]));
-    const { nodes: [zone1, ...made] } = board(zones[0], { "1:1": columns["1:1"] }, cards, "stage_id", String);
-    assert.ok(made.slice(0, 90).every((card) => card.x + card.width <= zone1.x + zone1.width && card.y + card.height <= zone1.y + zone1.height));
 });
 
 test("a long column goes on beside itself", () => {
@@ -149,24 +145,4 @@ test("fit shows everything, whatever the number", () => {
     const size = { width: 1400, height: 800 };
     const seen = shown(frame(map, size), size);
     assert.ok(seen.x <= 0 && seen.y <= 0 && seen.x + seen.width >= map.width && seen.y + seen.height >= map.height);
-});
-
-test("a canvas made from a zone links its columns to the stages or the milestones", () => {
-    const cards = { 10: { name: "Draw [the] plan", label: "Draw [the] plan" }, 11: { name: "Not for everyone", label: "Task #11" } };
-    const source = { id: 3, title: "Studio", boards: [{ id: 1 }], columns: [{ key: "5", value: 5, title: "Ideas", count: 2 }, { key: "false", value: false, title: "No stage", count: 0 }] };
-    const { nodes } = board(source, { "3:5": [10, 11] }, cards, "stage_id", (id) => `/t/${id}`);
-    const [ideas, first, second, none] = nodes;
-    assert.deepEqual(ideas["x-odoo-zone"], { model: "project.task", field: "stage_id", value: 5 });
-    assert.equal(none["x-odoo-zone"], undefined);
-    assert.deepEqual([first.text, first["x-odoo"]], ["[Draw the plan](/t/10)", { model: "project.task", id: 10 }]);
-    // Everyone on the canvas reads the file, not only who made it.
-    assert.equal(second.text, "[Task #11](/t/11)");
-    for (const card of [first, second]) {
-        assert.ok(card.x >= ideas.x && card.y >= ideas.y && card.y + card.height <= ideas.y + ideas.height);
-    }
-    const links = (from, groupBy) => board(from, {}, cards, groupBy, String).nodes.map((node) => node["x-odoo-zone"]?.value);
-    assert.equal(board(source, { "3:5": [10] }, cards, "milestone_id", String).nodes[0]["x-odoo-zone"].field, "milestone_id");
-    assert.deepEqual(links(source, "milestone_id"), [5, false], "tasks without a milestone have a zone too");
-    assert.deepEqual(links({ ...source, columns: source.columns.slice(1) }, "milestone_id"), [undefined], "a project without milestones");
-    assert.deepEqual(links(source, "priority"), [undefined, undefined]);
 });
