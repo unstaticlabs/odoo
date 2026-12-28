@@ -132,12 +132,19 @@ class Repositories:
 
     async def follow(self, wanted: list[dict]) -> dict:
         """Take the list Odoo holds, bring each repository up to date, and report."""
+        asked = {link["folder"] for link in wanted}
+        if any(folder and self.store.resolve(f"{folder}/a.canvas").parent.parent != self.store.root for folder in asked):
+            raise ValueError("Unexpected folder")
+        async with self.store.git_lock:
+            for folder in asked - {""}:
+                await self._split(folder)
+                if "" in asked:
+                    self._stays_apart(folder).touch()
+        # From here to the new list nothing waits: a merge writes in the former one.
         links = {}
         for link in wanted:
             if link.get("again"):
                 self.later.pop(link["folder"], None)
-            if link["folder"] and self.store.resolve(f"{link['folder']}/a.canvas").parent.parent != self.store.root:
-                raise ValueError("Unexpected folder")
             deleted, since = link.get("deleted", []), link.get("since", {})
             before = self.links.get(link["folder"], {})
             # A note that came back may be deleted again before this list was asked for in between.
@@ -146,11 +153,6 @@ class Repositories:
             links[link["folder"]] = {
                 "url": link["url"], "branch": link["branch"], "deleted": deleted, "since": since, "done": done, "taken": taken,
             }
-        async with self.store.git_lock:
-            for folder in links.keys() - {""}:
-                await self._split(folder)
-                if "" in links:
-                    self._stays_apart(folder).touch()
         if "" in links and "" not in self.links:
             # It takes the folders of the repositories that were removed before.
             self.left.pop("", None)

@@ -1371,6 +1371,15 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.both(studio)
         self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/P.canvas"], ["V.canvas"]))
 
+    async def test_a_list_that_waits_keeps_what_a_merge_settles_meanwhile(self):
+        await self.link(deleted=["Studio/V.canvas"])
+        async with self.store.git_lock:
+            waiting = asyncio.create_task(self.link(deleted=["Studio/V.canvas"]))
+            await asyncio.sleep(0.05)
+            self.links.links["Studio"]["done"] = ["Studio/V.canvas"]
+        await waiting
+        self.assertEqual(self.links.links["Studio"]["done"], ["Studio/V.canvas"])
+
     async def test_what_the_repository_of_all_did_not_get_yet_never_goes_there(self):
         self.push({"Shop/Plan.md": "1"})
         await self.link("")
