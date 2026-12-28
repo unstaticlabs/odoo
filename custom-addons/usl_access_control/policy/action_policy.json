@@ -114932,7 +114932,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
-        "rpc:project.task.write": "9dade96988b1f02042af8ad88d2380d302b0640ffa84b2a9758cf47eba76255a",
+        "rpc:project.task.write": "6afcca33910584edc16be07e811f68d06eff5e8a937ca2fdc1eaeb220bec764d",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -209336,7 +209336,7 @@
       "rationale": "Task creation only normalizes an empty imported priority; existing follower, portal, assignee and company controls retain their previous scope.",
       "reversal_action": "rpc:project.task.unlink",
       "reviewed_digests": {
-        "rpc:project.task.create": "c61c7b38fd3c3fb340132a75ee3207035c4dbd9d331b9ff97fe0d1f5a5c0f756"
+        "rpc:project.task.create": "f657147623fabfc8832fb142214920182f9c52e71b4ac50609f39c99a3b207eb"
       }
     },
     {
@@ -226253,7 +226253,9 @@
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1",
         "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1",
         "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1"
       ],
@@ -226287,11 +226289,17 @@
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": {
           "reachability_proof": "The override hands the caller's own values to the native create under the caller's identity."
         },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1": {
+          "reachability_proof": "sudo reads only the milestone link the new cards ended up with, defaults included, then checks that the caller may write that milestone."
+        },
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": {
           "reachability_proof": "The override hands the caller's own values to the native write under the caller's identity."
         },
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1": {
+          "reachability_proof": "Constraint run by the ORM after a permitted milestone write; it reads the linked cards to compare projects and returns nothing."
+        },
         "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": {
-          "reachability_proof": "Private search helper. sudo collects linked milestone ids for cards the caller already named; milestone record rules still filter the result."
+          "reachability_proof": "Private search helper. A text or card condition searches cards as the caller; for card ids or no card, sudo collects linked milestone ids. Milestone record rules filter the result."
         },
         "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1": {
           "reachability_proof": "Reached only through the wizard's classified action_create; the milestone create and the card write run as the caller."
@@ -226302,13 +226310,15 @@
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._check_usl_milestone_is_elsewhere:sudo:1": "b22271e770d5d6ef5b6e3673734ef5ce7c577173dc7aeab9964253dc8e4ec3b3",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:1": "25014b7ba5f610ae7d7c849e1748928404dd088339ef83d56ec4a7d9b7a7d0b8",
         "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:2": "9ef96af886a2409c40e0e9459d49689bce719d0f8ba659e915b68689f8cce0f1",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_create:1": "ab8f7fb2516f76222d3045708cac2b2e7d914dc956d706ebd9ed9dbb45166f45",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1": "ab37a22e649db1c6ce36235df2bb993760c718e1b0996dd05c6d24506ac25153",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2": "19d142ab904ed954f34b5e78a216c377cb0648e400715331902c31dff1ca17f8",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3": "26013a923a63703fc7e632e50330d2917e7ef260840b9308150ce6e316bcb4f2",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": "90f66ca76e9b18a318faceb49602b9348bacb44020fc9df4feeae2a8c7e35fd6",
-        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": "a9eaa09fc2405a09eac6bf9c3c269f906b2036149b53a886e63d6de19d0f3df8",
-        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": "faacafcac7897adcc323a5f56dcf6eafe0661c5d2a887655e667ca2d45152cca",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_create:1": "b4997a6f96cae49cffb130424c0f377f9914a724289e6db4dbc626267ea98fc2",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1": "ce1bdfd6a11af1395d0bd9745828997a183a49f8717ac3b3cfc0952442fe67bb",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2": "c727d21f69e3905a78f6884158d6dd3d204ad2fa1f3ca59aa826263c919680ae",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3": "2d9efe07f2250bf9e3ca92f57e52eae2b7b73d54fff8f5fb540cf0d4461f36c1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": "6d68751fc0b5f56bd73686ec9704150efba82939c999317856cb86b21b0ce40d",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1": "f67b7cdac029c444230b6a296b8d95ac6e844e131a2d69388f01e14ab404e2da",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": "c48a6f3b87b232d6930f1184dcbd5ddb6ddb7ca1d8b26d6385ac50314cdd7543",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1": "33acf874167332b080bd8f4000b44b290f7b8fb25a4a831a2205317dc7b9defa",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": "5e058d1f13f6b750eef85e4e314cd59e8c9e076a398b5505c554a126c22a0dde",
         "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1": "a6d238bbbca5890c5eba8f254023677f946a2d3a8832fd15ee972d8319a6dfc4"
       }
     }

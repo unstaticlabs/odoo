@@ -877983,7 +877983,7 @@
           "path": "addons/project/models/project_milestone.py"
         },
         {
-          "line": 44,
+          "line": 57,
           "path": "custom-addons/usl_project/models/project_milestone.py"
         },
         {
@@ -896765,7 +896765,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 145,
+          "line": 156,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         },
         {
@@ -896832,7 +896832,7 @@
       "sinks": [],
       "sources": [
         {
-          "line": 162,
+          "line": 173,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         },
         {
@@ -898957,6 +898957,7 @@
       "delegates": [
         "rpc:mail.thread.with_context",
         "rpc:project.milestone.browse",
+        "rpc:project.milestone.invalidate_model",
         "rpc:project.project.browse",
         "rpc:project.project.sudo",
         "rpc:project.task.browse",
@@ -898965,7 +898966,7 @@
         "rpc:project.task.with_context",
         "rpc:usl.agent.sudo"
       ],
-      "digest": "c61c7b38fd3c3fb340132a75ee3207035c4dbd9d331b9ff97fe0d1f5a5c0f756",
+      "digest": "f657147623fabfc8832fb142214920182f9c52e71b4ac50609f39c99a3b207eb",
       "guards": [],
       "key": "rpc:project.task.create",
       "kind": "rpc",
@@ -898985,7 +898986,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "3830eb5de52342983d30d27eb9344ce28fb4991a69dbe1fa26558fcf46333771",
+      "runtime_digest": "5a6e7f75c3e73e724e0f79a10e51ab1b141e1251c4a097da5826cf686679eae3",
       "sinks": [
         "message_send",
         "orm_create",
@@ -899049,6 +899050,7 @@
       "unresolved_delegates": [
         "rpc:mail.thread.with_context",
         "rpc:project.milestone.browse",
+        "rpc:project.milestone.invalidate_model",
         "rpc:project.project.browse",
         "rpc:project.project.sudo",
         "rpc:project.task.browse",
@@ -909468,6 +909470,7 @@
         "rpc:mail.activity.mixin.sudo",
         "rpc:mail.thread.with_context",
         "rpc:project.milestone.browse",
+        "rpc:project.milestone.invalidate_model",
         "rpc:project.project.browse",
         "rpc:project.project.sudo",
         "rpc:project.task.browse",
@@ -909487,7 +909490,7 @@
         "rpc:usl.agent.sudo",
         "rpc:usl.document.link.sudo"
       ],
-      "digest": "9dade96988b1f02042af8ad88d2380d302b0640ffa84b2a9758cf47eba76255a",
+      "digest": "6afcca33910584edc16be07e811f68d06eff5e8a937ca2fdc1eaeb220bec764d",
       "guards": [],
       "key": "rpc:project.task.write",
       "kind": "rpc",
@@ -909509,7 +909512,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "f093ab72bf2c1d1a6102e94ba374640df934d020d2d4b1c2b59790567088381b",
+      "runtime_digest": "19e2985961717f887ed1f5524c98c74b29e7769645c1a12d9e3f2346dc7cb939",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -909573,7 +909576,7 @@
           "path": "custom-addons/usl_access_control/models/base.py"
         },
         {
-          "line": 94,
+          "line": 98,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         },
         {
@@ -909634,6 +909637,7 @@
         "rpc:mail.activity.mixin.sudo",
         "rpc:mail.thread.with_context",
         "rpc:project.milestone.browse",
+        "rpc:project.milestone.invalidate_model",
         "rpc:project.project.browse",
         "rpc:project.project.sudo",
         "rpc:project.task.browse",
@@ -1495438,7 +1495442,7 @@
       ],
       "sources": [
         {
-          "line": 18,
+          "line": 19,
           "path": "custom-addons/usl_project/wizard/milestone_create.py"
         },
         {
@@ -1726295,7 +1726299,7 @@
       ]
     },
     {
-      "digest": "ab8f7fb2516f76222d3045708cac2b2e7d914dc956d706ebd9ed9dbb45166f45",
+      "digest": "b4997a6f96cae49cffb130424c0f377f9914a724289e6db4dbc626267ea98fc2",
       "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1726304,13 +1726308,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 105,
+          "line": 111,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         }
       ]
     },
     {
-      "digest": "ab37a22e649db1c6ce36235df2bb993760c718e1b0996dd05c6d24506ac25153",
+      "digest": "ce1bdfd6a11af1395d0bd9745828997a183a49f8717ac3b3cfc0952442fe67bb",
       "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1726319,13 +1726323,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 105,
+          "line": 111,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         }
       ]
     },
     {
-      "digest": "19d142ab904ed954f34b5e78a216c377cb0648e400715331902c31dff1ca17f8",
+      "digest": "c727d21f69e3905a78f6884158d6dd3d204ad2fa1f3ca59aa826263c919680ae",
       "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2",
       "kind": "sink",
       "modules": [
@@ -1726334,13 +1726338,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 105,
+          "line": 111,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         }
       ]
     },
     {
-      "digest": "26013a923a63703fc7e632e50330d2917e7ef260840b9308150ce6e316bcb4f2",
+      "digest": "2d9efe07f2250bf9e3ca92f57e52eae2b7b73d54fff8f5fb540cf0d4461f36c1",
       "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3",
       "kind": "sink",
       "modules": [
@@ -1726349,13 +1726353,13 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 105,
+          "line": 111,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         }
       ]
     },
     {
-      "digest": "90f66ca76e9b18a318faceb49602b9348bacb44020fc9df4feeae2a8c7e35fd6",
+      "digest": "6d68751fc0b5f56bd73686ec9704150efba82939c999317856cb86b21b0ce40d",
       "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1726373,7 +1726377,25 @@
       ]
     },
     {
-      "digest": "a9eaa09fc2405a09eac6bf9c3c269f906b2036149b53a886e63d6de19d0f3df8",
+      "digest": "f67b7cdac029c444230b6a296b8d95ac6e844e131a2d69388f01e14ab404e2da",
+      "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_project"
+      ],
+      "parents": [
+        "rpc:project.task.create"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 82,
+          "path": "custom-addons/usl_project/models/card_milestone.py"
+        }
+      ]
+    },
+    {
+      "digest": "c48a6f3b87b232d6930f1184dcbd5ddb6ddb7ca1d8b26d6385ac50314cdd7543",
       "key": "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1726385,7 +1726407,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 94,
+          "line": 98,
           "path": "custom-addons/usl_project/models/card_milestone.py"
         }
       ]
@@ -1726916,7 +1726938,22 @@
       ]
     },
     {
-      "digest": "faacafcac7897adcc323a5f56dcf6eafe0661c5d2a887655e667ca2d45152cca",
+      "digest": "33acf874167332b080bd8f4000b44b290f7b8fb25a4a831a2205317dc7b9defa",
+      "key": "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_project"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 23,
+          "path": "custom-addons/usl_project/models/project_milestone.py"
+        }
+      ]
+    },
+    {
+      "digest": "5e058d1f13f6b750eef85e4e314cd59e8c9e076a398b5505c554a126c22a0dde",
       "key": "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1726925,7 +1726962,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 22,
+          "line": 29,
           "path": "custom-addons/usl_project/models/project_milestone.py"
         }
       ]
@@ -1727852,7 +1727889,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 18,
+          "line": 19,
           "path": "custom-addons/usl_project/wizard/milestone_create.py"
         }
       ]
@@ -1797327,7 +1797364,7 @@
       "manifest_sha256": "270260ffcd12bac477f44a067cbfb73b66d465468bf9e64abf845320b943b8f1",
       "name": "usl_project",
       "origin": "custom",
-      "source_sha256": "58acc1ff6f5244a8cff2d6edb625dfd994b8883d8050d1669427b0ca4dd5a29c",
+      "source_sha256": "389da8c04d465634cdcf2e2224a6485e9e7519ffd7d200d02295b7a7266fe146",
       "version": "saas~19.3.1.0.29"
     },
     {
