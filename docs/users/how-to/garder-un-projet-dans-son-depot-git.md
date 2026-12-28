@@ -72,9 +72,14 @@ envoyez-les comme d’habitude, ou laissez un plugin Git d’Obsidian le faire.
   l’ancien depuis Odoo.
 - **Un canvas que personne ne peut plus ouvrir**, souvent après une fusion faite à la
   main, reprend la version d’Odoo. Le commit le dit, et Git garde l’autre version.
-- **Une note** est toujours celle de Git.
+- **Une note** fusionne mot par mot, même pendant que des personnes y écrivent. Si
+  personne ne l’a changée dans Odoo, elle est celle de Git.
+- **Une note supprimée dans Git** quitte aussi Odoo, sauf si quelqu’un l’a changée dans
+  Odoo entre-temps.
+- **Une note renommée dans Git** prend son nouveau nom dans Odoo quand presque tout son
+  texte est le même.
 - **Un mot de passe à retirer de l’historique de Git** : supprimez-le d’abord dans
-  Odoo. Ce qu’un canvas dit encore revient.
+  Odoo. Ce qu’un canvas dit encore revient, comme une note changée dans Odoo.
 
 ## Quand il y a quelque chose à régler
 
@@ -93,10 +98,13 @@ temps, et part dès que le dépôt répond.
 | Serveur Git changé | Demandez à la personne qui gère le serveur Git pourquoi il montre une autre identité, puis retirez le dépôt dans Odoo et ajoutez-le à nouveau |
 
 Vous pouvez changer l’adresse d’un dépôt. Les canvas partent vers la
-nouvelle ; les notes et l’historique de la précédente n’y vont pas. Sur GitHub, une
+nouvelle, avec les notes écrites ou changées dans Odoo. Les autres notes quittent
+Odoo, et restent dans le précédent dépôt avec l’historique. Pour les garder dans Odoo,
+copiez-les d’abord dans le nouveau. Sur GitHub, une
 clé n’ouvre qu’un dépôt : retirez-la du précédent avant de l’ajouter au nouveau.
 
 Pour passer d’un dépôt par projet à un seul pour tous, retirez les premiers dans
-Odoo, puis ajoutez le nouveau. Les canvas y partent. Copiez les notes vous-même, et
-retirez les anciens sous-modules de votre coffre. Les versions précédentes des canvas
-restent dans les anciens dépôts.
+Odoo, puis ajoutez le nouveau. Les canvas et toutes les notes y partent, avec les images
+qu’ils montrent : qui peut ouvrir le nouveau dépôt les lit. Copiez les autres fichiers
+vous-même, et retirez les anciens sous-modules de votre coffre. Les versions précédentes des canvas et
+des notes restent dans les anciens dépôts.

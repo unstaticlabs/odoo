@@ -1254,6 +1254,17 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.link("", url=everything)
         self.assertIn("A live", self.in_git("Studio/V.canvas", team=everything))
 
+    async def test_all_the_notes_of_a_project_go_to_the_repository_of_all(self):
+        self.push({"Theirs.md": "one\n", "Edited.md": "two\n", "table.csv": "a,b\n"})
+        await self.link()
+        Page(self.store.room("Studio/Edited.md")).type("from Odoo: ")
+        await self.link()
+        await self.links.follow([])
+        everything = self.other_team({"README.md": "all\n"})
+        self.assertIsNone((await self.link("", url=everything))["problem"])
+        self.assertEqual(self.in_git(team=everything), ["README.md", "Studio/Edited.md", "Studio/Theirs.md"])
+        self.assertEqual(self.note("Theirs.md"), "one\n")
+
     async def test_from_all_projects_to_one_and_back_without_a_restart(self):
         self.push({"Shop/P.canvas": canvas(note("p", "P")), "Studio/V.canvas": canvas(note("a", "A"))})
         everything, studio = self.team, self.other_team({})
