@@ -18,10 +18,10 @@ class ProjectTask(models.Model):
         help="The milestone of another project that delivers this card.",
     )
     usl_show_milestone_tab = fields.Boolean(
-        compute="_compute_usl_milestone", compute_sudo=False,
+        string="Show Milestone Tab", compute="_compute_usl_milestone", compute_sudo=False,
     )
     usl_milestone_project_id = fields.Many2one(
-        "project.project", compute="_compute_usl_milestone", compute_sudo=False,
+        "project.project", string="Milestone Project", compute="_compute_usl_milestone", compute_sudo=False,
     )
     usl_milestone_deadline = fields.Date(
         string="Milestone Deadline", compute="_compute_usl_milestone", compute_sudo=False,
@@ -33,7 +33,7 @@ class ProjectTask(models.Model):
         compute_sudo=False, readonly=False,
     )
     usl_milestone_closed_count = fields.Integer(
-        compute="_compute_usl_milestone", compute_sudo=False,
+        string="Closed Milestone Tasks", compute="_compute_usl_milestone", compute_sudo=False,
     )
 
     _usl_milestone_unique = models.Constraint(
