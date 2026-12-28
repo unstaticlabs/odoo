@@ -75,6 +75,18 @@ python history.py "Project/Vision.canvas" "2026-12-22 21:40"
 `.github/workflows/knowledge-live-image.yml` publishes the image. It runs outside
 the Odoo release: a release replaces its volumes, and the files must stay.
 
+## Two kinds of repositories
+
+Odoo can give one repository for all projects, and a repository of its own to some of them.
+A project with its own one is a clone inside the shared folder:
+
+- Its notes, canvases and images go to its own repository only. When it had files in the
+  shared one, they leave it with the next synchronisation; the history there keeps them.
+- A file that somebody puts under its name in the shared repository stays there. It
+  changes nothing here.
+- After its repository is removed in Odoo, its files stay on this server only: the
+  shared repository does not take them. A shared repository that is added later does.
+
 ## A live document
 
 `/live` speaks the Yjs protocols (`y-protocols` sync and awareness, passed on as they

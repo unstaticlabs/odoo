@@ -51,11 +51,9 @@ msgstr "Une fiche n’apparaît qu’une fois par canvas."
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
-"A repository for all projects cannot be used together with another one. "
-"Remove first: %s."
+"There is already a repository for all projects. Remove it first: %s."
 msgstr ""
-"Un dépôt pour tous les projets ne peut pas être utilisé avec un autre dépôt."
-" Retirez d’abord : %s."
+"Il y a déjà un dépôt pour tous les projets. Retirez-le d’abord : %s."
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__name
@@ -1036,12 +1034,8 @@ msgstr "Le projet n’a plus le jalon de cette zone."
 #. module: usl_knowledge
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
-msgid ""
-"The project “%s” already has this repository. Use another one, or one "
-"repository for all projects."
-msgstr ""
-"Le projet « %s » a déjà ce dépôt. Prenez-en un autre, ou un seul dépôt pour "
-"tous les projets."
+msgid "“%s” already has this repository. Use another one."
+msgstr "« %s » a déjà ce dépôt. Prenez-en un autre."
 
 #. module: usl_knowledge
 #. odoo-python
@@ -1263,8 +1257,11 @@ msgstr "Toute personne qui a accès au projet a accès à ses canvas."
 #. module: usl_knowledge
 #: model_terms:ir.ui.view,arch_db:usl_knowledge.repository_view_form
 msgid ""
-"Whoever can open this repository can read the canvases of all projects."
-msgstr "Qui peut ouvrir ce dépôt peut lire les canvas de tous les projets."
+"Whoever can open this repository can read the notes and canvases of all "
+"projects that have no repository of their own."
+msgstr ""
+"Qui peut ouvrir ce dépôt peut lire les notes et les canvas de tous les "
+"projets qui n’ont pas leur propre dépôt."
 
 #. module: usl_knowledge
 #. odoo-python

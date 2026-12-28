@@ -2,7 +2,7 @@
 
 Odoo says which folder goes with which repository. An empty name is the shared
 folder itself, with the folders of all projects; any other one is a clone of its
-own inside it. Both ways: what people write on a canvas or in a note is pushed, and
+own inside it, and the shared one then leaves that folder alone. Both ways: what people write on a canvas or in a note is pushed, and
 what comes from Git is merged into it, live.
 """
 
@@ -143,7 +143,14 @@ class Repositories:
             # A note that came back may be deleted again before this list was asked for in between.
             same = {path for path in deleted if since.get(path) == before.get("since", {}).get(path)}
             done, taken = [[path for path in before.get(state, []) if path in same] for state in ("done", "taken")]
-            links[link["folder"]] = {"url": link["url"], "branch": link["branch"], "deleted": deleted, "since": since, "done": done, "taken": taken}
+            links[link["folder"]] = {
+                "url": link["url"], "branch": link["branch"], "deleted": deleted, "since": since, "done": done, "taken": taken,
+                # The shared repository takes the folders without a repository only when it is new. A folder
+                # whose own one is removed later may hold what its readers alone may read.
+                "take": before.get("take", False) if before else True,
+            }
+        if "" in links and "" not in self.links:
+            self.left.pop("", None)
         changed = [folder for folder, link in self.links.items() if not same_place(link, links.get(folder))]
         self.links = links
         self._keep_links()
@@ -192,7 +199,9 @@ class Repositories:
 
     async def report(self, folder: str) -> dict:
         waiting = self._to_delete(folder)
+        apart = self._apart(folder)
         found = (str(file.relative_to(self.store.root)) for file in (self.store.root / folder).rglob("*.canvas") if file.is_file())
+        found = (path for path in found if top(path) not in apart)
         return {
             "key": await self.public_key(folder),
             **self.outcome.get(folder, {"problem": "running", "detail": ""}),
@@ -307,24 +316,26 @@ class Repositories:
         (store.root / folder).mkdir(parents=True, exist_ok=True)
         async with store.git_lock:
             if folder not in self.left:
-                if folder:
-                    # The shared repository takes this folder back when it comes back.
-                    self.left.pop("", None)
+                if folder and not (store.root / folder / ".git").exists():
+                    await self._finish("")
                     # Its history went on in the shared folder until now.
                     await store.git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", folder)
                     if await store.git("diff", "--cached", "--name-only", "--", folder):
                         await store.git("commit", "--quiet", "--author", identity(SERVICE), "-m", f"docs: {folder} has its own repository")
-                else:
+                elif not folder and self.links[""].get("take"):
                     await self._take_back()
+                    self.links[""]["take"] = False
+                    self._keep_links()
                 await store.start_git(folder)
                 head = await self._ask(folder, "rev-parse", "--verify", "--quiet", "HEAD")
-                refused = {name for name in await self._files(folder, head) if not self._fits(folder, name)}
+                apart = self._apart(folder)
+                refused = {name for name in await self._files(folder, head) if top(name) not in apart and not self._fits(folder, name)}
                 self.left[folder] = refused | await asyncio.to_thread(self._unreadable, folder)
             await self._finish(folder)
 
     async def _take_back(self) -> None:
         """Put the folders whose own repository was removed in Odoo in the shared one."""
-        for folder in self.store.folders()[1:]:
+        for folder in self._apart("") - self.links.keys():
             await self._finish(folder)
             # Nothing is thrown away: its history stays on this server.
             aside = self.home / "removed" / f"{folder} {time.time_ns()}"
@@ -332,14 +343,20 @@ class Repositories:
             shutil.move(self.store.root / folder / ".git", aside)
             self.left.pop(folder, None)
 
+    def _apart(self, folder: str) -> set[str]:
+        """The folders in this one that have a repository of their own: none of their files is for this one."""
+        return set() if folder else {*self.store.folders()[1:]}
+
     def _fits(self, folder: str, name: str) -> bool:
         """Whether a disk takes this name: another system may accept longer ones."""
         path = self.store.root / folder / ".git" / "usl-incoming" / name
         return len(os.fsencode(path)) < 4096 and all(len(os.fsencode(part)) < 256 for part in path.parts)
 
     def _unreadable(self, folder: str) -> set[str]:
+        apart = self._apart(folder)
         files = [file for file in (self.store.root / folder).rglob("*.canvas") if file.is_file()]
         names = {str(file.relative_to(self.store.root / folder)): file for file in files}
+        names = {name: file for name, file in names.items() if top(name) not in apart}
         return {name for name, file in names.items() if self.store.shared(PurePosixPath(folder, name)) and not readable(file)}
 
     async def _ask(self, folder: str, *arguments: str) -> str | None:
@@ -405,6 +422,8 @@ class Repositories:
         here, there = await self._files(folder, "HEAD"), await self._files(folder, theirs)
         # Never from a project to another one: other people read it.
         pairs = {old: new for old, new in zip(olds, news, strict=False) if is_note(old) and is_note(new) and len({path_of(folder, name).split("/")[0] for name in (old, new)}) == 1}
+        apart = self._apart(folder)
+        pairs = {old: new for old, new in pairs.items() if top(new) not in apart}
         taken = {*pairs.values()}
         pairs = {old: new for old, new in pairs.items() if old not in there or old in taken}
         order: list[str] = []
@@ -468,6 +487,11 @@ class Repositories:
         ours, both = [await self._ask(folder, "rev-parse", "--verify", "--quiet", version) for version in ("HEAD", BOTH)]
         base = await self._ask(folder, "merge-base", ours, theirs) if ours and theirs else None
         here, there, then = [await self._files(folder, version) for version in (ours, theirs, base)]
+        apart = self._apart(folder)
+        # Those that were here before their folder had its own repository leave. What somebody puts there
+        # in Git later stays as it is, and nothing here changes with it.
+        left = {name for name, file in there.items() if top(name) in apart and name not in here and file == then.get(name)}
+        here, there, then = [{name: file for name, file in side.items() if top(name) not in apart} for side in (here, there, then)]
         then = named(then)
         same_address = ours and await self._ask(folder, "config", "--get", ORIGIN) == link["url"]
         goes_on = not both or bool(theirs and await after(both, theirs))
@@ -563,7 +587,7 @@ class Repositories:
         if clash := (kept & folders(there)) | (folders(kept) & there.keys()):
             raise RuntimeError(f"{min(clash)} is a file on one side and a folder on the other. Rename it in Git.")
         rows = [f"{mode} {content}\t{name}" for name, (mode, content) in ours_only.items()]
-        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone | unused | moved.keys()])
+        await git("update-index", "-z", "--replace", "--index-info", lines=rows + [f"0 {'0' * 40}\t{name}" for name in gone | unused | moved.keys() | left])
         there_now = [name for name in brought if (store.root / folder / name).exists()]
         await git("add", "--force", "--pathspec-from-file=-", "--pathspec-file-nul", lines=there_now)
         content = await git("write-tree")
@@ -590,6 +614,7 @@ class Repositories:
         # What Git changed and nobody here did, or what is missing here.
         submodules = {name for name, file in there.items() if file[0] == SUBMODULE}
         differ = {*(await store.git("ls-files", "-z", "--modified", at=folder)).split("\0")} - {"", *submodules}
+        differ = {name for name in differ if top(name) not in apart}
         lives = {name for name in differ if name in ours_only or name in brought or (name.endswith(".canvas") and shared(name))}
         # Changed on the disk a moment ago.
         lives |= {name for name in differ if name in mine and is_note(name) and mine[name] == there.get(name)}
@@ -749,6 +774,11 @@ class Repositories:
             file.unlink(missing_ok=True)
         with contextlib.suppress(OSError):
             os.removedirs(file.parent)
+
+
+def top(name: str) -> str:
+    """The first folder of a file."""
+    return name.partition("/")[0]
 
 
 def folders(names) -> set[str]:

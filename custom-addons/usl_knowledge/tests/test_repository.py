@@ -284,17 +284,34 @@ class TestRepository(TransactionCase, CronMixinCase):
         self.assertEqual(found("fr_FR"), {"Direction": renamed, "Kinkajou Ops": ops})
         self.assertTrue(everything.exists())
 
-    def test_the_repository_of_all_projects_is_the_only_one(self):
-        mine = self.link()
-        with self.assertRaisesRegex(ValidationError, "demo/studio"), self.cr.savepoint():
-            self.link(project_id=False, url="git@github.com:demo/knowledge.git")
-        mine.unlink()
-        self.Repository.create({"url": "git@github.com:demo/knowledge.git"})
-        self.assertTrue(mine.exists(), "its folder stays kept")
-        with self.assertRaisesRegex(ValidationError, "demo/knowledge"), self.cr.savepoint():
-            self.link()
+    def test_a_project_has_its_own_repository_beside_the_one_of_all(self):
+        Canvas = self.env["usl.knowledge.canvas"]
+        mine, other = Canvas.create([{"name": "Old", "project_id": project.id} for project in (self.project, self.other)])
+        paths = mine.path, other.path
+        (mine | other).unlink()
+        everything = self.link(project_id=False, url="git@github.com:demo/knowledge.git")
+        self.assertLessEqual({*paths}, {*self.asked[-1][0]["deleted"]})
+        self.said["Studio"] = {"canvases": ["Studio/Plan.canvas"]}
+        own = self.link()
+        sent = {each["folder"]: each for each in self.asked[-1]}
+        self.assertEqual({folder: each["url"] for folder, each in sent.items()}, {"": everything.url, "Studio": own.url})
+        # Each one hears of its own files only.
+        self.assertEqual(sent["Studio"]["deleted"], [paths[0]])
+        self.assertIn(paths[1], sent[""]["deleted"])
+        self.assertNotIn(paths[0], sent[""]["deleted"])
+        self.assertEqual(Canvas.search([("path", "=", "Studio/Plan.canvas")]).project_id, self.project)
+        own.unlink()
+        self.assertEqual([each["folder"] for each in self.asked[-1]], [""])
+
+    def test_one_repository_is_for_all_projects_and_no_one_shares_an_address(self):
+        self.link(project_id=False, url="git@github.com:demo/knowledge.git")
         with self.assertRaisesRegex(ValidationError, "demo/knowledge"), self.cr.savepoint():
             self.link(project_id=False, url="git@github.com:demo/second.git")
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.link(url="git@github.com:demo/knowledge.git")
+        mine = self.link()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            mine.url = "https://github.com/demo/knowledge"
 
     def test_a_canvas_deleted_in_odoo_leaves_soon(self):
         canvas = self.env["usl.knowledge.canvas"].create({"name": "Vision", "project_id": self.project.id})

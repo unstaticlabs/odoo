@@ -138,9 +138,12 @@ class KnowledgeCanvas(models.Model):
 
     @api.model
     def _deleted_in(self, folder):
-        """The canvases deleted in Odoo whose file was in this folder, or in any one."""
+        """The canvases deleted in Odoo whose file was in this folder, or in any one without a repository of its own."""
         deleted = self.with_context(active_test=False).search([("project_id", "=", False)])
-        return deleted.filtered(lambda canvas: not folder or canvas.path.startswith(f"{folder}/"))
+        if folder:
+            return deleted.filtered(lambda canvas: canvas.path.startswith(f"{folder}/"))
+        own = {*self.env["usl.knowledge.repository"].sudo().search([("project_id", "!=", False)]).mapped("folder")}
+        return deleted.filtered(lambda canvas: canvas.path.split("/")[0] not in own)
 
     @api.model
     def _folder_project(self, folder):
