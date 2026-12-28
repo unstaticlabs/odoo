@@ -1038,3 +1038,8 @@ msgstr "Projet du jalon"
 #: model:ir.model.fields,field_description:usl_project.field_project_task__usl_show_milestone_tab
 msgid "Show Milestone Tab"
 msgstr "Afficher l’onglet Jalon"
+
+#. module: usl_project
+#: model_terms:ir.ui.view,arch_db:usl_project.usl_project_milestone_create_form
+msgid "Creates the milestone in the chosen project and links it to this card."
+msgstr "Crée le jalon dans le projet choisi et le relie à cette carte."

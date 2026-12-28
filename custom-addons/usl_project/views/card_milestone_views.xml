@@ -101,7 +101,7 @@
                     <field name="deadline"/>
                 </group>
                 <footer>
-                    <button name="action_create" type="object" string="Create milestone" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_create" type="object" string="Create milestone" class="btn-primary" data-hotkey="q" help="Creates the milestone in the chosen project and links it to this card."/>
                     <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>
