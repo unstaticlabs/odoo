@@ -214,6 +214,29 @@ class TestCardMilestone(TransactionCase):
                 "name": "[QA Card] Probe", "project_id": self.planning.id, "usl_milestone_id": secret.id,
             })
 
+    def test_writing_the_list_needs_the_right_to_write_the_card(self):
+        self.card.usl_milestone_id = self.milestone
+        task = self._task("[QA Card] Kept", self.milestone)
+        self.env["ir.rule"].create({
+            "name": "[QA Card] Planning is read only", "model_id": self.env.ref("project.model_project_task").id,
+            "domain_force": f"[('project_id', '!=', {self.planning.id})]", "perm_read": False,
+        })
+        with self.assertRaises(AccessError):
+            self._card().write({"usl_milestone_task_ids": [Command.unlink(task.id)]})
+        self.assertEqual(task.milestone_id, self.milestone)
+
+    def test_a_portal_collaborator_changes_no_task_through_the_list(self):
+        portal = new_test_user(self.env, "qa.card.collaborator", groups="base.group_portal")
+        self.planning.privacy_visibility = "portal"
+        self.planning.message_subscribe(portal.partner_id.ids)
+        self.env["project.collaborator"].create({"project_id": self.planning.id, "partner_id": portal.partner_id.id})
+        self.card.usl_milestone_id = self.milestone
+        kept, loose = self._task("[QA Card] Kept", self.milestone), self._task("[QA Card] Loose")
+        for command in (Command.unlink(kept.id), Command.link(loose.id), Command.create({"name": "[QA Card] No"})):
+            with self.assertRaises(AccessError), self.env.cr.savepoint():
+                self._card(portal).write({"usl_milestone_task_ids": [command]})
+        self.assertEqual(self.env["project.task"].search([("milestone_id", "=", self.milestone.id)]), kept)
+
     def test_the_portal_reads_none_of_it(self):
         portal = new_test_user(self.env, "qa.card.portal", groups="base.group_portal")
         task_fields = self.env["project.task"].with_user(portal)

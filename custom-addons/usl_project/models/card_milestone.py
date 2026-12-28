@@ -75,7 +75,6 @@ class ProjectTask(models.Model):
     def _usl_pop_milestone_tasks(self, vals):
         if "usl_milestone_task_ids" not in vals:
             return vals, []
-        self.check_field_access(self._fields["usl_milestone_task_ids"], "write")
         vals = dict(vals)
         return vals, vals.pop("usl_milestone_task_ids") or []
 
@@ -95,8 +94,6 @@ class ProjectTask(models.Model):
     def write(self, vals):
         self._usl_check_milestone_link(vals)
         vals, commands = self._usl_pop_milestone_tasks(vals)
-        if commands:
-            self.check_access("write")
         result = super().write(vals) if vals else True
         for task in self:
             task._usl_apply_milestone_tasks(commands)
