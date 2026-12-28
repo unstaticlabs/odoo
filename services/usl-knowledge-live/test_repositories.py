@@ -1371,6 +1371,17 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         await self.both(studio)
         self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/P.canvas"], ["V.canvas"]))
 
+    async def test_the_repository_of_all_deletes_nothing_of_a_project_that_stays_apart(self):
+        self.push({"Shop/Plan.md": "1", "Shop/P.canvas": canvas(note("p", "P"))})
+        await self.link("")
+        await self.both(self.other_team({"V.canvas": canvas(note("a", "private"))}))
+        for change in ("2", "3"):
+            self.pull()
+            self.push({"Shop/Plan.md": change})
+            self.assertIsNone((await self.link("", deleted=["Studio/V.canvas", "Shop/P.canvas"]))["problem"])
+        self.assertTrue((self.root / "Studio/V.canvas").exists())
+        self.assertEqual(self.in_git(), ["Shop/Plan.md"])
+
     async def test_a_list_that_waits_keeps_what_a_merge_settles_meanwhile(self):
         await self.link(deleted=["Studio/V.canvas"])
         async with self.store.git_lock:

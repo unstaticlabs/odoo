@@ -194,7 +194,9 @@ class Repositories:
     def _to_delete(self, folder: str) -> set[str]:
         """The canvases deleted in Odoo that are still here, once each: one made again in Git stays."""
         link = self.links.get(folder, {})
-        return set(link.get("deleted", [])) - set(link.get("done", []))
+        waiting = set(link.get("deleted", [])) - set(link.get("done", []))
+        apart = self._apart(folder) if waiting else set()
+        return {path for path in waiting if top(path) not in apart}
 
     def leaving(self, path: str) -> bool:
         """Whether Odoo deleted this file, which is still here."""
@@ -532,7 +534,9 @@ class Repositories:
         had = then | (await self._files(folder, both) if both and same_address else {})
         moved = {name: to for name in had.keys() & there.keys() - here.keys() - names.keys() if shared(name) and (to := store.moved_to(path_of(folder, name)))}
         rest, their_rest = [{name: file for name, file in side.items() if not shared(name)} for side in (here, there)]
+        # Odoo also names those of a project that stays apart after its repository was removed.
         deleted = {name_of(folder, path) for path in link["deleted"]}
+        deleted = {name for name in deleted if top(name) not in apart}
         # Once it is gone, only somebody who made it again in Git brings it back, never a page left open.
         deleted -= {name_of(folder, path) for path in link["done"]} & there.keys()
         # Changed in Git since then, it stays, as a card that somebody else changes does.
