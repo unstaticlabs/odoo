@@ -1205,7 +1205,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
         "/shop/address", type="http", methods=["GET"], auth="public", website=True, sitemap=False
     )
     def shop_address(
-        self, partner_id=None, address_type="billing", use_delivery_as_billing=None, **query_params
+        self, partner_id=None, address_type=None, use_delivery_as_billing=None, **query_params
     ):
         """Display the address form.
 
@@ -1226,6 +1226,12 @@ class WebsiteSale(payment_portal.PaymentPortal):
         order_sudo = request.cart
         if redirection := self._check_cart(order_sudo):
             return redirection
+
+        if not address_type:
+            if not partner_id and not order_sudo._is_anonymous_cart():
+                partner_id = order_sudo.partner_id.id
+            else:
+                address_type = "billing"
 
         # Retrieve the partner whose address to update, if any, and its address type.
         partner_sudo, address_type = self._prepare_address_update(
@@ -1458,6 +1464,8 @@ class WebsiteSale(payment_portal.PaymentPortal):
         )
         creation_context = clean_context(request.env.context)
         creation_context.update({
+            # The customer creates their own address: don't notify the assigned salesperson.
+            "mail_auto_subscribe_no_notify": True,
             # 'no_vat_validation': True,  # TODO VCR VAT validation or not ?
         })
         return (

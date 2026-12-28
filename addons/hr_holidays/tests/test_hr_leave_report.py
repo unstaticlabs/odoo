@@ -1,4 +1,7 @@
 
+from datetime import datetime
+
+from odoo import Command
 from odoo.addons.hr_holidays.tests.common import TestHrHolidaysCommon
 
 
@@ -216,7 +219,7 @@ class TestHrLeaveReport(TestHrHolidaysCommon):
         Scenario:
             - Allocation A: 2025-01-01 to 2025-12-31 (20 days)
             - Allocation B: 2026-01-01, no end date (20 days)
-            - Leave: 2025 (1 day)
+            - Leaves: 2025-06-02 and 2025-12-31 (1 day each)
         """
         self.env['hr.leave.allocation'].create([
             {
@@ -241,6 +244,13 @@ class TestHrLeaveReport(TestHrHolidaysCommon):
                 'request_date_from': '2025-06-02',
                 'request_date_to': '2025-06-02',
             },
+            # A leave on the allocation's last day must be deducted from it
+            {
+                'employee_id': self.employee_emp.id,
+                'work_entry_type_id': self.leave_type.id,
+                'request_date_from': '2025-12-31',
+                'request_date_to': '2025-12-31',
+            },
         ]).action_approve()
 
         domain = [
@@ -252,7 +262,50 @@ class TestHrLeaveReport(TestHrHolidaysCommon):
         left_2025 = left_records.filtered(lambda l: l.date_from.year == 2025)
         left_2026 = left_records.filtered(lambda l: l.date_from.year == 2026)
 
-        # Allocation A (2025): 20 - 1 = 19
-        self.assertEqual(sum(left_2025.mapped('number_of_days')), 19)
+        # Allocation A (2025): 20 - 2 = 18
+        self.assertEqual(sum(left_2025.mapped('number_of_days')), 18)
         # Allocation B (2026, no end date): untouched at 20
         self.assertEqual(sum(left_2026.mapped('number_of_days')), 20)
+
+    def test_employee_report_leave_spanning_months(self):
+        self.employee_emp.write({
+            'tz': 'Europe/Brussels',
+            'resource_calendar_id': self.env['resource.calendar'].create({
+                'name': 'Duration based',
+                'attendance_ids': [
+                    Command.clear(),
+                    *[Command.create({'dayofweek': str(day), 'duration_hours': 8}) for day in range(5)],
+                ],
+            }).id,
+        })
+        work_entry_type = self.env['hr.work.entry.type'].create({
+            'name': 'Day Leave Type',
+            'code': 'day_leave_report_test',
+            'requires_allocation': False,
+            'leave_validation_type': 'no_validation',
+            'request_unit': 'day',
+            'count_as': 'absence',
+        })
+        # Friday 28/11 -> Wednesday 03/12: 1 day in November, 3 days in December
+        leave = self.env['hr.leave'].create({
+            'employee_id': self.employee_emp.id,
+            'work_entry_type_id': work_entry_type.id,
+            'request_date_from': '2025-11-28',
+            'request_date_to': '2025-12-03',
+        })
+        self.env.flush_all()
+
+        # the days do not depend on the timezone of the user who reads the report
+        for tz in ('Europe/Brussels', 'Asia/Tokyo', 'UTC', 'America/New_York'):
+            report = self.env['hr.leave.employee.report'].with_context(tz=tz)
+            self.assertEqual(dict(report._read_group(
+                [('leave_id', '=', leave.id)], ['working_schedule_aligned_date_from:month'], ['number_of_days:sum'],
+            )), {datetime(2025, 11, 1): 1, datetime(2025, 12, 1): 3}, tz)
+            self.assertEqual(dict(report._read_group(
+                [('leave_id', '=', leave.id)], ['working_schedule_aligned_date_from:day'], ['number_of_days:sum'],
+            )), {
+                datetime(2025, 11, 28): 1,
+                datetime(2025, 12, 1): 1,
+                datetime(2025, 12, 2): 1,
+                datetime(2025, 12, 3): 1,
+            }, tz)
