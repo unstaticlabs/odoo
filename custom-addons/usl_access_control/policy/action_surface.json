@@ -1795203,7 +1795203,7 @@
       "manifest_sha256": "ed7f63fe929cc5931e72de4f895a29d7e1f68224248a07b2be8f23cd282510b6",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "08c92341527c84a9a59403dad9f34f51e72200b20def113e78c755a8350ddac8",
+      "source_sha256": "787ecc0da423e01c8d87906851b285c5278d52980dd83d2aba4d371f6d126a49",
       "version": "saas~19.3.0.8.0"
     },
     {
