@@ -17,3 +17,4 @@ from . import test_task_waiting
 from . import test_near_spelling
 from . import test_task_lexical_index
 from . import test_nsfw_previews
+from . import test_card_milestone
