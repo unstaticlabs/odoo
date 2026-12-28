@@ -80,7 +80,7 @@ false
 
 `usl.project.milestone.create`, defined by this module. Transient: the record lives only while its dialog is open.
 
-false
+The project, name and deadline of the milestone that will deliver a card.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
