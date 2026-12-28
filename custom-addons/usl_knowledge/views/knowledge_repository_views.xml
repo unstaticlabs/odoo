@@ -29,7 +29,8 @@
                     <group>
                         <group>
                             <field name="project_id" readonly="id" placeholder="All projects"/>
-                            <div class="text-muted" colspan="2" invisible="id or project_id">Whoever can open this repository can read the canvases of all projects.</div>
+                            <div class="text-muted" colspan="2" invisible="id or project_id">Whoever can open this repository can read the notes and canvases of all projects that have no repository of their own.</div>
+                            <div class="text-muted" colspan="2" invisible="not project_id">If you remove this repository, what people write in the project stays in Odoo only.</div>
                             <field name="url" placeholder="git@github.com:company/knowledge.git"/>
                             <field name="branch"/>
                         </group>

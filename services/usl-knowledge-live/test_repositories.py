@@ -1290,6 +1290,153 @@ class RepositoriesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("is still A live", self.in_git("V.canvas", team=studio))
         self.assertNotIn("is still", self.in_git("Studio/V.canvas", team=everything))
 
+    async def both(self, studio, **more):
+        """The repository of all projects, and the one that `Studio` has beside it."""
+        links = [{"folder": folder, "url": str(url), "branch": "main", **more} for folder, url in (("", self.team), ("Studio", studio))]
+        reports = await self.links.follow(links)
+        self.assertEqual([reports[folder]["problem"] for folder in ("", "Studio")], [None, None])
+        return reports
+
+    async def test_a_project_has_its_own_repository_beside_the_one_of_all(self):
+        self.push({"Shop/P.canvas": canvas(note("p", "P"))})
+        await self.link("")
+        studio = self.other_team({"V.canvas": canvas(note("a", "private")), "Idea.md": "private\n", "images/x.png": b"x"})
+        reports = await self.both(studio)
+        self.assertEqual({folder: report["canvases"] for folder, report in reports.items()}, {"": ["Shop/P.canvas"], "Studio": ["Studio/V.canvas"]})
+        # What people write goes to the repository of its project only, also after a restart.
+        for _start in range(2):
+            Page(self.store.room("Studio/Idea.md")).type("our ")
+            self.write(self.store.room("Studio/V.canvas"), lambda nodes: nodes["a"]["text"].insert(0, "our "))
+            await self.shared_canvas("Studio/New.canvas")
+            await self.shared_canvas("Shop/New.canvas")
+            await self.both(studio)
+            self.assertEqual(self.in_git(), ["Shop/New.canvas", "Shop/P.canvas"])
+            self.assertEqual(self.in_git(team=studio), ["Idea.md", "New.canvas", "V.canvas", "images/x.png"])
+            await self.restart()
+        self.assertEqual(self.in_git("Idea.md", team=studio), "our our private\n")
+        self.assertNotIn("private", self.git("log", "--all", "-p", at=self.team))
+
+    async def test_the_notes_of_a_project_leave_the_repository_of_all_for_its_own(self):
+        self.push({"Studio/V.canvas": canvas(note("a", "A")), "Studio/Idea.md": "1", "Shop/P.canvas": canvas(note("p", "P"))})
+        await self.link("")
+        # Also when the other side goes on meanwhile.
+        self.push({"Shop/More.md": "more"})
+        studio = self.other_team({})
+        await self.both(studio)
+        await self.both(studio)
+        self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/More.md", "Shop/P.canvas"], ["Idea.md", "V.canvas"]))
+        self.assertEqual(self.note(), "1")
+
+    async def test_what_somebody_puts_in_the_wrong_repository_changes_nothing(self):
+        self.push({"Shop/Plan.md": "1"})
+        await self.link("")
+        studio = self.other_team({"V.canvas": canvas(note("a", "A")), "Idea.md": "secret\n"})
+        await self.both(studio)
+        self.pull()
+        wrong = {"Studio/V.canvas": canvas(note("b", "wrong")), "Studio/Idea.md": "wrong\n", "Studio/Other.md": "wrong\n"}
+        for change in ("2", "3"):
+            self.push({**wrong, "Shop/Plan.md": change})
+            await self.shared_canvas(f"Shop/{change}.canvas")
+            await self.both(studio)
+            await self.restart()
+            await self.both(studio)
+            self.assertEqual((self.note(), self.texts(self.root / "Studio/V.canvas")), ("secret\n", {"a": "A"}))
+            self.assertFalse((self.root / "Studio/Other.md").exists())
+            self.assertEqual(self.in_git("Studio/Idea.md"), "wrong\n")
+            self.assertEqual(self.in_git(team=studio), ["Idea.md", "V.canvas"])
+            self.pull()
+        # Its removal there takes nothing away here.
+        self.push({name: None for name in wrong})
+        await self.both(studio)
+        self.assertEqual((self.note(), self.in_git("Idea.md", team=studio)), ("secret\n", "secret\n"))
+
+    async def test_a_project_is_apart_before_its_repository_is_ready(self):
+        await self.link("")
+        studio, prepare = self.other_team({}), self.links._prepare
+
+        async def failing(folder):
+            if folder:
+                raise RuntimeError("no space left")
+            await prepare(folder)
+
+        self.links._prepare = failing
+        links = [{"folder": folder, "url": str(url), "branch": "main"} for folder, url in (("", self.team), ("Studio", studio))]
+        self.assertEqual((await self.links.follow(links))["Studio"]["problem"], "other")
+        await self.shared_canvas("Studio/V.canvas")
+        await self.shared_canvas("Shop/P.canvas")
+        await self.links.follow(links)
+        self.assertEqual(self.in_git(), ["Shop/P.canvas"])
+        self.assertNotIn("Studio", self.git("log", "--all", "-p", at=self.team))
+        self.links._prepare = prepare
+        await self.both(studio)
+        self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/P.canvas"], ["V.canvas"]))
+
+    async def test_the_repository_of_all_deletes_nothing_of_a_project_that_stays_apart(self):
+        self.push({"Shop/Plan.md": "1", "Shop/P.canvas": canvas(note("p", "P"))})
+        await self.link("")
+        await self.both(self.other_team({"V.canvas": canvas(note("a", "private"))}))
+        for change in ("2", "3"):
+            self.pull()
+            self.push({"Shop/Plan.md": change})
+            self.assertIsNone((await self.link("", deleted=["Studio/V.canvas", "Shop/P.canvas"]))["problem"])
+        self.assertTrue((self.root / "Studio/V.canvas").exists())
+        self.assertEqual(self.in_git(), ["Shop/Plan.md"])
+
+    async def test_a_list_that_waits_keeps_what_a_merge_settles_meanwhile(self):
+        await self.link(deleted=["Studio/V.canvas"])
+        async with self.store.git_lock:
+            waiting = asyncio.create_task(self.link(deleted=["Studio/V.canvas"]))
+            await asyncio.sleep(0.05)
+            self.links.links["Studio"]["done"] = ["Studio/V.canvas"]
+        await waiting
+        self.assertEqual(self.links.links["Studio"]["done"], ["Studio/V.canvas"])
+
+    async def test_what_the_repository_of_all_did_not_get_yet_never_goes_there(self):
+        self.push({"Shop/Plan.md": "1"})
+        await self.link("")
+        hook = self.team / "hooks/pre-receive"
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+        await self.shared_canvas("Studio/Salaries.canvas")
+        self.assertIsNotNone((await self.link(""))["problem"])
+        hook.unlink()
+        studio = self.other_team({})
+        await self.both(studio)
+        await self.shared_canvas("Shop/P.canvas")
+        await self.both(studio)
+        self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/P.canvas", "Shop/Plan.md"], ["Salaries.canvas"]))
+        self.assertNotIn("Salaries", self.git("log", "--all", "-p", at=self.team))
+
+    async def test_a_note_moves_out_of_the_repository_of_all(self):
+        self.push({"Shop/Idea.md": "mine\n", "Shop/Plan.md": "1"})
+        await self.link("")
+        studio = self.other_team({"README.md": "Studio"})
+        await self.both(studio)
+        await self.store.move("Shop/Idea.md", "Studio/Idea.md", [])
+        await self.both(studio)
+        self.assertEqual((self.in_git(), self.in_git(team=studio)), (["Shop/Plan.md"], ["Idea.md", "README.md"]))
+
+    async def test_the_repository_of_all_never_takes_a_project_whose_own_one_is_removed(self):
+        self.push({"Shop/Plan.md": "1"})
+        await self.link("")
+        studio = self.other_team({"Idea.md": "secret\n"})
+        await self.both(studio)
+        for _start in range(2):
+            await self.link("")
+            Page(self.store.room("Studio/Idea.md")).type("our ")
+            self.store.room("Studio/Idea.md").save()
+            await self.shared_canvas("Shop/P.canvas")
+            await self.link("")
+            await self.restart()
+        self.assertEqual((self.in_git(), self.in_git("Idea.md", team=studio)), (["Shop/P.canvas", "Shop/Plan.md"], "secret\n"))
+        # The shared one is removed and added again, as after a new identity of its Git server.
+        await self.links.follow([])
+        await self.link("")
+        self.assertEqual(self.in_git(), ["Shop/P.canvas", "Shop/Plan.md"])
+        # Added again, it goes on.
+        await self.both(studio)
+        self.assertEqual(self.in_git("Idea.md", team=studio), "our our secret\n")
+
     async def test_the_repository_of_all_projects_removed_after_a_stop_is_complete(self):
         self.push({"Studio/V.canvas": canvas(note("a", "A"))})
         with self.failing("checkout-index"), self.assertLogs("usl.knowledge.live", "WARNING"):
