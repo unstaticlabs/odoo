@@ -189,8 +189,12 @@ class TestCanvas(CanvasCase):
         gone = self.task.copy()
         self.project.type_ids -= doing
         gone.stage_id, self.task.stage_id = doing, shipped
-        both = self.canvas.read_records(self.refs(gone, self.task))
-        self.assertEqual([card["stage"]["progress"] for card in both], [0, 1])
+        last = self.task.copy()
+        last.stage_id = icebox
+        for at, expected in ((1, [0, 1, False]), (5, [False, 1, False])):
+            doing.sequence = at
+            cards = self.canvas.read_records(self.refs(gone, self.task, last))
+            self.assertEqual([card["stage"]["progress"] for card in cards], expected)
         self.task.state = "1_done"
         self.assertEqual(said(self.task)[1], "1_done")
         # A task of a project that this person does not follow, and one of no project.

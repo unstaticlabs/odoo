@@ -117,7 +117,6 @@ function read(shell) {
     const chips = Array.from(card.querySelectorAll(".uk-stage"), (chip) => ({
         box: within(chip.getBoundingClientRect()),
         fill: page.defaultView.getComputedStyle(chip).backgroundColor,
-        opacity: Number(page.defaultView.getComputedStyle(chip.parentElement).opacity),
     }));
     const paths = Array.from(card.querySelectorAll(".uk-diamond path, .uk-stroke path:last-child"), (path) => {
         const { width: wide, height: high } = path.ownerSVGElement.viewBox.baseVal;
@@ -207,8 +206,7 @@ export function paint(pen, card, zoom) {
     pen.rect(x, y, width, height);
     pen.clip();
     pen.translate(x, y);
-    for (const { box, fill: tint, opacity } of card.chips) {
-        pen.globalAlpha = opacity * card.opacity;
+    for (const { box, fill: tint } of card.chips) {
         pen.fillStyle = tint;
         pen.fillRect(...box);
     }

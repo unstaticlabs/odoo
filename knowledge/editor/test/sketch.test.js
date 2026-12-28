@@ -109,7 +109,7 @@ test("a stage keeps its colour in the drawing, under its name", () => {
     const pen = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: (_, name, value) => calls.push([name, value]) });
     paint(pen, {
         x: 10, y: 20, width: 300, height: 200, fill: "rgba(0, 0, 0, 0)", stroke: "rgba(0, 0, 0, 0)", thick: 0, opacity: 1, images: [], paths: [],
-        chips: [{ box: [8, 40, 90, 18], fill: "violet", opacity: 0.8 }],
+        chips: [{ box: [8, 40, 90, 18], fill: "violet" }],
         texts: [{ color: "#000", font: "14px serif", opacity: 1, step: 14, bars: [[12, 44, 60, 5]] }],
     }, 0.1);
     const seen = calls.filter(([name]) => name === "fillStyle" || name === "fillRect");

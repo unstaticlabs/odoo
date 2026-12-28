@@ -18,7 +18,7 @@
 .usl-canvas-elsewhere { color: var(--text-muted); }
 /* A record in a note: it takes the room and the letters of the text around it. */
 .usl-record.uk-page { --uk-link: var(--link-external-color); container-type: normal; min-height: 0; background: none; font: inherit; text-indent: 0; white-space: normal; }
-.usl-record.un-chip { display: inline-block; max-width: 100%; vertical-align: bottom; }
+.usl-record.un-chip { display: inline; }
 .usl-record.uk-page .uk-chip > a, .usl-record.uk-page .uk-live > a { color: var(--link-external-color); }
 .usl-record.uk-page button { height: auto; box-shadow: none; white-space: normal; }
 .usl-record.uk-page .uk-chip { cursor: var(--cursor-link); }

@@ -433,10 +433,12 @@ class KnowledgeCanvas(models.Model):
         board = project.with_context(active_test=True).type_ids
         steps, at, aside = {}, -1, False
         for stage in (board | stages).sorted(lambda stage: (stage.sequence, stage.id)):
-            aside = stage.usl_reactivation_role == "later" or (aside and stage.fold)
-            if not aside:
-                # A stage that the board no longer shows is as far as the column before it.
-                at += stage in board
+            later = stage.usl_reactivation_role == "later"
+            if stage in board:
+                aside = later or (aside and stage.fold)
+                at += not aside
+            # A stage that the board no longer shows is as far as the column before it.
+            if not (aside or later):
                 steps[stage.id] = max(at, 0)
         return {stage: round(step / max(at, 1), 2) for stage, step in steps.items()}
 
