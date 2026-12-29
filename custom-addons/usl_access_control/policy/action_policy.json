@@ -114909,7 +114909,7 @@
         },
         "rpc:project.task.write": {
           "evidence_id": "upstream-sync-20261015",
-          "rationale": "Reviewed native task portal create/child-write validation, milestone propagation, project shared-analytic-account preservation and status-update derived pointer. Native ACLs, project/company domains and existing governed-root guards remain. Portal search materialization preserves its exact access domain. usl_mattermost adds an override after the native write: when a card field changes it marks the task's Mattermost cards for refresh and triggers the card cron; it does not change the write itself.",
+          "rationale": "Reviewed native task portal create/child-write validation, milestone propagation, project shared-analytic-account preservation and status-update derived pointer. Native ACLs, project/company domains and existing governed-root guards remain. Portal search materialization preserves its exact access domain. usl_mattermost adds an override after the native write: when a card field changes it marks the task's Mattermost cards for refresh and triggers the card cron; it does not change the write itself. Reviewed for the card milestone: the usl_project override checks that the caller may write a linked milestone, then turns the card's task list into each task's own create or write as the caller.",
           "reversal_action": "rpc:project.task.write"
         },
         "rpc:res.config.settings.set_values": {
@@ -114932,7 +114932,7 @@
         "rpc:project.task.message_unsubscribe": "64443b9d89a0f17b6ea18205d3cceed7362b5b47db841519c5170854aa033f97",
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
-        "rpc:project.task.write": "879fd4e5361dcf8a52eac0b46141c3cedbdabe2e448a4cd15db6f04f8b916f18",
+        "rpc:project.task.write": "6afcca33910584edc16be07e811f68d06eff5e8a937ca2fdc1eaeb220bec764d",
         "rpc:res.config.settings.set_values": "1024742b02f615ac18e038095f54af24c4b458a3ffdc8b7307294e1a257623f7"
       }
     },
@@ -209328,10 +209328,15 @@
       "domain": "projects",
       "evidence_id": "upstream-sync-20261015",
       "id": "upstream-20261030-26d6c9fdfe2d4f06",
+      "overrides": {
+        "rpc:project.task.create": {
+          "rationale": "Task creation only normalizes an empty imported priority; existing follower, portal, assignee and company controls retain their previous scope. Reviewed for the card milestone: the usl_project override checks that the caller may write a linked milestone, then turns the card's task list into each task's own create or write as the caller."
+        }
+      },
       "rationale": "Task creation only normalizes an empty imported priority; existing follower, portal, assignee and company controls retain their previous scope.",
       "reversal_action": "rpc:project.task.unlink",
       "reviewed_digests": {
-        "rpc:project.task.create": "e593ee21fe940dbd7db5a19d4daf8657c6b66ebc77b327f1d735818b5d886594"
+        "rpc:project.task.create": "f794bdb34e205000c8c554d4df19b09a808798d865b024f8fcf6b21037f06bbd"
       }
     },
     {
@@ -225980,6 +225985,342 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.create:orm_create:1": "656a9215f49e67f504478724c6a60a12f423e9ca98848d50871319478842c530",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/project_task.py:project.task.unlink:orm_unlink:1": "07dc2e907abfaeff0af2f378828f7897045cacab35b7a399db82e731cf03a934"
       }
+    },
+    {
+      "action_keys": [
+        "rpc:project.task.action_usl_create_milestone",
+        "rpc:usl.project.milestone.create.action_archive",
+        "rpc:usl.project.milestone.create.action_unarchive",
+        "rpc:usl.project.milestone.create.check_field_access",
+        "rpc:usl.project.milestone.create.copy_translations",
+        "rpc:usl.project.milestone.create.export_data",
+        "rpc:usl.project.milestone.create.fields_get",
+        "rpc:usl.project.milestone.create.formatted_read_group",
+        "rpc:usl.project.milestone.create.formatted_read_grouping_sets",
+        "rpc:usl.project.milestone.create.get_base_url",
+        "rpc:usl.project.milestone.create.get_empty_list_help",
+        "rpc:usl.project.milestone.create.get_external_id",
+        "rpc:usl.project.milestone.create.get_field_translations",
+        "rpc:usl.project.milestone.create.get_formview_action",
+        "rpc:usl.project.milestone.create.get_formview_id",
+        "rpc:usl.project.milestone.create.get_import_templates",
+        "rpc:usl.project.milestone.create.get_metadata",
+        "rpc:usl.project.milestone.create.get_property_definition",
+        "rpc:usl.project.milestone.create.has_access",
+        "rpc:usl.project.milestone.create.has_field_access",
+        "rpc:usl.project.milestone.create.hierarchy_read",
+        "rpc:usl.project.milestone.create.load",
+        "rpc:usl.project.milestone.create.mail_allowed_qweb_expressions",
+        "rpc:usl.project.milestone.create.mail_get_partner_fields",
+        "rpc:usl.project.milestone.create.name_search",
+        "rpc:usl.project.milestone.create.read",
+        "rpc:usl.project.milestone.create.read_progress_bar",
+        "rpc:usl.project.milestone.create.search",
+        "rpc:usl.project.milestone.create.search_count",
+        "rpc:usl.project.milestone.create.search_panel_select_multi_range",
+        "rpc:usl.project.milestone.create.search_panel_select_range",
+        "rpc:usl.project.milestone.create.search_read",
+        "rpc:usl.project.milestone.create.view_header_get",
+        "rpc:usl.project.milestone.create.web_name_search",
+        "rpc:usl.project.milestone.create.web_read"
+      ],
+      "classification": "read_only",
+      "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
+      "domain": "projects",
+      "evidence_id": "read-only-no-sink-v1",
+      "id": "read_only.projects.card_milestone_20261228",
+      "rationale": "The methods read or return the card milestone dialog; no business record changes.",
+      "reviewed_digests": {
+        "rpc:project.task.action_usl_create_milestone": "68457d0a3ed5d340e9ac048f2f6e2405b7cfe2f55197a6b3b7d37da8a4dfa1a8",
+        "rpc:usl.project.milestone.create.action_archive": "8768ffacd5ca89734b0f033310dae684fc59c022b8aa882605be4c76346bea38",
+        "rpc:usl.project.milestone.create.action_unarchive": "64750d71e58a1cb3779ef16d072432d29c957d68f35e69ee124dd4f89a01872b",
+        "rpc:usl.project.milestone.create.check_field_access": "1261ac2e8b9102c2c455af0922b0fd77bf128cce05859ed7d7691e7c7c63fe74",
+        "rpc:usl.project.milestone.create.copy_translations": "1464a131a33d4045cd45d1373c636dcc3d9434a6d9d3cdc2d1e779c19b52be77",
+        "rpc:usl.project.milestone.create.export_data": "9abc57bb2c47a63840dfa9a722c4daec180f005d22dcd7ad5c701e6981a0019f",
+        "rpc:usl.project.milestone.create.fields_get": "efb5dde15660aa5eed8239e5cee1d2a277af0dec938b02e2cd509100b5b318d3",
+        "rpc:usl.project.milestone.create.formatted_read_group": "5e366291664c123166cc706747707594ce10a60cd1bd20d5135d54f22f257ff7",
+        "rpc:usl.project.milestone.create.formatted_read_grouping_sets": "960c9d45ab242494604996365e5c45b9c6a74b83e515b7f083695548e7bb5fe8",
+        "rpc:usl.project.milestone.create.get_base_url": "30feae162db0fdc1a09b87dbadabc453433fe2946c9bc2f452cab842286eacf8",
+        "rpc:usl.project.milestone.create.get_empty_list_help": "5f8fc95a65668aa83e7f32e886398bdfe784fe770f88d56f2b7eca8addd16b7c",
+        "rpc:usl.project.milestone.create.get_external_id": "9ef72cf1ed9c2017f3027d8de27801a8ee01f2ee90d4034f6604a6d1aba98212",
+        "rpc:usl.project.milestone.create.get_field_translations": "f1a46242576d48609f2fddb92bb627bb9e05f306f0763b4c35591114da9f2e69",
+        "rpc:usl.project.milestone.create.get_formview_action": "a43eb21e096fc618ec305f5d0f70e332b378d10a1c9285869099694f92e0e381",
+        "rpc:usl.project.milestone.create.get_formview_id": "9be387a6b3e3dfaef21595076eb8ae4edab96deadf73339cfe7a50047f6d68f9",
+        "rpc:usl.project.milestone.create.get_import_templates": "350858848df8934f16dd8c57b72bd8f6dbc3e08b7f92eac4a56193bc69f7c369",
+        "rpc:usl.project.milestone.create.get_metadata": "8017c0f88eb2ef7bdaa81d85cda7543a4df68410c6d82d3e0690a938cc17facd",
+        "rpc:usl.project.milestone.create.get_property_definition": "8279fb0db3b1137467a3500ae04e03a6167a532769103eed32adc91cd2019bd4",
+        "rpc:usl.project.milestone.create.has_access": "efe582802f138d583aced1b67b3e4b4affb19f8f91ee130e5a89e89fe99f3846",
+        "rpc:usl.project.milestone.create.has_field_access": "a930bb2c4e7a933add051d85fc56fa0233558e77fb0071e51e8e8cce92780e2e",
+        "rpc:usl.project.milestone.create.hierarchy_read": "72a3f0d4a041c8269c06bce5116e0b80bf8647d3160cb90263e4ebf32708e53d",
+        "rpc:usl.project.milestone.create.load": "1cb60f15bd8725efd98a7849ce72775f98d570530ad819f4a88f695cbbf05451",
+        "rpc:usl.project.milestone.create.mail_allowed_qweb_expressions": "4a592af4cd23c3773e85a6b616ee8a9f18fc444d5e7dcd5111540d56b51992a0",
+        "rpc:usl.project.milestone.create.mail_get_partner_fields": "1b1bcffd472acb6a2bbe4c17055e680109fdf6f51f00b34b47380e32e69ba66b",
+        "rpc:usl.project.milestone.create.name_search": "45bb51564af96e99f69f6bd58803ec683e2a7e1e5b725697943204a8fe34f09d",
+        "rpc:usl.project.milestone.create.read": "c1246f8f400e5cb49760a0c6a2171433683acfde5ce0ddbbeb8d1663878a4890",
+        "rpc:usl.project.milestone.create.read_progress_bar": "288a4f0e96053ffced73d3efeb6284a96f4782fe2453ebe4c11abc91b288209d",
+        "rpc:usl.project.milestone.create.search": "72cd2aa7b6f194e929852ac4af13fc378736e443896c4d349cb7d923890bbce2",
+        "rpc:usl.project.milestone.create.search_count": "62fc728befbfff8f5b946603d95251043a8de02ef85f378137b2a74332d7a569",
+        "rpc:usl.project.milestone.create.search_panel_select_multi_range": "77bf0512f04440aa993a082b6e084fd8dfc1486df3ae0aa6865a135c1c8cbd5a",
+        "rpc:usl.project.milestone.create.search_panel_select_range": "23487bc4cdee6a3adc6d0fa47b5c3830fbc62d87b41303390053ef47ba4882f2",
+        "rpc:usl.project.milestone.create.search_read": "9035afb34d7c59ab7196870c16cf74830c5a08ed59a4e5020c1f798c5499f866",
+        "rpc:usl.project.milestone.create.view_header_get": "dfbc5aadca0f3aa9996271962238e5cf88cf6a0ef9ed1d7ffe4201eb705e72b1",
+        "rpc:usl.project.milestone.create.web_name_search": "f1722e8027440a7e5db4dd5198ce2a9152ed7a0e1e2d8ae900ec1c2c71b3f7e2",
+        "rpc:usl.project.milestone.create.web_read": "3530244a1f4c0d59a6c7a4dea5c533ef79b96d2858d086aa14c045104d5ee5c0"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:project.task.action_usl_unlink_milestone",
+        "rpc:usl.project.milestone.create.action_create",
+        "rpc:usl.project.milestone.create.copy",
+        "rpc:usl.project.milestone.create.copy_data",
+        "rpc:usl.project.milestone.create.create",
+        "rpc:usl.project.milestone.create.default_get",
+        "rpc:usl.project.milestone.create.get_view",
+        "rpc:usl.project.milestone.create.get_views",
+        "rpc:usl.project.milestone.create.name_create",
+        "rpc:usl.project.milestone.create.onchange",
+        "rpc:usl.project.milestone.create.onchange_batch",
+        "rpc:usl.project.milestone.create.unlink",
+        "rpc:usl.project.milestone.create.update_field_translations",
+        "rpc:usl.project.milestone.create.web_override_translations",
+        "rpc:usl.project.milestone.create.web_read_group",
+        "rpc:usl.project.milestone.create.web_resequence",
+        "rpc:usl.project.milestone.create.web_save",
+        "rpc:usl.project.milestone.create.web_save_multi",
+        "rpc:usl.project.milestone.create.web_search_read",
+        "rpc:usl.project.milestone.create.write"
+      ],
+      "classification": "recoverable",
+      "consequence": "Creates, links or unlinks a milestone, or writes the short-lived dialog; each is undone by a supported action.",
+      "domain": "projects",
+      "evidence_id": "card-milestone-20261228",
+      "id": "recoverable.projects.card_milestone_20261228",
+      "overrides": {
+        "rpc:project.task.action_usl_unlink_milestone": {
+          "reversal_action": "rpc:project.task.write"
+        },
+        "rpc:usl.project.milestone.create.action_create": {
+          "reversal_action": "rpc:project.milestone.unlink"
+        },
+        "rpc:usl.project.milestone.create.copy": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.unlink"
+        },
+        "rpc:usl.project.milestone.create.copy_data": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.unlink"
+        },
+        "rpc:usl.project.milestone.create.create": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.unlink"
+        },
+        "rpc:usl.project.milestone.create.default_get": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.get_view": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.get_views": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.name_create": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.onchange": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.onchange_batch": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.unlink": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.create"
+        },
+        "rpc:usl.project.milestone.create.update_field_translations": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.web_override_translations": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.web_read_group": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.web_resequence": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.web_save": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.web_save_multi": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.web_search_read": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        },
+        "rpc:usl.project.milestone.create.write": {
+          "evidence_id": "recoverable-perform-reverse-v1",
+          "reversal_action": "rpc:usl.project.milestone.create.write"
+        }
+      },
+      "rationale": "Runs as the caller under native ACLs, record rules and company rules. Deleting the milestone clears the link; linking again restores it.",
+      "reviewed_digests": {
+        "rpc:project.task.action_usl_unlink_milestone": "32872d55e765e0beae0f46a951bb605e62307650e34e172415a058b8a37719ef",
+        "rpc:usl.project.milestone.create.action_create": "ee50e22e3ca0dc8a44047f4268f910588524757c04351bd54f4349d70b258df6",
+        "rpc:usl.project.milestone.create.copy": "83d920c1775d3b1d4f3fb47a2ecf61283758e851782612297bd5c16884c3db6d",
+        "rpc:usl.project.milestone.create.copy_data": "fab0fa82b632e170a75dd57a2abe864698e44b2db4b151a2d066e4cfa43cee82",
+        "rpc:usl.project.milestone.create.create": "e0af2e9e805515eb65154fe51da8db6f0344c2d3e9c9cf6436343f92e2bfaa66",
+        "rpc:usl.project.milestone.create.default_get": "a6bd9ebc70fd74b6674357ab868687b08e28b22f1f90ce46328897badbd00a7b",
+        "rpc:usl.project.milestone.create.get_view": "78fbe21bdae571ab60e3dc6842004f5ab342efce6bf80ad0230371487d4e02f5",
+        "rpc:usl.project.milestone.create.get_views": "ee93c58005da723811fe3f669287e90e9de372312186941b8243fd290f7f1230",
+        "rpc:usl.project.milestone.create.name_create": "f279b95088f74954721207136dd3823962cd28b5fca5346845fd54a031c0b9e1",
+        "rpc:usl.project.milestone.create.onchange": "7949a5868ee5770aba45c90d342bfb910c724e186dded59900b388d75fbfce53",
+        "rpc:usl.project.milestone.create.onchange_batch": "d3d43b141d1ae3ea1bc124868bb72e194bf54fa8a83e9bfbd5ba1a12c62245ce",
+        "rpc:usl.project.milestone.create.unlink": "b53c929f6dce639c6653ab0f6695968fa56a1bcf1ed7f4d9702731a242fd1cfb",
+        "rpc:usl.project.milestone.create.update_field_translations": "ce6e0d0ead281fa9476ee00889ec0a771fa5d325be6b10b5baf6c36a8bf79382",
+        "rpc:usl.project.milestone.create.web_override_translations": "5aaf1f75da0fa8582cce83724b382834112d4f74abe8fedbd7b78bd0afa67942",
+        "rpc:usl.project.milestone.create.web_read_group": "8f2541507dd6a68fbcde9ea77b4cf7ebb0f548aceab5533197a98ec98db221f1",
+        "rpc:usl.project.milestone.create.web_resequence": "b4d515daa6436f99940f53284033b12aa4e95c3f7c0f8522a4946768ef9f8c2c",
+        "rpc:usl.project.milestone.create.web_save": "2b1c5f44f4f6894ec18644f9936e67efdd4067eaf398b80945c2aafbd4611c4a",
+        "rpc:usl.project.milestone.create.web_save_multi": "8a6b88b762b0fcdb490929f4bd3f8bef8da214f76c18c8790e35c2a4c21d1d1e",
+        "rpc:usl.project.milestone.create.web_search_read": "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b",
+        "rpc:usl.project.milestone.create.write": "fb1c84eaabed5992e8be1eba8dc96b7b28d3c68bc87fecd3e116abf35e25dd2a"
+      }
+    },
+    {
+      "action_keys": [
+        "rpc:usl.project.milestone.create.web_save_offline",
+        "ui:usl_project.project_task_form_card_milestone:button:object:action_usl_create_milestone:1",
+        "ui:usl_project.project_task_form_card_milestone:button:object:action_usl_unlink_milestone:1",
+        "ui:usl_project.usl_project_milestone_create_form:button:object:action_create:1"
+      ],
+      "classification": "transport",
+      "consequence": "Exposes another exact reviewed action without a direct mutation or external-effect sink of its own.",
+      "domain": "projects",
+      "evidence_id": "transport-exact-targets-v1",
+      "id": "transport.projects.card_milestone_20261228",
+      "overrides": {
+        "rpc:usl.project.milestone.create.web_save_offline": {
+          "targets": [
+            "rpc:usl.project.milestone.create.onchange",
+            "rpc:usl.project.milestone.create.web_save"
+          ]
+        },
+        "ui:usl_project.project_task_form_card_milestone:button:object:action_usl_create_milestone:1": {
+          "targets": [
+            "rpc:project.task.action_usl_create_milestone"
+          ]
+        },
+        "ui:usl_project.project_task_form_card_milestone:button:object:action_usl_unlink_milestone:1": {
+          "targets": [
+            "rpc:project.task.action_usl_unlink_milestone"
+          ]
+        },
+        "ui:usl_project.usl_project_milestone_create_form:button:object:action_create:1": {
+          "targets": [
+            "rpc:usl.project.milestone.create.action_create"
+          ]
+        }
+      },
+      "rationale": "Button of the card form or the dialog that only calls its named method.",
+      "reviewed_digests": {
+        "rpc:usl.project.milestone.create.web_save_offline": "8885cc7183a852896fe624d1f79e4af943989091ce11f46a8aa325f40cfafb29",
+        "ui:usl_project.project_task_form_card_milestone:button:object:action_usl_create_milestone:1": "50b63f77200b43987938197bb10c7864ad43a11490676d779a679df4530163f7",
+        "ui:usl_project.project_task_form_card_milestone:button:object:action_usl_unlink_milestone:1": "5fc950204149fe5e05b1550bbd6d2aa98cc5ee3e4ec752a8de6423a5434db205",
+        "ui:usl_project.usl_project_milestone_create_form:button:object:action_create:1": "b3a777e12158e5e898fa226624ead025da6e6a9dfb6c9b2553dce1468177e857"
+      }
+    },
+    {
+      "action_keys": [
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._check_usl_milestone_is_elsewhere:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:2",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_create:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1",
+        "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Supports the card milestone workflow and has no independent ordinary-user entry point.",
+      "domain": "projects",
+      "evidence_id": "card-milestone-20261228",
+      "id": "system_internal.projects.card_milestone_20261228",
+      "overrides": {
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._check_usl_milestone_is_elsewhere:sudo:1": {
+          "reachability_proof": "Constraint run by the ORM after a permitted task create or write; it reads the linked milestone to compare projects and returns nothing."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:1": {
+          "reachability_proof": "Private compute. sudo reads only the card's own link and project; the milestone is then filtered by the caller's read access and its tasks are searched as the caller."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:2": {
+          "reachability_proof": "Private compute. sudo reads only the card's own link and project; the milestone is then filtered by the caller's read access and its tasks are searched as the caller."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_create:1": {
+          "reachability_proof": "Private helper called only by task create and write. It creates and writes tasks as the caller, so task ACLs, record rules and companies decide."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1": {
+          "reachability_proof": "Private helper called only by task create and write. It creates and writes tasks as the caller, so task ACLs, record rules and companies decide."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2": {
+          "reachability_proof": "Private helper called only by task create and write. It creates and writes tasks as the caller, so task ACLs, record rules and companies decide."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3": {
+          "reachability_proof": "Private helper called only by task create and write. It creates and writes tasks as the caller, so task ACLs, record rules and companies decide."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": {
+          "reachability_proof": "The override hands the caller's own values to the native create under the caller's identity."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1": {
+          "reachability_proof": "sudo reads only the milestone link the new cards ended up with, defaults included, then checks that the caller may write that milestone."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": {
+          "reachability_proof": "The override hands the caller's own values to the native write under the caller's identity."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1": {
+          "reachability_proof": "Constraint run by the ORM after a permitted milestone write; it reads the linked cards to compare projects and returns nothing."
+        },
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": {
+          "reachability_proof": "Private search helper. A text or card condition searches cards as the caller; for card ids or no card, sudo collects linked milestone ids. Milestone record rules filter the result."
+        },
+        "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1": {
+          "reachability_proof": "Reached only through the wizard's classified action_create; the milestone create and the card write run as the caller."
+        }
+      },
+      "rationale": "Sinks inside the card milestone methods, each reached only from a classified action or an ORM hook.",
+      "reviewed_digests": {
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._check_usl_milestone_is_elsewhere:sudo:1": "b22271e770d5d6ef5b6e3673734ef5ce7c577173dc7aeab9964253dc8e4ec3b3",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:1": "25014b7ba5f610ae7d7c849e1748928404dd088339ef83d56ec4a7d9b7a7d0b8",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._compute_usl_milestone:sudo:2": "9ef96af886a2409c40e0e9459d49689bce719d0f8ba659e915b68689f8cce0f1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_create:1": "b4997a6f96cae49cffb130424c0f377f9914a724289e6db4dbc626267ea98fc2",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:1": "ce1bdfd6a11af1395d0bd9745828997a183a49f8717ac3b3cfc0952442fe67bb",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:2": "c727d21f69e3905a78f6884158d6dd3d204ad2fa1f3ca59aa826263c919680ae",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task._usl_apply_milestone_tasks:orm_write:3": "2d9efe07f2250bf9e3ca92f57e52eae2b7b73d54fff8f5fb540cf0d4461f36c1",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:orm_create:1": "93d06d16a3481dad055ec4501ab4ddcf613c70efa51a88ba852eb6cebb22e6c8",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.create:sudo:1": "2c5a6ca9d77333d7acb987bc93a240102509f0907474532923ef304154a1c52a",
+        "sink:usl_project:custom-addons/usl_project/models/card_milestone.py:project.task.write:orm_write:1": "c48a6f3b87b232d6930f1184dcbd5ddb6ddb7ca1d8b26d6385ac50314cdd7543",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._check_usl_card_is_elsewhere:sudo:1": "33acf874167332b080bd8f4000b44b290f7b8fb25a4a831a2205317dc7b9defa",
+        "sink:usl_project:custom-addons/usl_project/models/project_milestone.py:project.milestone._search_usl_card_id:sudo:1": "5e058d1f13f6b750eef85e4e314cd59e8c9e076a398b5505c554a126c22a0dde",
+        "sink:usl_project:custom-addons/usl_project/wizard/milestone_create.py:usl.project.milestone.create.action_create:orm_create:1": "a6d238bbbca5890c5eba8f254023677f946a2d3a8832fd15ee972d8319a6dfc4"
+      }
     }
   ],
   "evidence_families": {
@@ -226062,6 +226403,19 @@
         "custom-addons/rebuild_account_migration/tests/test_proven_bank_rule_proposals.py::TestProvenBankRuleProposals.test_hidden_fourth_source_cannot_be_silently_removed_by_recheck",
         "custom-addons/rebuild_account_migration/tests/test_proven_bank_rule_concurrency.py::TestProvenBankRuleConcurrency.test_native_outer_retry_rechecks_and_refuses_committed_overlap",
         "custom-addons/rebuild_account_migration/tests/test_proven_bank_rule_concurrency.py::TestProvenBankRuleConcurrency.test_direct_line_write_retries_without_losing_legitimate_activation"
+      ]
+    },
+    "card-milestone-20261228": {
+      "contract": "A card links at most one milestone of another project, as the person: linking needs the right to write the milestone, tasks are changed under their own rights, nothing is read by someone without access to the other project, and the portal reads none of it.",
+      "tests": [
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_create_milestone_takes_the_card_name_and_deadline_and_links_it",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_unlinking_keeps_the_milestone_and_its_tasks",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_deleting_the_milestone_clears_the_link_and_deleting_the_card_keeps_it",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_linking_a_milestone_needs_the_right_to_write_it",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_reading_the_other_project_without_writing_changes_nothing_there",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_without_the_other_project_the_card_opens_and_names_nothing",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_a_portal_collaborator_changes_no_task_through_the_list",
+        "custom-addons/usl_project/tests/test_card_milestone.py::TestCardMilestone.test_the_portal_reads_none_of_it"
       ]
     },
     "company-expense-inboxes-20261017": {
