@@ -393,24 +393,35 @@ suffixes and nested grouping sets; this does not change the secret field list.
 
 ## Exact native structured reads
 
-The reviewed `web_search_read` actions on `project.task`, `project.project` and
-`res.partner` use the inherited native implementation in
-`addons/web/models/models.py`. Its `@api.readonly` routine calls native
-`search_fetch`, `web_read` and result formatting/counting. Each exact action
-keeps its reviewed body digest; the method name is not a general read grant. A
-custom override or upstream body change requires another source review and
-qualification. In particular, an override that forces ordinary reads onto a
-write cursor must not inherit this decision without review.
+An Agent that may search and read a model may also read it nested. The reviewed
+`web_search_read` actions are `read_only` on every model that inherits the native
+implementation in `addons/web/models/models.py` and whose `web_read` and
+`search_read` are reviewed reads. Its `@api.readonly` routine calls native
+`search_fetch`, `web_read` and result formatting/counting. Two overrides are
+reviewed as reads too: `account.move.line` ranks its result for a
+reconciliation, and `usl.knowledge.canvas` rewrites a text search. Two models
+stay recoverable: reading `iap.account` updates its balance from the provider,
+and `ir.module.module` can call the Apps server.
 
-These three decisions are `read_only`, preserving native model, field, record,
-delegated owner and selected-company checks. The ordinary `search_read` path
-and the classifications of `create`, `write` and `unlink` stay unchanged. The
-synthetic HTTP contract verifies two permitted companies, a third company
-outside the Agent scope, private records, an unreadable field, missing
-application access and mutation rejection even from a permitted read delegate.
-Full-row snapshots of projects, tasks, contacts, messages, attachments and
-companies remain equal during these read/refusal journeys; credential and
-security telemetry are outside that assertion.
+Each exact action keeps its reviewed body digest; the method name is not a
+general read grant. A custom override or upstream body change requires another
+source review and qualification. In particular, an override that forces ordinary
+reads onto a write cursor must not inherit this decision without review. A new
+model needs its own `web_search_read` decision, and
+`scripts.tests.test_native_structured_read_policy` fails while it differs from
+the rule above.
+
+These decisions preserve native model, field, record, delegated owner and
+selected-company checks. The ordinary `search_read` path and the classifications
+of `create`, `write` and `unlink` stay unchanged. The secret-field check reads a
+`specification` at every depth, each field under its own model, and refuses the
+fields of a model hidden from Agents except its id and name. The synthetic HTTP
+contract verifies two permitted companies, a third company outside the Agent
+scope, private records, an unreadable field, secret fields, missing application
+access and mutation rejection even from a permitted read delegate. Full-row
+snapshots of projects, tasks, contacts, messages, attachments and companies
+remain equal during these read/refusal journeys; credential and security
+telemetry are outside that assertion.
 
 The source provenance is recorded by
 `native-structured-query-readonly-v1` in `action_policy.json`. Reproduce with
