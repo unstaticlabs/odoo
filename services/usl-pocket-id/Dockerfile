@@ -21,7 +21,7 @@ RUN git apply --check /tmp/fresh-passkey.patch \
     && git apply /tmp/fresh-passkey.patch \
     && rm -rf .git
 
-FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.11.1 AS frontend-builder
+FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.12.0 AS frontend-builder
 ENV CI=true
 WORKDIR /app
 COPY --from=source --chown=vp:vp /src/package.json /src/pnpm-workspace.yaml /src/pnpm-lock.yaml /src/.node-version ./
