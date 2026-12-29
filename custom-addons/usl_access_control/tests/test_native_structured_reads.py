@@ -212,12 +212,16 @@ class TestStructuredReadsOfEveryApplication(HttpCase):
             "provider_id": provider.id, "payment_method_id": method.id, "partner_id": partner.id, "token_id": token.id,
             "reference": "qa-structured", "amount": 1, "currency_id": self.company.currency_id.id,
         })
+        named_token = self.env["ir.model.data"].create({
+            "module": "qa_structured", "name": "token", "model": token._name, "res_id": token.id,
+        })
         for case, record, specification in (
             ("the model itself", server, {"user": {}}),
             ("a relation", mail, {"fetchmail_server_id": {"fields": {"user": {}}}}),
             ("a list of pairs", mail, {"fetchmail_server_id": {"fields": [["user", {}]]}}),
             ("a reference", named, {"res_id": {"fields": {"user": {}}}}),
             ("a model hidden from Agents", transaction, {"token_id": {"fields": {"provider_ref": {}}}}),
+            ("a reference to a hidden model", named_token, {"res_id": {"fields": {"provider_ref": {}}}}),
         ):
             for call in (
                 {"method": "web_search_read", "domain": [("id", "=", record.id)]},

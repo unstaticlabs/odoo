@@ -414,8 +414,10 @@ the rule above.
 These decisions preserve native model, field, record, delegated owner and
 selected-company checks. The ordinary `search_read` path and the classifications
 of `create`, `write` and `unlink` stay unchanged. The secret-field check reads a
-`specification` at every depth, each field under its own model, and refuses the
-fields of a model hidden from Agents except its id and name. The synthetic HTTP
+`specification` at every depth, each field under its own model. Through a
+relation, a model hidden from Agents gives only its id and name. Through a
+reference, only the record tells the model, so the check refuses every field
+name listed as secret for any model. The synthetic HTTP
 contract verifies two permitted companies, a third company outside the Agent
 scope, private records, an unreadable field, secret fields, missing application
 access and mutation rejection even from a permitted read delegate. Full-row
@@ -432,17 +434,16 @@ unreviewed model does not become readonly from its method name.
 
 After actual canonical runtime discovery, regenerate through
 `scripts/action_risk_inventory.py refresh --candidate <runtime-candidate>` and
-check the source, runtime and compiled policies normally. Only these three
-keys move from `write_actions` to `read_only_actions`; no wildcard, model ACL,
-record rule, delegation or additional collaboration token is introduced. The
-policy/test paths are excluded from installed-module source identity; this
-data-only review needs a process restart with the new qualified policy pin,
-not a schema migration or a manufactured addon version bump. Keep every
-unrelated reviewed decision unchanged during regeneration.
+check the source, runtime and compiled policies normally. Only reviewed
+`web_search_read` keys move from `write_actions` to `read_only_actions`; no
+wildcard, model ACL, record rule, delegation or additional collaboration token
+is introduced. A policy change needs a process restart with the new qualified
+policy pin, not a schema migration. Keep every unrelated reviewed decision
+unchanged during regeneration.
 
 When qualifying the MCP path against this new contract, use
 `ODOO_SEARCH_QA_SPECIFICATION_ALLOWED=1` for the synthetic RO and RW profiles.
 Older native contracts can still refuse the structured selection. Preserve
 that refusal as an observed result rather than silently retrying it through
 a different operation. This classification fix is independent of the
-explicit relevance order delivered for Home and the three concrete models.
+explicit relevance order delivered for Home, tasks, projects and contacts.

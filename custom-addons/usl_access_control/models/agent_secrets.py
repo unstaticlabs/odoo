@@ -18,6 +18,12 @@ AGENT_HIDDEN_API_MODELS = frozenset(
 )
 
 _MODEL_SECRET_FIELDS = {
+    # The first five models are hidden: a reference still reaches their records.
+    "auth.passkey.key": frozenset({"credential_identifier", "public_key"}),
+    "certificate.key": frozenset({"content", "password", "pem_key"}),
+    "mail.ice.server": frozenset({"credential", "uri", "username"}),
+    "mail.push.device": frozenset({"endpoint", "keys"}),
+    "payment.token": frozenset({"payment_details", "provider_ref"}),
     "account_edi_proxy_client.user": frozenset({"private_key_id", "refresh_token"}),
     "certificate.certificate": frozenset(
         {
