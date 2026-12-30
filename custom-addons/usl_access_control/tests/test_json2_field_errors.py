@@ -13,6 +13,9 @@ from ..models.agent_credential import UslAgentKeyWizard
 UNKNOWN = "qa_unknown_field"
 # Native, computed, not stored and without a search method.
 UNSEARCHABLE = "contact_address"
+# Native, not stored, without SQL, but with a search method.
+SEARCHABLE_UNSTORED = "display_name"
+DOTTED = "parent_id.name"
 
 
 def _unsearchable_field(env):
@@ -103,7 +106,19 @@ class TestJson2FieldErrors(HttpCase):
             ("unsearchable domain", lambda: self._read(domain=[(UNSEARCHABLE, "=", "x")]),
              UNSEARCHABLE, "res.partner"),
             ("unsearchable order", lambda: self._read(order=UNSEARCHABLE), UNSEARCHABLE, "res.partner"),
+            ("dotted fields", lambda: self._read(fields=["name", DOTTED]), DOTTED, "res.partner"),
+            ("inherited order", self._read_users_ordered_by_inherited_field, UNSEARCHABLE, "res.users"),
         )
+
+    def _read_users_ordered_by_inherited_field(self):
+        return self._call("search_read", model="res.users", domain=[("id", "=", self.human.id)],
+                          fields=["name"], order=UNSEARCHABLE)
+
+    def _assert_server_failure(self, call):
+        with self.assertLogs("odoo.http", "ERROR") as logs:
+            response = call()
+        self.assertEqual(response.status_code, 500, response.text)
+        self.assertTrue(any(record.exc_info for record in logs.records), logs.output)
 
     # 1
     def test_unknown_field_in_fields_names_field_and_model(self):
@@ -140,6 +155,34 @@ class TestJson2FieldErrors(HttpCase):
         self._assert_names(self._read(domain=[(UNSEARCHABLE, "=", "x")]), UNSEARCHABLE, "res.partner")
         self._assert_names(self._read(order=UNSEARCHABLE), UNSEARCHABLE, "res.partner")
 
+    def test_dotted_name_in_fields_names_it_on_the_called_model(self):
+        self._assert_names(self._read(fields=["name", DOTTED]), DOTTED, "res.partner")
+
+    def test_unstored_field_inherited_from_another_model_names_the_requested_model(self):
+        field = self.env["res.users"]._fields[UNSEARCHABLE]
+        self.assertTrue(field.inherited)
+        self.assertFalse(field.store)
+        self.assertFalse(field.compute_sql)
+        self._assert_names(self._read_users_ordered_by_inherited_field(), UNSEARCHABLE, "res.users")
+
+    def test_a_write_done_before_the_failure_is_rolled_back(self):
+        category_class = type(self.env["res.partner.category"])
+        original_write = category_class.write
+
+        def write_then_fail(records, vals):
+            # A valid write reaches the database, then the ORM refuses the
+            # unknown key that the request named.
+            original_write(records, {"name": vals["name"]})
+            records.env.flush_all()
+            return original_write(records, vals)
+
+        before = self._tag_row()
+        with patch.object(category_class, "write", write_then_fail):
+            self._assert_names(self._write_tag(), UNKNOWN, "res.partner.category")
+        self.env.invalidate_all()
+        self.assertEqual(self._tag_row(), before)
+        self.assertEqual(self.tag.name, "Synthetic Tag")
+
     # 7
     def test_caller_errors_write_nothing_to_the_server_log(self):
         for name, call, field, model in self._caller_errors():
@@ -170,6 +213,40 @@ class TestJson2FieldErrors(HttpCase):
                     response = self._read()
                 self.assertEqual(response.status_code, 500, response.text)
                 self.assertTrue(any(record.exc_info for record in logs.records), logs.output)
+
+    def test_arguments_changed_by_server_code_stay_500(self):
+        """A wrong field that server code adds to the caller's arguments is ours."""
+        category_class = type(self.env["res.partner.category"])
+        partner_class = type(self.env["res.partner"])
+        original_write = category_class.write
+
+        def write_adding_a_key(records, vals):
+            vals["qa_internal_field"] = 1
+            return original_write(records, vals)
+
+        def search_read_adding_a_condition(records, domain=None, fields=None, **kwargs):
+            domain.append(("qa_internal_field", "=", 1))
+            return records.search(domain).read(fields)
+
+        with self.subTest("vals"), patch.object(category_class, "write", write_adding_a_key):
+            self._assert_server_failure(lambda: self._call(
+                "write", model="res.partner.category", ids=self.tag.ids, vals={"name": "Changed"},
+            ))
+        with self.subTest("domain"), patch.object(partner_class, "search_read", search_read_adding_a_condition):
+            self._assert_server_failure(self._read)
+
+    def test_server_sort_on_a_field_the_caller_filtered_validly_stays_500(self):
+        field = self.env["res.partner"]._fields[SEARCHABLE_UNSTORED]
+        self.assertFalse(field.store)
+        self.assertFalse(field.compute_sql)
+        self.assertTrue(field.search)
+        partner_class = type(self.env["res.partner"])
+
+        def search_read_sorting(records, domain=None, fields=None, **kwargs):
+            return records.search([], order=SEARCHABLE_UNSTORED).read(fields)
+
+        with patch.object(partner_class, "search_read", search_read_sorting):
+            self._assert_server_failure(lambda: self._read(domain=[(SEARCHABLE_UNSTORED, "!=", "x")]))
 
     # 9
     def test_agent_gets_the_same_422_and_a_failed_audit_event(self):
@@ -225,6 +302,10 @@ class TestJson2FieldErrorClassifier(TransactionCase):
              {"domain": [[UNSEARCHABLE, "=", "x"]]}, UNSEARCHABLE, "res.partner"),
             ("unsearchable order", lambda: Partner.search([], order=UNSEARCHABLE),
              {"order": UNSEARCHABLE}, UNSEARCHABLE, "res.partner"),
+            ("dotted read", lambda: self.partner.read([DOTTED]),
+             {"fields": [DOTTED]}, DOTTED, "res.partner"),
+            ("inherited order", lambda: self.env["res.users"].search([], order=UNSEARCHABLE),
+             {"order": UNSEARCHABLE}, UNSEARCHABLE, "res.users"),
         )
 
     def test_each_orm_message_is_recognised(self):
@@ -270,3 +351,13 @@ class TestJson2FieldErrorClassifier(TransactionCase):
         self.assertIsNone(field_error_message(registry, "res.partner", {"domain": [["name", "=", "x"]]}, forged))
         # The unsearchable text for a field the caller only reads.
         self.assertIsNone(field_error_message(registry, "res.partner", {"fields": [UNSEARCHABLE]}, unsearchable))
+
+    def test_a_valid_filter_does_not_claim_a_sort_failure(self):
+        registry = self.env.registry
+        error = self._orm_error(lambda: self.env["res.partner"].search([], order=SEARCHABLE_UNSTORED))
+        self.assertTrue(error.args[0].startswith("Cannot convert res.partner.display_name"), error.args[0])
+        valid_filter = {"domain": [[SEARCHABLE_UNSTORED, "!=", "x"]]}
+        self.assertIsNone(field_error_message(registry, "res.partner", valid_filter, error))
+        # The same message is the caller's when the request sorted on it.
+        sorted_by_caller = {"order": SEARCHABLE_UNSTORED}
+        self.assertIsNotNone(field_error_message(registry, "res.partner", sorted_by_caller, error))
