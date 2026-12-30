@@ -5,7 +5,7 @@ import random
 import time
 import uuid
 
-from werkzeug.exceptions import NotFound
+from werkzeug.exceptions import NotFound, UnprocessableEntity
 
 from odoo import SUPERUSER_ID, _, api, http
 from odoo.exceptions import AccessDenied, AccessError
@@ -23,6 +23,7 @@ from ..models.agent_secrets import (
     is_agent_secret_field,
     sanitize_agent_payload,
 )
+from .json2_field_errors import field_error_message
 from odoo.addons.rpc.controllers.json2 import WebJson2Controller
 
 _logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ class UslAgentJson2Controller(WebJson2Controller):
 
     @http.route()
     def web_json_2_rpc(self, __model__, __method__, ids=(), context=None, **kwargs):
+        request_kwargs = kwargs
         kwargs = self._normalize_orm_payload_kwargs(
             env=request.env,
             model_name=__model__,
@@ -49,12 +51,13 @@ class UslAgentJson2Controller(WebJson2Controller):
             limit=1,
         )
         if not agent:
-            return super().web_json_2_rpc(
+            return self._call_native_json2(
                 __model__,
                 __method__,
                 ids=ids,
                 context=context or {},
-                **kwargs,
+                kwargs=kwargs,
+                request_kwargs=request_kwargs,
             )
         identity_probe = __model__ == "usl.agent" and __method__ == "current_identity"
         request_id = request.httprequest.headers.get("X-Request-Id") or str(uuid.uuid4())
@@ -83,12 +86,13 @@ class UslAgentJson2Controller(WebJson2Controller):
             # Keep the authorized scope through precommit without sudoing the
             # request or bypassing any root/non-sudo operation checks.
             request.update_env(context=call_context)
-            result = super().web_json_2_rpc(
+            result = self._call_native_json2(
                 __model__,
                 __method__,
                 ids=ids,
                 context=call_context,
-                **kwargs,
+                kwargs=kwargs,
+                request_kwargs=request_kwargs,
             )
             return (
                 result
@@ -109,6 +113,32 @@ class UslAgentJson2Controller(WebJson2Controller):
                     request_id=request_id,
                     correlation_id=correlation_id,
                 )
+
+    def _call_native_json2(self, model_name, method_name, *, ids, context, kwargs, request_kwargs):
+        """Call the native route; answer a caller's wrong field name with a 422.
+
+        The ORM raises the same ``ValueError`` when the request names a field
+        that does not exist, or filters or sorts on one that has no SQL, as
+        when our own code does.  Only the first is the caller's mistake, so the
+        error becomes a 422 only when ``field_error_message`` proves that the
+        request named that field and the registry confirms the claim.  Any
+        other error goes on unchanged and stays a 500 with its traceback.
+
+        Raising, not returning, keeps the rollback of a partial write.
+        """
+        try:
+            return super().web_json_2_rpc(
+                model_name,
+                method_name,
+                ids=ids,
+                context=context,
+                **kwargs,
+            )
+        except ValueError as error:
+            message = field_error_message(request.registry, model_name, request_kwargs, error)
+            if message is None:
+                raise
+            raise UnprocessableEntity(message) from error
 
     @classmethod
     def _normalize_orm_payload_kwargs(
