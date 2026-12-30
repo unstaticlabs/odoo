@@ -10,9 +10,10 @@ that names the field; the second is a real failure and must stay a 500.
 1. the error is exactly a ``ValueError``, not a subclass;
 2. its text is one of the ORM messages below, which give the field and, most
    of the time, the model;
-3. the request arguments name that field on that model;
+3. the request arguments, as the caller sent them, name that field on that
+   model, where that use needs SQL for a field without SQL;
 4. the registry confirms the claim: the field does not exist, or it exists
-   and cannot be turned into SQL.
+   and cannot be turned into SQL (and, in a domain, has no search method).
 
 Otherwise it returns ``None`` and the caller re-raises the original error.
 These functions read only the registry: no environment, no record, no SQL.
@@ -133,8 +134,23 @@ def _classify(registry, model_name, kwargs, error):
 
     if match := _UNSTORED_FIELD.fullmatch(text):
         model, field = match["model"], match["field"]
-        if _is_unstored(registry, model, field) and named(model, field, _SQL_USES):
-            return _unstored_message(model, field)
+        if not _is_unstored(registry, model, field):
+            return None
+        if references is None:
+            references = request_field_references(registry, model_name, kwargs)
+        for use, named_model, name in sorted(references):
+            if name != field or not _is_unstored(registry, named_model, name):
+                continue
+            # A field with a search method is valid in a domain: if server
+            # code then fails to sort on it, that is a server failure.
+            if use == _DOMAIN and not _is_unsearchable(registry, named_model, name):
+                continue
+            if use not in _SQL_USES:
+                continue
+            # The ORM names the model that owns the column, which differs
+            # from the requested model for a field inherited via _inherits.
+            if named_model == model or _inherits_from(registry, named_model, field, model):
+                return _unstored_message(named_model, field)
         return None
 
     return None
@@ -152,7 +168,11 @@ def request_field_references(registry, model_name, kwargs):
         return references
     for argument in _FIELD_LIST_ARGUMENTS:
         for spec in _strings(kwargs.get(argument)):
-            _path(registry, model_name, spec.split(":", 1)[0], _NAMED, references)
+            name = spec.split(":", 1)[0]
+            # read() looks the whole string up on the called model, so a
+            # dotted name is reported as one unknown field of that model.
+            references.add((_NAMED, model_name, name))
+            _path(registry, model_name, name, _NAMED, references)
     _domain(registry, model_name, kwargs.get("domain"), references)
     for argument in _ORDER_ARGUMENTS:
         _order(registry, model_name, kwargs.get(argument), references)
@@ -249,6 +269,16 @@ def _is_unstored(registry, model_name, field_name):
 def _is_unsearchable(registry, model_name, field_name):
     field = _field(registry, model_name, field_name)
     return field is not None and not field.store and not field.compute_sql and not field.search
+
+
+def _inherits_from(registry, model_name, field_name, owner_model):
+    """Whether ``model_name.field_name`` is ``owner_model.field_name`` via _inherits."""
+    field = _field(registry, model_name, field_name)
+    while field is not None and field.inherited:
+        field = field.inherited_field
+        if field is not None and field.model_name == owner_model and field.name == field_name:
+            return True
+    return False
 
 
 def _literal(text):

@@ -39,7 +39,6 @@ class UslAgentJson2Controller(WebJson2Controller):
 
     @http.route()
     def web_json_2_rpc(self, __model__, __method__, ids=(), context=None, **kwargs):
-        request_kwargs = kwargs
         kwargs = self._normalize_orm_payload_kwargs(
             env=request.env,
             model_name=__model__,
@@ -57,7 +56,6 @@ class UslAgentJson2Controller(WebJson2Controller):
                 ids=ids,
                 context=context or {},
                 kwargs=kwargs,
-                request_kwargs=request_kwargs,
             )
         identity_probe = __model__ == "usl.agent" and __method__ == "current_identity"
         request_id = request.httprequest.headers.get("X-Request-Id") or str(uuid.uuid4())
@@ -92,7 +90,6 @@ class UslAgentJson2Controller(WebJson2Controller):
                 ids=ids,
                 context=call_context,
                 kwargs=kwargs,
-                request_kwargs=request_kwargs,
             )
             return (
                 result
@@ -114,7 +111,7 @@ class UslAgentJson2Controller(WebJson2Controller):
                     correlation_id=correlation_id,
                 )
 
-    def _call_native_json2(self, model_name, method_name, *, ids, context, kwargs, request_kwargs):
+    def _call_native_json2(self, model_name, method_name, *, ids, context, kwargs):
         """Call the native route; answer a caller's wrong field name with a 422.
 
         The ORM raises the same ``ValueError`` when the request names a field
@@ -135,10 +132,29 @@ class UslAgentJson2Controller(WebJson2Controller):
                 **kwargs,
             )
         except ValueError as error:
-            message = field_error_message(request.registry, model_name, request_kwargs, error)
+            message = field_error_message(
+                request.registry, model_name, self._json2_caller_arguments(), error,
+            )
             if message is None:
                 raise
             raise UnprocessableEntity(message) from error
+
+    @staticmethod
+    def _json2_caller_arguments():
+        """Return the request arguments exactly as the caller sent them.
+
+        The model method receives the same lists and dicts as ``kwargs``, and
+        server code may change them in place: an override that adds a field
+        to ``vals`` or a condition to ``domain``.  Such a field is ours, not
+        the caller's, so the classifier must not see it.  Parse the request
+        body again; Werkzeug caches the raw body, so only the error path pays
+        for the parse.
+        """
+        try:
+            arguments = request.get_json_data()
+        except Exception:  # noqa: BLE001 - no readable body: nothing was named
+            return {}
+        return arguments if isinstance(arguments, dict) else {}
 
     @classmethod
     def _normalize_orm_payload_kwargs(
