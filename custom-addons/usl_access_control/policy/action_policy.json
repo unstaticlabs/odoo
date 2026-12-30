@@ -71043,7 +71043,7 @@
       "id": "read_only.system_framework.actions.pr101",
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation or external-effect sink; framework-only unresolved recordset helpers do not add an entry point.",
       "reviewed_digests": {
-        "route:json2:POST:/json/2/<__model__>/<__method__>": "6eb0d7edcf67387c3d4cdf3f3b2d93910b2e84055bc735fa886e73d7ee7f04ba"
+        "route:json2:POST:/json/2/<__model__>/<__method__>": "18d7ab0bc1cbe1e215ecb820fa749c17f78de0b538e762ff38348d4315916a21"
       }
     },
     {
@@ -182633,7 +182633,7 @@
       },
       "rationale": "Reachability is limited to the reviewed caller or scheduler; any separately reachable action is classified independently.",
       "reviewed_digests": {
-        "sink:usl_access_control:custom-addons/usl_access_control/controllers/json2.py:UslAgentJson2Controller.web_json_2_rpc:sudo:1": "f6bd758d56df408ed30e67f027a5d35a650c51360906e833782869a857473536",
+        "sink:usl_access_control:custom-addons/usl_access_control/controllers/json2.py:UslAgentJson2Controller.web_json_2_rpc:sudo:1": "ece128b630b384ea5bebd9aac036ff9a391276eae20ebf260b8ac7e61a78acba",
         "sink:usl_access_control:custom-addons/usl_access_control/models/agent_credential.py:usl.agent.credential._touch_last_used_at:raw_sql_mutation:1": "c8ecd90430bce614f16a9d36c55cee7f78ae57d57685bca69de58c63c8da3986"
       }
     },

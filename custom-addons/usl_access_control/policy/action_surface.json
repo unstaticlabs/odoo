@@ -11350,7 +11350,7 @@
       ]
     },
     {
-      "digest": "6eb0d7edcf67387c3d4cdf3f3b2d93910b2e84055bc735fa886e73d7ee7f04ba",
+      "digest": "18d7ab0bc1cbe1e215ecb820fa749c17f78de0b538e762ff38348d4315916a21",
       "guards": [],
       "key": "route:json2:POST:/json/2/<__model__>/<__method__>",
       "kind": "route",
@@ -11361,7 +11361,7 @@
       "parents": [],
       "risk_flags": [],
       "route": "/json/2/<__model__>/<__method__>",
-      "runtime_digest": "a03c35c1790ed24c5ddcbf52b03a5fe8995076ea44abd61512b8f5871406954d",
+      "runtime_digest": "ffb5df45654ae7ebe0b8b7708f8103603b32d5bdd4adc7d2ee0e0e0b0cc1cf63",
       "sinks": [],
       "sources": [
         {
@@ -1693797,7 +1693797,7 @@
       ]
     },
     {
-      "digest": "f6bd758d56df408ed30e67f027a5d35a650c51360906e833782869a857473536",
+      "digest": "ece128b630b384ea5bebd9aac036ff9a391276eae20ebf260b8ac7e61a78acba",
       "key": "sink:usl_access_control:custom-addons/usl_access_control/controllers/json2.py:UslAgentJson2Controller.web_json_2_rpc:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1797231,7 +1797231,7 @@
       "manifest_sha256": "19d641b020161423b071b82b08ad2e5775b6f97f2f57a1392fe54761f341cb03",
       "name": "usl_access_control",
       "origin": "custom",
-      "source_sha256": "7c4e1a9b04d937d5b947225fa7de13f3eb78728dfcba8e2b7629a45cf3306a14",
+      "source_sha256": "de181c9c70435890a4b039707bbd05864aa3994727e01070fa04c52f859843a8",
       "version": "saas~19.3.1.8.21"
     },
     {
