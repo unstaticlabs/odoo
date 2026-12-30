@@ -229,6 +229,19 @@ tests pass without it.
   row or column stops with an error. `saas-19.3` and `master` had this defect on
   2026-12-24. The test on date properties in `report_link.test.js` fails without
   the line: remove the patch when it passes on the upstream version.
+- `addons/web/static/src/search/search_model.js` (`load`, one block before the
+  URL is applied): when the grouping of the URL names a property, the search
+  loads the property definitions first. Upstream loads them only when the
+  *Group By* menu opens, so after a refresh it cannot rebuild that grouping:
+  it shows *Shared filters couldn't be applied*, a graph loses its group and a
+  pivot gets back the default filters that the person removed. A failed load
+  keeps that behaviour, and the getter caches are dropped afterwards, because
+  the definitions are read with a context that has no query yet. The tests
+  `a graph grouped by the property …` and `a pivot grouped by a property keeps
+  its default filters out after a refresh` in `report_link.test.js` fail
+  without the block; `the default filters of a stale property link keep their
+  context` fails without the cache reset. Remove the block when upstream
+  reopens a URL grouped by a property with these tests green.
 
 ### Saving on leaving the page — `web`
 

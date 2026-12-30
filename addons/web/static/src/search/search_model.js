@@ -348,6 +348,19 @@ export class SearchModel extends EventBus {
         // mounting action or dialog, before the action service has updated the route.
         const { domain: urlDomain, groupBy: urlGroupBy, orderBy: urlOrderBy } =
             config.urlState || {};
+        // A grouping by a property needs its definition, which the menu only loads when opened.
+        try {
+            const fields = this.searchViewFields;
+            const isProperty = (spec) =>
+                spec.includes(".") && fields[spec.split(".")[0]]?.type === "properties";
+            if (urlGroupBy && JSON.parse(urlGroupBy).some(isProperty)) {
+                await this.fillSearchViewItemsProperty();
+            }
+        } catch {
+            // the grouping cannot be applied: the URL is refused below, as without the definitions
+        } finally {
+            this._reset(); // the definitions were read with a context that has no query yet
+        }
         let useUrl = urlDomain || urlGroupBy || urlOrderBy;
         if (useUrl) {
             useUrl = this._tryApplySharedFilters(urlDomain, urlGroupBy, urlOrderBy); // Returns False if no filters could be activated

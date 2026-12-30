@@ -34,7 +34,11 @@ other settings (measures, columns, type and order of the chart) are in
 a view that shows its defaults keeps a plain URL. When the person has a default
 favorite, all the settings are written, because a plain URL opens that favorite.
 They are written also when the default filters of the action are removed and the
-URL would be plain, because a plain URL applies those filters again.
+URL would be plain, because a plain URL applies those filters again. A grouping
+by a custom property, a date property with its interval included, survives a
+refresh like any other grouping. When the property was deleted, or its
+definitions cannot be read, the view opens with its defaults and the same
+message.
 
 The settings of a URL apply to the first load only. What the person chooses
 afterwards wins, also after a new search. A setting is ignored when the view
