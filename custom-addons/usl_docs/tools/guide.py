@@ -30,6 +30,7 @@ from markupsafe import Markup
 from odoo.tools import html_sanitize
 
 from . import frontmatter, source_locations
+from .legacy_paths import LEGACY_PATHS
 
 DOCS_ROUTE = "/usl/user-docs"
 DOCS_ENV_VAR = "USL_USER_DOCS_PATH"
@@ -131,7 +132,7 @@ def safe_doc_path(root, requested_path):
         requested_path += "README.md"
     if not requested_path.endswith(".md"):
         requested_path += ".md"
-    return resolve_inside(root, requested_path)
+    return resolve_inside(root, LEGACY_PATHS.get(requested_path, requested_path))
 
 
 def safe_asset_path(root, requested_path):

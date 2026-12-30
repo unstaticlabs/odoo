@@ -118,9 +118,20 @@ journey, so parallel work on two modules never collides.
 - **A reference page**: the pages under `users/reference/generated/` come from
   the product's registry (`make docs-reference`, checked in CI): fields per
   module, states, roles, menus, settings and the `help=` coverage. Change the
-  field, group, menu or setting, never the page. The hand-written reference
-  pages beside them explain what the values mean; the generated ones enumerate.
+  field, group, menu or setting, never the page. Explanations of what
+  those values mean belong under `users/explanation/`, not beside the generated
+  reference.
 - **An explanation**: write it by hand, with front matter and `source` links.
 - **A decision**: `product/decisions/NNNN-title.md`, next free number, sections
   Context, Decision, Consequences, Alternatives considered. The directory
   listing is the index.
+
+## Moved pages
+
+The six former hand-written Accounting reference pages now live under
+`users/explanation/`. Their old `/usl/user-docs/reference/…` addresses still
+serve the canonical explanation in HTML, Markdown and JSON; agent `read_page`
+uses the same resolution. The explicit mapping is in
+`custom-addons/usl_docs/tools/legacy_paths.py`. It contains no duplicate pages,
+so navigation, search and indexes list each explanation only once. Internal
+links use the new paths. Repository-hosted raw file URLs are not redirected.

@@ -8,6 +8,9 @@ app: Accounting
 models:
   - rebuild.account.declaration
   - account.tax
+source:
+  - custom-addons/rebuild_account_migration/models/declaration.py
+  - addons/account/models/account_tax.py
 generated: false
 ---
 
@@ -17,11 +20,7 @@ Taxes on business-document lines generate tax bases, tax amounts and tax tags in
 
 Depending on tax configuration, exigibility can occur on invoice or payment. Reverse charge, intra-EU services, deductible VAT, asset VAT and zero-rated or exempt revenue therefore depend on both the tax used and the document workflow.
 
-The declaration workspace prepares an operational filing record around those ledger values. It distinguishes:
-
-- calculated ledger values;
-- explicit external adjustments or confirmations;
-- review status;
-- filing and settlement status.
-
-Use **View Entries** before changing or confirming a value. An external value supplements the traceable calculation; it does not silently overwrite it.
+[French declarations](french-declarations.md) explains how the declaration
+workspace keeps these calculated values separate from external confirmations,
+review, filing and settlement. That separation preserves the calculation's
+traceability while recording what was actually declared.

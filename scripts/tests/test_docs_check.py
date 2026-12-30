@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from operations.docs import check as docs_check
+from operations.docs import load_viewer_tool
 
 PAGE = (
     "---\n"
@@ -150,6 +151,24 @@ class RepositoryDocsTests(unittest.TestCase):
         # tooling must report nothing beyond them. Shrink the set as pages land.
         findings = set(docs_check.check())
         self.assertEqual(findings, set())
+
+    def test_moved_reference_pages_have_one_sourced_explanation_each(self):
+        aliases = load_viewer_tool("legacy_paths").LEGACY_PATHS
+        self.assertEqual(set(aliases), {
+            "reference/configuration.md", "reference/declarations.md",
+            "reference/menus-and-screens.md", "reference/reports-and-filters.md",
+            "reference/roles-and-permissions.md", "reference/statuses.md",
+        })
+        self.assertEqual(len(set(aliases.values())), 6)
+        pages = {page.path: page for page in docs_check.load_pages()}
+        for old, canonical in aliases.items():
+            with self.subTest(old=old):
+                self.assertNotIn(old, pages, "a compatibility path must not duplicate a page")
+                self.assertTrue(canonical.startswith("explanation/"))
+                page = pages[canonical]
+                self.assertEqual(page.type, "explanation")
+                self.assertIs(page.data["generated"], False)
+                self.assertTrue(page.data.get("source"), "an explanation names the code it explains")
 
     def test_the_coverage_report_prints_for_the_repository(self):
         coverage = docs_check.coverage()

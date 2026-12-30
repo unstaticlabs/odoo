@@ -118,5 +118,5 @@ refusal says which record is concerned and how to correct it:
 
 - [MCP tools and profiles](../reference/mcp-tools.md): the complete catalogue
   of the pinned server.
-- [Roles and permissions](../reference/roles-and-permissions.md): what each
+- [Roles and permissions](../explanation/roles-and-permissions.md): what each
   access level allows.

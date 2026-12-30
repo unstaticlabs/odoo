@@ -193,10 +193,55 @@ class TestUserDocsViewer(GuideFixture, HttpCase):
         # How-to guides are grouped by application, alphabetically.
         self.assertLess(response.text.index('class="doc-app">Expenses'), response.text.index('class="doc-app">Sign'))
 
+    def test_legacy_reference_urls_serve_one_canonical_explanation(self):
+        self._reader()
+        # These are the published address contracts, not derived from the resolver.
+        for old, canonical in (
+            ("reference/configuration.md", "explanation/accounting-configuration.md"),
+            ("reference/declarations.md", "explanation/french-declarations.md"),
+            ("reference/menus-and-screens.md", "explanation/accounting-navigation.md"),
+            ("reference/reports-and-filters.md", "explanation/reports-and-filters.md"),
+            ("reference/roles-and-permissions.md", "explanation/roles-and-permissions.md"),
+            ("reference/statuses.md", "explanation/workflow-statuses.md"),
+        ):
+            with self.subTest(path=old):
+                content = (
+                    "---\ntitle: Accounting explanation\ntype: explanation\n"
+                    "description: The meaning of the workflow.\ngenerated: false\n"
+                    "---\n\n# Accounting explanation\n\n"
+                    "See [why](why.md#reason).\n"
+                )
+                (self.root / canonical).write_text(content, encoding="utf-8")
+                response = self._get("/" + old)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("Accounting explanation", response.text)
+                self.assertIn("Not test-backed", response.text)
+                self.assertIn('href="/usl/user-docs/explanation/why.md#reason"', response.text)
+                markdown = self._get("/" + old + "?format=md")
+                self.assertEqual(markdown.status_code, 200)
+                self.assertEqual(markdown.text, content)
+                payload = self._get("/" + old + "?format=json").json()
+                self.assertEqual(payload["path"], canonical)
+                self.assertEqual(payload["type"], "explanation")
+                self.assertEqual(payload["markdown"], content)
+                self.assertEqual(guide.safe_doc_path(self.root, old[:-3]), self.root / canonical)
+                records = guide.records(self.root)
+                self.assertEqual(sum(row["path"] == canonical for row in records), 1)
+                self.assertFalse(any(row["path"] == old for row in records))
+
+    def test_a_missing_legacy_destination_is_not_a_page(self):
+        self._reader()
+        self.assertEqual(self._get("/reference/configuration.md").status_code, 404)
+
     def test_a_portal_user_is_told_nothing(self):
+        (self.root / "explanation/accounting-configuration.md").write_text(
+            "---\ntitle: Configuration\ntype: explanation\ndescription: Why.\n"
+            "---\n\n# Configuration\n", encoding="utf-8",
+        )
         self.authenticate("usl-docs-portal", "docs-portal")
         self.assertEqual(self._get("").status_code, 404)
         self.assertEqual(self._get("/index.json").status_code, 404)
+        self.assertEqual(self._get("/reference/configuration.md").status_code, 404)
 
     def test_a_page_carries_its_pills_sources_screen_and_footer(self):
         self._reader()
@@ -449,12 +494,28 @@ class TestGuideModel(GuideFixture, TransactionCase):
         self.assertEqual(index["schema"], "usl-docs-index/v1")
         self.assertEqual(len(index["pages"]), 4)
 
+    def test_agent_read_of_a_legacy_path_returns_the_canonical_page(self):
+        canonical = "explanation/accounting-configuration.md"
+        (self.root / canonical).write_text(
+            "---\ntitle: Configuration\ntype: explanation\ndescription: Why.\n"
+            "---\n\n# Configuration\n", encoding="utf-8",
+        )
+        model = self.env["usl.docs.guide"].with_user(self.reader)
+        page = model.read_page("reference/configuration.md")
+        self.assertEqual(page["path"], canonical)
+        self.assertEqual(page["type"], "explanation")
+        self.assertEqual(
+            sum(row["path"] == canonical for row in model.list_pages()["pages"]), 1,
+        )
+
     def test_a_portal_user_gets_nothing(self):
         model = self.env["usl.docs.guide"].with_user(self.portal)
         with self.assertRaises(AccessError):
             model.search_pages("example")
         with self.assertRaises(AccessError):
             model.read_page("how-to/example.md")
+        with self.assertRaises(AccessError):
+            model.read_page("reference/configuration.md")
 
 
 @tagged("post_install", "-at_install", "usl_docs")
