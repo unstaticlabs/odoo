@@ -43,8 +43,7 @@ Agents can use the generic MCP `odoo_search_records` tool with `fields` and a
 `usl_search_text` domain on `project.task`, scoped to the same selected companies.
 This uses the native `search_read` path. Direct Agent read-only access to the
 abstract Home service is not currently approved. The optional `specification`
-path uses `web_search_read`, currently classified as recoverable and refused to
-this read-only profile; it is not the qualified MCP path for this slice. Precise
+path uses `web_search_read`, which a read-only Agent may also call. Precise
 Home/MCP parity belongs to the later integration slice, without a general grant.
 
 A direct SQL repair of indexed source fields must requeue the affected tasks;

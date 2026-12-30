@@ -140,3 +140,101 @@ class TestNativeStructuredReads(HttpCase):
                 vals={"name": "Forbidden synthetic change"}, context={"allowed_company_ids": self.a.ids})
             self.assertEqual(response.status_code, 403, response.text)
         self.assertEqual(self._snapshot(), before)
+
+
+@tagged("post_install", "-at_install", "usl_native_structured_reads")
+class TestStructuredReadsOfEveryApplication(HttpCase):
+    """What a read-only Agent may search and read, it may also read nested, secrets excepted."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env["res.company"].create({"name": "Atelier Safran"})
+        cls.owner = new_test_user(
+            cls.env, login="qa.structured.applications.owner",
+            groups="base.group_system,stock.group_stock_user,purchase.group_purchase_user",
+            company_id=cls.company.id, company_ids=[Command.set(cls.company.ids)], usl_identity_classification="active",
+        )
+        cls.agent = cls.env["usl.agent"].with_user(cls.owner).create({
+            "name": "Lecteur", "purpose": "Synthetic structured read qualification",
+            "company_id": cls.company.id, "company_ids": [Command.set(cls.company.ids)],
+        })
+        cls.agent.action_grant_all_read()
+        wizard = cls.env["usl.agent.key.wizard"].with_user(cls.owner).create({"agent_id": cls.agent.id, "name": "Synthetic HTTP"})
+        cls.key = UslAgentKeyWizard.action_generate.__wrapped__(wizard)["context"]["default_key"]
+
+    def _call(self, model, method="web_search_read", **kwargs):
+        return self.url_open(f"/json/2/{model}/{method}", data=json.dumps(kwargs), headers={
+            "Authorization": "Bearer " + self.key,
+            "Content-Type": "application/json", "X-Odoo-Database": self.env.cr.dbname,
+        })
+
+    def _nested(self, record, field, fields):
+        return self._call(record._name, domain=[("id", "=", record.id)], specification={field: {"fields": fields}})
+
+    def test_business_records_answer_a_nested_read_and_refuse_a_write(self):
+        product = self.env["product.product"].create({"name": "Lampe safran", "is_storable": True, "company_id": self.company.id})
+        location = self.env["stock.location"].create({"name": "Rayon safran", "usage": "internal", "company_id": self.company.id})
+        quant = self.env["stock.quant"].create({"product_id": product.id, "location_id": location.id, "quantity": 3})
+        supplier = self.env["res.partner"].create({"name": "Fournisseur safran", "company_id": self.company.id})
+        order = self.env["purchase.order"].create({"partner_id": supplier.id, "company_id": self.company.id})
+        for record, field, name in (
+            (product, "product_tmpl_id", "Lampe safran"),
+            (quant, "location_id", "Rayon safran"),
+            (order, "partner_id", "Fournisseur safran"),
+        ):
+            with self.subTest(model=record._name):
+                response = self._nested(record, field, {"name": {}})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json(), {
+                    "length": 1, "records": [{"id": record.id, field: {"id": record[field].id, "name": name}}],
+                })
+                refused = self._call(record._name, method="web_save", ids=record.ids, vals={field: False}, specification={"id": {}})
+                self.assertEqual(refused.status_code, 403, refused.text)
+                self.assertEqual(record[field].name, name)
+
+    def test_a_secret_field_is_refused_at_every_depth(self):
+        secret = "qa-structured-synthetic-secret"
+        server = self.env["fetchmail.server"].create({
+            "name": "Relève safran", "server_type": "imap", "server": "imap.example.invalid", "user": secret, "password": secret,
+        })
+        mail = self.env["mail.mail"].create({"subject": "Synthetic", "fetchmail_server_id": server.id})
+        named = self.env["ir.model.data"].create({
+            "module": "qa_structured", "name": "server", "model": server._name, "res_id": server.id,
+        })
+        provider = self.env["payment.provider"].create({"name": "Paiement safran", "company_id": self.company.id})
+        method = self.env["payment.method"].create({"name": "Carte safran", "code": "qa_structured"})
+        partner = self.owner.partner_id
+        token = self.env["payment.token"].create({
+            "provider_id": provider.id, "payment_method_id": method.id, "partner_id": partner.id, "provider_ref": secret,
+        })
+        transaction = self.env["payment.transaction"].create({
+            "provider_id": provider.id, "payment_method_id": method.id, "partner_id": partner.id, "token_id": token.id,
+            "reference": "qa-structured", "amount": 1, "currency_id": self.company.currency_id.id,
+        })
+        named_token = self.env["ir.model.data"].create({
+            "module": "qa_structured", "name": "token", "model": token._name, "res_id": token.id,
+        })
+        for case, record, specification in (
+            ("the model itself", server, {"user": {}}),
+            ("a relation", mail, {"fetchmail_server_id": {"fields": {"user": {}}}}),
+            ("a list of pairs", mail, {"fetchmail_server_id": {"fields": [["user", {}]]}}),
+            ("a reference", named, {"res_id": {"fields": {"user": {}}}}),
+            ("a model hidden from Agents", transaction, {"token_id": {"fields": {"provider_ref": {}}}}),
+            ("a reference to a hidden model", named_token, {"res_id": {"fields": {"provider_ref": {}}}}),
+        ):
+            for call in (
+                {"method": "web_search_read", "domain": [("id", "=", record.id)]},
+                {"method": "web_read", "ids": record.ids},
+            ):
+                with self.subTest(case=case, method=call["method"]):
+                    response = self._call(record._name, specification=specification, **call)
+                    self.assertEqual(response.status_code, 403, response.text)
+                    self.assertNotIn(secret, response.text)
+        for record, field, related in (
+            (mail, "fetchmail_server_id", server), (named, "res_id", server), (transaction, "token_id", token),
+        ):
+            with self.subTest(allowed=record._name):
+                response = self._nested(record, field, {"display_name": {}})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["records"][0][field]["id"], related.id)
