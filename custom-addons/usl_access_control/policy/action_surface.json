@@ -3580,7 +3580,7 @@
       ],
       "sources": [
         {
-          "line": 623,
+          "line": 636,
           "path": "addons/web/static/src/search/search_model.js"
         }
       ]
@@ -1797406,7 +1797406,7 @@
       "manifest_sha256": "b3db8f4d1acfff6b387bef1d2375195acae92abc3f0541845615d45670d0da17",
       "name": "web",
       "origin": "native",
-      "source_sha256": "85520835c3b9aa95b16639d44ec661a3f098d5397e3ff1cfb21bd5cb2711c31d",
+      "source_sha256": "73968c6eb945904b8857b76188b3656f82a382266e097f1314859cd1fbd8eae2",
       "version": ""
     },
     {
