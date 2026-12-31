@@ -13,3 +13,5 @@ from . import test_search_relevance
 from . import test_task_semantics
 
 from . import test_task_relation_search
+
+from . import test_url_group_by_ui
