@@ -779,6 +779,40 @@ for (const [label, spec, refuse] of [
     });
 }
 
+/** A restored pivot comes from the saved search, which did not read the URL: nothing was refused. */
+const chooseParent = () => contains(".o-dropdown--menu .o_menu_item:contains(Parent)").click();
+const chooseLabel = async () => {
+    await contains(".o-dropdown--menu .o_accordion_toggle:text(Details)").click();
+    await animationFrame();
+    await contains(".o-dropdown--menu .o_menu_item:contains(Label)").click();
+};
+for (const [kind, spec, choose] of [
+    ["field", "parent_id", chooseParent],
+    ["property", "details.label", chooseLabel],
+]) {
+    test(`rows regrouped by a ${kind} from the header come back after another action`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openAction(12);
+        await contains(".o_pivot tbody th:contains(Total)").click(); // fold the rows
+        await animationFrame();
+        await contains(".o_pivot tbody th:contains(Total)").click(); // choose others
+        await choose();
+        await animationFrame();
+        expect(rows()).toEqual(["Total", "None"]);
+        expect(getURLGroupBy()).toEqual([spec]);
+
+        await getService("action").doAction(11);
+        await animationFrame();
+        await getService("action").restore();
+        await animationFrame();
+        await animationFrame();
+        expect(".o_notification").toHaveCount(0);
+        expect(rows()).toEqual(["Total", "None"]);
+        expect(getURLGroupBy()).toEqual([spec]);
+    });
+}
+
 test(`the default filters of a stale property link keep their context`, async () => {
     answerPropertyGroups();
     offerPropertyGroups();
