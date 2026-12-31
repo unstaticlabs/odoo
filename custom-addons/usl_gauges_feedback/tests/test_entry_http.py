@@ -63,7 +63,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
     # The card
 
     def test_valid_feedback_makes_one_card_in_the_inbox(self):
-        body = feedback(email="user@example.com", error_text="Error 12", image=picture())
+        body = feedback(email="user@example.com", error_text="Error 12", image_jpeg_base64=picture())
         self.assert_answer(self.send(body), 201, "created", body["reference"])
         card = self.cards()
         self.assertEqual(len(card), 1)
@@ -89,7 +89,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
         self.assertLess(card.description.index("author not verified"), card.description.index("The gauge stays"))
 
     def test_the_support_code_comes_from_the_proof_not_from_the_form(self):
-        self.send(feedback(include_support_code=True, support_code="victim", uid="victim", user_id="victim"), proof("real-account"))
+        self.send(feedback(include_account_id=True, support_code="victim", uid="victim", user_id="victim"), proof("real-account"))
         text = self.cards().description
         self.assertIn("real-account", text)
         self.assertNotIn("victim", text)
@@ -195,13 +195,13 @@ class TestEntryHttp(IntakeFixture, HttpCase):
             "cut": cut[:len(cut) // 2],
         }.items():
             with self.subTest(name):
-                self.assert_answer(self.send(feedback(image=image)), 400, "rejected")
+                self.assert_answer(self.send(feedback(image_jpeg_base64=image)), 400, "rejected")
         self.assertFalse(self.cards())
         self.assertFalse(self.env["usl.gauges.feedback.receipt"].search_count([("task_id", "=", False)]))
 
     def test_p5_the_kept_image_is_not_the_received_file(self):
         received = with_gps((1990, 1200))
-        self.assertEqual(self.send(feedback(image=received)).status_code, 201)
+        self.assertEqual(self.send(feedback(image_jpeg_base64=received)).status_code, 201)
         kept = self.capture(self.cards()).raw.content
         self.assertNotEqual(kept, received)
         self.assertNotIn(GPS_MARK, kept)
@@ -248,7 +248,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
         for _number in range(2):
             self.send()
         self.assert_answer(self.send(), 429, "too_many")
-        self.assert_answer(self.send(first), 200, "already_received", first["reference"])
+        self.assert_answer(self.send(first), 200, "duplicate", first["reference"])
 
     # P10: nothing leaves Odoo
 
@@ -260,7 +260,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
             if name in self.env
         ]
         before = {name: self.env[name].with_context(active_test=False).search_count([]) for name in watched}
-        self.send(feedback(email="stranger@example.com", message="See https://example.com/x", image=picture((900, 900))))
+        self.send(feedback(email="stranger@example.com", message="See https://example.com/x", image_jpeg_base64=picture((900, 900))))
         after = {name: self.env[name].with_context(active_test=False).search_count([]) for name in watched}
         self.assertEqual(len(self.cards()), 1)
         self.assertEqual(before, after)
@@ -271,10 +271,10 @@ class TestEntryHttp(IntakeFixture, HttpCase):
 
     def test_p11_answers_and_logs_tell_nothing(self):
         token = proof("private-account")
-        body = feedback(message="private words", email="private@example.com", image=picture())
+        body = feedback(message="private words", email="private@example.com", image_jpeg_base64=picture())
         with self.assertLogs("odoo", "INFO") as logs:
             answer = self.send(body, token)
-            self.send({**body, "image": "private-broken-image"}, token)
+            self.send({**body, "image_jpeg_base64": "private-broken-image"}, token)
             self.send(body, proof("private-account", pem=STRANGER_PEM))
         self.assertEqual(set(answer.json()), {"status", "reference"})
         self.assertNotIn(str(self.cards().id), answer.text.replace(body["reference"], ""))
@@ -300,7 +300,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
         self.assertNotIn("private words", "\n".join(logs.output))
 
     def test_p11_the_capture_needs_a_login(self):
-        self.send(feedback(image=picture()))
+        self.send(feedback(image_jpeg_base64=picture()))
         capture = self.capture(self.cards())
         self.authenticate(None, None)
         for path in (f"/web/content/{capture.id}", f"/web/image/{capture.id}", f"/web/image/project.task/{self.cards().id}"):
@@ -311,14 +311,14 @@ class TestEntryHttp(IntakeFixture, HttpCase):
     # P12: the register. The simultaneous case is in test_receipt_race.
 
     def test_p12_a_retry_after_a_lost_answer_makes_no_second_card(self):
-        body = feedback(image=picture())
+        body = feedback(image_jpeg_base64=picture())
         self.assert_answer(self.send(body), 201, "created", body["reference"])
-        self.assert_answer(self.send(body), 200, "already_received", body["reference"])
+        self.assert_answer(self.send(body), 200, "duplicate", body["reference"])
         self.assertEqual(len(self.cards()), 1)
         self.assertEqual(len(self.capture(self.cards())), 1)
 
     def test_p12_a_failure_in_the_middle_writes_nothing_then_the_retry_works(self):
-        body = feedback(image=picture())
+        body = feedback(image_jpeg_base64=picture())
         Attachment = self.env.registry["ir.attachment"]
         create = Attachment.create
 
@@ -346,7 +346,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
                 raise ConcurrencyError
             return status
 
-        body = feedback(image=picture())
+        body = feedback(image_jpeg_base64=picture())
         with patch.object(Receipt, "_receive", conflict_once), patch("odoo.http.retrying.time.sleep"):
             self.assert_answer(self.send(body), 201, "created", body["reference"])
         self.assertEqual((len(tries), len(self.cards())), (2, 1))
@@ -367,7 +367,7 @@ class TestEntryHttp(IntakeFixture, HttpCase):
         body = feedback()
         self.send(body)
         self.cards().unlink()
-        self.assert_answer(self.send(body), 200, "already_received", body["reference"])
+        self.assert_answer(self.send(body), 200, "duplicate", body["reference"])
         self.assertFalse(self.cards())
 
     # The browser version of the app

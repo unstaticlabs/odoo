@@ -94,7 +94,7 @@ class GaugesFeedbackReceipt(models.Model):
         """
         known = self.sudo().search([("reference", "=", submission.reference)])
         if known:
-            return "already_received" if known.fingerprint == submission.fingerprint else "reference_conflict"
+            return "duplicate" if known.fingerprint == submission.fingerprint else "reference_conflict"
         account_key = hmac(self.env(user=SUPERUSER_ID, su=True), "usl_gauges_feedback.account", account)
         reached = self._cap_reached(account_key, policy)
         if reached:

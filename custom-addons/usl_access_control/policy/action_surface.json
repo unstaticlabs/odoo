@@ -1720593,7 +1720593,7 @@
       ]
     },
     {
-      "digest": "36a46517835fc03384b5d427fab943c17933c6b8aaad14d0d7941411e9199c47",
+      "digest": "53f3be370b64810750e44859ed2ab35248590e4469beb209f4fc80b26a1fe120",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1720608,7 +1720608,7 @@
       ]
     },
     {
-      "digest": "555010cb54d1efc51304b3e7752c0acb7ea3d5f41a72ae2ebd4c994e1f29c839",
+      "digest": "cc3ec7134707b26e06907b6da885b73881eb6682c8715bce51d45bdcfceead36",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:orm_create:2",
       "kind": "sink",
       "modules": [
@@ -1720623,7 +1720623,7 @@
       ]
     },
     {
-      "digest": "732fc8f40c3b7347bf49d786e01c62a065f7187e6e416cd65b1c5be79c7514bd",
+      "digest": "2ca007b4189dd6e8e1ad4c8bd456687bb754f0c3828bdaf8e16266793260e227",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:orm_write:1",
       "kind": "sink",
       "modules": [
@@ -1720638,7 +1720638,7 @@
       ]
     },
     {
-      "digest": "b637e1187580431f0e08928b3973aa594d92e576d7075cad4b44021a3547fd7c",
+      "digest": "854acff07c65e5746c7e4de2d0b4196f054e2ec6fd51002eafecfadab24a4c07",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1720653,7 +1720653,7 @@
       ]
     },
     {
-      "digest": "98e5d00df2f4706d1629b9c6e1140116d5ddc35cc592ab01e1522bb2a4e2e5c0",
+      "digest": "8c8ae11e73c366801b5f4bb300bda21f65ec70d60e57881c1d0a09805339fcec",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1720668,7 +1720668,7 @@
       ]
     },
     {
-      "digest": "2c761eb0e541b105d0cdb2b57cde792c0df0a6d69bad0d1a4081e25955cba234",
+      "digest": "5b5e547f8784576216723db9e9ceed0dd77c0bbb4fc5ff3ad607c7e3b795773d",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:sudo:3",
       "kind": "sink",
       "modules": [
@@ -1796631,7 +1796631,7 @@
       "manifest_sha256": "8e7f423d31f34ec560559b2d1ee996005815b098a05f124d63750b86b874fa4b",
       "name": "usl_gauges_feedback",
       "origin": "custom",
-      "source_sha256": "f55f2be31f7cb396d8770f835de87bd63fb71716e7d1058448e52ddef92937bf",
+      "source_sha256": "fbe327f2fc349c48a227bd03cbe862d90e4344df6cac68fa5593070317fb677c",
       "version": "saas~19.3.1.0.0"
     },
     {

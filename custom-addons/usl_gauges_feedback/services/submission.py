@@ -53,7 +53,7 @@ def parse(body):
     reference = fields.get("reference")
     if not isinstance(reference, str) or not _REFERENCE.fullmatch(reference.lower()):
         raise InvalidSubmission
-    support_code = fields.get("include_support_code")
+    support_code = fields.get("include_account_id")
     if support_code is not None and not isinstance(support_code, bool):
         raise InvalidSubmission
     return Submission(
@@ -65,7 +65,7 @@ def parse(body):
         email=_line(fields.get("email"), 254),
         include_support_code=bool(support_code),
         error_text=_text(fields.get("error_text"), 2000),
-        image=_image(fields.get("image")),
+        image=_image(fields.get("image_jpeg_base64")),
     )
 
 

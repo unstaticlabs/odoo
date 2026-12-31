@@ -99,7 +99,7 @@ class TestReceiptRace(TransactionCase):
     def test_two_identical_requests_at_once_make_one_card(self):
         body = feedback()
         answers, cards, tries = self._race([body, body])
-        self.assertEqual(sorted(answers), ["already_received", "created"])
+        self.assertEqual(sorted(answers), ["created", "duplicate"])
         self.assertEqual(cards, 1)
         self.assertGreater(len(tries), 2, "The two transactions did not meet")
 

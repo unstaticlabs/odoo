@@ -14,7 +14,7 @@ _logger = logging.getLogger(__name__)
 MAX_REQUEST_BYTES = 2 * 1024 * 1024
 STATUS_CODES = {
     "created": 201,
-    "already_received": 200,
+    "duplicate": 200,
     "reference_conflict": 409,
     "too_many": 429,
 }

@@ -93,8 +93,8 @@ def feedback(**values):
         "platform": "ios",
     }
     body.update(values)
-    if isinstance(body.get("image"), bytes):
-        body["image"] = base64.b64encode(body["image"]).decode()
+    if isinstance(body.get("image_jpeg_base64"), bytes):
+        body["image_jpeg_base64"] = base64.b64encode(body["image_jpeg_base64"]).decode()
     return body
 
 

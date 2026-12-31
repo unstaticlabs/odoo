@@ -22,22 +22,22 @@ person opens it, never an agent.
 | `app_version` | Yes | 1 to 32 characters |
 | `platform` | Yes | `ios`, `android` or `web` |
 | `email` | No | 254 characters at most |
-| `include_support_code` | No | `true` adds the account ID from the token to the card |
+| `include_account_id` | No | `true` adds the account ID from the token to the card |
 | `error_text` | No | 2,000 characters at most |
-| `image` | No | One JPEG in Base64, 1 MiB and 2,000 pixels for each side at most |
+| `image_jpeg_base64` | No | One JPEG in Base64, 1 MiB and 2,000 pixels for each side at most |
 
 Odoo ignores all other fields. It removes the metadata of the image, so the app
 must send the pixels upright. Send no Exif orientation.
 
 ## Answers
 
-The body is JSON: `status`, and `reference` for `created`, `already_received` and
+The body is JSON: `status`, and `reference` for `created`, `duplicate` and
 `reference_conflict`. An answer never holds a card number or an error detail.
 
 | Code | `status` | What the app does |
 |---|---|---|
 | 201 | `created` | Show "Sent" and delete the draft |
-| 200 | `already_received` | Show "Sent" and delete the draft |
+| 200 | `duplicate` | Show "Sent" and delete the draft |
 | 400, 411, 413, 415 | `rejected` | Keep the draft. A retry of the same content gives the same answer |
 | 401 | `unauthenticated` | Refresh the token and try one more time. Then keep the draft |
 | 409 | `reference_conflict` | Make a new reference and send again |

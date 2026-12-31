@@ -27,12 +27,12 @@ class TestSubmission(BaseCase):
             "no version": {"app_version": None},
             "long e-mail": {"email": "a" * 255},
             "long error": {"error_text": "a" * 2001},
-            "support code is text": {"include_support_code": "yes"},
+            "support code is text": {"include_account_id": "yes"},
             "reference": {"reference": "42"},
             "reference with a line": {"reference": feedback()["reference"] + "\n"},
-            "image is not base64": {"image": "*" * 100},
-            "image is an object": {"image": {"a": 1}},
-            "image is too big": {"image": b"\xff" * (1024 * 1024 + 1)},
+            "image is not base64": {"image_jpeg_base64": "*" * 100},
+            "image is an object": {"image_jpeg_base64": {"a": 1}},
+            "image is too big": {"image_jpeg_base64": b"\xff" * (1024 * 1024 + 1)},
         }.items():
             with self.subTest(name), self.assertRaises(submission.InvalidSubmission):
                 read(**values)
@@ -58,11 +58,11 @@ class TestSubmission(BaseCase):
         self.assertEqual(plain.fingerprint, noisy.fingerprint)
 
     def test_the_fingerprint_follows_the_content(self):
-        body = feedback(image=picture())
+        body = feedback(image_jpeg_base64=picture())
         same = submission.parse(json.dumps(body).encode())
         self.assertEqual(same.fingerprint, submission.parse(json.dumps(body, indent=2).encode()).fingerprint)
-        for change in ({"message": "Other"}, {"kind": "idea"}, {"email": "a@example.com"}, {"image": None},
-                       {"include_support_code": True}, {"error_text": "boom"}):
+        for change in ({"message": "Other"}, {"kind": "idea"}, {"email": "a@example.com"}, {"image_jpeg_base64": None},
+                       {"include_account_id": True}, {"error_text": "boom"}):
             with self.subTest(change):
                 changed = submission.parse(json.dumps({**body, **change}).encode())
                 self.assertNotEqual(same.fingerprint, changed.fingerprint)
