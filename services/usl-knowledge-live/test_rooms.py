@@ -258,8 +258,8 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_reading_finds_what_the_next_visit_opens_and_changes_nothing(self):
         before = self.disk()
-        read = self.store.peek("V.canvas")
-        self.assertEqual((self.disk(), self.store.rooms), (before, {}))
+        read, problem = self.store.peek("V.canvas")
+        self.assertEqual((self.disk(), self.store.rooms, problem), (before, {}, None))
         self.assertEqual(read, self.opened())
         # People write, and nothing is saved yet.
         room = self.store.room("V.canvas")
@@ -267,7 +267,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         room.join(client)
         self.edit(room, client, lambda nodes: (nodes["n2"]["text"].insert(0, "one "), live(nodes)))
         before, state = self.disk(), room.doc.get_update()
-        read = self.store.peek("V.canvas")
+        read, _problem = self.store.peek("V.canvas")
         self.assertEqual((self.disk(), room.doc.get_update()), (before, state))
         self.assertEqual(({n["id"]: n.get("text") for n in read["nodes"]}["live"], len(read["nodes"])), ("live", 6))
         # The service stops before it saves, with a change cut in two. Obsidian moves a card meanwhile.
@@ -279,29 +279,52 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         (self.root / "V.canvas").write_text(c.serialize(outside), "utf-8")
         restarted = rooms.Store(self.root, self.state)
         before = self.disk()
-        read = restarted.peek("V.canvas")
+        read, _problem = restarted.peek("V.canvas")
         self.assertEqual((self.disk(), restarted.rooms), (before, {}))
         cards = {n["id"]: n for n in read["nodes"]}
         self.assertEqual((cards["n2"]["text"], cards["n3"]["x"], cards["live"]["text"]), ("two one Été 👋 plan", -999, "live"))
         self.assertEqual(read, self.opened())
 
     async def test_a_reading_of_a_canvas_that_is_new_or_unreadable(self):
-        self.assertEqual(self.store.peek("Studio/New.canvas"), {"nodes": [], "edges": []})
+        self.assertEqual(self.store.peek("Studio/New.canvas"), ({"nodes": [], "edges": []}, None))
         self.assertFalse((self.root / "Studio").exists())
-        (self.root / "Odd.canvas").write_text('{"nodes": "none"}', "utf-8")
-        with self.assertRaises(ValueError):
-            self.store.peek("Odd.canvas")
-        # Its document says what people wrote on it before: that is what they see.
+        # Its document says what people wrote on it before: that is what they see, with the notice.
         (self.root / "Odd.canvas").write_text(SAMPLE, "utf-8")
         self.store.room("Odd.canvas").save()
         self.store.rooms.clear()
         (self.root / "Odd.canvas").write_text('{"nodes": "none"}', "utf-8")
         before = self.disk()
-        self.assertEqual(len(self.store.peek("Odd.canvas")["nodes"]), 5)
+        read, problem = self.store.peek("Odd.canvas")
+        self.assertEqual((len(read["nodes"]), problem), (5, "unreadable"))
         self.assertEqual(self.disk(), before)
         for path in ("../V.canvas", ".trash/V.canvas", "V.png"):
             with self.assertRaises(ValueError):
                 self.store.peek(path)
+
+    async def test_a_file_that_no_canvas_can_show_reads_as_its_pages_are_told(self):
+        (self.root / "Odd.canvas").write_text('{"nodes": "none"}', "utf-8")
+        empty = ({"nodes": [], "edges": []}, "unreadable")
+        # Before any visit.
+        before = self.disk()
+        self.assertEqual(self.store.peek("Odd.canvas"), empty)
+        self.assertEqual(self.disk(), before)
+        # A page has it open, and is told that its file cannot be read.
+        room = self.store.room("Odd.canvas")
+        page = rooms.Client(None, ANNA, can_write=True)
+        room.join(page)
+        told = [json.loads(message[1:]) for message in page.queue._queue if message[:1] == bytes([rooms.MESSAGE_JSON])]
+        self.assertEqual([said["problem"] for said in told if said["type"] == "status"], ["unreadable"])
+        self.assertEqual(self.store.peek("Odd.canvas"), empty)
+        # The page left, and the document was closed.
+        room.leave(page)
+        self.store.rooms.clear()
+        before = self.disk()
+        self.assertEqual(self.store.peek("Odd.canvas"), empty)
+        self.assertEqual(self.disk(), before)
+        # Once the file is repaired, nothing is said of it any more.
+        (self.root / "Odd.canvas").write_text(SAMPLE, "utf-8")
+        read, problem = self.store.peek("Odd.canvas")
+        self.assertEqual((len(read["nodes"]), problem), (5, None))
 
     async def test_offline_work_finds_the_same_history_before_any_edit(self):
         epoch = self.store.room("V.canvas").epoch

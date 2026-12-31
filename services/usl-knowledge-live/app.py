@@ -36,6 +36,8 @@ ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
 ORIGINS = [origin for origin in os.environ.get("USL_KNOWLEDGE_ALLOWED_ORIGINS", "").split(",") if origin]
 PROTOCOL = "usl-knowledge"
 IMAGE_LIMIT = 20 * 1024 * 1024
+# How long the pass of a reading lasts, as Odoo signs it (`NOTICE_SECONDS`): it tells when Odoo signed it.
+READING = 60
 
 # What Odoo said of each pass, and when. It is asked again after this many seconds, not for every
 # image: a person who loses access stops reading and writing within a minute.
@@ -300,24 +302,26 @@ async def read(request) -> Response:
     one takes no other pass. A canvas that nobody has open stays closed.
     """
     try:
-        path = (await read_pass((await request.body()).decode(), "read"))["path"]
+        claims = await read_pass((await request.body()).decode(), "read")
+        path, signed = claims["path"], claims["exp"] - READING
         if PurePosixPath(path).suffix != ".canvas":
             raise ValueError("Not a canvas")
         store.resolve(path)
     except (OSError, ValueError, KeyError, TypeError):
         return Response(status_code=403)
-    if store.left(path, time.time()):
-        # Odoo gives another place soon: a reading here would find nothing.
+    if store.left(path, signed):
+        # Odoo gives another place soon: a reading here would find nothing, or another file.
         return JSONResponse({"error": "moved"}, status_code=409)
     try:
-        # A file and its journal can be long to read: not while people wait for their changes.
-        data = store.peek(path) if path in store.rooms else await asyncio.to_thread(store.stored, path)
-    except ValueError:
-        return JSONResponse({"error": "unreadable"}, status_code=409)
+        data, problem = await store.look(path)
     except OSError:
         _logger.exception("A canvas cannot be read")
         return Response(status_code=503)
-    return JSONResponse(canvas_doc.shown(data))
+    if store.left(path, signed):
+        # It moved while it was read.
+        return JSONResponse({"error": "moved"}, status_code=409)
+    # With what the pages say of its file: `unreadable`, or None.
+    return JSONResponse({**canvas_doc.shown(data), "problem": problem})
 
 
 async def health(request) -> Response:

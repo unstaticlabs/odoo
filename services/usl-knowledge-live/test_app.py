@@ -380,6 +380,7 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                     task,
                 ],
                 "edges": [{"id": "e", "fromNode": "a", "toNode": "t", "label": "why"}],
+                "problem": None,
             })
             # A person adds a card, and nothing saves it yet.
             told, page = await self.open_page("person")
@@ -415,7 +416,7 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
             "nowhere": {"aud": "read", "exp": now + 60},
         }
         with patch.object(app, "_ask_odoo", side_effect=said.get):
-            self.assertEqual(await self.request("POST", "/read", b"reading"), (200, b'{"nodes":[],"edges":[]}'))
+            self.assertEqual(await self.request("POST", "/read", b"reading"), (200, b'{"nodes":[],"edges":[],"problem":null}'))
             for token in ("old", "person", "notice", "note", "outside", "nowhere", "unknown", ""):
                 self.assertEqual((await self.request("POST", "/read", token.encode()))[0], 403, token)
             # Each other route refuses it: it opens no page, no image, no version, and changes nothing.
@@ -434,7 +435,9 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_canvas_that_cannot_be_read_now(self):
         rooms.write_atomic(app.store.resolve("Odd/V.canvas"), b'{"nodes": "none"}')
         with patch.object(app, "_ask_odoo", return_value={"aud": "read", "path": "Odd/V.canvas", "exp": time.time() + 60}):
-            self.assertEqual(await self.request("POST", "/read", b"reading"), (409, b'{"error":"unreadable"}'))
+            # As a page that opens it: no card, and the notice that the file cannot be read.
+            status, body = await self.request("POST", "/read", b"reading")
+            self.assertEqual((status, json.loads(body)), (200, {"nodes": [], "edges": [], "problem": "unreadable"}))
             # Git gave it another name, which Odoo does not know yet.
             moved = {"from": "Odd/V.canvas", "to": "Odd/W.canvas", "at": time.time(), "edits": None, "uncommitted": {}, "untold": True}
             app.store.moves.append(moved)
@@ -442,6 +445,49 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(await self.request("POST", "/read", b"reading"), (409, b'{"error":"moved"}'))
             finally:
                 app.store.moves.remove(moved)
+
+    async def test_a_pass_signed_before_a_move_reads_nothing_after_it(self):
+        rooms.write_atomic(app.store.resolve("Late/V.canvas"), b'{"nodes":[],"edges":[]}')
+        now = time.time()
+        # Odoo learned of the move 20 seconds ago, and signed this pass 10 seconds before it arrives.
+        moved = {"from": "Late/V.canvas", "to": "Late/W.canvas", "at": now - 30, "told": now - 20, "edits": None, "uncommitted": {}, "untold": False}
+        app.store.moves.append(moved)
+        try:
+            with patch.object(app, "_ask_odoo", return_value={"aud": "read", "path": "Late/V.canvas", "exp": now + 50}):
+                self.assertEqual(await self.request("POST", "/read", b"reading"), (409, b'{"error":"moved"}'))
+            with patch.object(app, "_ask_odoo", return_value={"aud": "read", "path": "Late/V.canvas", "exp": now + 59}):
+                app.passes.clear()
+                self.assertEqual((await self.request("POST", "/read", b"reading"))[0], 200)
+        finally:
+            app.store.moves.remove(moved)
+
+    async def test_a_reading_while_a_page_opens_the_canvas(self):
+        path = "Race/V.canvas"
+        rooms.write_atomic(app.store.resolve(path), json.dumps({"nodes": [{"id": "a", "type": "text", "text": "plan", "x": 0, "y": 0, "width": 250, "height": 60}], "edges": []}).encode())
+        room = app.store.room(path)
+        person = rooms.Client(None, {"name": "Anna", "login": "anna"}, can_write=True)
+        room.join(person)
+        page = Doc()
+        page.apply_update(room.doc.get_update())
+        known = page.get_state()
+        page.get("nodes", type=Map)["a"]["text"].insert(0, "one ")
+        room.receive(person, create_update_message(page.get_update(known)))
+        room.leave(person)
+        # The service stops before it saves: the change is in the journal only.
+        del app.store.rooms[path]
+        last_state = app.store._last_state
+
+        def visit(path):
+            # A page opens it between the reading of the file and that of the state.
+            app.store.room(path)
+            return last_state(path)
+
+        try:
+            with patch.object(app, "_ask_odoo", return_value={"aud": "read", "path": path, "exp": time.time() + 60}), patch.object(app.store, "_last_state", side_effect=visit):
+                status, body = await self.request("POST", "/read", b"reading")
+            self.assertEqual((status, [node["text"] for node in json.loads(body)["nodes"]]), (200, ["one plan"]))
+        finally:
+            app.store.rooms.pop(path, None)
 
     async def test_when_odoo_does_not_answer(self):
         with patch.object(app, "_ask_odoo", side_effect=urllib.error.URLError("down")):
