@@ -39,7 +39,11 @@ by a custom property, a date property with its interval included, survives a
 refresh like any other grouping. When the property was deleted, or its
 definitions cannot be read, the graph or the pivot opens with its default
 groups or rows and shows *Shared filters couldn't be applied* once; its URL
-then no longer names the property.
+then no longer names the property. A URL grouping whose date interval does not
+exist (for example `:fortnight`), on a field or on a property, opens the
+default view with the same message. A pivot that the person leaves and comes
+back to (breadcrumb, browser Back) keeps the rows they chose, also when they
+are grouped by a property.
 
 The settings of a URL apply to the first load only. What the person chooses
 afterwards wins, also after a new search. A setting is ignored when the view

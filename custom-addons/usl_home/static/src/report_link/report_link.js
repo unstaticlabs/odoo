@@ -1,6 +1,7 @@
 import { useBus } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { SearchModel } from "@web/search/search_model";
+import { INTERVAL_OPTIONS } from "@web/search/utils/dates";
 import { getGroupBy } from "@web/search/utils/group_by";
 import { GROUPABLE_TYPES } from "@web/search/utils/misc";
 import { GraphController } from "@web/views/graph/graph_controller";
@@ -142,6 +143,18 @@ patch(SearchModel.prototype, {
         this.pendingViewContext = undefined;
         urlApplyStatus.anySuccess ||= Object.keys(settings).length > 0;
         urlApplyStatus.anyErrors ||= anyErrors;
+    },
+
+    /** The search activates a date grouping without checking its interval, and its facet breaks. */
+    _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
+        const isKnown = (spec) =>
+            typeof spec === "string" &&
+            (!spec.includes(":") || Object.hasOwn(INTERVAL_OPTIONS, spec.split(":")[1]));
+        if (!listOf(isKnown)(parseJSON(urlGroupBy, []))) {
+            urlApplyStatus.anyErrors = true; // as for an unknown field
+            return;
+        }
+        return super._createUrlGroupBy(...arguments);
     },
 
     /** An address with settings alone shows a view without filters: the default ones stay out. */
