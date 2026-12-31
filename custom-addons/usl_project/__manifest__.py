@@ -1,7 +1,7 @@
 {
     "name": "USL Project",
     "summary": "Focused project workflow compatibility for Community Odoo",
-    "version": "saas~19.3.1.0.29",
+    "version": "saas~19.3.1.0.30",
     "category": "Services/Project",
     "author": "Unstatic Labs",
     "license": "LGPL-3",
@@ -32,6 +32,7 @@
             "usl_project/static/src/task_swimlanes/*.js",
             "usl_project/static/src/task_swimlanes/*.xml",
             "usl_project/static/src/task_swimlanes/*.scss",
+            "usl_project/static/src/task_remaining_days.js",
         ],
         "web.assets_tests": [
             "usl_project/static/tests/tours/task_navigation.js",
@@ -46,6 +47,7 @@
             "usl_project/static/tests/task_swimlane.test.js",
             "usl_project/static/tests/task_previews.test.js",
             "usl_project/static/tests/task_github_properties.test.js",
+            "usl_project/static/tests/task_remaining_days.test.js",
         ],
     },
     "application": False,
