@@ -1,13 +1,13 @@
 import { useBus } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { SearchModel } from "@web/search/search_model";
-import { DEFAULT_INTERVAL, INTERVAL_OPTIONS } from "@web/search/utils/dates";
 import { getGroupBy } from "@web/search/utils/group_by";
 import { GROUPABLE_TYPES } from "@web/search/utils/misc";
 import { GraphController } from "@web/views/graph/graph_controller";
 import { GraphModel } from "@web/views/graph/graph_model";
 import { PivotController } from "@web/views/pivot/pivot_controller";
 import { computeReportMeasures, processMeasure } from "@web/views/utils";
+import { listOf, parseJSON } from "@usl_home/url_group_by/url_group_by";
 
 import { onMounted, onPatched } from "@odoo/owl";
 
@@ -27,14 +27,6 @@ const ROWS = { graph: "graph_groupbys", pivot: "pivot_row_groupby" };
 
 function same(a, b) {
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-}
-
-function parseJSON(text, fallback) {
-    try {
-        return JSON.parse(text) ?? fallback;
-    } catch {
-        return fallback;
-    }
 }
 
 //-----------------------------------------------------------------------------
@@ -74,8 +66,6 @@ const isBoolean = (value) => typeof value === "boolean";
 const isMeasure = (value, fields, declared) =>
     typeof value === "string" &&
     Object.hasOwn(computeReportMeasures(fields, {}, declared), processMeasure(value));
-const listOf = (check) => (value, ...args) =>
-    Array.isArray(value) && value.every((item) => check(item, ...args));
 
 /** A view or its action can count the values of a field that is not a number, like an order. */
 function declaredMeasures({ viewArch }, context, fields) {
@@ -143,41 +133,6 @@ patch(SearchModel.prototype, {
         this.pendingViewContext = undefined;
         urlApplyStatus.anySuccess ||= Object.keys(settings).length > 0;
         urlApplyStatus.anyErrors ||= anyErrors;
-    },
-
-    /**
-     * The search activates a date grouping without checking its interval, and its facet breaks.
-     * It ignores a date property without interval: the menu gives it its default one. A date
-     * field without interval stays as written, as the pivot reads it, and the core gets the
-     * original text whenever nothing is added, so it still reports a text that does not parse.
-     * It drops an interval on a property that is not a date and still reports success.
-     */
-    _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
-        const specs = parseJSON(urlGroupBy, []);
-        const items = Object.values(this.searchItems);
-        const isDateOrField = (name) =>
-            items.every((i) => !i.isProperty || i.fieldName !== name || i.type === "dateGroupBy");
-        const isKnown = (spec) =>
-            typeof spec === "string" &&
-            (!spec.includes(":") ||
-                (Object.hasOwn(INTERVAL_OPTIONS, spec.split(":")[1]) &&
-                    isDateOrField(spec.split(":")[0])));
-        if (!listOf(isKnown)(specs)) {
-            urlApplyStatus.anyErrors = true; // as for an unknown field
-            return;
-        }
-        const withInterval = (spec) => {
-            const item = items.find(
-                (i) => i.isProperty && i.type === "dateGroupBy" && i.fieldName === spec
-            );
-            return item ? `${spec}:${item.defaultIntervalId || DEFAULT_INTERVAL}` : spec;
-        };
-        const mapped = specs.map(withInterval);
-        const changed = mapped.some((spec, index) => spec !== specs[index]);
-        return super._createUrlGroupBy(
-            changed ? JSON.stringify(mapped) : urlGroupBy,
-            urlApplyStatus
-        );
     },
 
     /** An address with settings alone shows a view without filters: the default ones stay out. */
