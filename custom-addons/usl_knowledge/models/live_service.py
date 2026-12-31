@@ -101,22 +101,27 @@ def read(canvas):
     """
     url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
     if not url:
-        raise UserError(_("Live canvases are not set up on this server."))
+        raise UserError(canvas.env._("Live canvases are not set up on this server."))
     token = _sign(canvas.env, {"aud": "read", "path": canvas.path}, NOTICE_SECONDS)
     try:
         answer = requests.post(f"{url.rstrip('/')}/read", data=token, timeout=(3, 30))
     except requests.RequestException as error:
         _logger.warning("The live service did not read a canvas: %s", error)
-        raise UserError(_("The canvas service does not answer. Try again in a moment.")) from error
+        # Without its cause: the error that the caller gets would name the address of the service.
+        raise UserError(canvas.env._("The canvas service does not answer. Try again in a moment.")) from None
     if answer.status_code == 409:
-        raise UserError(_("This canvas cannot be read right now: its file has just moved, or holds something that no canvas can show. Try again in a moment."))
+        raise UserError(canvas.env._("This canvas has just moved. Try again in a moment."))
     try:
         said = answer.json() if answer.ok else None
     except ValueError:
         said = None
-    if not isinstance(said, dict) or not all(isinstance(said.get(kind), list) for kind in ("nodes", "edges")):
+    if (
+        not isinstance(said, dict)
+        or not all(isinstance(said.get(kind), list) for kind in ("nodes", "edges"))
+        or said.get("problem") not in (None, "unreadable")
+    ):
         _logger.warning("The live service could not read a canvas: %s", answer.status_code)
-        raise UserError(_("The canvas service could not read this canvas. Try again in a moment."))
+        raise UserError(canvas.env._("The canvas service could not read this canvas. Try again in a moment."))
     return said
 
 

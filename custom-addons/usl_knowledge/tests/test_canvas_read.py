@@ -55,7 +55,7 @@ class TestCanvasRead(ReadCase):
             "edges": [{"id": "e1", "fromNode": "c-note", "toNode": "c-task", "label": "why"}, {"id": "e2", "fromNode": "c-note", "toNode": "gone"}],
         }
         said = self.read(self.member, self.canvas)
-        self.assertEqual(said["canvas"], {"id": self.canvas.id, "name": "Vision", "project": {"id": self.project.id, "name": self.project.name}, "plan": False})
+        self.assertEqual(said["canvas"], {"id": self.canvas.id, "name": "Vision", "project": {"id": self.project.id, "name": self.project.name}, "plan": False, "problem": False})
         self.assertEqual(said["zones"], [
             {"id": "z-free", "name": "Loose ideas", "stands_for": False, "x": 2000, "y": 0, "width": 400, "height": 400},
             {"id": "z-ideas", "name": "Ideas", "stands_for": {"field": "stage_id", "id": self.stages[0].id, "name": "Ideas"}, "x": 0, "y": 0, "width": 1000, "height": 1000},
@@ -122,12 +122,85 @@ class TestCanvasRead(ReadCase):
         self.assertEqual(pages, 5)
         self.assertEqual(len(seen), len(set(seen)))
         self.assertEqual(seen, [("zones", "zone"), *(("cards", one["id"]) for one in cards), *(("links", one["id"]) for one in edges)])
-        # Somebody adds a card after the cursor and deletes one before it: the next page has the new one.
-        said = self.read(self.member, self.canvas, limit=10, cursor="cards:card-0100")
-        self.assertEqual(said["cards"][0]["id"], "card-0101")
-        for limit, cursor in ((knowledge_canvas.MCP_MOST + 1, None), (0, None), ("ten", None), (10, "cards"), (10, "pages:1"), (10, ["cards", "x"]), (10, "cards:" + "x" * 300)):
+        for limit, cursor in ((knowledge_canvas.MCP_MOST + 1, None), (0, None), ("ten", None), (10, "cards"), (10, "pages:1"), (10, ["cards", "x"]), (10, 12)):
             with self.subTest(limit=limit, cursor=cursor), self.assertRaises(ValidationError):
                 self.read(self.member, self.canvas, limit=limit, cursor=cursor)
+
+    def test_a_canvas_that_changes_between_two_pages(self):
+        zone = {"id": "zone", "type": "group", "label": "All", "x": 0, "y": 0, "width": 99999, "height": 99999}
+        cards = [card(f"card-{number:04}", number * 300) for number in range(300)]
+        self.service = {"nodes": [zone, *cards], "edges": []}
+        first = self.read(self.member, self.canvas, limit=101)
+        self.assertEqual((first["cards"][-1]["id"], first["next_cursor"]), ("card-0099", "cards:card-0099"))
+        # Meanwhile somebody deletes the card that the cursor names, adds one after it and one before it.
+        self.service = {"nodes": [zone, card("card-0050-new"), *(one for one in cards if one["id"] != "card-0099"), card("card-0100-new")], "edges": []}
+        said = self.read(self.member, self.canvas, limit=3, cursor=first["next_cursor"])
+        # The next page goes on after the place of the cursor: nothing is given twice, nothing after it is lost.
+        self.assertEqual([one["id"] for one in said["cards"]], ["card-0100", "card-0100-new", "card-0101"])
+        # The card added before the cursor is in the count, and in the next full reading.
+        self.assertEqual(said["count"]["cards"], 301)
+
+    def test_each_cursor_that_a_page_gives_is_taken_back(self):
+        long_card, long_link = "c" * 300, "l" * 300
+        self.service = {
+            "nodes": [card(""), card(long_card, 300), card("b", 600)],
+            "edges": [{"id": "", "fromNode": "", "toNode": "b"}, {"id": long_link, "fromNode": "b", "toNode": long_card}],
+        }
+        seen, cursor = [], None
+        while cursor is not False:
+            said = self.read(self.member, self.canvas, limit=1, cursor=cursor)
+            seen += [("cards", one["id"]) for one in said["cards"]] + [("links", one["id"]) for one in said["links"]]
+            cursor = said["next_cursor"]
+        self.assertEqual(seen, [("cards", ""), ("cards", "b"), ("cards", long_card), ("links", ""), ("links", long_link)])
+
+    def test_odd_zones_cards_and_links_still_read(self):
+        """A file can be edited by hand or by another program: what it holds never stops the reading."""
+        stage = {"model": "project.task", "field": "stage_id", "value": self.stages[0].id}
+        self.service = {
+            "nodes": [
+                {"id": "z-list", "type": "group", "x": 0, "y": 0, "width": 100, "height": 100, "x-odoo-zone": {**stage, "field": ["stage_id"]}},
+                {"id": "z-dict", "type": "group", "x": 0, "y": 0, "width": 200, "height": 200, "x-odoo-zone": {**stage, "field": {"stage_id": 1}}},
+                {"id": "z-model", "type": "group", "x": 0, "y": 0, "width": 300, "height": 300, "x-odoo-zone": {**stage, "model": ["project.task"]}},
+                {"id": "z-value", "type": "group", "x": 0, "y": 0, "width": 400, "height": 400, "x-odoo-zone": {**stage, "value": "3"}},
+                {"id": "z-odd", "type": "group", "label": {"en": "Ideas"}, "x": "10", "y": None, "width": [1], "height": True, "x-odoo-zone": ["stage_id"]},
+                {"id": 12, "type": "text", "text": "a number is no identifier"},
+                {"id": ["c"], "type": "text", "text": "nor is a list"},
+                "a card that is no object",
+                None,
+                {"id": "c-type", "type": ["text"], "text": {"bold": "odd"}, "x": 10, "y": 10, "width": 20, "height": 20},
+                {"id": "c-text", "type": "text", "text": "Fine", "x": 10, "y": 10, "width": 20, "height": 20},
+                {"id": "c-text-id", "type": "text", "text": "[Secret plan](https://odoo.test/odoo/project.task/12)", "x-odoo": {"model": "project.task", "id": "12"}},
+                {"id": "c-no-model", "type": "text", "text": "[Secret plan](https://odoo.test/odoo/project.task/12)", "x-odoo": {"model": ["project.task"], "id": 12}},
+                {"id": "c-true", "type": "text", "text": "[Secret plan](https://odoo.test/odoo/project.task/1)", "x-odoo": {"model": "project.task", "id": True}},
+                {"id": "c-list", "type": "text", "text": "[Secret plan](https://odoo.test/odoo/project.task/12)", "x-odoo": ["project.task", 12]},
+                {"id": "c-null", "type": "text", "text": "[Secret plan](https://odoo.test/odoo/project.task/12)", "x-odoo": None},
+            ],
+            "edges": [
+                {"id": "e-list", "fromNode": ["c-text"], "toNode": "c-type"},
+                {"id": "e-dict", "fromNode": "c-text", "toNode": {"id": "c-type"}},
+                {"id": 3, "fromNode": "c-text", "toNode": "c-type"},
+                "an arrow that is no object",
+                {"id": "e-fine", "fromNode": "c-text", "toNode": "c-type", "label": ["odd"]},
+            ],
+        }
+        said = self.read(self.member, self.canvas)
+        self.assertEqual({zone["id"]: zone["stands_for"] for zone in said["zones"]}, {
+            "z-list": False, "z-dict": False, "z-model": False, "z-odd": False,
+            "z-value": {"field": "stage_id", "id": False, "name": False},
+        })
+        self.assertEqual(
+            [zone for zone in said["zones"] if zone["id"] == "z-odd"],
+            [{"id": "z-odd", "name": False, "stands_for": False, "x": 0, "y": 0, "width": 0, "height": 0}],
+        )
+        cards = {one["id"]: one for one in said["cards"]}
+        self.assertEqual(sorted(cards), ["c-list", "c-no-model", "c-null", "c-text", "c-text-id", "c-true", "c-type"])
+        self.assertEqual({key: cards["c-type"].get(key) for key in ("kind", "text")}, {"kind": "text", "text": False})
+        self.assertEqual(cards["c-text"]["text"], "Fine")
+        # A card that carries a record is never read as text, also when its record cannot be read.
+        for damaged in ("c-list", "c-no-model", "c-null", "c-text-id", "c-true"):
+            self.assertEqual({key: cards[damaged].get(key, "absent") for key in ("kind", "record", "text")}, {"kind": "record", "record": False, "text": "absent"}, damaged)
+        self.assertNotIn("Secret plan", json.dumps(said))
+        self.assertEqual(said["links"], [{"id": "e-fine", "from": "c-text", "to": "c-type", "label": False}])
 
     def test_the_plan_gives_only_its_own_notes_and_arrows(self):
         plan = self.env["usl.knowledge.canvas"].sudo().create({"name": "Plan", "project_id": self.project.id, "is_plan": True})
@@ -161,6 +234,25 @@ class TestCanvasRead(ReadCase):
             self.post.return_value = Mock(status_code=status, ok=False, **{"json.return_value": {"error": "moved"}})
             with self.assertRaises(UserError):
                 self.read(self.member, self.canvas)
+        # An answer that says it went well, in a shape that no reading has.
+        for odd in (
+            [], "nodes", None, {}, {"nodes": []}, {"nodes": [], "edges": {}}, {"nodes": "none", "edges": []},
+            {"nodes": [], "edges": [], "problem": 3}, {"nodes": [], "edges": [], "problem": "on fire"},
+        ):
+            self.post.return_value = Mock(status_code=200, ok=True, **{"json.return_value": odd})
+            with self.subTest(answer=odd), self.assertRaisesRegex(UserError, "could not read this canvas"):
+                self.read(self.member, self.canvas)
+        self.post.return_value = Mock(status_code=200, ok=True, **{"json.side_effect": ValueError("not JSON")})
+        with self.assertRaisesRegex(UserError, "could not read this canvas"):
+            self.read(self.member, self.canvas)
+
+    def test_a_file_that_no_canvas_can_show_is_said(self):
+        """People on the canvas are told that its file cannot be read: the reader is told the same."""
+        self.service = {"nodes": [card("before")], "edges": [], "problem": "unreadable"}
+        said = self.read(self.member, self.canvas)
+        self.assertEqual((said["canvas"]["problem"], [one["id"] for one in said["cards"]]), ("unreadable", ["before"]))
+        self.service = {"nodes": [card("before")], "edges": [], "problem": None}
+        self.assertIs(self.read(self.member, self.canvas)["canvas"]["problem"], False)
 
 
 @tagged("post_install", "-at_install")
@@ -208,3 +300,19 @@ class TestCanvasReadByAnAgent(HttpCase):
         self.assertEqual((closed.status_code, missing.status_code), (403, 403))
         self.assertEqual(closed.json()["message"], missing.json()["message"])
         self.assertNotIn("Closed", closed.text)
+
+    def test_a_service_that_does_not_answer_keeps_its_address(self):
+        sent = []
+
+        def refused(url, data, timeout):
+            sent.append(data)
+            raise requests.ConnectionError(f"HTTPConnectionPool(host='live.test', port=8765): Max retries exceeded with url: /read (refused {url})")
+
+        with patch.dict("os.environ", {"USL_KNOWLEDGE_LIVE_URL": "http://live.test:8765/"}), patch.object(live_service.requests, "post", side_effect=refused):
+            answer = self.call(self.canvas.id)
+        self.assertNotEqual(answer.status_code, 200)
+        self.assertEqual(answer.json()["message"], "The canvas service does not answer. Try again in a moment.")
+        # The whole error body, its debug part included.
+        [token] = sent
+        for secret in ("live.test", "8765", token):
+            self.assertNotIn(secret, answer.text)

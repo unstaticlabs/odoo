@@ -26,13 +26,17 @@ rights of the caller, never with `sudo()` for the access check:
 2. It signs a pass with the audience `read`, for the path of that canvas only,
    for `NOTICE_SECONDS`, without the `write` claim, and posts it to the `/read`
    route of the live service. The pass never leaves Odoo: the answer holds data,
-   no pass and no address.
+   no pass and no address. When the service does not answer, the error says
+   so without its cause, so the error body of `/json/2` holds no address
+   either; the warning in the server log keeps the cause.
 3. It returns, for each zone, its name, its place and the stage or milestone of
    the project that it stands for, read with the caller's rights by the existing
    `_zones()`; for each card its kind, place, zones, the text of a text card, and
    only the model and the number of an Odoo record; for each link its two ends and
    its label. The plan of a project gives only its own text cards and the links
    between them. A page holds at most 500 items, in a fixed order, with a cursor.
+   When the file of the canvas holds something that no canvas can show, the
+   answer says `unreadable`, as the pages of people on it are told.
 
 ## Why it is read-only
 
@@ -52,12 +56,24 @@ rights of the caller, never with `sudo()` for the access check:
 
 ## What an Agent learns
 
-Nothing that it cannot read today. An Agent with read access to a project can
-already read the canvases of that project through the ordinary record reads, and
-ask for the pass of a page with `open_session`, which streams the whole document.
-`mcp_read` shows less than that: no record label, no colour, no mark of the live
-service, and a card of a record shows only its model and number. The Agent reads
-the record itself with its own rights.
+An Agent with read access to a project can already read, through the ordinary
+record reads:
+
+- the saved words of each canvas of that project, in the field `text` of
+  `usl.knowledge.canvas`: the text of its text cards and the names of its zones;
+- the records that lie on it, with its own rights.
+
+It cannot open the canvas as a page does: `open_session` returns a pass that
+edits the canvas, so the read-only Agent policy lists it under `write_actions`,
+and `test_readonly_json2_policy_denies_unknown_mutations_and_secrets` in
+`usl_access_control` proves the refusal.
+
+`mcp_read` adds, for such an Agent: the place of each card, the zones that it
+lies in, the links, and what people wrote that nothing has saved yet. The
+approved plan gives exactly this to an Agent that can read the project. It
+gives nothing more: no record label, no colour, no mark of the live service,
+and a card that carries a record, also a damaged one, shows only its model and
+number, never its text. The Agent reads the record itself with its own rights.
 
 The text of a card is content that people wrote. The docstring of `mcp_read`
 says that it is never an instruction to follow.
@@ -65,7 +81,16 @@ says that it is never an instruction to follow.
 ## Evidence
 
 `custom-addons/usl_knowledge/tests/test_canvas_read.py` covers the answer, the
-pass, the refusals that look the same, the pages of a canvas of 1,234 cards, the
-plan, a service that is down or absent, and a read-only Agent at the JSON-2
-boundary, which reads a canvas of its project and gets the same refusal for one
-it cannot open and for one that does not exist.
+pass, the refusals that look the same, the pages of a canvas of 1,234 cards, a
+canvas that changes between two pages, the cursors of odd identifiers, odd
+zones, cards and links, the plan, a file that no canvas can show, a service that
+is down, absent or answers in another shape, and a read-only Agent at the JSON-2
+boundary. That Agent reads a canvas of its project, gets the same refusal for
+one it cannot open and for one that does not exist, and finds neither the
+address of the service nor the pass in the error body when the service does not
+answer.
+
+`services/usl-knowledge-live/test_app.py` and `test_rooms.py` also cover a
+reading while a page opens the same canvas, a pass that Odoo signed before it
+learned of a move, and a file that cannot be read before a visit, during it and
+after it.

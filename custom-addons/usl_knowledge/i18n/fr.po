@@ -1052,20 +1052,15 @@ msgstr "Le projet n’a plus le jalon de cette zone."
 
 #. module: usl_knowledge
 #. odoo-python
-#: code:addons/usl_knowledge/models/live_service.py:0
-msgid ""
-"This canvas cannot be read right now: its file has just moved, or holds "
-"something that no canvas can show. Try again in a moment."
-msgstr ""
-"Ce canvas ne peut pas être lu pour l’instant : son fichier vient de changer "
-"de place, ou contient quelque chose qu’aucun canvas ne peut montrer. "
-"Réessayez dans un instant."
-
-#. module: usl_knowledge
-#. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "This canvas does not exist, or you may not open it."
 msgstr "Ce canvas n’existe pas, ou vous ne pouvez pas l’ouvrir."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "This canvas has just moved. Try again in a moment."
+msgstr "Ce canvas vient de changer de place. Réessayez dans un instant."
 
 #. module: usl_knowledge
 #. odoo-python
