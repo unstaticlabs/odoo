@@ -126,6 +126,7 @@ function readSettings(viewContext, config, globalContext, fields) {
 patch(SearchModel.prototype, {
     async load(config) {
         this.pendingViewContext = config.urlState?.viewContext;
+        this.readsURL = !config.state; // a restored search comes back from its saved state
         return super.load(...arguments);
     },
 
@@ -228,10 +229,13 @@ function useReportLink(viewType, controller) {
         fields
     );
     const urlRows = parseJSON(urlGroupBy, []);
-    // The search loads the property definitions first: a property it did not apply is deleted
-    // or unreadable, and its rows would only bring the message back at each refresh.
+    // A search that read the URL loads the property definitions first: a property it did not
+    // apply is deleted or unreadable, and its rows would only bring the message back at each
+    // refresh. A restored search did not read the URL, so it refused nothing.
     const isApplied = (spec) =>
-        !spec.split(":")[0].includes(".") || searchModel.groupBy.includes(spec);
+        !searchModel.readsURL ||
+        !spec.split(":")[0].includes(".") ||
+        searchModel.groupBy.includes(spec);
     if (
         viewType === "pivot" &&
         urlRows.length &&
