@@ -28,6 +28,7 @@ Numbered decision records live in [`decisions/`](decisions/README.md).
 - [Work management](work-management.md)
 - [Deliver a card as a milestone of another project](card-milestones.md)
 - [Blurred card previews of an NSFW project](nsfw-previews.md)
+- [Read near task deadlines in days](task-deadline-display.md)
 - [Task content search](task-search.md)
 - [Project and contact content search](project-contact-search.md) — native Content filters, language fallback and refresh recovery.
 - [Find work by its contents](live-content-search.md)
