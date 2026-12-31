@@ -1,7 +1,7 @@
 import { useBus } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { SearchModel } from "@web/search/search_model";
-import { INTERVAL_OPTIONS } from "@web/search/utils/dates";
+import { DEFAULT_INTERVAL, INTERVAL_OPTIONS } from "@web/search/utils/dates";
 import { getGroupBy } from "@web/search/utils/group_by";
 import { GROUPABLE_TYPES } from "@web/search/utils/misc";
 import { GraphController } from "@web/views/graph/graph_controller";
@@ -145,16 +145,25 @@ patch(SearchModel.prototype, {
         urlApplyStatus.anyErrors ||= anyErrors;
     },
 
-    /** The search activates a date grouping without checking its interval, and its facet breaks. */
+    /**
+     * The search activates a date grouping without checking its interval, and its facet breaks.
+     * It ignores a date grouping without interval: the menu gives it its default one.
+     */
     _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
+        const specs = parseJSON(urlGroupBy, []);
         const isKnown = (spec) =>
             typeof spec === "string" &&
             (!spec.includes(":") || Object.hasOwn(INTERVAL_OPTIONS, spec.split(":")[1]));
-        if (!listOf(isKnown)(parseJSON(urlGroupBy, []))) {
+        if (!listOf(isKnown)(specs)) {
             urlApplyStatus.anyErrors = true; // as for an unknown field
             return;
         }
-        return super._createUrlGroupBy(...arguments);
+        const items = Object.values(this.searchItems);
+        const withInterval = (spec) => {
+            const item = items.find((i) => i.type === "dateGroupBy" && i.fieldName === spec);
+            return item ? `${spec}:${item.defaultIntervalId || DEFAULT_INTERVAL}` : spec;
+        };
+        return super._createUrlGroupBy(JSON.stringify(specs.map(withInterval)), urlApplyStatus);
     },
 
     /** An address with settings alone shows a view without filters: the default ones stay out. */
@@ -241,7 +250,11 @@ function useReportLink(viewType, controller) {
         searchModel.globalContext,
         fields
     );
-    const urlRows = parseJSON(urlGroupBy, []);
+    // The search gives a date grouping without interval its default one.
+    const withSearchInterval = (spec) =>
+        searchModel.groupBy.find((gb) => gb.startsWith(`${spec}:`)) ?? spec;
+    const parsedRows = parseJSON(urlGroupBy, []);
+    const urlRows = Array.isArray(parsedRows) ? parsedRows.map(withSearchInterval) : parsedRows;
     // A search that read the URL loads the property definitions first: a property it did not
     // apply is deleted or unreadable, and its rows would only bring the message back at each
     // refresh. A restored search did not read the URL, so it refused nothing.

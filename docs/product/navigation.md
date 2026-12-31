@@ -41,7 +41,8 @@ definitions cannot be read, the graph or the pivot opens with its default
 groups or rows and shows *Shared filters couldn't be applied* once; its URL
 then no longer names the property. A URL grouping whose date interval does not
 exist (for example `:fortnight`), on a field or on a property, opens the
-default view with the same message. A pivot that the person leaves and comes
+default view with the same message. A URL grouping by a date property without
+interval groups it by month, as the *Group By* menu does. A pivot that the person leaves and comes
 back to (breadcrumb, browser Back) keeps the rows they chose, also when they
 are grouped by a property.
 
