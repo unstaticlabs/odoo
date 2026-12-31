@@ -1,4 +1,4 @@
-"""The three reviewed native structured reads are not a method-name grant."""
+"""The reviewed native structured reads are not a method-name grant."""
 
 import ast
 import copy
@@ -7,7 +7,10 @@ import unittest
 from scripts import action_risk_inventory as inventory
 
 
-MODELS = ("project.task", "project.project", "res.partner")
+MODELS = ("project.task", "project.project", "res.partner", "product.product", "stock.quant", "b2c.order", "purchase.order")
+OVERRIDES = {"account.move.line", "usl.knowledge.canvas"}
+# Their read calls a provider, or writes what it answered.
+EFFECTFUL = {"iap.account", "ir.module.module"}
 NATIVE_DIGEST = "fe5000878c0abc0ae893b805c2379ef4f5147d56e2875a51e83858a26d1c6d4b"
 
 
@@ -33,6 +36,17 @@ class TestNativeStructuredReadPolicy(unittest.TestCase):
                 self.assertIn("addons/web/models/models.py", [row["path"] for row in self.actions[key]["sources"]])
                 self.assertEqual(self.entries[key]["classification"], "read_only")
                 self.assertEqual(self.entries[key]["reviewed_digest"], NATIVE_DIGEST)
+
+    def test_a_model_an_agent_may_search_and_read_answers_a_nested_read(self):
+        """A refusal here tells a read-only Agent that open data is closed."""
+        suffix = ".web_search_read"
+        models = {key[len("rpc:"):-len(suffix)] for key in self.actions if key.startswith("rpc:") and key.endswith(suffix)}
+        classified = {model: self.entries[f"rpc:{model}{suffix}"]["classification"] for model in models}
+        self.assertEqual({model for model in models if classified[model] != "read_only"}, EFFECTFUL)
+        self.assertEqual({model for model in models - EFFECTFUL if self.actions[f"rpc:{model}{suffix}"]["digest"] != NATIVE_DIGEST}, OVERRIDES)
+        for model in sorted(models - EFFECTFUL):
+            for method in ("web_read", "search_read"):
+                self.assertEqual(self.entries[f"rpc:{model}.{method}"]["classification"], "read_only", f"{model}.{method}")
 
     def test_compiled_scope_does_not_turn_business_mutations_into_reads(self):
         compiled = inventory.build_agent_readonly_runtime_policy(self.surface, self.policy)
