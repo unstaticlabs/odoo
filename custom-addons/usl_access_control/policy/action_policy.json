@@ -222233,7 +222233,7 @@
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation sink; the one request to the live service, through live_service.read, only reads, as its own tests prove.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.canvas.mcp_read": "115a6a556219fe46dd559e716b6a7495963fb20ea89f53e79ead3a7f05d3a1a3"
+        "rpc:usl.knowledge.canvas.mcp_read": "221f6ff01747c4e31b630de1cabebe91dde6b6a5fa9436ae3c2c412804a3d308"
       }
     },
     {
@@ -223468,7 +223468,7 @@
       },
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1": "12e41f0c3b2d2dd447c0dcbcc1abff4ff3d200deb922ad7e6b2ee38b7ae68211"
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1": "6c95f3f87ae46fef2a5c0c546783cc4d0f8b76a3704ac26ca5812efb0216a6d0"
       }
     },
     {

@@ -1434167,7 +1434167,7 @@
       "delegates": [
         "rpc:usl.knowledge.canvas.search"
       ],
-      "digest": "115a6a556219fe46dd559e716b6a7495963fb20ea89f53e79ead3a7f05d3a1a3",
+      "digest": "221f6ff01747c4e31b630de1cabebe91dde6b6a5fa9436ae3c2c412804a3d308",
       "guards": [],
       "key": "rpc:usl.knowledge.canvas.mcp_read",
       "kind": "rpc",
@@ -1434178,7 +1434178,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "ad1e6060de03786e71ce7caae852bda28c83949d1d001800207e03c097ea51b9",
+      "runtime_digest": "93c0d1fd998c2e8f12b154aaf59dbf9b642936f09cbcee83c4ccb7b9c1d27a90",
       "sinks": [],
       "sources": [
         {
@@ -1721427,7 +1721427,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 952,
+          "line": 960,
           "path": "custom-addons/usl_knowledge/models/knowledge_canvas.py"
         }
       ]
@@ -1722360,7 +1722360,7 @@
       "sink_kind": "external_call",
       "sources": [
         {
-          "line": 123,
+          "line": 128,
           "path": "custom-addons/usl_knowledge/models/live_service.py"
         }
       ]
@@ -1722375,7 +1722375,7 @@
       "sink_kind": "external_call",
       "sources": [
         {
-          "line": 123,
+          "line": 128,
           "path": "custom-addons/usl_knowledge/models/live_service.py"
         }
       ]
@@ -1722396,7 +1722396,7 @@
       ]
     },
     {
-      "digest": "12e41f0c3b2d2dd447c0dcbcc1abff4ff3d200deb922ad7e6b2ee38b7ae68211",
+      "digest": "6c95f3f87ae46fef2a5c0c546783cc4d0f8b76a3704ac26ca5812efb0216a6d0",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1",
       "kind": "sink",
       "modules": [
@@ -1797367,7 +1797367,7 @@
       "manifest_sha256": "ed7f63fe929cc5931e72de4f895a29d7e1f68224248a07b2be8f23cd282510b6",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "2bb301a219b337f3c0ffac6f60cfc02262931aa1ccdd71d6d4dfb5e970c75b31",
+      "source_sha256": "7ab927071a38e157cc00c5448dc9db15bab0c753e010d789c4f222b0eac1ac4e",
       "version": "saas~19.3.0.8.0"
     },
     {
