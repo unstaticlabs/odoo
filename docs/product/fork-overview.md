@@ -210,7 +210,13 @@ tests pass without it.
   (`static/src/report_link/report_link.js`, tests in
   `static/tests/report_link.test.js`). It patches `SearchModel.load`,
   `_createUrlFilter`, `_activateDefaultSearchItems` and `getURLState`, and the
-  setup of the graph and pivot controllers: check these names at an upgrade.
+  setup of the graph and pivot controllers. `SearchModel._createUrlGroupBy` is
+  patched in `static/src/url_group_by/url_group_by.js`, which loads with every
+  view (`web.assets_backend`): it refuses a URL grouping by a property that is
+  not well formed and gives a date property without interval its default one.
+  It relies on `_toggleGroupBys`, `INTERVAL_OPTIONS`, `isProperty` on the
+  search items, and the type and `relatedPropertyField` of a property in
+  `searchViewFields`. Check these names at an upgrade.
   Remove both when upstream keeps these settings in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
@@ -229,6 +235,33 @@ tests pass without it.
   row or column stops with an error. `saas-19.3` and `master` had this defect on
   2026-12-24. The test on date properties in `report_link.test.js` fails without
   the line: remove the patch when it passes on the upstream version.
+- `addons/web/static/src/search/search_model.js` (`load`, one block before the
+  URL is applied): when the grouping of the URL names a property, the search
+  loads the property definitions first. Upstream loads them only when the
+  *Group By* menu opens, so after a refresh it cannot rebuild that grouping:
+  it shows *Shared filters couldn't be applied*, a graph loses its group and a
+  pivot gets back the default filters that the person removed. A failed load
+  keeps that behaviour, and the getter caches are dropped afterwards, because
+  the definitions are read with a context that has no query yet. The block
+  runs for every view that uses the core search model: a list or a kanban whose
+  URL groups by a property is now restored too. The guards for a URL grouping
+  that is not well formed (`url_group_by.js` of `usl_home`) load with every
+  view as well, so such a link opens the default view with the message, as
+  before this block; `test_url_group_by_ui.py` of `usl_home` opens a list on a
+  fresh page to prove it. The project task board is the exception: its search
+  model (`usl_project`, `TaskSwimlaneSearchModel`) turns the block off during
+  its load and keeps its own restore, which asks for the one requested property
+  through a scoped call, so that a property this call refuses stays out (see
+  [Task swimlanes](task-swimlanes.md)). The guards run on the board too, and
+  read the property from the search fields that this call fills: the same
+  browser test opens the board on a fresh page and checks that a valid
+  grouping stays. The tests
+  `a graph grouped by the property …` and `a pivot grouped by a property keeps
+  its default filters out after a refresh` in `report_link.test.js` fail
+  without the block; `the default filters of a stale property link keep their
+  context` fails without the cache reset. Remove the block when upstream
+  reopens a URL grouped by a property with these tests green; then also remove
+  the override of `fillSearchViewItemsProperty` in `TaskSwimlaneSearchModel`.
 
 ### Saving on leaving the page — `web`
 

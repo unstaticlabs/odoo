@@ -23,6 +23,8 @@
             "usl_home/static/src/add_to_home/**/*",
             "usl_home/static/src/record_link/**/*",
             "usl_home/static/src/project_search/**/*",
+            # The search of every view reads the grouping of a URL: its checks load with all views.
+            "usl_home/static/src/url_group_by/**/*",
         ],
         # The graph and pivot views are in this bundle: a patch of them must load with it.
         "web.assets_backend_lazy": [

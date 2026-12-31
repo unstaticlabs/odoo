@@ -7,6 +7,7 @@ import { GraphController } from "@web/views/graph/graph_controller";
 import { GraphModel } from "@web/views/graph/graph_model";
 import { PivotController } from "@web/views/pivot/pivot_controller";
 import { computeReportMeasures, processMeasure } from "@web/views/utils";
+import { listOf, parseJSON } from "@usl_home/url_group_by/url_group_by";
 
 import { onMounted, onPatched } from "@odoo/owl";
 
@@ -26,14 +27,6 @@ const ROWS = { graph: "graph_groupbys", pivot: "pivot_row_groupby" };
 
 function same(a, b) {
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-}
-
-function parseJSON(text, fallback) {
-    try {
-        return JSON.parse(text) ?? fallback;
-    } catch {
-        return fallback;
-    }
 }
 
 //-----------------------------------------------------------------------------
@@ -73,8 +66,6 @@ const isBoolean = (value) => typeof value === "boolean";
 const isMeasure = (value, fields, declared) =>
     typeof value === "string" &&
     Object.hasOwn(computeReportMeasures(fields, {}, declared), processMeasure(value));
-const listOf = (check) => (value, ...args) =>
-    Array.isArray(value) && value.every((item) => check(item, ...args));
 
 /** A view or its action can count the values of a field that is not a number, like an order. */
 function declaredMeasures({ viewArch }, context, fields) {
@@ -126,6 +117,7 @@ function readSettings(viewContext, config, globalContext, fields) {
 patch(SearchModel.prototype, {
     async load(config) {
         this.pendingViewContext = config.urlState?.viewContext;
+        this.readsURL = !config.state; // a restored search comes back from its saved state
         return super.load(...arguments);
     },
 
@@ -227,8 +219,27 @@ function useReportLink(viewType, controller) {
         searchModel.globalContext,
         fields
     );
-    const urlRows = parseJSON(urlGroupBy, []);
-    if (viewType === "pivot" && urlRows.length && listOf(isPivotGroupBy)(urlRows, fields)) {
+    // The search gives a date property without interval its default one; a field stays as written.
+    const withSearchInterval = (spec) =>
+        (typeof spec === "string" &&
+            spec.includes(".") &&
+            searchModel.groupBy.find((gb) => gb.startsWith(`${spec}:`))) ||
+        spec;
+    const parsedRows = parseJSON(urlGroupBy, []);
+    const urlRows = Array.isArray(parsedRows) ? parsedRows.map(withSearchInterval) : parsedRows;
+    // A search that read the URL loads the property definitions first: a property it did not
+    // apply is deleted or unreadable, and its rows would only bring the message back at each
+    // refresh. A restored search did not read the URL, so it refused nothing.
+    const isApplied = (spec) =>
+        !searchModel.readsURL ||
+        !spec.split(":")[0].includes(".") ||
+        searchModel.groupBy.includes(spec);
+    if (
+        viewType === "pivot" &&
+        urlRows.length &&
+        listOf(isPivotGroupBy)(urlRows, fields) &&
+        urlRows.every(isApplied)
+    ) {
         settings[rowsKey] = urlRows; // else the default rows of the action win at the first load
     }
 

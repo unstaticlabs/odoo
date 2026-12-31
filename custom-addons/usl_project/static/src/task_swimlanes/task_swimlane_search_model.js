@@ -3,6 +3,19 @@ import { SearchModel } from '@web/search/search_model';
 /** Restore only requested property metadata before native portable Group By validation. */
 export class TaskSwimlaneSearchModel extends SearchModel {
     async load(config) {
+        // The core load reads every property definition of a URL grouping; this
+        // board restores only the requested one, through its scoped call below.
+        this.restoringScopedProperty = true;
+        try { return await this.loadScopedProperty(config); }
+        finally { this.restoringScopedProperty = false; }
+    }
+
+    /** The menu still loads every definition when the person opens it. */
+    async fillSearchViewItemsProperty() {
+        if (!this.restoringScopedProperty) return super.fillSearchViewItemsProperty();
+    }
+
+    async loadScopedProperty(config) {
         const loadNative = async (options) => {
             await super.load(options);
             // Native URL precedence skips default favorite activation and also

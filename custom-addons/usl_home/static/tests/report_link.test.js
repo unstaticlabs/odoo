@@ -6,7 +6,9 @@ import {
     defineActions,
     defineModels,
     fields,
+    getFacetTexts,
     getService,
+    makeServerError,
     models,
     mountWebClient,
     mountWithCleanup,
@@ -68,6 +70,8 @@ defineActions([
         context: { pivot_row_groupby: ["name"] } },
     { id: 13, name: "Pivot with a default filter", res_model: "report.kettle", views: [[false, "pivot"]],
         context: { search_default_only_yop: 1 } },
+    { id: 14, name: "Graph with a default filter", res_model: "report.kettle", views: [[false, "graph"]],
+        context: { search_default_as_pie: 1 } },
 ]);
 
 let reads;
@@ -598,17 +602,32 @@ test(`Month added to the Year of a date on a slow server adds one history entry`
 /** The mock server knows no property: give the answer of records without a value. */
 function answerPropertyGroups() {
     const groupings = [];
+    const definitions = Object.fromEntries(
+        Kettle._records[0].details_definition.map((definition) => [definition.name, definition])
+    );
     onRpc("report.kettle", "get_property_definition", ({ args }) => {
-        expect(args).toEqual(["details.due"]);
-        return { name: "due", string: "Due", type: "date" };
+        // A view asks for the property alone, never with the interval of a date.
+        expect(args).toHaveLength(1);
+        expect(args[0]).toMatch(/^details\.\w+$/);
+        return definitions[args[0].split(".")[1]] || {};
+    });
+    const isProperty = (spec) => spec.startsWith("details.");
+    const withoutValue = (specs) => ({
+        __count: 5,
+        __extra_domain: [],
+        ...Object.fromEntries(specs.map((spec) => [spec, false])),
     });
     onRpc("report.kettle", "formatted_read_grouping_sets", ({ kwargs }) => {
         const sets = kwargs.grouping_sets;
         groupings.push(sets.flat());
-        if (sets.flat().some((spec) => spec.startsWith("details."))) {
-            return sets.map((set) => [
-                { __count: 5, __extra_domain: [], ...Object.fromEntries(set.map((s) => [s, false])) },
-            ]);
+        if (sets.flat().some(isProperty)) {
+            return sets.map((set) => [withoutValue(set)]);
+        }
+    });
+    onRpc("report.kettle", "formatted_read_group", ({ kwargs }) => {
+        if (kwargs.groupby.some(isProperty)) {
+            reads.push(kwargs);
+            return [withoutValue(kwargs.groupby)];
         }
     });
     return groupings;
@@ -632,5 +651,281 @@ for (const spec of ["details.due:fortnight", "secret.due:month"]) {
         expect(".o_error_dialog").toHaveCount(0);
         expect(".o_notification").toHaveText("Shared filters couldn't be applied");
         expect(columns()).toEqual(["", "Total", "Count"]);
+    });
+}
+
+/** The search menu offers the properties of the records, as a list of groups. */
+function offerPropertyGroups() {
+    Kettle._views.search = Kettle._views.search.replace(
+        "</search>",
+        `<filter name="groupby_details" string="Details" context="{'group_by': 'details'}"/></search>`
+    );
+}
+
+/** The facets of the search, which a phone shows only once its search bar is open. */
+async function facets() {
+    if (getService("ui").isSmall && !document.querySelector(".o_searchview")) {
+        await contains(".o_control_panel_navigation .fa-search").click();
+    }
+    return getFacetTexts();
+}
+
+/** Group by a property from the search menu, which loads the properties when it opens. */
+async function groupByProperty(label, option) {
+    if (!document.querySelector(".o_accordion_toggle")) {
+        await toggleSearchBarMenu();
+    }
+    await contains(".o_accordion_toggle:text(Details)").click();
+    await animationFrame();
+    if (option) {
+        await contains(`.o_accordion_values .o_accordion_toggle:text(${label})`).click();
+        await contains(`.o_accordion_values .o_item_option:text(${option})`).click();
+    } else {
+        await toggleMenuItem(label);
+    }
+    await animationFrame();
+}
+
+for (const [label, option, spec, facet] of [
+    ["Label", undefined, "details.label", "Label"],
+    ["Due", "Month", "details.due:month", "Due: Month"],
+]) {
+    test(`a graph grouped by the property ${spec} keeps its group after a refresh`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openAction(11);
+        await groupByProperty(label, option);
+        expect(reads.at(-1).groupby).toEqual([spec]);
+        expect(getURLGroupBy()).toEqual([spec]);
+        expect(await facets()).toEqual([facet]);
+
+        await reopenURL();
+        expect(".o_notification").toHaveCount(0);
+        expect(reads.at(-1).groupby).toEqual([spec]);
+        expect(await facets()).toEqual([facet]);
+        expect(getURLGroupBy()).toEqual([spec]);
+    });
+}
+
+test(`a pivot grouped by a property keeps its default filters out after a refresh`, async () => {
+    const groupings = answerPropertyGroups();
+    const domains = recordDomains();
+    offerPropertyGroups();
+    await openAction(13);
+    expect(domains.at(-1)).toEqual([["foo", "=", "yop"]]);
+    await toggleSearchBarMenu();
+    await toggleMenuItem("Only yop"); // remove the default filter
+    await groupByProperty("Label");
+    expect(domains.at(-1)).toEqual([]);
+    expect(groupings.at(-1)).toInclude("details.label");
+    expect(getURLGroupBy()).toEqual(["details.label"]);
+
+    groupings.length = 0;
+    await reopenURL();
+    expect(".o_notification").toHaveCount(0);
+    expect(domains.at(-1)).toEqual([]);
+    expect(await facets()).toEqual(["Label"]);
+    expect(groupings.at(-1)).toInclude("details.label");
+    expect(rows()).toEqual(["Total", "None"]);
+});
+
+test(`a link grouped by a deleted property opens the default view and says so`, async () => {
+    answerPropertyGroups();
+    offerPropertyGroups();
+    await openLink(11, {}, `&groupBy=${encodeURIComponent('["details.gone"]')}`);
+    expect(".o_error_dialog").toHaveCount(0);
+    expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+    expect(await facets()).toEqual([]);
+    expect(reads.at(-1).groupby).toEqual([]);
+});
+
+test(`a link grouped by a property opens the default view when the properties cannot be read`, async () => {
+    answerPropertyGroups();
+    offerPropertyGroups();
+    refusePropertyDefinitions();
+    await openLink(11, {}, `&groupBy=${encodeURIComponent('["details.label"]')}`);
+    expect(".o_error_dialog").toHaveCount(0);
+    expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+    expect(await facets()).toEqual([]);
+    expect(reads.at(-1).groupby).toEqual([]);
+});
+
+/** Property definitions that the person cannot read anymore. */
+function refusePropertyDefinitions() {
+    onRpc("report.kettle", "web_search_read", ({ kwargs }) => {
+        if ("details_definition" in kwargs.specification) {
+            throw makeServerError({ type: "AccessError", message: "No access" });
+        }
+    });
+}
+
+for (const [label, spec, refuse] of [
+    ["names a deleted property", "details.gone", false],
+    ["cannot read the properties", "details.label", true],
+]) {
+    test(`a pivot link that ${label} opens the default rows and says so once`, async () => {
+        const groupings = answerPropertyGroups();
+        offerPropertyGroups();
+        if (refuse) {
+            refusePropertyDefinitions();
+        }
+        await openLink(12, {}, `&groupBy=${encodeURIComponent(JSON.stringify([spec]))}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(rows()).toEqual(["Total", "Fifth", "First", "Fourth", "Second", "Third"]);
+        expect([...groupings.flat(), ...reads.flatMap((read) => read.groupby)]).not.toInclude(spec);
+        expect(decodeURIComponent(url().search)).not.toInclude("details.");
+    });
+}
+
+for (const [id, spec] of [
+    [11, "details.due:fortnight"],
+    [12, "details.due:fortnight"],
+    [11, "day:fortnight"],
+    [12, "day:fortnight"],
+]) {
+    test(`a link of action ${id} grouped by ${spec} opens the default view and says so`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openLink(id, {}, `&groupBy=${encodeURIComponent(JSON.stringify([spec]))}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(await facets()).toEqual([]);
+        expect(decodeURIComponent(url().search)).not.toInclude("fortnight");
+    });
+}
+
+for (const id of [11, 12]) {
+    test(`a link of action ${id} with an interval on a property that is not a date says so`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openLink(id, {}, `&groupBy=${encodeURIComponent('["details.label:month"]')}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(await facets()).toEqual([]);
+        expect(decodeURIComponent(url().search)).not.toInclude("details.label");
+    });
+}
+
+/** The search offers no group for an html property, and the server refuses to group by it. */
+for (const id of [11, 12]) {
+    test(`a link of action ${id} grouped by a property that the search does not offer says so`, async () => {
+        const definitions = Kettle._records[0].details_definition;
+        definitions.push({ name: "note_html", string: "Note", type: "html" });
+        try {
+            const groupings = answerPropertyGroups();
+            offerPropertyGroups();
+            await openLink(id, {}, `&groupBy=${encodeURIComponent('["details.note_html"]')}`);
+            expect(".o_error_dialog").toHaveCount(0);
+            expect(".o_notification").toHaveCount(1);
+            expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+            expect(await facets()).toEqual([]);
+            const grouped = [...groupings.flat(), ...reads.flatMap((read) => read.groupby)];
+            expect(grouped).not.toInclude("details.note_html");
+            expect(decodeURIComponent(url().search)).not.toInclude("details.note_html");
+        } finally {
+            definitions.pop();
+        }
+    });
+}
+
+for (const id of [11, 12]) {
+    test(`a link of action ${id} grouped by a date property without interval groups by month`, async () => {
+        const groupings = answerPropertyGroups();
+        offerPropertyGroups();
+        await openLink(id, {}, `&groupBy=${encodeURIComponent('["details.due"]')}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(0);
+        expect(await facets()).toEqual(["Due: Month"]);
+        const grouped = [...groupings.flat(), ...reads.flatMap((read) => read.groupby)];
+        expect(grouped).toInclude("details.due:month");
+        expect(getURLGroupBy()).toEqual(["details.due:month"]);
+        if (id === 12) {
+            expect(rows()).toEqual(["Total", "None"]);
+        }
+    });
+}
+
+/** A restored pivot comes from the saved search, which did not read the URL: nothing was refused. */
+const chooseParent = () => contains(".o-dropdown--menu .o_menu_item:contains(Parent)").click();
+const chooseLabel = async () => {
+    await contains(".o-dropdown--menu .o_accordion_toggle:text(Details)").click();
+    await animationFrame();
+    await contains(".o-dropdown--menu .o_menu_item:contains(Label)").click();
+};
+for (const [kind, spec, choose] of [
+    ["field", "parent_id", chooseParent],
+    ["property", "details.label", chooseLabel],
+]) {
+    test(`rows regrouped by a ${kind} from the header come back after another action`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openAction(12);
+        await contains(".o_pivot tbody th:contains(Total)").click(); // fold the rows
+        await animationFrame();
+        await contains(".o_pivot tbody th:contains(Total)").click(); // choose others
+        await choose();
+        await animationFrame();
+        expect(rows()).toEqual(["Total", "None"]);
+        expect(getURLGroupBy()).toEqual([spec]);
+
+        await getService("action").doAction(11);
+        await animationFrame();
+        await getService("action").restore();
+        await animationFrame();
+        await animationFrame();
+        expect(".o_notification").toHaveCount(0);
+        expect(rows()).toEqual(["Total", "None"]);
+        expect(getURLGroupBy()).toEqual([spec]);
+    });
+}
+
+test(`the default filters of a stale property link keep their context`, async () => {
+    answerPropertyGroups();
+    offerPropertyGroups();
+    Kettle._views.search = Kettle._views.search.replace(
+        "</search>",
+        `<filter name="as_pie" string="As pie" context="{'graph_mode': 'pie'}"/></search>`
+    );
+    await openLink(14, {}, `&groupBy=${encodeURIComponent('["details.gone"]')}`);
+    expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+    expect(await facets()).toEqual(["As pie"]);
+    expect(mode()).toBe("pie");
+});
+
+/** Only a date property gets the default interval of the search; a date field keeps its row. */
+test(`rows by a plain date field keep their interval after a refresh`, async () => {
+    const { search, pivot } = Kettle._views;
+    Kettle._views.search = search.replace("'group_by': 'day'", "'group_by': 'day:week'");
+    Kettle._views.pivot = `<pivot><field name="day" type="row"/></pivot>`;
+    try {
+        await openAction(13);
+        expect(rows()).toEqual(["Total", "March 2019"]);
+        await contains(".o_pivot tbody th:contains(March 2019)").click();
+        await contains(".o-dropdown--menu .o_menu_item:contains(Foo)").click();
+        await animationFrame();
+        expect(rows()).toEqual(["Total", "March 2019", "yop"]);
+        const before = getURLGroupBy();
+        expect(before).toEqual(["day", "foo"]);
+        await reopenURL();
+        expect(".o_notification").toHaveCount(0);
+        expect(rows()).toInclude("March 2019");
+        expect(rows()).not.toInclude("W10 2019");
+        expect(getURLGroupBy()).toEqual(before);
+    } finally {
+        Object.assign(Kettle._views, { search, pivot });
+    }
+});
+
+for (const [label, groupBy] of [["cut short", '["foo"'], ["null", "null"]]) {
+    test(`a grouping ${label} beside a valid domain still warns`, async () => {
+        const domain = encodeURIComponent('[["foo","=","yop"]]');
+        await openLink(11, {}, `&domain=${domain}&groupBy=${encodeURIComponent(groupBy)}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Warning: Not all shared filters applied");
     });
 }

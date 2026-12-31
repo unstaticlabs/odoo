@@ -269,16 +269,36 @@ function propertySearchConfig() {
         urlState: { groupBy: JSON.stringify(['stage_id', 'task_properties.review_lane']) } };
 }
 
+/** Real definitions on the projects, which the generic property load of the search could read. */
+function defineTaskProperties() {
+    projectModels.ProjectTask._fields.task_properties = fields.Properties({ definition_record: 'project_id', definition_record_field: 'task_properties_definition', string: 'Properties' });
+    projectModels.ProjectProject._fields.task_properties_definition = fields.PropertiesDefinition();
+    const definition = { name: 'review_lane', string: 'Review lane', type: 'selection', selection: [['a', 'A'], ['b', 'B']] };
+    projectModels.ProjectProject._records[0].task_properties_definition = [definition, { name: 'size', string: 'Size', type: 'char' }];
+    projectModels.ProjectProject._records[1].task_properties_definition = [];
+    return definition;
+}
+
 test('native portable property grouping restores before validation without reading private project names', async () => {
+    const definition = defineTaskProperties();
     onRpc('get_kanban_property_definition', ({ args }) => {
         expect(args).toEqual(['task_properties.review_lane']);
-        return { name: 'review_lane', string: 'Review lane', type: 'selection', selection: [['a', 'A'], ['b', 'B']] };
+        return definition;
     });
-    onRpc('project.project', 'web_search_read', () => { throw new Error('Restoring a task property must not read its parent name'); });
+    onRpc('project.project', 'web_search_read', () => { expect.step('project names read'); });
     const bar = await mountWithSearch(SearchBar, propertySearchConfig());
     expect(bar.env.searchModel.groupBy).toEqual(['stage_id', 'task_properties.review_lane']);
     expect('.o_searchview_facet').toHaveText(/Review lane/);
     expect(bar.env.searchModel.getSearchItems((item) => item.isProperty).length).toBe(1);
+    expect.verifySteps([]);
+});
+
+test('a property that the scoped call refuses is not restored from the definitions of the projects', async () => {
+    defineTaskProperties();
+    onRpc('get_kanban_property_definition', () => { throw makeServerError({ type: 'AccessError' }); });
+    const bar = await mountWithSearch(SearchBar, propertySearchConfig());
+    expect(bar.env.searchModel.groupBy).toEqual(['stage_id']);
+    expect(bar.env.searchModel.getSearchItems((item) => item.isProperty)).toHaveLength(0);
 });
 
 test('missing property definition preserves native partial recovery and valid first axis', async () => {
