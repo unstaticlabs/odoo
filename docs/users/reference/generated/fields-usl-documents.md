@@ -47,9 +47,7 @@ Every field `usl_documents` defines or adds to Odoo, by model, with its label, t
 
 ## Employee
 
-`hr.employee`, defined by this module.
-
-false
+`hr.employee`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -93,9 +91,7 @@ false
 
 ## Project
 
-`project.project`, defined by this module.
-
-A top-level container used to organize and track a group of related project.tasks. Provides a high-level overview of progress, budget, and time spent on a specific initiative or client.
+`project.project`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |

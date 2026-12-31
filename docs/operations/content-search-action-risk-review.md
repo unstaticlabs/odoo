@@ -134,3 +134,22 @@ protected guard or delegation is added. Both compact runtime policy artifacts
 remain byte-identical. Generic MCP search retains concrete native model ordering
 and source evidence; the abstract Home delegation gap is deliberately unchanged.
 The ranking does not install PostgreSQL extensions or add fuzzy retrieval.
+
+## Tasks Analysis and child tasks, reviewed 2026-12-24
+
+Three actions changed; all stay `read_only`, and no action was added or removed.
+
+- `rpc:report.project.task.user.search_count` and
+  `rpc:report.project.task.user.formatted_read_grouping_sets`: a text search in
+  Tasks Analysis reads the content of its tasks through
+  `task_id.usl_search_text`. The report runs these reads in the scope that the
+  task list uses: PostgreSQL JIT is off for the transaction and gets its
+  previous value back. The domain, the ACLs and the record rules do not change.
+- `rpc:usl.home.service.search_records`: a child task whose parent matches by
+  its title, chatter or activity now stays in the grouped row of its project.
+  The exclusion uses the search field `usl_search_parent_description`, which
+  evaluates the authorized parent query that the service already used, inside
+  the selected companies.
+
+None of them writes, elevates rights, changes a global setting or calls an
+outside service.

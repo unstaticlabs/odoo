@@ -2,14 +2,14 @@ services:
   # v3 runs as 65532:65532 and has no entrypoint. v2 gave the data volume to
   # 1000:1000 at each start, so a volume made by v2 is not writable by v3.
   pocket-id-data-owner:
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     restart: "no"
     command: ["chown", "-R", "65532:65532", "/app/data"]
     volumes:
       - pocket-id-data:/app/data
 
   pocket-id:
-    image: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.1.0@sha256:89d9e93bd17d938421e803efa8b36053586718e261dcb4417be010abb823d958}
+    image: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.3.0@sha256:61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75}
     restart: unless-stopped
     depends_on:
       pocket-id-data-owner:
@@ -78,7 +78,7 @@ services:
       POCKET_ID_CLIENT_ID: ${POCKET_ID_CLIENT_ID:-usl-odoo-preproduction}
       POCKET_ID_PAPERLESS_CLIENT_ID: ${POCKET_ID_PAPERLESS_CLIENT_ID:-usl-paperless-preproduction}
       POCKET_ID_PAPERLESS_CLIENT_SECRET: ${POCKET_ID_PAPERLESS_CLIENT_SECRET:-}
-      POCKET_ID_IMAGE: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.1.0@sha256:89d9e93bd17d938421e803efa8b36053586718e261dcb4417be010abb823d958}
+      POCKET_ID_IMAGE: ${POCKET_ID_IMAGE:-ghcr.io/pocket-id/pocket-id:v3.3.0@sha256:61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75}
 
   paperless-webserver:
     depends_on:

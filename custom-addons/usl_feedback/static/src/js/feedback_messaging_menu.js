@@ -11,6 +11,7 @@ import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { useAutofocus, useService } from "@web/core/utils/hooks";
+import { session } from "@web/session";
 
 import {
     Component,
@@ -717,6 +718,7 @@ patch(MessagingMenu.prototype, {
     setup() {
         super.setup(...arguments);
         this.feedbackChatWindow = useService("usl_feedback.chat_window");
+        this.canSendFeedback = session.usl_can_send_feedback !== false;
     },
 
     onClickFeedback() {

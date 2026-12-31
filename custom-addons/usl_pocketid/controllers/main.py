@@ -22,12 +22,15 @@ from ..policy import (
     EMERGENCY_SESSION_KEY,
     END_SESSION_URL_SESSION_KEY,
     ID_TOKEN_SESSION_KEY,
+    PENDING_SIGN_IN_SESSION_KEY,
     REAUTH_SESSION_KEY,
     emergency_window_active,
     is_sso_only,
 )
 from odoo.addons.auth_oauth.controllers.main import OAuthController
 from odoo.addons.auth_oidc.controllers.main import OpenIDLogin
+from odoo.addons.auth_totp.controllers.home import Home as TwoStepHome
+from odoo.addons.portal.controllers.portal import CustomerPortal
 from odoo.addons.web.controllers.database import Database
 from odoo.addons.web.controllers.session import Session as WebSession
 from odoo.addons.web.controllers.utils import _get_login_redirect_url, ensure_db
@@ -91,6 +94,8 @@ def _build_end_session_url(provider, *, id_token=None):
 
 
 def _error_message(error_code):
+    if error_code == "account_changed":
+        return _("Your account changed during the sign-in. Sign in again.")
     if error_code == "configuration":
         return _(
             "Pocket ID is not configured for this Odoo environment. "
@@ -413,6 +418,45 @@ class PocketIDLogin(OpenIDLogin):
         if not is_sso_only(request.env):
             return super().web_auth_reset_password(*args, **kwargs)
         return request.redirect("/web/login?sso_error=sso_required", 303)
+
+    @route()
+    def switch_to_admin(self):
+        request.env.user._usl_check_own_session()
+        return super().switch_to_admin()
+
+
+class PocketIDTwoStepLogin(TwoStepHome):
+    @route()
+    def web_totp(self, redirect=None, **kwargs):
+        session = request.session
+        if session.get("pre_uid") and not session.uid:
+            user = request.env["res.users"].browse(session["pre_uid"])
+            if not user._usl_is_pending_sign_in_current():
+                for key in (
+                    "pre_login",
+                    "pre_uid",
+                    PENDING_SIGN_IN_SESSION_KEY,
+                    EMERGENCY_SESSION_KEY,
+                ):
+                    session.pop(key, None)
+                parameters = {"sso_error": "account_changed"}
+                if redirect:
+                    parameters["redirect"] = redirect
+                return request.redirect(f"/web/login?{urlencode(parameters)}", 303)
+        response = super().web_totp(redirect=redirect, **kwargs)
+        if session.uid:
+            session.pop(PENDING_SIGN_IN_SESSION_KEY, None)
+        return response
+
+
+class PocketIDPortal(CustomerPortal):
+    def _prepare_portal_layout_values(self):
+        user = request.env.user.sudo()
+        return {
+            **super()._prepare_portal_layout_values(),
+            "usl_uses_only_pocketid": user._usl_uses_only_pocketid(),
+            "usl_password_disabled_reason": user._usl_password_disabled_reason(),
+        }
 
 
 class PocketIDController(OAuthController):

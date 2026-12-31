@@ -24,7 +24,8 @@ always what Odoo holds.
 
 Open the list of projects, the tasks of a project, **My Tasks** or **All Tasks**,
 then pick **Canvas** in the view switcher. On a phone, the switcher is one button
-beside the search.
+beside the search. The tasks of one project open on
+[its plan](work-on-the-plan-of-a-project.md), with its canvases.
 
 ## Look closer
 
@@ -54,12 +55,9 @@ On tasks, the columns follow the first **Group By** of the search bar.
   where they put it. A message gives its name and the column you had chosen.
 - On a phone, tap a card before you drag it.
 
-## Make a board from it
+## Go to a canvas
 
-On the tasks of one project, **Create a canvas** makes a
-[shared canvas](work-on-a-live-canvas.md) with a zone for each column and the
-tasks in it. The button is there when the columns are stages, milestones,
-priorities or dates. The shared canvases of a project are also cards on this view: click
-one to open it.
+The [shared canvases](work-on-a-live-canvas.md) of a project are also cards on this
+view: click one to open it.
 
 **⋯**, at the top right, copies or downloads what you see as a PNG.

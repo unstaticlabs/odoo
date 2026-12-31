@@ -6,7 +6,7 @@
   "schema": "usl-docs-journey-sidecar/v1",
   "source_test": "odoo.addons.rebuild_account_migration.tests.test_einvoice_journeys.TestEinvoiceJourneys.test_run_the_electronic_invoice_reception_self_check_in_french",
   "source_test_file": {
-    "line": 30,
+    "line": 48,
     "path": "custom-addons/rebuild_account_migration/tests/test_einvoice_journeys.py"
   },
   "source_tour_file": {

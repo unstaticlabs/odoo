@@ -12,6 +12,16 @@ export const LOCK = "x-lock";
 // An arrow: { path: "elbow" | "straight", offset: how far an elbow goes around, dashed: true, width: number,
 //   start, end: where it touches the side of each card, from 0 to 1 }
 export const LOOK = "x-look";
+// On the plan of a project (plan.js), never in a file. HOME is where a card is kept: the number of a
+// canvas, "tasks" for what Odoo lists, nothing on the plan itself. FRAME is on the frame around one of
+// these: { part: its HOME, canvas: its number, name, closed }.
+export const HOME = Symbol("home");
+export const FRAME = Symbol("frame");
+export const TASKS = "tasks";
+/** On a column of the block of tasks: { key, value, title, count, more }. */
+export const COLUMN = Symbol("column");
+/** What the plan draws around cards, or from Odoo: nobody deletes it, colors it or copies it. */
+export const isFixed = (node) => Boolean(node[FRAME]) || node[HOME] === TASKS;
 
 /** The look of a card or an arrow with these values changed; undefined takes one away. */
 export function dress(one, values) {
@@ -61,8 +71,13 @@ export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),
 /** A name no other image has, in letters every file system and address takes. */
 export function imageName({ name = "", type }) {
     const suffix = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" }[type];
-    const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    const stem = name.normalize("NFC").replace(/\.[^.]*$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/\p{Cs}$/u, "");
     return suffix && `${stem || "image"}-${newId()}.${suffix}`;
+}
+/** Why an image is refused, for the person who gave it. */
+export function whyRefused(error, { name }, t) {
+    const words = { size: t("“%s” is larger than 20 MB.", name), type: t("“%s” is not a PNG, JPEG, GIF or WebP image.", name) }[error.message];
+    return words ? new Error(words) : error;
 }
 export const recordKey = (ref) => `${ref.model},${ref.id}`;
 export const isRecord = (node) => Boolean(node?.[RECORD]?.model && node[RECORD].id);
@@ -94,6 +109,13 @@ export const isZone = (node) => node?.type === "group" && Boolean(node[ZONE]?.mo
 export const center = (node) => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
 
 export function contains(group, node) {
+    if (group[FRAME]) {
+        return node[HOME] === group[FRAME].part;
+    }
+    if (group[HOME] !== undefined && group[HOME] !== node[HOME]) {
+        // Two canvases may lie one over the other on a plan.
+        return false;
+    }
     const point = center(node);
     return point.x >= group.x && point.x <= group.x + group.width && point.y >= group.y && point.y <= group.y + group.height;
 }
@@ -107,7 +129,7 @@ export function zonesOf(nodes, model) {
 export function zonesUnder(nodes, card) {
     const found = new Map();
     for (const zone of zonesOf(nodes, card[RECORD].model)) {
-        if (!found.has(zone[ZONE].field) && contains(zone, card)) {
+        if (!found.has(zone[ZONE].field) && zone[HOME] === card[HOME] && contains(zone, card)) {
             found.set(zone[ZONE].field, zone);
         }
     }
@@ -120,7 +142,7 @@ export function zonesUnder(nodes, card) {
  * service does the same (`home` in canvas_doc.py).
  */
 export function homeOf(nodes, card, link, others = zonesUnder(nodes, card).filter((zone) => zone[ZONE].field !== link.field)) {
-    const targets = zonesOf(nodes, card[RECORD].model).filter((zone) => linkedTo(zone[ZONE], link));
+    const targets = zonesOf(nodes, card[RECORD].model).filter((zone) => zone[HOME] === card[HOME] && linkedTo(zone[ZONE], link));
     for (const zone of targets) {
         const all = [zone, ...others];
         const [x, y] = ["x", "y"].map((side) => Math.max(...all.map((one) => one[side])));
@@ -142,7 +164,7 @@ export const insideGroup = (nodes, group) =>
 /** What goes along when a group is moved: a locked zone stays, with what it holds. */
 export function carried(nodes, group) {
     const inside = insideGroup(nodes, group);
-    const stays = new Set(inside.filter((n) => n[LOCK]).flatMap((n) => (n.type === "group" ? [n, ...insideGroup(nodes, n)] : [n])));
+    const stays = new Set(inside.filter((n) => n[LOCK] && n[HOME] === group[HOME]).flatMap((n) => (n.type === "group" ? [n, ...insideGroup(nodes, n)] : [n])));
     return inside.filter((n) => !stays.has(n));
 }
 
@@ -150,8 +172,7 @@ export function carried(nodes, group) {
 export function pictured(nodes, edges, chosen) {
     const all = chosen.flatMap((node) => (node.type === "group" ? [node, ...insideGroup(nodes, node)] : [node]));
     const cards = new Set(all.map(({ id }) => id));
-    const width = Math.max(...all.map((node) => node.x + node.width)) - Math.min(...all.map((node) => node.x));
-    return { width, nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
+    return { nodes: cards, edges: new Set(edges.filter((edge) => cards.has(edge.fromNode) && cards.has(edge.toNode)).map(({ id }) => id)) };
 }
 
 /** The chosen cards as a JSON Canvas of their own, with what a picture of them shows. */
@@ -162,6 +183,19 @@ export function pack(nodes, edges, chosen) {
 }
 
 /**
+ * The same to make a copy on this page. A canvas on a plan and the block of its tasks are there
+ * once: a group around one leaves it, with all it holds. A rectangle drawn inside one chooses it
+ * with some of its cards: these alone are copied.
+ */
+export function packFree(nodes, edges, chosen) {
+    const own = chosen.filter((node) => !node[FRAME]);
+    const { nodes: cards } = pictured(nodes, edges, own);
+    const once = new Set(nodes.filter((node) => node[FRAME] && cards.has(node.id)).map((node) => node[FRAME].part));
+    const free = (node) => !node[FRAME] && !node[COLUMN] && !once.has(node[HOME]);
+    return pack(nodes.filter(free), edges, own);
+}
+
+/**
  * Copies to add, moved by `dx` and `dy`. A stage or a milestone has one zone on a
  * canvas: the copy of a zone keeps its link only where there is none. Nobody
  * voted for a copy yet.
@@ -169,9 +203,10 @@ export function pack(nodes, edges, chosen) {
 export function copies({ nodes = [], edges = [] }, dx, dy, taken = () => true) {
     const ids = new Map(nodes.map(({ id }) => [id, newId()]));
     return {
-        nodes: nodes.map(({ [ZONE]: zone, ...node }) => ({
-            ...unvoted(node), id: ids.get(node.id), x: node.x + dx, y: node.y + dy, ...(zone && !taken(zone) && { [ZONE]: zone }),
-        })),
+        nodes: nodes.map(({ [ZONE]: zone, ...node }) => {
+            const copy = { ...unvoted(node), id: ids.get(node.id), x: node.x + dx, y: node.y + dy };
+            return zone && !taken(zone, copy) ? { ...copy, [ZONE]: zone } : copy;
+        }),
         edges: edges
             .filter((edge) => ids.has(edge.fromNode) && ids.has(edge.toNode))
             .map((edge) => ({ ...edge, id: newId(), fromNode: ids.get(edge.fromNode), toNode: ids.get(edge.toNode) })),

@@ -3,7 +3,7 @@
 // or simply Odoo or Obsidian, is open.
 //
 // Only IndexedDB: Chrome writes localStorage seconds later, a crash loses it.
-// canvas_action.js of the Odoo module reads these stores too.
+// live_files.js of the Odoo module reads these stores too.
 
 import { newId } from "./model.js";
 
@@ -118,9 +118,9 @@ export const device = {
         const [changes, images] = await use(STORES, "readonly", (...stores) => stores.map((store) => store.index("canvas").getAll(canvas)));
         return { changes: changes.result, images: images.result };
     },
-    /** `safe` waits for the disk itself, not only for the browser. */
-    async add(store, row, safe) {
-        const request = await use([store], "readwrite", (rows) => rows.add(row), { durability: safe ? "strict" : "relaxed" });
+    /** A row with its number `n` replaces that one. `safe` waits for the disk itself, not only for the browser. */
+    async put(store, row, safe) {
+        const request = await use([store], "readwrite", (rows) => rows.put(row), { durability: safe ? "strict" : "relaxed" });
         return request.result;
     },
     async remove(store, ids) {

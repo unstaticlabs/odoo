@@ -72,7 +72,10 @@ When a category has no readable content matches, Home and the direct Projects
 dropdown can offer **Similar titles**. For example, `Attelier Ambre` can suggest
 `Atelier Ambre` after its title is indexed. These suggestions compare readable
 titles and follow the same record, company and translation rules as ordinary
-results. A renamed title becomes eligible after the search index refreshes. The
+results. They need the PostgreSQL extension `pg_trgm`. Odoo adds it to a database
+it creates. `usl_project` adds it, with the indexes that use it, to a database
+created by a release. A short title needs to be nearer: `vison` does not suggest
+`Vision`. A renamed title becomes eligible after the search index refreshes. The
 native list filters and generic MCP content domain continue to use their
 ordinary search. The annotated synthetic FR/EN corpus is in
 `custom-addons/usl_home/tests/data/search_relevance.json`.
@@ -197,9 +200,9 @@ the native indexer explicitly. The feature flag applies to the whole Odoo
 process. Jobs classified as always active can still run on neutralized databases.
 A separate process and database keep the evaluation confined to its fixture.
 
-Production activation remains separate from the staging evaluation. For a
-feature rollback, disable the semantic search flag and retain the
-pgvector-capable database image. Qualify restoration separately before changing
+Production needs the same database image and settings as staging. They are a
+change of their own in GitOps. For a feature rollback, disable the semantic
+search flag and retain the pgvector-capable database image. Qualify restoration separately before changing
 that image while vector data or its extension remain.
 
 The service checks the model identity before sending text, and remembers that check for five
@@ -251,6 +254,16 @@ every task search of that project into "all tasks".
   task list filtered to exactly those tasks; the project itself stays in the
   Projects group. At most three such rows close the Tasks list, after the last
   own or parent match, so a page full of own matches never pays for them.
+  A task whose parent matches only by title, chatter or activity is counted
+  here too, if Home does not already list that task. One case lists it: when
+  the parent is itself a subtask, a match on the title of the parent puts the
+  task in the list as its own row. The project row then leaves it out, so the
+  task still appears only once.
+
+The list a project row opens excludes the rows Home already shows with two
+filters: `usl_search_text` and `usl_search_parent_description`. The second one
+matches a task through its parent's description alone, with the same access
+checks as the parent rows, so the count and the opened list stay equal.
 
 Own matches (title, description, chatter, activity) rank before any row reached
 through a related record, so a parent is listed before its child.

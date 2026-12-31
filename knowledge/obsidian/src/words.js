@@ -27,7 +27,8 @@ const FR = {
     "Odoo address": "Adresse d’Odoo",
     "Changing it removes the current link.": "La changer supprime la liaison actuelle.",
     "Account": "Compte",
-    "Not linked yet.": "Pas encore relié.",
+    "Not linked yet. Once linked, shared canvases open live and links to Odoo show their record.":
+        "Pas encore relié. Une fois relié, les canvas partagés s’ouvrent en direct et les liens vers Odoo montrent leur fiche.",
     "Linked as %s. The key stays on this device; you can revoke it in Odoo, in your preferences.":
         "Relié en tant que %s. La clé reste sur cet appareil. Vous pouvez la révoquer dans Odoo, dans vos préférences.",
     "Changes not sent": "Modifications non envoyées",

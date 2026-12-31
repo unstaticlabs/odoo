@@ -8,4 +8,12 @@
         <field name="interval_number">10</field>
         <field name="interval_type">minutes</field>
     </record>
+    <record id="cron_meaning" model="ir.cron">
+        <field name="name">Knowledge: search by meaning</field>
+        <field name="model_id" ref="model_usl_knowledge_passage"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_read()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>

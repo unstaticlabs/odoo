@@ -17,12 +17,12 @@ ADDRESS = re.compile(r"git@(?P<host>[\w.-]+):(?P<name>[\w.-]+(?:/[\w.-]+)+)")
 WEB = re.compile(r"(?:https://|ssh://git@)(?P<host>[\w.-]+)/(?P<name>[\w.-]+(?:/[\w.-]+)+)/?")
 
 
-# Without a project it holds all of them, in no folder of its own.
+# Without a project it holds all those that have none of their own, in no folder of its own.
 IN_USE = ["|", ("project_id", "!=", False), ("folder", "=", False)]
 
 
 class KnowledgeRepository(models.Model):
-    """The Git repository that holds the canvases and the notes of all projects, or of one."""
+    """The Git repository that holds the canvases and the notes of one project, or of all the others."""
 
     _name = "usl.knowledge.repository"
     _description = "Knowledge Git repository"
@@ -114,16 +114,17 @@ class KnowledgeRepository(models.Model):
                 raise ValidationError(_("“%s” is not the address of a Git repository. It looks like git@github.com:company/knowledge.git.", repository.url))
             if not re.fullmatch(r"\w[\w./-]*", repository.branch):
                 raise ValidationError(_("“%s” is not the name of a branch.", repository.branch))
-            others = self.search([("project_id", "!=", False), ("branch", "=", repository.branch), ("id", "!=", repository.id)])
+            others = self.search([*IN_USE, ("branch", "=", repository.branch), ("id", "!=", repository.id)])
             if taken := others.filtered(lambda other, url=repository.url: self._same_address(other.url, url)):
-                raise ValidationError(_("The project “%s” already has this repository. Use another one, or one repository for all projects.", taken[0].project_id.display_name))
+                raise ValidationError(_("“%s” already has this repository. Use another one.", taken[0].display_name))
 
+    # A new one for all projects gives no value for the project.
     @api.constrains("project_id", "url")
     def _check_projects(self):
-        repositories = self.search(IN_USE)
-        if len(repositories) > 1 and not all(repositories.mapped("folder")):
-            others = (repositories - self) or repositories
-            raise ValidationError(_("A repository for all projects cannot be used together with another one. Remove first: %s.", ", ".join(others.mapped("url"))))
+        everything = self.search([("folder", "=", False)])
+        if len(everything) > 1:
+            others = (everything - self) or everything
+            raise ValidationError(_("There is already a repository for all projects. Remove it first: %s.", others[0].url))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -192,9 +193,11 @@ class KnowledgeRepository(models.Model):
         wanted = [
             {
                 "folder": each.folder or "", "url": each.url, "branch": each.branch, "again": again,
-                "deleted": Canvas._deleted_in(each.folder).mapped("path"),
+                "deleted": deleted.mapped("path"),
+                # What somebody still wrote after that is not lost: the note comes back.
+                "since": {note.path: note._gone_since() for note in deleted if note.kind == "note"},
             }
-            for each in repositories
+            for each in repositories for deleted in [Canvas._deleted_in(each.folder)]
         ]
         try:
             found = live_service.repositories(self.env, wanted)

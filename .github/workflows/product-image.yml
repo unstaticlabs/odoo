@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OLLAMA_IMAGE: ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+  OLLAMA_IMAGE: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
   OLLAMA_MODEL: bge-m3:latest
   OLLAMA_MANIFEST_SHA256: 7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab
   OLLAMA_DIMENSION: "1024"

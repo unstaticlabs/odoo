@@ -248,6 +248,12 @@ class UslAgent(models.Model):
             agent.owner_company_ids = agent.owner_id.company_ids
             agent.can_admin_agents = can_admin
 
+    @api.onchange("company_ids")
+    def _onchange_company_ids(self):
+        # Keep the form valid when the person removes the default company.
+        if self.company_ids and self.company_id._origin not in self.company_ids._origin:
+            self.company_id = self.company_ids._origin[:1]
+
     @api.depends(
         "access_mode",
         "delegated_group_ids",
@@ -591,8 +597,13 @@ class UslAgent(models.Model):
             owner = self.env["res.users"].browse(values.get("owner_id") or self.env.uid).exists()
             if not self._caller_may_manage_owner(owner):
                 raise AccessError(_("You cannot create an Agent for this owner."))
+            # The commands of a new record start from no company. The owner's
+            # companies are the default only when the caller sends no selection;
+            # an explicit empty selection is refused by the validation below.
             companies = self.env["res.company"].browse(
-                self._ids_from_commands(values.get("company_ids"), owner.company_ids.ids),
+                self._ids_from_commands(values["company_ids"], [])
+                if "company_ids" in values
+                else owner.company_ids.ids,
             ).exists()
             groups = self.env["res.groups"].browse(
                 self._ids_from_commands(values.get("delegated_group_ids"), []),

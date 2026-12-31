@@ -19,19 +19,20 @@ class KnowledgeComment(models.Model):
     y = fields.Float()
     done = fields.Boolean("Resolved")
 
-    def _announce(self):
-        """Every open page of the canvas reads its comments again."""
+    def _announce(self, *left):
+        """Every open page of the canvas reads its comments again, and those of the files that they `left`."""
         env = self.env
         events = [
-            {"model": self._name, "id": comment.id, "field": None, "value": None, "at": 0, "paths": [comment.canvas_id.path], "still": []}
+            {"model": self._name, "id": comment.id, "field": None, "value": None, "at": 0, "paths": [*{comment.canvas_id.path, *left}], "still": []}
             for comment in self.sudo()
         ]
         env.cr.postcommit.add(lambda: live_service.announce(env, events))
 
     def write(self, vals):
+        left = self.sudo().canvas_id.mapped("path") if "canvas_id" in vals else []
         result = super().write(vals)
-        if not {"done", "x", "y", "card"}.isdisjoint(vals):
-            self._announce()
+        if not {"done", "x", "y", "card", "canvas_id"}.isdisjoint(vals):
+            self._announce(*left)
         return result
 
     def _message_post_after_hook(self, message, msg_vals):
@@ -72,6 +73,7 @@ class KnowledgeComment(models.Model):
             if count or comment.create_uid == self.env.user:
                 shown.append({
                     **{name: comment[name] for name in ("id", "name", "card", "x", "y", "done")},
+                    "canvas": comment.canvas_id.id,
                     "count": count,
                     "author": message.author_id.name or "",
                     "text": html2plaintext(message.body or "", include_references=False).strip()[:200],
@@ -93,7 +95,9 @@ class KnowledgeComment(models.Model):
 
     def _get_access_action(self, access_uid=None, force_website=False):
         self.ensure_one()
-        return {"type": "ir.actions.act_url", "url": f"/odoo/{self.canvas_id.id}/canvas?comment={self.id}", "target": "self"}
+        canvas = self.canvas_id
+        page = f"project/{canvas.project_id.id}/tasks?view_type=canvas&" if canvas.is_plan else f"{canvas.id}/canvas?"
+        return {"type": "ir.actions.act_url", "url": f"/odoo/{page}comment={self.id}", "target": "self"}
 
 
 class KnowledgeCanvas(models.Model):
@@ -102,8 +106,11 @@ class KnowledgeCanvas(models.Model):
     comment_ids = fields.One2many("usl.knowledge.comment", "canvas_id")
 
     def read_comments(self):
-        self._enter()
-        return self.comment_ids.sorted("id")._on_canvas()
+        """The comments of this canvas, or of those among several that this person can still open."""
+        self._check_person()
+        canvases = self._filtered_access("read")
+        (canvases or self).check_access("read")
+        return canvases.comment_ids.sorted("id")._on_canvas()
 
     def add_comment(self, name, card, x, y):
         self._enter()

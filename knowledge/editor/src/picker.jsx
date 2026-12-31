@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { draft, openTitle } from "./keep.js";
+import { recordKey } from "./model.js";
 import { Button } from "./nodes.jsx";
 
+/** To choose a record of Odoo, or make a task. */
 export function TaskPicker({ host, t, fail, onPick, onClose }) {
     const [query, setQuery] = useState("");
     const title = useRef(null);
@@ -64,15 +66,15 @@ export function TaskPicker({ host, t, fail, onPick, onClose }) {
     };
     return (
         <div className="uk-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
-            <input autoFocus value={query} placeholder={t("Search a task or type a new title")} onChange={(event) => type(event.target.value)} />
+            <input autoFocus value={query} placeholder={t("Search Odoo or type a new task")} aria-label={t("Search Odoo or type a new task")} onChange={(event) => type(event.target.value)} />
             <div className="uk-picker-list">
                 {found.map((record) => (
-                    <Button key={record.id} onClick={() => pick(record)}>
+                    <Button key={recordKey(record)} onClick={() => pick(record)}>
                         <span>{record.name}</span>
-                        <small>{record.stage?.name}</small>
+                        <small>{record.stage?.name || record.hint}</small>
                     </Button>
                 ))}
-                {!found.length && <p>{t("No task found")}</p>}
+                {!found.length && <p>{t("Nothing found")}</p>}
             </div>
             {query.trim() && <Button className="uk-create" disabled={busy} onClick={create}>＋ {t("Create the task “%s”", query.trim())}</Button>}
         </div>

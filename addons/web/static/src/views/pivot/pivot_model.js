@@ -691,7 +691,8 @@ export class PivotModel extends Model {
             metaData.resModel,
             searchParams.context,
             metaData.fields,
-            new Set([...metaData.rowGroupBys, ...metaData.colGroupBys])
+            // a definition is known by the name of its property, without the interval of a date
+            new Set([...metaData.rowGroupBys, ...metaData.colGroupBys].map((gb) => gb.split(":")[0]))
         );
         return this._loadData(config);
     }

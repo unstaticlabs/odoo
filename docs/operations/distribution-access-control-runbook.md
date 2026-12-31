@@ -48,6 +48,52 @@ After reconciliation, verify on each user form under **Access Rights**:
 - Prosper reaches Accounting and its evidence, but not unrelated applications;
 - allowed companies match the table above.
 
+## Project Contributor
+
+An employee who needs a few projects and nothing else gets the **Project
+Contributor** role. [The how-to](../users/how-to/give-access-to-chosen-projects.md)
+gives the steps. Its Pocket ID profile is `project_contributor`.
+
+The other roles add rights. This one takes them away, because every internal user
+can read orders, contacts, products and taxes, and each new module adds more:
+
+- The other groups of the person do not count while they have the role
+  (`_compute_all_group_ids`), except the few in `KEPT`, which give no right. They
+  count again when the role is taken off. Two things do not come back alone: the
+  Distribution Role that this one replaced, and what the Agent of that person was
+  delegated.
+- `project_contributor.py` lists the models the role reads (`READ`) and changes
+  (`WORK`). A model absent from the lists is refused. A page that needs one more
+  model fails with an access error: add the model, and a rule when its rows are not
+  all theirs.
+- The `rule_contributor_*` record rules keep each listed model to the projects the
+  person follows. They have no group, so they narrow every other rule. For another
+  user they are always true.
+
+- A Contributor links a record only to what they can read, in every write, default
+  and onchange, and adds only such people to a record or a message
+  (`_usl_without_closed_links` and `_usl_check_linked`, on the links that
+  `_usl_links` finds). Odoo shows the name behind a link without a check, and
+  shows them whoever follows their projects.
+- A link that somebody else made to a record closed to them reads as empty, on a
+  form, in a list and in what comes through that link (`_read_format`). A group of
+  records says **No access** in place of its name.
+- A form sends that empty link back. It then never replaces the link that Odoo
+  or somebody else set (`_usl_seen_empty`). The next occurrence of a recurring
+  task and the copy of a task or a milestone keep its order line.
+- They cannot move an activity or a file to a record they cannot open
+  (`_usl_check_documents`).
+- They are notified of nothing on a record they cannot open, by email, in Odoo or
+  on their phone, even when they still follow it from before they got the role
+  (`_usl_kept_out`). They read no message and no activity
+  about it either, even one written to them or by them (`_access_domain`).
+- Of a contact they can open, they see the name, the email and the phone. The
+  address, the VAT number, the reference and the internal note are fields for the
+  other employees, with `groups` on the field, and the form is their own.
+
+A Contributor has no Agent: they cannot create one, and one they already own
+reaches nothing.
+
 ## Agent ownership and delegation
 
 Do not create an ordinary internal user and mark it as autonomous. An Agent is

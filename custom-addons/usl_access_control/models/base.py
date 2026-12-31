@@ -156,6 +156,9 @@ class Base(models.AbstractModel):
             return Domain.FALSE
         if self._usl_scoped_agent_sudo(agent):
             return super()._access_domain(operation)
+        if agent.owner_id.has_group("usl_access_control.group_project_contributor"):
+            # This role has no Agent. One made for them, or before they got it, reaches nothing.
+            return Domain.FALSE
         if (
             operation != "read"
             and not agent._allows_model_operation(self._name, operation)

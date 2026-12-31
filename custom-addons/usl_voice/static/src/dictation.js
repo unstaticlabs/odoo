@@ -53,7 +53,7 @@ export class FieldDictation extends Component {
         mounted = this;
         this.root = useRef("controls");
         this.caption = useRef("caption");
-        this.state = useState({ mode: "idle", visible: false, typing: false, above: true, x: 0, y: 0, preview: "", caption: "", clipped: false, recovered: "",
+        this.state = useState({ mode: "idle", visible: false, typing: false, above: true, inside: false, x: 0, y: 0, preview: "", caption: "", clipped: false, recovered: "",
             // Why the recording waits: the worker is busy ("busy") or heard nothing ("silent").
             reason: "busy", stored: [], collapsed: false });
         this.spares = [];
@@ -239,6 +239,7 @@ export class FieldDictation extends Component {
     /**
      * Sit just above the insertion point, where the eyes already are, without taking any
      * room from the field: nothing in the form moves when the controls appear or grow.
+     * In a search box, sit at its end instead, in room that is always free.
      */
     position() {
         if (this.state.mode === "idle" && !this.target?.isConnected) {
@@ -259,6 +260,14 @@ export class FieldDictation extends Component {
             this.state.above = caret.top - size - 4 >= 4;
             this.state.x = Math.max(4, Math.min(innerWidth - width - 4, caret.left + 6));
             this.state.y = this.state.above ? caret.top - 4 : Math.min(innerHeight - size - 4, caret.top + caret.height + 4);
+            // The buttons of the page are right above a search box and its suggestions right below:
+            // there, sit inside, at the end, in the room that voice.scss keeps free of text.
+            this.state.inside = Boolean(target?.matches(".o_searchview_input"));
+            if (this.state.inside) {
+                this.state.above = false;
+                this.state.x = box.right;
+                this.state.y = box.top + box.height / 2;
+            }
         }
         if (this.state.mode !== "idle") {
             // The words heard so far are written in the field itself, where they will be inserted:

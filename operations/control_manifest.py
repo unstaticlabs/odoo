@@ -76,7 +76,8 @@ ODOO_RELEASE_KEYS_V2 = ODOO_RELEASE_KEYS | frozenset(
 # therefore seals cron identity and scheduling, but not the active flag.
 
 # Pending work may drain during maintenance. It may not grow while all writers
-# are quiesced. Failed work and cron failures are rejected by smoke admission.
+# are quiesced. Failed work and cron failures are rejected by smoke admission,
+# except failed documents: only those that the release added are rejected.
 ODOO_QUEUE_KEYS = frozenset(
     {
         "queued_mail",
@@ -346,10 +347,13 @@ def _validate_restore_fields(
             + json.dumps(regressions, sort_keys=True),
         )
     failed_keys = FAILED_QUEUE_KEYS_V2 if candidate["schema"] == SCHEMA else FAILED_QUEUE_KEYS
+    # A document that failed before the release waits for a person in Documents.
+    # Writers are quiesced here, so a new one comes from the release itself.
+    accepted = {"failed_documents": baseline_queues["failed_documents"]}
     failed = {
         key: candidate_queues[key]
         for key in sorted(failed_keys)
-        if candidate_queues[key]
+        if candidate_queues[key] > accepted.get(key, 0)
     }
     if failed and not preserved_failures:
         raise ControlManifestError(
@@ -457,7 +461,7 @@ def validate_workflow_failures(value: object) -> dict:
 
 def validate_restore(before: object, after: object, *, expected_release_sha256: str | None = None,
                      require_unchanged_release: bool = False) -> dict[str, Any]:
-    """Keep release/admission/smoke's existing zero-failed-work rule."""
+    """Refuse failed work, except documents that failed before the release."""
     return _validate_restore_fields(before, after, expected_release_sha256=expected_release_sha256,
                                     require_unchanged_release=require_unchanged_release)
 

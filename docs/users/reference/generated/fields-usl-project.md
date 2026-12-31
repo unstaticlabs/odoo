@@ -15,9 +15,17 @@ generated: true
 
 Every field `usl_project` defines or adds to Odoo, by model, with its label, type and meaning.
 
+## Project Milestone
+
+`project.milestone`, extended by this module (defined by `usl_access_control`).
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Delivers** (`usl_card_id`) | many2one → `project.task` |  | The card of another project that this milestone delivers. |
+
 ## Project
 
-`project.project`, extended by this module (defined by `usl_documents`).
+`project.project`, extended by this module (defined by `usl_access_control`).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -36,10 +44,16 @@ Every field `usl_project` defines or adds to Odoo, by model, with its label, typ
 | **Link** (`github_url`) | char |  | The main link to this work in another system: a pull request, issue, document, deploy run... |
 | **Planned Start** (`planned_date_begin`) | datetime |  | The date and time when work is planned to start. Together with the deadline, it defines the task's planned range. |
 | **Dependency Schedule Warning** (`usl_dependency_date_warning`) | char |  |  |
+| **Closed Milestone Tasks** (`usl_milestone_closed_count`) | integer |  |  |
+| **Milestone Deadline** (`usl_milestone_deadline`) | date |  |  |
+| **Linked Milestone** (`usl_milestone_id`) | many2one → `project.milestone` |  | The milestone of another project that delivers this card. |
+| **Milestone Project** (`usl_milestone_project_id`) | many2one → `project.project` |  |  |
+| **Milestone Tasks** (`usl_milestone_task_ids`) | many2many → `project.task` |  |  |
 | **Usl Personal Return Badge** (`usl_personal_return_badge`) | json |  |  |
 | **NSFW Project** (`usl_project_nsfw`) | boolean |  | The project of this task is marked NSFW, so its card preview is blurred by default. |
 | **Usl Project Return Badge** (`usl_project_return_badge`) | json |  |  |
 | **Usl Return Reasons** (`usl_return_reasons`) | json |  |  |
+| **Show Milestone Tab** (`usl_show_milestone_tab`) | boolean |  |  |
 | **Waiting on** (`usl_waiting_partner_id`) | many2one → `res.partner` |  | Who or what the task is waiting on, when it is a contact. |
 | **Waiting for** (`usl_waiting_reason`) | char |  | What this task is waiting for outside Odoo, such as a supplier quote or a customer answer. A task with a reason is Waiting; clear it, or choose In Progress, to resume. To wait for another task, use Blocked By. |
 
@@ -61,3 +75,17 @@ false
 | --- | --- | --- | --- |
 | **Usl Reactivation Help** (`usl_reactivation_help`) | json |  |  |
 | **Reactivation Role** (`usl_reactivation_role`) | selection |  | Deferred tasks return from Later to Inbox when work becomes actionable. The default task stage receives returns. Use the Projects field to share a project stage. Values: **Later source**. |
+
+## Create the milestone of a card
+
+`usl.project.milestone.create`, defined by this module. Transient: the record lives only while its dialog is open.
+
+The project, name and deadline of the milestone that will deliver a card.
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| **Card Project** (`card_project_id`) | many2one → `project.project` |  |  |
+| **Deadline** (`deadline`) | date |  |  |
+| **Name** (`name`) | char | yes |  |
+| **Project** (`project_id`) | many2one → `project.project` | yes |  |
+| **Task** (`task_id`) | many2one → `project.task` | yes |  |

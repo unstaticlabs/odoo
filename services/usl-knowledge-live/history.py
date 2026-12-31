@@ -1,4 +1,4 @@
-"""Show a canvas as it was at any moment, from its journal.
+"""Show a canvas or a note as it was at any moment, from its journal.
 
     python history.py "Project/Vision.canvas" "2026-12-22 21:40" > then.canvas
 
@@ -15,12 +15,11 @@ from pathlib import Path
 
 from pycrdt import Doc
 
-import canvas_doc
-from rooms import journals
+from rooms import journals, kind_of
 
 
 def at(state_root: Path, path: str, moment: float) -> dict:
-    """Return the canvas as it was at this time."""
+    """Return the canvas or the note as it was at this time."""
     doc = Doc()
     for journal in journals(state_root, path):
         for when, whole, update in journal.read():
@@ -29,9 +28,10 @@ def at(state_root: Path, path: str, moment: float) -> dict:
             if whole:
                 doc = Doc()
             doc.apply_update(update)
-    return canvas_doc.export(doc)
+    return kind_of(path).export(doc)
 
 
 if __name__ == "__main__":
-    canvas, when = sys.argv[1:]
-    print(canvas_doc.serialize(at(Path(os.environ["USL_KNOWLEDGE_STATE"]), canvas, datetime.fromisoformat(when).timestamp())))
+    wanted, when = sys.argv[1:]
+    then = at(Path(os.environ["USL_KNOWLEDGE_STATE"]), wanted, datetime.fromisoformat(when).timestamp())
+    print(kind_of(wanted).serialize(then))

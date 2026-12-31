@@ -1,20 +1,28 @@
 import secrets
 import time
+from functools import wraps
 
 from odoo import SUPERUSER_ID, Command, _, api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
+from odoo.http.session import SessionExpiredException, get_valid_user_values
+from odoo.tools import consteq
+
+from odoo.addons.base.models.res_users import check_identity
 
 from ..exceptions import PocketIDAccessDenied, PocketIDReason
 from ..policy import (
     EMERGENCY_SESSION_KEY,
     LOGIN_POLICY_PARAMETER,
     LOGIN_POLICY_SSO_ONLY,
+    PENDING_SIGN_IN_SESSION_KEY,
     REAUTH_SESSION_KEY,
     SUPPORTED_LOGIN_POLICIES,
     desired_login_policy,
     emergency_window_active,
+    emergency_window_expiry,
     is_sso_only,
+    stored_login_policy,
 )
 
 _BASE_PROFILE_DEFINITIONS = {
@@ -76,6 +84,38 @@ _CONFIGURATION_KEYS = {
     "subject",
     "email_link",
 }
+
+
+def _refuse_first(refuse):
+    """Call ``refuse`` before the identity check of the decorated action.
+
+    A person who cannot use the action reads why, and does not confirm their
+    identity for nothing. ``wraps`` keeps the mark of ``check_identity``, which
+    Odoo needs to run the action after the confirmation.
+    """
+    def decorator(action):
+        @wraps(action)
+        def wrapped(self, *args, **kwargs):
+            refuse(self)
+            return action(self, *args, **kwargs)
+        return wrapped
+    return decorator
+
+
+def _refuse_local_password(users):
+    if is_sso_only(users.env):
+        raise UserError(_("Passwords are disabled by the SSO-only login policy."))
+
+
+def _refuse_local_passkey(users):
+    # The action always adds a passkey to the current user.
+    if is_sso_only(users.env) or users.env.user._usl_is_pocketid_governed():
+        raise ValidationError(
+            _(
+                "Pocket ID-managed users must register and use passkeys "
+                "in Pocket ID, not in Odoo.",
+            ),
+        )
 
 
 class ResUsers(models.Model):
@@ -164,6 +204,19 @@ class ResUsers(models.Model):
         string="Last Pocket ID sign-in",
         compute="_compute_usl_pocketid_security_summary",
         compute_sudo=True,
+    )
+
+    usl_oauth_session_key = fields.Char(
+        string="OAuth session key",
+        copy=False,
+        readonly=True,
+        prefetch=False,
+        groups=fields.NO_ACCESS,
+        help=(
+            "Every session of the user depends on this value. It is empty until "
+            "a security change, such as an archived user or a removed access "
+            "token, and each such change sets a new value."
+        ),
     )
 
     def _compute_usl_sso_only_login(self):
@@ -1005,23 +1058,198 @@ class ResUsers(models.Model):
         )
         return self.env.cr.dbname, user.login, access_token, identity
 
+    def _get_session_token_fields(self):
+        # Each sign-in stores a new access token. With its value in the session
+        # token, a sign-in on one device signs out all the others.
+        return (super()._get_session_token_fields() - {"oauth_access_token"}) | {
+            "usl_oauth_session_key",
+        }
+
+    def write(self, vals):
+        # A sign-in changes only the access token, and it must not end the other
+        # sessions. Every other change of a value that a session depends on does,
+        # also when the value comes back later.
+        watched = self._get_session_token_fields() | {"oauth_access_token", "oauth_uid"}
+        watched = (watched - {"id", "usl_oauth_session_key"}) & set(vals)
+        if vals.get("oauth_access_token"):
+            watched.discard("oauth_access_token")
+        if not watched:
+            return super().write(vals)
+        users = self.sudo()
+        previous = {user: [user[name] for name in watched] for user in users}
+        result = super().write(vals)
+        for user, values in previous.items():
+            if values != [user[name] for name in watched]:
+                super(ResUsers, user).write(
+                    {"usl_oauth_session_key": secrets.token_urlsafe(32)},
+                )
+                user.flush_recordset(["usl_oauth_session_key"])
+        return result
+
+    def _usl_check_own_session(self):
+        """Allow an own security change only from a session that is still valid.
+
+        These changes calculate the session token again, to keep the person
+        signed in on this device.
+        """
+        session = request and request.session
+        if (
+            session
+            and session.get("uid") in self.ids
+            and get_valid_user_values(session, self.env) is None
+        ):
+            raise SessionExpiredException(_("Your session has ended. Sign in again."))
+
+    def _change_password(self, new_passwd):
+        # A person who changes their own password stays signed in on this device.
+        session = request and request.session
+        own = session and session.get("uid") == self.id
+        self._usl_check_own_session()
+        result = super()._change_password(new_passwd)
+        if own:
+            self.env.flush_all()
+            session.session_token = self._session_token_hash_compute(
+                session.sid, self._session_token_get_values(),
+            )
+        return result
+
+    def _totp_try_setting(self, secret, code):
+        self._usl_check_own_session()
+        return super()._totp_try_setting(secret, code)
+
+    @check_identity
+    def action_totp_disable(self):
+        self._usl_check_own_session()
+        return super().action_totp_disable()
+
+    @api.model
+    def change_password(self, old_passwd, new_passwd):
+        reason = self.env.user._usl_password_disabled_reason()
+        if reason:
+            raise UserError(reason)
+        return super().change_password(old_passwd, new_passwd)
+
+    def _usl_is_pocketid_governed(self):
+        # The second step of a sign-in runs as the public user.
+        self = self.sudo()  # noqa: PLW0642
+        pocketid_provider = self.env.ref(
+            "usl_pocketid.provider_pocketid",
+            raise_if_not_found=False,
+        ).sudo()
+        return (
+            self.usl_pocketid_access
+            or self.usl_identity_classification == "active"
+            or self.oauth_provider_id == pocketid_provider
+        )
+
+    def _usl_uses_only_pocketid(self):
+        self.ensure_one()
+        return self._usl_is_pocketid_governed() or (
+            is_sso_only(self.env) and not self.usl_local_break_glass
+        )
+
+    def _usl_password_disabled_reason(self):
+        """Return why this person cannot use an Odoo password, or ``False``."""
+        self.ensure_one()
+        if self._usl_uses_only_pocketid():
+            return _(
+                "You sign in with Pocket ID. Change your password, passkeys, "
+                "and second factor in Pocket ID.",
+            )
+        if is_sso_only(self.env) and not self._usl_has_emergency_session():
+            return _("Passwords are disabled by the SSO-only login policy.")
+        return False
+
+    def _usl_has_emergency_session(self):
+        self.ensure_one()
+        emergency = request and request.session.get(EMERGENCY_SESSION_KEY)
+        return bool(
+            self.sudo().usl_local_break_glass
+            and emergency
+            and emergency.get("uid") == self.id
+            and emergency_window_active(),
+        )
+
+    def authenticate(self, credential, user_agent_env):
+        auth_info = super().authenticate(credential, user_agent_env)
+        if request and user_agent_env and user_agent_env.get("interactive"):
+            user = self.browse(auth_info["uid"])
+            if auth_info.get("mfa") != "skip" and user._mfa_url():
+                # The second step continues only with the values of this step.
+                request.session[PENDING_SIGN_IN_SESSION_KEY] = (
+                    user._usl_pending_sign_in_token()
+                )
+            else:
+                request.session.pop(PENDING_SIGN_IN_SESSION_KEY, None)
+        return auth_info
+
+    def _usl_pending_sign_in_values(self):
+        """Return the values that decide how this person can sign in."""
+        self.ensure_one()
+        user = self.sudo()
+        provider = self.env.ref("usl_pocketid.provider_pocketid").sudo()
+        return (
+            ("login_policy", stored_login_policy(self.env)),
+            ("mfa_type", self._mfa_type()),
+            ("pocketid_access", user.usl_pocketid_access),
+            ("identity_classification", user.usl_identity_classification),
+            ("oauth_provider", user.oauth_provider_id.id),
+            ("pocketid_enabled", provider.enabled),
+            ("break_glass", user.usl_local_break_glass and emergency_window_expiry()),
+        )
+
+    def _usl_pending_sign_in_token(self):
+        """Summarize the values that a sign-in of this user depends on."""
+        self.ensure_one()
+        session_values = self._session_token_get_values()
+        return session_values and self._session_token_hash_compute(
+            PENDING_SIGN_IN_SESSION_KEY,
+            (*session_values, *self._usl_pending_sign_in_values()),
+        )
+
+    def _usl_is_pending_sign_in_current(self):
+        self.ensure_one()
+        token = request.session.get(PENDING_SIGN_IN_SESSION_KEY)
+        current = self._usl_pending_sign_in_token()
+        if not (token and current and consteq(token, current)):
+            return False
+        # With SSO only, the other way in is an emergency session that is open.
+        return (
+            not is_sso_only(self.env)
+            or self._usl_is_pocketid_governed()
+            or self._usl_has_emergency_session()
+        )
+
+    def _usl_is_second_step(self, credential):
+        """Tell if ``credential`` ends a sign-in whose first step was accepted."""
+        self.ensure_one()
+        return bool(
+            request
+            and not request.session.uid
+            and request.session.get("pre_uid") == self.id
+            and self._mfa_type()
+            and credential.get("type") == self._mfa_type()
+            and self._usl_is_pending_sign_in_current(),
+        )
+
     def _check_credentials(self, credential, env):
+        # Odoo calls this method on an empty recordset for the current user.
+        self = self or self.browse(self.env.uid)  # noqa: PLW0642
         self.ensure_one()
         pocketid_provider = self.env.ref(
             "usl_pocketid.provider_pocketid",
             raise_if_not_found=False,
         ).sudo()
+        if self._usl_is_second_step(credential):
+            # The first step applied the rules below, and nothing changed.
+            return super()._check_credentials(credential, env)
         sso_only = is_sso_only(self.env)
-        is_pocketid_governed = (
-            self.usl_pocketid_access
-            or self.usl_identity_classification == "active"
-            or self.oauth_provider_id == pocketid_provider
-        )
+        is_pocketid_governed = self._usl_is_pocketid_governed()
         is_pocketid_oauth = (
             credential.get("type") == "oauth_token"
-            and self.usl_pocketid_access
+            and self.sudo().usl_pocketid_access
             and pocketid_provider.enabled
-            and self.oauth_provider_id == pocketid_provider
+            and self.sudo().oauth_provider_id == pocketid_provider
         )
         if sso_only and credential.get("type") == "usl_pocketid":
             proof = request and request.session.get(REAUTH_SESSION_KEY)
@@ -1059,14 +1287,7 @@ class ResUsers(models.Model):
             and credential.get("type") == "password"
             and not noninteractive_api_attempt
         ):
-            emergency = request and request.session.get(EMERGENCY_SESSION_KEY)
-            if not (
-                env.get("interactive", True)
-                and self.usl_local_break_glass
-                and emergency
-                and emergency.get("uid") == self.id
-                and emergency_window_active()
-            ):
+            if not self._usl_has_emergency_session():
                 raise AccessDenied()
         if (
             is_pocketid_governed
@@ -1074,7 +1295,17 @@ class ResUsers(models.Model):
             and not noninteractive_api_attempt
         ):
             raise AccessDenied()
+        session = request and request.session
+        ended_token = (
+            session
+            and session.get("uid") == self.id
+            and get_valid_user_values(session, self.env) is None
+            and session.get("session_token")
+        )
         result = super()._check_credentials(credential, env)
+        if ended_token:
+            # An update of the password hash calculates the session token again.
+            session["session_token"] = ended_token
         if sso_only and not env.get("interactive", True):
             if result.get("auth_method") != "apikey":
                 raise AccessDenied()
@@ -1097,23 +1328,9 @@ class ResUsers(models.Model):
             return []
         return ["usl_pocketid"] if self.usl_pocketid_access else []
 
+    @_refuse_first(_refuse_local_passkey)
+    @check_identity
     def action_create_passkey(self):
-        pocketid_provider = self.env.ref(
-            "usl_pocketid.provider_pocketid",
-            raise_if_not_found=False,
-        ).sudo()
-        if is_sso_only(self.env) or any(
-            user.usl_pocketid_access
-            or user.usl_identity_classification == "active"
-            or user.oauth_provider_id == pocketid_provider
-            for user in self
-        ):
-            raise ValidationError(
-                _(
-                    "Pocket ID-managed users must register and use passkeys "
-                    "in Pocket ID, not in Odoo.",
-                ),
-            )
         return super().action_create_passkey()
 
     def action_reset_password(self):
@@ -1123,12 +1340,12 @@ class ResUsers(models.Model):
             )
         return super().action_reset_password()
 
+    @_refuse_first(_refuse_local_password)
+    @check_identity
     def preference_change_password(self):
-        if is_sso_only(self.env):
-            raise UserError(_("Passwords are disabled by the SSO-only login policy."))
         return super().preference_change_password()
 
+    @_refuse_first(_refuse_local_password)
+    @check_identity
     def action_change_password_wizard(self):
-        if is_sso_only(self.env):
-            raise UserError(_("Passwords are disabled by the SSO-only login policy."))
         return super().action_change_password_wizard()

@@ -29,7 +29,7 @@ production-admission work.
 | Channel export ingestion into native sales, deliveries, invoices, destination VAT and settlement | `usl_b2c_ingest`, `usl_b2c` | **B2C > Channel Imports** | Delivered and proven against a production clone; the chart corrections it requires and the first production drop remain |
 | French-first terminology, European dates and company-aware presentation | `usl_locale` | All affected backend views | Operational |
 | French electronic-invoice reception for UBL, CII and Factur-X | `rebuild_account_migration`, native Accounting/localization | **Vendors > Incoming E-Invoices** | Ready but inactive pending approved-platform production onboarding |
-| Odoo task cards in Mattermost and links between projects and Mattermost channels | `usl_mattermost`, Mattermost plugin | **Projects** (project form) and Mattermost | Shipped in the image; inactive until the deployed stack mounts the plugin and webhook key files |
+| Odoo records and Knowledge notes shown in Mattermost, and links between projects and Mattermost channels | `usl_mattermost`, Mattermost plugin | **Projects** (project form) and Mattermost | Shipped in the image; inactive until the deployed stack mounts the plugin and webhook key files |
 | Agent-authenticated Odoo automation endpoint and tool contract | separately built `odoo-mcp` image admitted by its environment GitOps ledger | **My Agents** and the MCP service endpoint | MCP operational; governed Agent identities are qualified for compatibility, while MCP advances independently |
 
 Detailed behavior belongs in the relevant product, Accounting, user and
@@ -55,7 +55,7 @@ Only `custom-addons/` is part of the normal USL add-ons path.
 | `usl_gauges_feedback` | Entry point, closed by default, that turns feedback from the Gauges app into cards on one board. |
 | `usl_home` | Personal launcher, durable destinations and bounded attention summaries. |
 | `usl_locale` | European date conventions and company-aware presentation. |
-| `usl_mattermost` | Signed API for the Mattermost plugin, task-card refresh and project-channel links. Its source is pinned, not tracked; see below. |
+| `usl_mattermost` | Signed API for the Mattermost plugin: previews of records, notes to read, task-card refresh and project-channel links. It needs `usl_knowledge`. Its source is pinned, not tracked; see below. |
 | `usl_platform_billing` | Platform sessions, payouts, generated native Accounting documents and settlement. |
 | `usl_platform_billing_pocketid` | Pocket ID role mapping for Platform Billing administrators. |
 | `usl_pocketid` | Pocket ID authentication and identity governance. |
@@ -127,6 +127,44 @@ check the Werkzeug and Gevent formatters and run
 the native `test_http` RPC logging tests. Both servers must retain the status
 and timing needed to diagnose a slow or failed request.
 
+### HTTP session store — `odoo/http/session.py`
+
+A session changes its id every three hours, and the old id stays valid for two
+minutes. Upstream cleans up by deleting every file of the session and then
+writing one back, so a parallel request can find no session, or can delete the
+id that the browser just received. The patch changes `SessionStore` and its
+callers in the same file:
+
+- `delete_old_sessions` deletes only the files that are older than the session
+  that cleans up;
+- `save` does not write over a session that a parallel request already rotated,
+  and `save_session` then sends the id of the new session;
+- `rotate` stores the key of the next id in the session, so parallel requests
+  agree on one new session;
+- `logout` deletes every file of the session;
+- a session that ended stays ended: `save` and `rotate` write a session that was
+  loaded from a file only if that file is still there, and otherwise the response
+  carries no cookie. A new session is still created;
+- `rotate` reads the user values once, checks the session with them, and
+  calculates the token of the new id from the same values.
+
+The check and the write hold one lock on the session directory (`flock`), and so
+does each deletion. The lock works between the threads and the processes of one
+host. The file system must support `flock`: if it does not, saves fail and nobody
+can sign in. Use a local file system. The lock does not cover workers on two
+hosts that share the session directory, or a file that an operator deletes by
+hand at the moment of the write.
+
+`usl_pocketid` also refreshes the session token in `_change_password`, so a
+person who changes their own password stays signed in on that device.
+
+`saas-19.3`, `saas-19.4` and `master` had the upstream behaviour on 2026-12-24.
+Upgrade cost: `master` adds `SessionStore.refresh`, which calls
+`delete_old_sessions` and does not conflict in substance. If a catch-up rewrites
+one of these methods, take the upstream version and run
+`custom-addons/usl_pocketid/tests/test_session_store.py`: remove the patch if the
+tests pass without it.
+
 ### Accounting sequences — `account`
 
 - `addons/account/models/account_move.py` and
@@ -166,6 +204,15 @@ and timing needed to diagnose a slow or failed request.
   - `getURLState()` puts back the search model's getter caches after describing
     the search as a favourite would, so graph and pivot favourites keep their
     own grouping (`search_model.js`).
+
+  `viewContext` is one more key of `URL_STATE_KEYS` (`action_service.js`),
+  for the settings of a graph or a pivot. This one word is the only core
+  change; `usl_home` reads and writes the value
+  (`static/src/report_link/report_link.js`, tests in
+  `static/tests/report_link.test.js`). It patches `SearchModel.load`,
+  `_createUrlFilter`, `_activateDefaultSearchItems` and `getURLState`, and the
+  setup of the graph and pivot controllers: check these names at an upgrade.
+  Remove both when upstream keeps these settings in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
   `addons/web/static/tests/webclient/actions/` (including `86f1d13b`).
@@ -177,6 +224,12 @@ and timing needed to diagnose a slow or failed request.
   section ids change, not only when their count or first app changes, so a
   same-count replacement (a favorite project swapped for another) updates it
   immediately. Test: `addons/web/static/tests/webclient/navbar.test.js`.
+- `addons/web/static/src/views/pivot/pivot_model.js` (`load`, one line): a pivot
+  asks for the definition of a property without the interval of its date.
+  Upstream asks for `properties.due:month`, so a pivot that opens with such a
+  row or column stops with an error. `saas-19.3` and `master` had this defect on
+  2026-12-24. The test on date properties in `report_link.test.js` fails without
+  the line: remove the patch when it passes on the upstream version.
 
 ### Saving on leaving the page — `web`
 
@@ -235,6 +288,14 @@ and timing needed to diagnose a slow or failed request.
   behaviour are reviewed at every upstream sync. Test:
   `addons/web/tests/test_base_document_layout.py`.
 
+### PDF/A document ID with pypdf 7
+
+- `odoo/tools/pdf/__init__.py`: pypdf 7 renamed the private writer field `_ID`
+  to `_file_identifiers`. Without this patch, a PDF/A file loses its document
+  ID with no error. Only Python 3.13 and later use pypdf; the Distribution
+  image runs Python 3.12 with PyPDF2. Remove the patch when upstream supports
+  pypdf 7. Test: `odoo/addons/test_tools/tests/test_pdf.py`.
+
 ### Dependencies — `requirements.txt`
 
 - Distribution pins added: `httpx` and `openupgradelib` (`bc1f8c0a`, linked
@@ -244,6 +305,8 @@ and timing needed to diagnose a slow or failed request.
 - Upstream's own pins are bumped by Dependabot's `compatible-python-updates`
   group and by `cryptography` maintenance (`2b139980`, `574fc7b5`,
   `39568997`), so the file differs from upstream on most version lines.
+- `zeep` 5 and `pypdf` 7 are security updates ahead of upstream's major versions.
+  Keep them at an upstream sync.
 
 ### Test-only additions
 
@@ -268,8 +331,8 @@ tests named with their patches above.
 ### Retired
 
 - The `USL-TRACE` sign-out instrumentation in `odoo/http/session.py`
-  (`87e0110b`, 2026-09-10) was retired on 2026-11-08 by decision of Valentin;
-  the file is identical to upstream again. The record is
+  (`87e0110b`, 2026-09-10) was retired on 2026-11-08 by decision of Valentin.
+  The record is
   [`docs/archive/operations/session-signout-investigation-20260910.md`](../archive/operations/session-signout-investigation-20260910.md).
 
 Each patch should be removed when upstream provides an equivalent extension

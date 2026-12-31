@@ -2,6 +2,7 @@ import { FuzzySuggestModal, Notice, Platform, Plugin, PluginSettingTab, Setting,
 
 import { choices, flush, waiting } from "../../editor/src/index.jsx";
 import { Odoo } from "./odoo.js";
+import { NoteRecords } from "./records.js";
 import { LIVE_VIEW, LiveCanvasView } from "./view.js";
 import { t } from "./words.js";
 import "./obsidian.css";
@@ -52,7 +53,7 @@ class Settings extends PluginSettingTab {
         const { linked } = plugin.odoo;
         const account = new Setting(containerEl)
             .setName(t("Account"))
-            .setDesc(linked ? t("Linked as %s. The key stays on this device; you can revoke it in Odoo, in your preferences.", plugin.known.user || "?") : t("Not linked yet."))
+            .setDesc(linked ? t("Linked as %s. The key stays on this device; you can revoke it in Odoo, in your preferences.", plugin.known.user || "?") : t("Not linked yet. Once linked, shared canvases open live and links to Odoo show their record."))
             .addButton((button) => button.setButtonText(linked ? t("Link again") : t("Link to Odoo")).setCta().onClick(() => plugin.link()));
         linked && account.addButton((button) => button.setButtonText(t("Unlink")).onClick(() => plugin.unlink()));
     }
@@ -68,6 +69,7 @@ export default class UslCanvas extends Plugin {
 
         this.registerView(LIVE_VIEW, (leaf) => new LiveCanvasView(leaf, this));
         this.openSharedFilesLive();
+        this.records = new NoteRecords(this);
         this.registerObsidianProtocolHandler("usl-canvas", ({ code }) => this.finishLink(code));
         this.addSettingTab((this.tab = new Settings(this)));
         this.addRibbonIcon("users", t("Shared canvases"), () => this.pick());
@@ -222,6 +224,7 @@ export default class UslCanvas extends Plugin {
         this.known = { ...known, files: await this.findFiles(known.canvases) };
         this.app.saveLocalStorage(KNOWN, this.known);
         this.offerLive();
+        this.records.update();
     }
 
     async pick() {
@@ -270,6 +273,7 @@ export default class UslCanvas extends Plugin {
     }
 
     linkChanged() {
+        this.records.update();
         this.sendUnsent();
         this.tab.containerEl.isShown() && this.tab.display();
         this.app.workspace.getLeavesOfType(LIVE_VIEW).forEach(({ view }) => view.start?.());

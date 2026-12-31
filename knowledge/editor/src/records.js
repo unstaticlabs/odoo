@@ -1,10 +1,16 @@
 // What Odoo says of the records on a canvas, asked again when something changed.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RECORD, isRecord, recordKey } from "./model.js";
 
-/** `past` when these nodes are an earlier version: Odoo keeps the list of what the canvas shows now. */
-export function useRecords(live, host, nodes, { link, visits }, past, fail) {
+/** The records on these cards, once each. */
+export function refsOf(nodes) {
+    const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
+    return [...found.keys()].sort().map((key) => found.get(key));
+}
+
+/** `complete` when `refs` is all that this canvas shows now: Odoo keeps that list, and one more is asked at once. */
+export function useRecords(live, host, refs, { link, visits }, complete, fail) {
     const [records, setRecords] = useState({});
     // Answers may come back in another order: one asked earlier never replaces
     // what a later one said.
@@ -16,11 +22,7 @@ export function useRecords(live, host, nodes, { link, visits }, past, fail) {
         // An answer to a choice does not say how the file names the record.
         setRecords((current) => ({ ...current, ...Object.fromEntries(fresh.map(([key, record]) => [key, { label: current[key]?.label, ...record }])) }));
     }, []);
-    const refs = useMemo(() => {
-        const found = new Map(nodes.filter(isRecord).map((node) => [recordKey(node[RECORD]), node[RECORD]]));
-        return [...found.keys()].sort().map((key) => found.get(key));
-    }, [nodes]);
-    const signature = refs.map(recordKey).join(" ");
+    const signature = complete && refs.map(recordKey).join(" ");
     const latest = useRef(refs);
     latest.current = refs;
     const again = useRef();
@@ -46,9 +48,9 @@ export function useRecords(live, host, nodes, { link, visits }, past, fail) {
     // Also after each connection: what changed before it was not said here.
     const online = link === "live";
     useEffect(() => {
-        online && load(latest.current, !past);
+        online && load(latest.current, complete);
         return () => clearTimeout(again.current);
-    }, [signature, online, visits, past]);
+    }, [signature, online, visits, complete]);
     useEffect(() => {
         const changed = (pairs) => {
             const keys = new Set(pairs.map(([model, id]) => `${model},${id}`));
@@ -62,5 +64,5 @@ export function useRecords(live, host, nodes, { link, visits }, past, fail) {
             document.removeEventListener("visibilitychange", back);
         };
     }, [live, load]);
-    return { records, keep, nextTurn: useCallback(() => ++asked.current, []) };
+    return { records, keep, reload: load, nextTurn: useCallback(() => ++asked.current, []) };
 }

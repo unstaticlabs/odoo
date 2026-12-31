@@ -10,7 +10,8 @@ from lxml import etree
 from psycopg2 import DataError, IntegrityError
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, MissingError, UserError, ValidationError
+from odoo.fields import Domain
 from odoo.http import request
 from odoo.http.session import SessionExpiredException
 from odoo.tools import (
@@ -31,13 +32,27 @@ NOTES = ("description", "comment", "note", "notes", "narration")
 PREVIEW_FIELDS = 6
 # What a zone can change on a task, and where its project keeps the choices.
 ZONE_FIELDS = {"stage_id": "type_ids", "milestone_id": "milestone_ids"}
+# A canvas and a note are both files of the shared repository, told apart by their end.
+ENDS = {"note": ".md", "canvas": ".canvas"}
+# The live service keeps the state of a file under its path, on disks that take names of 255 bytes.
+PATH_BYTES = 220
 # How late the list of the records on a canvas may reach Odoo.
 LATE_LIST = timedelta(minutes=2)
+# The largest number a record can have.
+MOST_ID = 2**31 - 1
+
+
+def split_address(url):
+    """The parts of an address that somebody wrote, or nothing when it is none."""
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return None
 
 
 class KnowledgeCanvas(models.Model):
     _name = "usl.knowledge.canvas"
-    _description = "Shared Canvas"
+    _description = "Shared Note or Canvas"
     _order = "sequence, name, id"
 
     name = fields.Char(required=True)
@@ -45,32 +60,42 @@ class KnowledgeCanvas(models.Model):
     active = fields.Boolean(default=True)
     project_id = fields.Many2one(
         "project.project", index=True, ondelete="set null",
-        help="Whoever can open the project can open its canvases.",
+        help="Whoever can open the project can open its notes and its canvases.",
     )
     deleted_from_id = fields.Many2one(
         "project.project", string="Deleted from", ondelete="set null", copy=False, readonly=True,
         help="The project it was in until somebody deleted it here: the folder stays the one of this project.",
     )
+    deleted_at = fields.Datetime("Deleted on", copy=False, readonly=True)
     path = fields.Char(
         string="File", required=True, copy=False, readonly=True,
         help="Path of the Obsidian file in the shared Git repository.",
     )
+    kind = fields.Selection(
+        [("note", "Note"), ("canvas", "Canvas")], compute="_compute_kind", store=True, precompute=True,
+        readonly=False, required=True,
+    )
     folder = fields.Char(
-        copy=False, readonly=True,
-        help="Set on the first canvas of a folder, so that two projects never take the same one at the same moment.",
+        "Project folder", copy=False, readonly=True,
+        help="Set on the first file of a folder, so that two projects never take the same one at the same moment.",
     )
     record_ids = fields.One2many("usl.knowledge.record", "canvas_id")
 
     _path_unique = models.Constraint("UNIQUE(path)", "Another canvas already uses this file.")
     _folder_unique = models.Constraint("UNIQUE(folder)", "This folder was just taken. Try again.")
 
+    @api.depends("path")
+    def _compute_kind(self):
+        for file in self:
+            file.kind = "note" if (file.path or "").endswith(ENDS["note"]) else "canvas"
+
     @api.model
-    def _file_name(self, name):
+    def _file_name(self, name, otherwise="Canvas"):
         # Characters Obsidian or Android refuse in a file name, or that break links.
         name = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^%\[\]\x00-\x1f]', " ", name or "")).strip(" .")
         # A disk takes names of 255 bytes, and the live service names files after
         # the folder and the canvas together, with a date or a number behind.
-        return name.encode()[:96].decode(errors="ignore").strip(" .") or "Canvas"
+        return name.encode()[:96].decode(errors="ignore").strip(" .") or otherwise
 
     @api.model
     def _free(self, stem, end, used):
@@ -97,16 +122,28 @@ class KnowledgeCanvas(models.Model):
         return self._free(name, "", {path.split("/")[0] for path in used} - own)
 
     @api.model
-    def _new_path(self, project, name, given):
-        """Return a file no canvas has ever used."""
+    def _new_path(self, project, name, given, kind="canvas", place=""):
+        """Return a file no other one has ever used."""
         folder = self._project_folder(project, given)
-        return self._free(f"{folder}/{self._file_name(name)}", ".canvas", self._used_paths(folder) | given)
+        stem = "/".join([folder, *self._places(place), self._file_name(name, _("Untitled") if kind == "note" else "Canvas")])
+        path = self._free(stem, ENDS[kind], self._used_paths(folder) | given)
+        self._check_length(path)
+        return path
+
+    @api.model
+    def _check_length(self, path):
+        # As the live service names what it keeps of this file.
+        if len(path.replace("%", "%25").replace("/", "%2F").encode()) > PATH_BYTES:
+            raise UserError(_("This name is too long for a file. Choose a shorter one."))
 
     @api.model
     def _deleted_in(self, folder):
-        """The canvases deleted in Odoo whose file was in this folder, or in any one."""
+        """The canvases deleted in Odoo whose file was in this folder, or in any one without a repository of its own."""
         deleted = self.with_context(active_test=False).search([("project_id", "=", False)])
-        return deleted.filtered(lambda canvas: not folder or canvas.path.startswith(f"{folder}/"))
+        if folder:
+            return deleted.filtered(lambda canvas: canvas.path.startswith(f"{folder}/"))
+        own = {*self.env["usl.knowledge.repository"].search([("project_id", "!=", False)]).mapped("folder")}
+        return deleted.filtered(lambda canvas: canvas.path.split("/")[0] not in own)
 
     @api.model
     def _folder_project(self, folder):
@@ -135,8 +172,12 @@ class KnowledgeCanvas(models.Model):
             project = self.env["project.project"].browse(vals.get("project_id"))
             if not self.env.su:
                 vals["deleted_from_id"] = False
+            kind, place = vals.pop("kind", None) or self.env.context.get("default_kind") or "canvas", vals.pop("place", "")
             if not self.env.su or not vals.get("path"):
-                vals["path"] = self._new_path(project, vals.get("name"), given)
+                vals["path"] = self._new_path(project, vals.get("name"), given, kind, place)
+            if vals["path"].endswith(ENDS["note"]):
+                # A note has the name of its file, as in Obsidian.
+                vals["name"] = self._stem(vals["path"])
             # Searched as written: the database does not lower every letter as Python does.
             folder = vals["path"].split("/")[0]
             taken = {path.split("/")[0] for path in self._used_paths(folder) | given}
@@ -146,16 +187,28 @@ class KnowledgeCanvas(models.Model):
 
     def write(self, vals):
         if vals.keys() & {"path", "folder", "deleted_from_id"} and not self.env.su:
-            raise AccessError(_("The file of a canvas cannot be changed."))
+            raise AccessError(_("Odoo chooses the file of a note or of a canvas."))
         if vals.get("project_id") and not self.env.su and any(canvas.project_id.id != vals["project_id"] for canvas in self):
             # Its images stay in the folder of its project, with those of the other canvases.
-            raise UserError(_("A canvas stays in its project: its images are in the folder of this project."))
+            raise UserError(_("Notes and canvases stay in their project: their images are in the folder of this project."))
         if not vals.get("project_id", True):
             # Without a project nobody can open it: the same as deleting it.
             self.check_access("unlink")
             for project, canvases in self.filtered("project_id").grouped("project_id").items():
-                super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id})
-        return super().write(vals)
+                super(KnowledgeCanvas, canvases).write({"deleted_from_id": project.id, "deleted_at": fields.Datetime.now()})
+        if "path" not in vals:
+            name, place = vals.get("name"), vals.pop("place", None)
+            moving = self.filtered(lambda file: file.kind == "note" and file.project_id) if name or place is not None else self.browse()
+            if len(moving) > 1:
+                # Their files move at once: when the second one is refused, the first one has moved.
+                raise UserError(_("Rename or move one note at a time."))
+            for note in moving:
+                note._move(name or note.name, note.place if place is None else place)
+            if "name" in vals and (notes := self.filtered(lambda file: file.kind == "note")):
+                vals.pop("name")
+                super(KnowledgeCanvas, self - notes).write({"name": name})
+        vals.pop("kind", None)
+        return super().write(vals) if vals else True
 
     def unlink(self):
         """Take the canvas away from everyone.
@@ -175,19 +228,19 @@ class KnowledgeCanvas(models.Model):
     def _check_path(self):
         for canvas in self:
             parts = canvas.path.split("/")
-            if not canvas.path.endswith(".canvas") or any(not part or part.startswith(".") for part in parts):
-                raise ValidationError(_("“%s” is not a usable canvas file path.", canvas.path))
+            if not canvas.path.endswith(tuple(ENDS.values())) or any(not part or part.startswith(".") for part in parts):
+                raise ValidationError(_("“%s” is not a usable file path.", canvas.path))
 
     def action_open(self):
         self.ensure_one()
-        action = self.env["ir.actions.actions"]._for_xml_id("usl_knowledge.action_canvas")
+        action = self.env["ir.actions.actions"]._for_xml_id(f"usl_knowledge.action_{self.kind}")
         return {**action, "name": self.name, "display_name": self.name, "context": {"active_id": self.id}}
 
     def _open_or_list(self, project=None):
         if len(self) == 1:
             return self.action_open()
         action = self.env["ir.actions.actions"]._for_xml_id("usl_knowledge.action_canvases")
-        action["domain"] = [("project_id", "=", project.id)] if project else [("id", "in", self.ids)]
+        action["domain"] = [("is_plan", "=", False), ("project_id", "=", project.id)] if project else [("id", "in", self.ids)]
         action["context"] = {"default_project_id": project.id} if project else {}
         return action
 
@@ -212,31 +265,93 @@ class KnowledgeCanvas(models.Model):
 
     def open_session(self):
         """Check access and return what the editor needs to join the canvas."""
-        self._enter()
+        self._check_person()
+        return self._to_join()._session()
+
+    @api.model
+    def open_sessions(self, ids):
+        """The same for several canvases, in this order: a page that shows them all asks once."""
+        self._check_person()
+        # The rule of a canvas also asks for its project.
+        found = {canvas.id: canvas for canvas in self.with_context(active_test=False).search([("id", "in", ids)])}
+        return [{"id": id_, **(found[id_]._session() if id_ in found else {"denied": True})} for id_ in ids]
+
+    def _session(self):
+        # Its name too: somebody may have changed it since the page was opened.
+        return {**live_service.session(self, write=self._may_change()), "name": self.name, "place": self.place}
+
+    def _to_join(self):
+        """This file, if this person may join it."""
+        if left := self._deleted_from():
+            # Somebody deleted this note while this person was writing in it, maybe offline: the note
+            # comes back with their text.
+            self.browse().check_access("read")
+            left.check_access("read")
+            return self.sudo()
+        self.check_access("read")
         self.project_id.check_access("read")
-        write = self.env.user.has_group("project.group_project_user")
-        return live_service.session(self, write=write)
+        return self
+
+    @api.model
+    def _still_allows(self, claims):
+        """Whether a person may still do what their pass says. The live service asks again while a page is open."""
+        user = self.env["res.users"].sudo().browse(claims.get("uid")).exists()
+        file = self.with_user(user).browse(claims.get("id"))
+        try:
+            # The superuser of the debug mode is archived.
+            return (user.active or user.id == api.SUPERUSER_ID) and bool(file._to_join()) and file._may_change() == claims["write"]
+        except (AccessError, MissingError):
+            return False
+
+    def _deleted_from(self):
+        """The project that a deleted note was in, with the rights of this person."""
+        self.ensure_one()
+        note = self.sudo()
+        return note.exists() and note.kind == "note" and not note.project_id and note.deleted_from_id.with_env(self.env)
+
+    def _may_change(self):
+        return self.env.user.has_group("project.group_project_user")
+
+    @api.model
+    def _person(self):
+        user = self.env.user
+        return {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]}
+
+    @api.model
+    def _zones(self, project):
+        """What a zone of a canvas of this project can stand for."""
+        return {
+            "stages": project.type_ids.sorted("sequence").read(["name", "fold"], load=False),
+            "milestones": project.milestone_ids.sorted().read(["name", "is_reached"], load=False) if project.allow_milestones else [],
+        }
 
     def open_info(self):
         self._enter()
-        user = self.env.user
-        return {
+        info = {
             "name": self.name,
+            "kind": self.kind,
             "project": self.project_id.display_name,
-            "uid": user.id,
-            "user": {"id": user.id, "name": user.name, "color": PEOPLE_COLORS[user.id % len(PEOPLE_COLORS)]},
-            "stages": self.project_id.type_ids.sorted("sequence").read(["name", "fold"], load=False),
-            "milestones": self.project_id.milestone_ids.sorted().read(["name", "is_reached"], load=False) if self.project_id.allow_milestones else [],
+            "uid": self.env.uid,
+            "user": self._person(),
+            "write": self._may_change(),
         }
+        if self.kind == "note":
+            return {**info, "sites": self._sites(), "place": self.place, "text": self.text or "", "delete": self.has_access("unlink")}
+        return {**info, **self._zones(self.project_id), "plan": self.is_plan}
 
     def get_base_url(self):
         # The address this person uses: a copy of a database keeps the address of the original in its settings.
         return request.httprequest.url_root.rstrip("/") if request else super().get_base_url()
 
     @api.model
+    def _sites(self):
+        """The addresses of this Odoo: the one this person uses, and the one in its settings."""
+        return sorted({self.get_base_url(), super().get_base_url()})
+
+    @api.model
     def _known_to_readers(self, task, project):
         """Whoever opens a canvas of this project can open this task in Odoo too."""
-        return task.project_id == project and task.company_id in (project.company_id, self.env["res.company"])
+        return bool(project) and task.project_id == project and task.company_id in (project.company_id, self.env["res.company"])
 
     @api.model
     def _label(self, record, project):
@@ -274,15 +389,15 @@ class KnowledgeCanvas(models.Model):
         today = fields.Date.context_today(self)
         # A person may do a task of a project they do not follow.
         milestones = tasks.milestone_id._filtered_access("read")
+        standing = self._standing(tasks)
         return [
             {
                 **self._card(task),
                 "name": task.name,
                 "excerpt": self._excerpt(task),
-                "stage": {"id": task.stage_id.id, "name": task.stage_id.name} if task.stage_id else False,
+                **standing[task.id],
                 "milestone": {"id": task.milestone_id.id, "name": task.milestone_id.name if task.milestone_id in milestones else "…"} if task.milestone_id else False,
                 "closed": task.is_closed,
-                "waiting": task.state == "04_waiting_normal",
                 "priority": int(task.priority or 0),
                 "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else False,
                 "late": bool(task.date_deadline and not task.is_closed and fields.Date.to_date(task.date_deadline) < today),
@@ -292,6 +407,43 @@ class KnowledgeCanvas(models.Model):
             }
             for task in tasks
         ]
+
+    @api.model
+    def _standing(self, tasks):
+        """The stage and the state of each task, as its card shows them."""
+        states = dict(self.env["project.task"].fields_get(["state"], ["selection"])["state"]["selection"])
+        # A card tells how far a stage is, also in a project that this person does not follow.
+        known = tasks.sudo()
+        progress = {project: self._progress(project, found.stage_id) for project, found in known.grouped("project_id").items()}
+        return {
+            task.id: {
+                "stage": bool(task.stage_id) and {
+                    "id": task.stage_id.id,
+                    "name": task.stage_id.name,
+                    "progress": progress[full.project_id].get(task.stage_id.id, False),
+                },
+                "state": {"id": task.state, "name": states[task.state]},
+            }
+            for task, full in zip(tasks, known, strict=True)
+        }
+
+    @api.model
+    def _progress(self, project, stages):
+        """How far each stage is, from 0 to 1, in the order of the board of the project.
+
+        The tasks set aside are nowhere on that way: those of Later, and of the folded columns right after it.
+        """
+        board = project.with_context(active_test=True).type_ids
+        steps, at, aside = {}, -1, False
+        for stage in (board | stages).sorted(lambda stage: (stage.sequence, stage.id)):
+            later = stage.usl_reactivation_role == "later"
+            if stage in board:
+                aside = later or (aside and stage.fold)
+                at += not aside
+            # A stage that the board no longer shows is as far as the column before it.
+            if not (aside or later):
+                steps[stage.id] = max(at, 0)
+        return {stage: round(step / max(at, 1), 2) for stage, step in steps.items()}
 
     @api.model
     def _above(self, task):
@@ -360,6 +512,26 @@ class KnowledgeCanvas(models.Model):
         A record the reader cannot open is only reported as hidden.
         """
         self._enter()
+        cards = self._cards(refs)
+        if complete:
+            self._remember(cards, {ref["id"] for ref in refs if ref["model"] == "project.task"})
+        return cards
+
+    def read_links(self, urls):
+        """What the record behind each address says, or nothing when it leads to no record."""
+        if self:
+            self._enter()
+        return self._cards([self._is_ours(url) and self._linked_record(url) or None for url in urls])
+
+    @api.model
+    def _cards(self, refs):
+        """A card for each of these, None where there is none, in this order."""
+        found = self._read_cards(filter(None, refs))
+        return [ref and (found.get((ref["model"], ref["id"])) or {**ref, "hidden": True}) for ref in refs]
+
+    @api.model
+    def _read_cards(self, refs):
+        """The cards of the records this person can open."""
         wanted = defaultdict(set)
         for ref in refs:
             wanted[ref["model"]].add(ref["id"])
@@ -367,31 +539,31 @@ class KnowledgeCanvas(models.Model):
         companies = self.env.companies | self.env.user.company_ids
         reader = self.with_context(active_test=False, allowed_company_ids=companies.ids)
         found = {}
-        tasks = self.env["project.task"]
         for name, ids in wanted.items():
             model = reader.env.get(name)
             if model is None or model._abstract or model._transient or not model.has_access("read"):
                 continue
             records = model.search([("id", "in", list(ids))])
-            if name == "project.task":
-                tasks = records
             for card in reader._task_cards(records) if name == "project.task" else reader._record_cards(records):
                 found[name, card["id"]] = card
-        if complete:
-            self._remember(tasks, wanted["project.task"])
-        return [found.get((ref["model"], ref["id"])) or {**ref, "hidden": True} for ref in refs]
+        return found
 
     def preview_link(self, url):
         """Tell what a pasted link leads to: an Odoo record, or a site."""
         self._enter()
-        link = urlsplit(url)
-        if link.netloc in (urlsplit(self.get_base_url()).netloc, urlsplit(super().get_base_url()).netloc):
-            ref = self._linked_record(link)
+        if self._is_ours(url):
+            ref = self._linked_record(url)
             return {"record": self.read_records([ref])[0]} if ref else {}
         return {"site": self._site_preview(url)}
 
     @api.model
-    def _linked_record(self, link):
+    def _is_ours(self, url):
+        parts = split_address(url)
+        return bool(parts) and parts.netloc in {urlsplit(site).netloc for site in self._sites()}
+
+    @api.model
+    def _linked_record(self, url):
+        link = urlsplit(url)
         # Links in notifications, and those copied from older versions of Odoo.
         query = parse_qs(link.query) | parse_qs(link.fragment)
         model, res_id = query.get("model", [""])[0], (query.get("res_id") or query.get("id") or [""])[0]
@@ -401,7 +573,8 @@ class KnowledgeCanvas(models.Model):
             except ValueError:
                 return None
             model = action._name == "ir.actions.act_window" and action.sudo().res_model
-        return {"model": model, "id": int(res_id)} if model and str(res_id or "").isdigit() else None
+        known = model and str(res_id or "").isdecimal() and int(res_id) <= MOST_ID
+        return {"model": model, "id": int(res_id)} if known else None
 
     @api.model
     def _site_preview(self, url):
@@ -419,8 +592,8 @@ class KnowledgeCanvas(models.Model):
         }
         return {key: value for key, value in preview.items() if value}
 
-    def _remember(self, tasks, ids):
-        """Keep the list of records shown here, to know which canvas to update.
+    def _remember(self, cards, ids):
+        """Keep the list of the tasks shown here, to know which canvas to update. `cards` holds theirs.
 
         Only records the reader can open are added: otherwise a card pointing at
         a hidden task would reveal its stage by moving between zones. The list may
@@ -430,7 +603,7 @@ class KnowledgeCanvas(models.Model):
         recent = self.env.cr.now() - LATE_LIST
         gone = [link.id for res_id, link in known.items() if res_id not in ids and link.create_date < recent]
         self.env["usl.knowledge.record"].sudo().browse(gone).unlink()
-        new = [task.id for task in tasks if task.id not in known]
+        new = [card["id"] for card in cards if card["model"] == "project.task" and not card.get("hidden") and card["id"] in ids and card["id"] not in known]
         if new:
             # Everyone on the canvas reports a new card at the same time.
             self.env.cr.execute(SQL(
@@ -441,13 +614,20 @@ class KnowledgeCanvas(models.Model):
             self.sudo().invalidate_recordset(["record_ids"])
 
     def search_records(self, query=""):
+        """The records to choose from: the tasks of the project, then all that the search of Odoo finds."""
         self._enter()
-        domain = [("project_id", "=", self.project_id.id)]
+        query = query.strip()
+        asked = Domain("name", "ilike", query) if query else Domain("is_closed", "=", False)
+        tasks = self.env["project.task"].search(asked & Domain("project_id", "=", self.project_id.id), limit=10 if query else 30, order="priority desc, write_date desc")
+        cards = self._task_cards(tasks)
         if query:
-            domain.append(("name", "ilike", query))
-        else:
-            domain.append(("is_closed", "=", False))
-        return self._task_cards(self.env["project.task"].search(domain, limit=30, order="priority desc, write_date desc"))
+            for group in self.env["usl.home.service"].with_context(usl_title_suggestions=True).search_records(query, exclude_categories=["notes"])["groups"]:
+                for found in group["records"]:
+                    record = self.env[found["model"]].browse(found["id"])
+                    if record._name != tasks._name or record not in tasks:
+                        kind = self.env["ir.model"]._get(record._name).name
+                        cards.append({**self._card(record), "hint": found.get("context_label") or kind})
+        return cards
 
     def _check_zone(self, field, value):
         kept = value in self.project_id[ZONE_FIELDS[field]].ids

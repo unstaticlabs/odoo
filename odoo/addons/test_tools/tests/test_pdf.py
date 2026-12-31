@@ -279,6 +279,17 @@ class TestPdf(TransactionCase):
         pdf_writer.convert_to_pdfa()
         self.assertTrue(pdf_writer.is_pdfa)
 
+    def test_convert_to_pdfa_writes_document_id(self):
+        # PDF/A requires a document ID in the trailer.
+        writer = pdf.OdooPdfFileWriter()
+        writer.clone_reader_document_root(self.minimal_pdf_reader)
+        writer.convert_to_pdfa()
+        with io.BytesIO() as output:
+            writer.write(output)
+            document_id = pdf.PdfFileReader(output).trailer['/ID']
+            self.assertEqual(len(document_id), 2)
+            self.assertEqual(document_id[0], document_id[1])
+
     def test_pdfa_keeps_other_cid_font_widths(self):
         writer = pdf.OdooPdfFileWriter()
         writer.clone_reader_document_root(self.minimal_pdf_reader)

@@ -7,7 +7,7 @@ from pathlib import Path
 SOURCE_ROOT = Path(
     sys.argv[1] if len(sys.argv) > 1 else "/usr/src/paperless/src",
 ).resolve()
-MISMATCH_MESSAGE = "Paperless v3.5.1 source is incompatible with the USL overlay"
+MISMATCH_MESSAGE = "Paperless v3.6.3 source is incompatible with the USL overlay"
 
 
 def patch_file(
@@ -33,7 +33,7 @@ def patch_file(
 
 patch_file(
     "paperless/urls.py",
-    "ecc66cab999f5a168de44f61269119e981c5a4c3f93512a5c734e8a704adc1ae",
+    "ac7d02a771da52f99db2138f99b6d3f57cab20ad299eb07d75e054f7812fca23",
     (
         (
             "from paperless.views import UserViewSet\n",
@@ -93,19 +93,21 @@ patch_file(
 
 patch_file(
     "documents/management/commands/document_retagger.py",
-    "26ef307c240944123c2bff8db69be648a4297e8d5b684bef2790b5b20dea0432",
+    "876a5dab73e8e786047e87eb2d454bf99ebbf4a20d99d0c9591bba1bde7a98d3",
     (
         ("import logging\n", "import logging\nfrom uuid import uuid4\n"),
         ("            for document in self.track_with_stats(\n",
          "            tag_review_batch = uuid4()\n            for document in self.track_with_stats(\n"),
-        ("                    tags_to_add, tags_to_remove = set_tags(\n                        None,\n                        document,\n",
-         "                    tags_to_add, tags_to_remove = set_tags(\n                        None,\n                        document,\n                        tag_review_batch=tag_review_batch,\n"),
+        # Paperless 3.6 runs each document's assignments inside
+        # defer_file_moves(), one indentation level deeper.
+        ("                        tags_to_add, tags_to_remove = set_tags(\n                            None,\n                            document,\n",
+         "                        tags_to_add, tags_to_remove = set_tags(\n                            None,\n                            document,\n                            tag_review_batch=tag_review_batch,\n"),
     ),
 )
 
 patch_file(
     "documents/search/_schema.py",
-    "e29e31fe02179e1b35dd67079b22ee4c205050c1dfaac14b2886a7ddd10301a7",
+    "bddbd78aa43f93fd6e77db3e01e3be3dd18119eb5e914ad028df6de52abaa2d0",
     (
         # The two companion fields change schema_fingerprint(), so Paperless's
         # own needs_rebuild() check rebuilds only the search index once.
@@ -125,7 +127,7 @@ patch_file(
 
 patch_file(
     "documents/search/_backend.py",
-    "798ff2cbcf8386a576e11b402a0b703b18bc2bb514dc69f0772a93d555ec5052",
+    "b8f0c3a03d9cc325fd4bc0f29cdb8c374647dfdd86a72c10e9dbcccd49b0326d",
     (
         (
             '''        # Original filename - only add if not None/empty
@@ -224,7 +226,7 @@ patch_file(
 
 patch_file(
     "documents/tasks.py",
-    "198c7c402769b20843b5bb76d64960b4e3a32faf95402d8d3a0925e6b365940f",
+    "2fec39546324033afefecc08c32df41981e733be44c83cab91da61fadaefe395",
     (
         (
             "import logging\n",
@@ -233,6 +235,17 @@ patch_file(
         (
             "def bulk_update_documents(document_ids) -> None:\n",
             "def bulk_update_documents(document_ids, *, skip_llm_index=False) -> None:\n",
+        ),
+        # Paperless 3.6 records every bulk edit in `modified`. The incremental
+        # vector update re-embeds each document whose `modified` moved, so a
+        # permission-only edit would recompute its unchanged vectors at the next
+        # index update instead of now. It keeps its timestamp, as before 3.6.
+        (
+            "    Document.objects.filter(id__in=document_ids).update(modified=timezone.now())\n",
+            "    if not skip_llm_index:\n"
+            "        Document.objects.filter(id__in=document_ids).update(\n"
+            "            modified=timezone.now(),\n"
+            "        )\n",
         ),
         (
             (
@@ -286,7 +299,7 @@ def update_document_in_llm_index(document) -> None:
 
 patch_file(
     "documents/signals/handlers.py",
-    "2e066e8eeede1d100d2f6a3607bcdb248d245e436cde3a408bf05c872dd3cc57",
+    "942663b0c736646a2dcb99fbcd19b7f789c0a6381f1d7d503ed5e26b907bf7b5",
     (
         ("from django.db import models\n", "from django.db import models, transaction\nfrom paperless_tag_review.runtime import classifier_run\n"),
         ("def set_tags(\n", "@transaction.atomic\n@classifier_run()\ndef set_tags(\n"),
@@ -346,7 +359,7 @@ patch_file(
 
 patch_file(
     "documents/bulk_edit.py",
-    "fa9470914bb3da80df39011f5a164fc5ee09e01e2fc115c7d7ea0278f35b9831",
+    "bf2c3c1ce58e2fb459df78c6ae5c0ee7bdbcf68a7c983ad0af61de9cf60e3d61",
     (
         (
             '''        merge=merge,
@@ -390,7 +403,7 @@ def rotate(
 # affected documents itself, so the permission rule must also live here.
 patch_file(
     "documents/bulk_operations.py",
-    "8851c3c37731ec3faa030291d748f069338e4bdf6452cd032dbcf1e5b8eea183",
+    "287f773ad2e8d608f7a27b69775e34932a1740ba48a9f480db56e70ec76cce09",
     (
         (
             """    if affected_ids:
@@ -411,7 +424,7 @@ patch_file(
 
 patch_file(
     "paperless/settings/__init__.py",
-    "80a0b4e12d7531e2ab98bb1377c93064ac7d1b466b33dc3cfcb90d84c51ed0e6",
+    "bed7043f090ceff17b0f016c5699b94c73681e9aa5f68235dbd488527b44a9e6",
     (
         (
             '    "documents.apps.DocumentsConfig",\n',
@@ -502,18 +515,35 @@ patch_file(
 
 patch_file(
     "paperless_ai/chat.py",
-    "b4baf40ff85e7d96ed133d0ce85600d0b9adb863595b6a7f62490a410a1fec23",
+    "987e4a72b1fb302a538fb11ada50a3a8e91e276e18d46ec2fa10fb9207e38102",
     (
+        # Paperless 3.6 prepares chat in one blocking step (_prepare_chat, run
+        # through sync_to_async) and streams the answer natively async. The
+        # personal client and the authorization rechecks follow that split.
         (
-            """def stream_chat_with_documents(
+            """async def stream_chat_with_documents(
     query_str: str,
     documents: QuerySet[Document],
     *,
     unrestricted: bool = False,
     output_language: str | None = None,
-):
+) -> AsyncIterator[str]:
+    try:
+        async with aclosing(
+            _stream_chat_with_documents(
+                query_str,
+                documents,
+                unrestricted=unrestricted,
+                output_language=output_language,
+            ),
+        ) as chunks:
+            async for chunk in chunks:
+                yield chunk
+    except Exception as e:
+        logger.exception("Failed to stream document chat response: %s", e)
+        yield CHAT_ERROR_MESSAGE
 """,
-            """def stream_chat_with_documents(
+            """async def stream_chat_with_documents(
     query_str: str,
     documents: QuerySet[Document],
     *,
@@ -521,29 +551,43 @@ patch_file(
     output_language: str | None = None,
     client_config,
     authorization_check,
-):
+) -> AsyncIterator[str]:
+    try:
+        async with aclosing(
+            _stream_chat_with_documents(
+                query_str,
+                documents,
+                unrestricted=unrestricted,
+                output_language=output_language,
+                client_config=client_config,
+                authorization_check=authorization_check,
+            ),
+        ) as chunks:
+            async for chunk in chunks:
+                yield chunk
+    except Exception:
+        # Provider exceptions may retain request headers. Never log their
+        # message or traceback because both may expose the personal API key.
+        logger.warning("Personal document chat generation failed.")
+        yield CHAT_ERROR_MESSAGE
 """,
         ),
         (
-            """            output_language=output_language,
-        )
-""",
-            """            output_language=output_language,
-            client_config=client_config,
-            authorization_check=authorization_check,
-        )
-""",
-        ),
-        (
-            """def _stream_chat_with_documents(
+            """async def _stream_chat_with_documents(
     query_str: str,
     documents: QuerySet[Document],
     *,
     unrestricted: bool = False,
     output_language: str | None = None,
-):
+) -> AsyncIterator[str]:
+    prepared = await sync_to_async(_prepare_chat)(
+        query_str,
+        documents,
+        unrestricted=unrestricted,
+        output_language=output_language,
+    )
 """,
-            """def _stream_chat_with_documents(
+            """async def _stream_chat_with_documents(
     query_str: str,
     documents: QuerySet[Document],
     *,
@@ -551,7 +595,93 @@ patch_file(
     output_language: str | None = None,
     client_config,
     authorization_check,
-):
+) -> AsyncIterator[str]:
+    prepared = await sync_to_async(_prepare_chat)(
+        query_str,
+        documents,
+        unrestricted=unrestricted,
+        output_language=output_language,
+        client_config=client_config,
+        authorization_check=authorization_check,
+    )
+""",
+        ),
+        (
+            # Paperless 3.6 logs the rejected request's exception before it
+            # retries with smaller prompts. It may carry the personal API key.
+            """        logger.warning(
+            "The LLM server rejected the prompt (%s). Retrying with smaller "
+            "prompts. Set PAPERLESS_AI_LLM_CONTEXT_SIZE to the context size the "
+            "LLM server actually uses to avoid the extra request.",
+            e,
+        )
+""",
+            """        logger.warning(
+            "The LLM server rejected the prompt. Retrying with smaller "
+            "prompts. Set PAPERLESS_AI_LLM_CONTEXT_SIZE to the context size the "
+            "LLM server actually uses to avoid the extra request.",
+        )
+""",
+        ),
+        (
+            """    # llama-index forwards chunks without closing what it reads from, so own
+    # the provider stream here. Exit order closes the forwarder, then the
+    # provider stream, so a disconnect releases the LLM request immediately.
+    async with aclosing(provider_stream), aclosing(chunks):
+        if first_chunk is not None:
+            yield first_chunk
+        async for chunk in chunks:
+            yield chunk
+""",
+            """    def recheck_authorization() -> None:
+        try:
+            authorization_check(prepared.context_document_ids)
+        finally:
+            # Hand the pooled connection back between chunks, as upstream
+            # does for the whole stream (#12976).
+            connections.close_all()
+
+    recheck = sync_to_async(recheck_authorization)
+    # llama-index forwards chunks without closing what it reads from, so own
+    # the provider stream here. Exit order closes the forwarder, then the
+    # provider stream, so a disconnect releases the LLM request immediately.
+    async with aclosing(provider_stream), aclosing(chunks):
+        if first_chunk is not None:
+            await recheck()
+            yield first_chunk
+        async for chunk in chunks:
+            await recheck()
+            yield chunk
+""",
+        ),
+        (
+            """    top_nodes: list["NodeWithScore"]
+    references: list[dict[str, int | str]]
+""",
+            """    top_nodes: list["NodeWithScore"]
+    references: list[dict[str, int | str]]
+    # Documents whose text reaches the provider, rechecked before each chunk.
+    context_document_ids: tuple[int, ...] = ()
+""",
+        ),
+        (
+            """def _prepare_chat(
+    query_str: str,
+    documents: QuerySet[Document],
+    *,
+    unrestricted: bool,
+    output_language: str | None,
+) -> _PreparedChat | None:
+""",
+            """def _prepare_chat(
+    query_str: str,
+    documents: QuerySet[Document],
+    *,
+    unrestricted: bool,
+    output_language: str | None,
+    client_config,
+    authorization_check,
+) -> _PreparedChat | None:
 """,
         ),
         (
@@ -578,43 +708,29 @@ patch_file(
 """,
         ),
         (
-            """    client = AIClient()
+            """    references = _get_document_references(documents, top_nodes)
 
-    references = _get_document_references(documents, top_nodes)
+    client = AIClient()
 """,
-            """    context_document_ids = sorted(
-        {
-            int(node.metadata["document_id"])
-            for node in top_nodes
-            if str(node.metadata.get("document_id", "")).isdigit()
-            and int(node.metadata["document_id"]) in permitted_ids
-        },
+            """    references = _get_document_references(documents, top_nodes)
+
+    # Upstream already kept only nodes of permitted documents.
+    context_document_ids = tuple(
+        sorted({int(node.metadata["document_id"]) for node in top_nodes}),
     )
     authorization_check(context_document_ids)
     client = AIClient(client_config)
-
-    references = _get_document_references(documents, top_nodes)
 """,
         ),
         (
-            """        for chunk in response_stream.response_gen:
-            yield chunk
-            sys.stdout.flush()
-""",
-            """        for chunk in response_stream.response_gen:
-            authorization_check(context_document_ids)
-            yield chunk
-            sys.stdout.flush()
-""",
-        ),
-        (
-            """    except Exception as e:
-        logger.exception("Failed to stream document chat response: %s", e)
-""",
-            """    except Exception:
-        # Provider exceptions may retain request headers. Never log their
-        # message or traceback because both may expose the personal API key.
-        logger.warning("Personal document chat generation failed.")
+            "    return _PreparedChat(synthesizer, fallback_synthesizer, top_nodes, references)\n",
+            """    return _PreparedChat(
+        synthesizer,
+        fallback_synthesizer,
+        top_nodes,
+        references,
+        context_document_ids,
+    )
 """,
         ),
     ),
@@ -622,7 +738,7 @@ patch_file(
 
 patch_file(
     "documents/views.py",
-    "0c54fce2adb92228a839ce281ceb46aa2c94d3e08c2d1fb34602965fb92a9036",
+    "09d751fae9e186aae67bef1194c2ca053c44eef54bea06f3d2ae5dd2872d3581",
     (
         (
             """from paperless_ai.exceptions import LLMProviderError
@@ -899,13 +1015,11 @@ from paperless_personal_ai.service import resolve_personal_llm_config
         )
 
         return StreamingHttpResponse(
-            _iterate_in_sync_thread(
-                stream_chat_with_documents(
-                    query_str=question,
-                    documents=documents,
-                    unrestricted=unrestricted,
-                    output_language=output_language,
-                ),
+            stream_chat_with_documents(
+                query_str=question,
+                documents=documents,
+                unrestricted=unrestricted,
+                output_language=output_language,
             ),
             content_type="text/event-stream",
         )
@@ -940,16 +1054,15 @@ from paperless_personal_ai.service import resolve_personal_llm_config
             user=request.user,
         )
 
-        # Upstream 3.5 serves the sync generator chunk by chunk under ASGI.
+        # Paperless 3.6 streams the async generator natively, so a client
+        # disconnect also cancels the Gemini request.
         return StreamingHttpResponse(
-            _iterate_in_sync_thread(
-                stream_personal_document_chat(
-                    query_str=question,
-                    user_id=request.user.pk,
-                    document_id=doc_id,
-                    output_language=output_language,
-                    client_config=client_config,
-                ),
+            stream_personal_document_chat(
+                query_str=question,
+                user_id=request.user.pk,
+                document_id=doc_id,
+                output_language=output_language,
+                client_config=client_config,
             ),
             content_type="text/event-stream",
         )
@@ -960,7 +1073,7 @@ from paperless_personal_ai.service import resolve_personal_llm_config
 
 patch_file(
     "paperless/serialisers.py",
-    "0a0d87b893e71e0888953c0eb96033a04d8329ef9ef1e19009f07fa243de6fcf",
+    "2fd9b19e52c7fee7f920d139920d10a18a97ddf75d25b53481c10320746d2664",
     (
         (
             """    llm_api_key = ObfuscatedPasswordField(
@@ -1003,7 +1116,7 @@ _WORKFLOW_AI_DISABLED = (
 
 patch_file(
     "documents/serialisers.py",
-    "71e149cb2b9a257df79fb8299570f5164b4ff7cf978372f339a4c3fde5cf7d57",
+    "b474f11d545378e3409bb76e32b82c8059297310625f522af3038d50033b9a9f",
     (
         (
             '''        if (
@@ -1031,7 +1144,7 @@ patch_file(
 
 patch_file(
     "documents/workflows/ai.py",
-    "2dbfa4fbd63a8abb53e8ba00e0d45bb3ff56d18766c1de93a74f283568a40d4f",
+    "fef61a85e9d5cb3cce02064add04b621b4774f0d7415e22c5a490f032b60f38b",
     (
         (
             '''    Returns the names of the fields that were actually changed.
@@ -1122,7 +1235,7 @@ patch_file(
 
 patch_file(
     "paperless/parsers/tika.py",
-    "af83cdc7a248c28305fdc626a8b3f6058bd8a5efd2584f1f593360a33458d86a",
+    "7e72917de0f75d7e4e06779384a8ce49bcaa0574649f70bfbc9dec724df6292d",
     (
         (
             "from paperless.version import __full_version_str__\n",
@@ -1149,7 +1262,7 @@ patch_file(
 
 patch_file(
     "paperless/parsers/mail.py",
-    "048adf9fbade2604bc88d1e957f1eec26256675fe70bcaf2e7385d14eea44339",
+    "ddaff569725c26213395724e5c4286ee9cf0b1e9c999470380e262c5a75bdf6c",
     (
         (
             "from paperless.models import OutputTypeChoices\n",
@@ -1165,7 +1278,7 @@ patch_file(
         ),
         (
             "        if not mail_message.html:\n"
-            "            archive_path.write_bytes(mail_pdf_file.read_bytes())\n",
+            "            shutil.copyfile(mail_pdf_file, archive_path)\n",
             "        if not mail_message.html:\n"
             "            try:\n"
             "                archive_path.write_bytes(\n"

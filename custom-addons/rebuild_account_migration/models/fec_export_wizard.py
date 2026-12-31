@@ -14,6 +14,10 @@ class L10nFrFecExportWizard(models.TransientModel):
     rebuild_closing_company_id = fields.Many2one(
         "res.company", string="Closing Company", readonly=True,
     )
+    # Company of the click and its selected branches, active company first.
+    # Only Generate writes it. No default: Odoo would also write it on the
+    # dialogs opened before the upgrade that adds this column.
+    rebuild_export_company_ids = fields.Json("Exported Companies", readonly=True)
     rebuild_can_generate_official_fec = fields.Boolean(
         compute="_compute_rebuild_can_generate_official_fec",
     )
@@ -154,6 +158,29 @@ class L10nFrFecExportWizard(models.TransientModel):
         result["file_name"] = result["file_name"].removesuffix(".txt")
         return result
 
+    @api.model
+    def _rebuild_active_company_ids(self):
+        return self.env.company._accessible_branches().ids
+
+    def _rebuild_download_wizard(self):
+        """This wizard in the companies recorded when Generate was selected.
+
+        The browser downloads the file with a new request that does not say
+        which company is active. Odoo would then export, and lock, the user's
+        default company. ``env.company`` rechecks access to the recorded ones.
+        """
+        self.ensure_one()
+        if not self.rebuild_export_company_ids:
+            raise UserError(
+                self.env._(
+                    "The company to export is unknown. Open the FEC export "
+                    "again and select Generate.",
+                ),
+            )
+        return self.with_context(
+            allowed_company_ids=self.rebuild_export_company_ids,
+        )
+
     def _rebuild_closing_company_wizard(self):
         if self.rebuild_closing_company_id:
             # Download starts a new HTTP request. Native env.company rechecks
@@ -179,14 +206,19 @@ class L10nFrFecExportWizard(models.TransientModel):
         ], order="code desc", limit=1)
         if account and not account.code:
             raise UserError(
-                self.env._(
-                    "The account \"%(account)s\" (Current Year Earnings) has "
-                    "no code for company %(company)s. Enter its code for this "
-                    "company before exporting the FEC.",
-                    account=account.name,
-                    company=company.display_name,
+                self._rebuild_unaffected_earnings_code_message(
+                    account.name, company.display_name,
                 ),
             )
+
+    def _rebuild_unaffected_earnings_code_message(self, account, company):
+        return self.env._(
+            "The account \"%(account)s\" (Current Year Earnings) has "
+            "no code for company %(company)s. Enter its code for this "
+            "company before exporting the FEC.",
+            account=account,
+            company=company,
+        )
 
     def _get_fec_stream(self):
         """Validate every row Odoo streams: 18 columns, a real account number."""
@@ -235,6 +267,7 @@ class L10nFrFecExportWizard(models.TransientModel):
         # browser has left the app. ``generate_fec`` repeats the check for the
         # download URL and the report workbench.
         self._rebuild_closing_company_wizard()._rebuild_check_unaffected_earnings_account_code()
+        self.write({"rebuild_export_company_ids": self._rebuild_active_company_ids()})
         return {
             "type": "ir.actions.act_url",
             "url": f"/usl/accounting/fec/{self.id}",

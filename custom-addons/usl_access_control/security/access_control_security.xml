@@ -60,6 +60,13 @@
         ]"/>
     </record>
 
+    <record id="group_project_contributor" model="res.groups">
+        <field name="name">Project Contributor</field>
+        <field name="privilege_id" ref="privilege_distribution_role"/>
+        <field name="comment">An employee who works only in the projects they are invited to: their tasks, notes and canvases. Nothing else of the company, whatever their other groups allow.</field>
+        <field name="implied_ids" eval="[Command.link(ref('project.group_project_user'))]"/>
+    </record>
+
     <record id="group_technical_administrator" model="res.groups">
         <field name="name">Technical Administrator</field>
         <field name="privilege_id" ref="privilege_distribution_role"/>
@@ -177,5 +184,118 @@
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Without groups, a rule narrows what every other rule allows. Tasks, notes and canvases follow their project. -->
+    <record id="rule_contributor_project" model="ir.rule">
+        <field name="name">Project Contributor: the projects they are invited to</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="domain_force">[('message_partner_ids', 'in', [user.partner_id.id])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_task" model="ir.rule">
+        <field name="name">Project Contributor: the tasks of these projects, and their own without a project</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">['|', ('project_id', 'access', 'read'), '&amp;', ('project_id', '=', False), ('user_ids', 'in', [user.id])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <!-- Odoo creates the repetition before it links the task to it. -->
+    <record id="rule_contributor_recurrence" model="ir.rule">
+        <field name="name">Project Contributor: the repetition of these tasks</field>
+        <field name="model_id" ref="project.model_project_task_recurrence"/>
+        <field name="domain_force">['|', ('task_ids', 'any', ['|', ('project_id', 'access', 'read'), '&amp;', ('project_id', '=', False), ('user_ids', 'in', [user.id])]), '&amp;', ('create_uid', '=', user.id), ('task_ids', '=', False)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_milestone" model="ir.rule">
+        <field name="name">Project Contributor: the milestones of these projects</field>
+        <field name="model_id" ref="project.model_project_milestone"/>
+        <field name="domain_force">[('project_id', 'access', 'read')] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_update" model="ir.rule">
+        <field name="name">Project Contributor: the updates of these projects</field>
+        <field name="model_id" ref="project.model_project_update"/>
+        <field name="domain_force">[('project_id', 'access', 'read')] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_stage" model="ir.rule">
+        <field name="name">Project Contributor: the stages of these projects, and their own</field>
+        <field name="model_id" ref="project.model_project_task_type"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('project_ids.message_partner_ids', 'in', [user.partner_id.id])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_tag" model="ir.rule">
+        <field name="name">Project Contributor: change their own tags, use all of them</field>
+        <field name="model_id" ref="project.model_project_tags"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="domain_force">[('create_uid', '=', user.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_person" model="ir.rule">
+        <field name="name">Project Contributor: colleagues, customers and followers of these projects</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">['|', ('partner_share', '=', False), ('usl_takes_part', '=', True)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_user" model="ir.rule">
+        <field name="name">Project Contributor: colleagues only</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="domain_force">[('share', '=', False)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_own_person" model="ir.rule">
+        <field name="name">Project Contributor: change their own contact only</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="perm_read" eval="False"/>
+        <field name="domain_force">[('id', '=', user.partner_id.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_own_user" model="ir.rule">
+        <field name="name">Project Contributor: change their own preferences only</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="perm_read" eval="False"/>
+        <field name="domain_force">[('id', '=', user.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_collaborator" model="ir.rule">
+        <field name="name">Project Contributor: who else these projects are shared with</field>
+        <field name="model_id" ref="project.model_project_collaborator"/>
+        <field name="domain_force">[('project_id', 'access', 'read')] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_filter" model="ir.rule">
+        <field name="name">Project Contributor: keep a filter for themselves only</field>
+        <field name="model_id" ref="base.model_ir_filters"/>
+        <field name="perm_read" eval="False"/>
+        <field name="domain_force">[('user_ids', 'in', [user.id]), ('user_ids', 'not any', [('id', '!=', user.id)])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_chat" model="ir.rule">
+        <field name="name">Project Contributor: the chats somebody opened with them, not the channels of the company</field>
+        <field name="model_id" ref="mail.model_discuss_channel"/>
+        <field name="domain_force">[('channel_type', 'in', ['chat', 'group'])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_member" model="ir.rule">
+        <field name="name">Project Contributor: who takes part in these chats</field>
+        <field name="model_id" ref="mail.model_discuss_channel_member"/>
+        <field name="domain_force">[('channel_id', 'access', 'read')] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_notification" model="ir.rule">
+        <field name="name">Project Contributor: their own notifications</field>
+        <field name="model_id" ref="mail.model_mail_notification"/>
+        <field name="domain_force">[('res_partner_id', '=', user.partner_id.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_department" model="ir.rule">
+        <field name="name">Project Contributor: the departments they lead</field>
+        <field name="model_id" ref="hr.model_hr_department"/>
+        <field name="domain_force">[('manager_id.user_id', '=', user.id)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_follower" model="ir.rule">
+        <field name="name">Project Contributor: who follows these projects and tasks</field>
+        <field name="model_id" ref="mail.model_mail_followers"/>
+        <field name="domain_force">[('usl_can_read_followed', '=', True)] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_template" model="ir.rule">
+        <field name="name">Project Contributor: the email templates of projects and tasks</field>
+        <field name="model_id" ref="mail.model_mail_template"/>
+        <field name="domain_force">[('model', 'in', ['project.project', 'project.task'])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_analysis" model="ir.rule">
+        <field name="name">Project Contributor: the task analysis of these projects</field>
+        <field name="model_id" ref="project.model_report_project_task_user"/>
+        <field name="domain_force">[('project_id.message_partner_ids', 'in', [user.partner_id.id])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
+    </record>
+    <record id="rule_contributor_burndown" model="ir.rule">
+        <field name="name">Project Contributor: the burndown chart of these projects</field>
+        <field name="model_id" ref="project.model_project_task_burndown_chart_report"/>
+        <field name="domain_force">[('project_id.message_partner_ids', 'in', [user.partner_id.id])] if user.has_group('usl_access_control.group_project_contributor') else [(1, '=', 1)]</field>
     </record>
 </odoo>

@@ -3939,6 +3939,64 @@ class TestCleanUslSign(TransactionCase):
             "Signature timestamp proof",
         )
 
+    def test_daily_timestamp_dossier_held_by_the_archive_can_be_retried(self):
+        first_day = fields.Date.today() - timedelta(days=1)
+        company = self._isolated_daily_manifest_company()
+        with patch(
+            "odoo.addons.usl_sign.models.daily_manifest.DSSClient",
+            return_value=FakeDSS(),
+        ):
+            manifest = self.env["usl.sign.daily.manifest"]._build_for_day(
+                company,
+                first_day,
+            )
+        dossier = _pdf()
+        manifest._operational_write(
+            {
+                "anchoring_status": "confirmed",
+                "confirmed_at": fields.Datetime.now(),
+                "verification_report": field_value(b"{}"),
+                "verification_report_sha256": hashlib.sha256(b"{}").hexdigest(),
+                "proof_dossier": field_value(dossier),
+                "proof_dossier_sha256": hashlib.sha256(dossier).hexdigest(),
+            },
+        )
+        held = self.env["usl.document.operation"].sudo().create(
+            {
+                "name": "Daily timestamp proof dossier",
+                "state": "duplicate",
+                "checksum": hashlib.sha256(dossier).hexdigest(),
+                "company_id": company.id,
+                "error_message": "The archive already holds this file.",
+            },
+        )
+        archived = self.env["usl.document"].sudo().create(
+            {
+                "name": "Daily timestamp proof dossier",
+                "paperless_id": 990003,
+                "company_id": company.id,
+                "confidentiality": "private",
+                "availability_state": "available",
+                "source": "odoo_generated",
+            },
+        )
+        with patch.object(
+            type(self.env["usl.document"]),
+            "upload_from_odoo",
+            side_effect=[
+                {"state": "duplicate", "operation_id": held.id, "message": "Held."},
+                {"state": "duplicate", "document_id": archived.id, "message": "Reused."},
+            ],
+        ) as upload:
+            self.assertFalse(manifest._process_opentimestamps(client=object()))
+            self.assertEqual(manifest.archive_status, "failed")
+            self.assertEqual(manifest.archive_error, held.error_message)
+            manifest.action_retry_archive()
+        self.assertEqual(upload.call_count, 2)
+        self.assertEqual(manifest.archive_status, "archived")
+        self.assertEqual(manifest.archive_document_id, archived)
+        self.assertFalse(manifest.archive_error)
+
     def test_confirmed_archived_daily_proof_leaves_the_cron_queue(self):
         first_day = fields.Date.today() - timedelta(days=1)
         company = self._isolated_daily_manifest_company()

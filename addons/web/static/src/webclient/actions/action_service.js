@@ -133,7 +133,7 @@ const EMBEDDED_ACTIONS_CTX_KEYS = [
     "parent_action_id",
     "from_embedded_action",
 ];
-const URL_STATE_KEYS = ["domain", "groupBy", "orderBy", "offset"];
+const URL_STATE_KEYS = ["domain", "groupBy", "orderBy", "viewContext", "offset"];
 
 // only register this template once for all dynamic classes ControllerComponent
 const ControllerComponentTemplate = xml`<t t-component="this.Component" t-props="this.componentProps"/>`;

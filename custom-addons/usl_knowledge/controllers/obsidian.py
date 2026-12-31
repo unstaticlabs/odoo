@@ -23,6 +23,8 @@ from odoo.tools.misc import hash_sign, verify_hash_signed
 from ..models.ir_http import OBSIDIAN_SCOPE
 
 CODE_LIFE = timedelta(minutes=2)
+# How many links one call may ask about.
+MOST_LINKS = 100
 CANVAS_METHODS = {"open_info", "open_session", "read_records", "preview_link", "search_records", "create_record", "set_field", "read_comments", "add_comment", "change_tasks", "search_people"}
 
 
@@ -31,7 +33,8 @@ class ObsidianLink(http.Controller):
     def link(self, challenge="", vault="", **_kw):
         if not re.fullmatch(r"[\w-]{43}", challenge):
             raise BadRequest(_("Start again from Obsidian."))
-        if not request.env.user._is_internal():
+        # The link is a key: only for who can take it back in their preferences.
+        if not request.env.user._is_internal() or not request.env["res.users.apikeys"].has_access("read"):
             raise Forbidden
         values = {"challenge": challenge, "vault": vault, "person": request.env.user}
         if request.httprequest.method == "POST":
@@ -55,15 +58,26 @@ class ObsidianLink(http.Controller):
 
     @http.route("/usl_knowledge/obsidian/canvases", type="jsonrpc", auth="usl_knowledge", save_session=False)
     def canvases(self):
-        canvases = request.env["usl.knowledge.canvas"].search([])
+        Files = request.env["usl.knowledge.canvas"]
+        canvases = Files.search([("kind", "=", "canvas")])
         return {
             "user": request.env.user.name,
             "uid": request.env.uid,
+            "write": Files._may_change(),
+            # The addresses that links to this Odoo may have.
+            "sites": Files._sites(),
             "canvases": [
                 {"id": canvas.id, "name": canvas.name, "path": canvas.path, "project": canvas.project_id.display_name}
                 for canvas in canvases
             ],
         }
+
+    @http.route("/usl_knowledge/obsidian/links", type="jsonrpc", auth="usl_knowledge", save_session=False)
+    def links(self, urls):
+        """What the records behind the links of a note say to this person."""
+        if len(urls) > MOST_LINKS:
+            raise BadRequest(f"At most {MOST_LINKS} links in one call.")
+        return request.env["usl.knowledge.canvas"].read_links(urls)
 
     @http.route("/usl_knowledge/obsidian/canvas/<int:canvas_id>/<string:method>", type="jsonrpc", auth="usl_knowledge", save_session=False)
     def canvas(self, canvas_id, method, args=()):

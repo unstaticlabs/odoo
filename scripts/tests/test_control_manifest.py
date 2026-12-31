@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import copy
+import re
+import sqlite3
 import unittest
+from contextlib import closing
 
 from operations.control_manifest import (
     ControlManifestError,
+    FAILED_QUEUE_KEYS,
     ODOO_PRESERVATION_KEYS,
     ODOO_PRESERVATION_KEYS_V2,
     ODOO_QUEUE_KEYS,
@@ -46,6 +50,19 @@ def controls() -> dict:
             "missing_original_name": 0,
         },
     }
+
+
+def count_failed_documents(rows) -> int:
+    """Run the real failed_documents control on (state, acknowledged) rows."""
+    match = re.search(
+        r"'failed_documents', \((SELECT count\(\*\) FROM usl_document_operation WHERE .*?)\),\n",
+        ODOO_CONTROL_SQL,
+    )
+    assert match, "failed_documents control is missing"
+    with closing(sqlite3.connect(":memory:")) as database:
+        database.execute("CREATE TABLE usl_document_operation (state TEXT, acknowledged BOOLEAN)")
+        database.executemany("INSERT INTO usl_document_operation VALUES (?, ?)", rows)
+        return database.execute(match.group(1)).fetchone()[0]
 
 
 def controls_v2() -> dict:
@@ -147,38 +164,41 @@ class ControlManifestTests(unittest.TestCase):
         """A failed upload a person dismissed is not unfinished work.
 
         An archive operation has no resolved state: "Dismiss" only sets
-        ``acknowledged``. Counting it forever made the production smoke fail
-        on two dismissed uploads, and the release preflight refused every
-        release behind them (2026-11-13). Undismissed failures still count.
+        ``acknowledged``. Undismissed failures still count.
         """
-        import re
-        import sqlite3
+        self.assertEqual(count_failed_documents([
+            ("failed", None),   # never seen: counts
+            ("failed", False),  # seen, not dismissed: counts
+            ("failed", True),   # dismissed: does not count
+            ("archived", None),
+            ("archived", True),
+        ]), 2)
 
-        match = re.search(
-            r"'failed_documents', \((SELECT count\(\*\) FROM usl_document_operation WHERE .*?)\),\n",
-            ODOO_CONTROL_SQL,
-        )
-        self.assertIsNotNone(match, "failed_documents control is missing")
-        database = sqlite3.connect(":memory:")
-        database.execute("CREATE TABLE usl_document_operation (state TEXT, acknowledged BOOLEAN)")
-        database.executemany(
-            "INSERT INTO usl_document_operation VALUES (?, ?)",
-            [
-                ("failed", None),   # never seen: counts
-                ("failed", False),  # seen, not dismissed: counts
-                ("failed", True),   # dismissed: does not count
-                ("archived", None),
-                ("archived", True),
-            ],
-        )
-        self.assertEqual(database.execute(match.group(1)).fetchone()[0], 2)
+    def test_a_document_that_failed_before_the_release_does_not_refuse_it(self):
+        """Production on 2026-12-24: one refused file stopped every release."""
+        before = controls_v2()
+        before["odoo"]["failed_documents"] = count_failed_documents([("failed", None)])
+        result = validate_restore(before, copy.deepcopy(before))
+        self.assertEqual(result["queues"]["odoo"]["failed_documents"], 1)
 
-    def test_failed_work_is_never_admitted(self):
-        before = controls()
-        after = copy.deepcopy(before)
-        after["odoo"]["failed_documents"] = 1
-        with self.assertRaisesRegex(ControlManifestError, "failed queues"):
-            validate_restore(before, after)
+    def test_a_document_that_fails_during_the_release_refuses_it(self):
+        """Nobody adds a file while writers are stopped: the release did it."""
+        for before_count in (0, 1):
+            with self.subTest(before=before_count):
+                before = controls_v2()
+                before["odoo"]["failed_documents"] = before_count
+                after = copy.deepcopy(before)
+                after["odoo"]["failed_documents"] += 1
+                with self.assertRaisesRegex(ControlManifestError, "failed queues"):
+                    validate_restore(before, after)
+
+    def test_other_failed_work_is_never_admitted(self):
+        for queue in sorted(FAILED_QUEUE_KEYS - {"failed_documents"}):
+            with self.subTest(queue=queue):
+                before = controls_v2()
+                before["odoo"][queue] = 1
+                with self.assertRaisesRegex(ControlManifestError, "failed queues"):
+                    validate_restore(before, copy.deepcopy(before))
 
     def test_v1_snapshot_can_be_restored_into_v2_runtime(self):
         before = controls()

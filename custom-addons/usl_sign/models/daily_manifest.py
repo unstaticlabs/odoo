@@ -886,12 +886,18 @@ class SignDailyManifest(models.Model):
                     "failure_message": False,
                 },
             )
-        elif operation and operation.state == "failed":
+        elif operation and operation.state in {"duplicate", "failed"}:
+            # A held upload never progresses by itself: fail the archive so the
+            # scheduled job, or a person, sends the dossier again.
             self._operational_write(
                 {
                     "anchoring_status": "confirmed",
                     "archive_status": "failed",
-                    "archive_error": "Paperless rejected the timestamp proof dossier.",
+                    "archive_error": (
+                        operation.error_message
+                        if operation.state == "duplicate" and operation.error_message
+                        else "Paperless rejected the timestamp proof dossier."
+                    ),
                 },
             )
         return self.archive_status == "archived"

@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 from datetime import date
 from unittest.mock import ANY, MagicMock, patch
 
@@ -7,6 +8,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, tagged
+from odoo.tools import file_path
 from odoo.tools.safe_eval import safe_eval
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -14,7 +16,10 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from ..models.tese_payslip_settlement import _label_periods
 from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.addons.usl_documents.models.paperless_client import PaperlessClient
-from odoo.addons.usl_tese_payroll.models.constants import TESE_COMPONENTS
+from odoo.addons.usl_tese_payroll.models.constants import (
+    TESE_COMPONENTS,
+    TESE_INTERNAL_WRITE_TOKEN,
+)
 
 
 @tagged("post_install", "-at_install", "usl_tese_payroll")
@@ -1633,6 +1638,16 @@ class TestTesePayroll(AccountTestInvoicingCommon):
             "TESE-2026-08": august,
             "PRLV URSSAF SEPT26": {date(2026, 9, 1)},
             "PRLV URSSAF JUIL.26 AOUT26": {date(2026, 7, 1), date(2026, 8, 1)},
+            # The bank glues the mandate number and the debit date to the month.
+            "PRLV URSSAF 990000000000    AOUT26900000000000151026": august,
+            "PRLV URSSAF AOUT2026900000000000151026": august,
+            "PRLV URSSAF 990000000000    SEPT26900000000000161126": {
+                date(2026, 9, 1),
+            },
+            # Detached from its month, a long number is a reference, not a year.
+            "PRLV URSSAF AOUT 26900000000000151026": set(),
+            # Glued digits whose year is far from the debit stay a reference.
+            "PRLV URSSAF AOUT90000000000026": set(),
             # A bank date or an amount is not a period.
             "PRLV URSSAF 15/10/26": set(),
             "PRLV URSSAF 15/10/2026": set(),
@@ -1646,6 +1661,32 @@ class TestTesePayroll(AccountTestInvoicingCommon):
         for label, expected in cases.items():
             with self.subTest(label=label):
                 self.assertEqual(_label_periods(label, debit_date), expected)
+
+    def test_label_period_parser_needs_a_whole_year_after_a_separator(self):
+        """A number that only starts like a year names no month."""
+        august = {date(2026, 8, 1)}
+        for separator in (" ", "   ", ".", "_", "/", "-", "'", " - "):
+            for number, debit_date, expected in (
+                ("26", date(2026, 10, 15), august),
+                ("2026", date(2026, 10, 15), august),
+                ("269", date(2026, 10, 15), set()),
+                ("2690", date(2026, 10, 15), set()),
+                ("26900", date(2026, 10, 15), set()),
+                ("202690", date(2026, 10, 15), set()),
+                ("26900000000000151026", date(2026, 10, 15), set()),
+                ("1999", date(2019, 10, 15), set()),
+            ):
+                label = f"PRLV URSSAF AOUT{separator}{number}"
+                with self.subTest(label=label):
+                    self.assertEqual(_label_periods(label, debit_date), expected)
+
+    def test_number_after_a_month_name_does_not_select_a_payroll(self):
+        payslips = [self._posted_payslip_for(month) for month in (6, 7, 8)]
+        self._urssaf_debit(payslips[-1], 1550.0, "PRLV URSSAF AOUT 2690")
+        for payslip in payslips:
+            payslip.action_refresh_candidates()
+            self.assertEqual(payslip.tese_payment_candidate_count, 1)
+            self.assertFalse(payslip.tese_payment_ready)
 
     def test_urssaf_label_month_limits_the_debit_to_its_period(self):
         june, july, august = (
@@ -1671,6 +1712,80 @@ class TestTesePayroll(AccountTestInvoicingCommon):
         self.assertFalse(june.tese_payment_reconciled)
         self.assertFalse(july.tese_payment_reconciled)
         self.assertEqual(june.bank_reconcile_message, june_message)
+
+    def _debit_glued_to_its_mandate(self, payslip):
+        return self._urssaf_debit(
+            payslip,
+            1550.0,
+            "PRLV URSSAF 990000000000    AOUT26900000000000151026",
+        )
+
+    def test_month_glued_to_a_mandate_number_still_names_its_payroll(self):
+        june, july, august = (
+            self._posted_payslip_for(month) for month in (6, 7, 8)
+        )
+        debit = self._debit_glued_to_its_mandate(august)
+        for payslip in (june, july, august):
+            payslip.action_refresh_candidates()
+
+        for payslip in (june, july):
+            self.assertEqual(payslip.tese_payment_candidate_count, 0)
+            self.assertFalse(payslip.tese_payment_best_line_id)
+        self.assertEqual(august.tese_payment_best_line_id, debit)
+        self.assertTrue(august.tese_payment_ready)
+
+    def test_upgrade_reranks_only_records_facing_a_glued_label(self):
+        """The upgrade repairs the suggestions the old parser stored, no more."""
+        june, july, august, november = (
+            self._posted_payslip_for(month) for month in (6, 7, 8, 11)
+        )
+        debit = self._debit_glued_to_its_mandate(august)
+        payslips = june | july | august | november
+        # What the previous version stored: the same debit offered three times.
+        (june | july | august).sudo().with_context(
+            _tese_internal_write=TESE_INTERNAL_WRITE_TOKEN,
+        ).write({
+            "tese_payment_ready": False,
+            "tese_payment_candidate_count": 1,
+            "tese_payment_best_line_id": debit.id,
+            "tese_payment_match_message": "stale",
+        })
+        november.sudo().with_context(
+            _tese_internal_write=TESE_INTERNAL_WRITE_TOKEN,
+        ).write({"tese_payment_match_message": "untouched"})
+        moves = payslips.move_id | debit.move_id
+        self.env.flush_all()
+
+        def ledger():
+            moves.invalidate_recordset()
+            moves.line_ids.invalidate_recordset()
+            return moves.read(["state", "name", "date", "write_date"]), (
+                moves.line_ids.read([
+                    "account_id", "debit", "credit", "amount_residual",
+                    "reconciled", "write_date",
+                ])
+            )
+
+        before = ledger()
+        move_count = self.env["account.move"].search_count([])
+        script = file_path(
+            "usl_tese_payroll/migrations/saas~19.3.1.4.12/post-migrate.py",
+        )
+        spec = importlib.util.spec_from_file_location("tese_1_4_12", script)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        migration.migrate(self.env.cr, "saas~19.3.1.4.11")
+        self.env.invalidate_all()
+
+        for payslip in (june, july):
+            self.assertEqual(payslip.tese_payment_candidate_count, 0)
+            self.assertFalse(payslip.tese_payment_best_line_id)
+        self.assertTrue(august.tese_payment_ready)
+        self.assertEqual(august.tese_payment_best_line_id, debit)
+        self.assertEqual(november.tese_payment_match_message, "untouched")
+        self.assertEqual(set(payslips.mapped("state")), {"to_reconcile"})
+        self.assertEqual(ledger(), before)
+        self.assertEqual(self.env["account.move"].search_count([]), move_count)
 
     def test_unlabelled_urssaf_debit_fitting_several_months_is_ambiguous(self):
         june, july, august = (

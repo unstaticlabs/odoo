@@ -2,16 +2,18 @@ import { Handle, NodeResizer, Position, useViewportStore } from "@xyflow/react";
 import { Component, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Stroke } from "./draw.jsx";
-import { useFit } from "./fit.js";
+import { stepOf, useFit } from "./fit.js";
+import { Icon } from "./icons.jsx";
 import { Markdown, safeUrl } from "./markdown.jsx";
-import { LOCK, LOOK, PREVIEW, RECORD, ZONE, besideLink, colorOf, gave, inkOn, isRecord, linkedTo, react, reactions, recordKey, nextItem } from "./model.js";
+import { COLUMN, FRAME, HOME, LOCK, LOOK, PREVIEW, RECORD, TASKS, ZONE, besideLink, colorOf, gave, inkOn, isRecord, linkedTo, react, reactions, recordKey, nextItem } from "./model.js";
 import { nameOf } from "./moves.js";
+import { usePicture } from "./pictures.js";
 
 export const CanvasContext = createContext(null);
 /** What the zoom is, or was meant to be for the picture that is being made. */
 export function useZoom(read) {
-    const { pictureZoom } = useContext(CanvasContext);
-    return useViewportStore((view) => read(pictureZoom || view.transform[2]));
+    const { picture } = useContext(CanvasContext);
+    return useViewportStore((view) => read(picture?.zoom || view.transform[2]));
 }
 /** Odoo disables every other button of the page while it cannot be reached. */
 export const Button = (props) => <button type="button" data-available-offline="" {...props} />;
@@ -47,7 +49,7 @@ function Frame({ id, node, selected, className, children, minHeight = 40 }) {
             style={{ "--uk-color": color || undefined, "--uk-ink": solid ? inkOn(color) : undefined, "--uk-border": colorOf(border) || undefined, "--uk-editor": editor?.color, outline: editor ? "2px solid var(--uk-editor)" : undefined }}
         >
             {shape === "diamond" && <svg className="uk-diamond" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0.5L99.5 50 50 99.5 0.5 50z" /></svg>}
-            {canWrite && shape !== "point" && !node[LOCK] && (
+            {canWrite && shape !== "point" && !node[LOCK] && !node[FRAME] && !node[COLUMN] && (
                 <NodeResizer
                     isVisible={selected && roomy}
                     keepAspectRatio={shape === "pen"}
@@ -89,7 +91,7 @@ function grow(live, id, box) {
 
 /** A plain text field over the shared text; the caret follows remote edits. */
 function TextEditor({ id, node, onDone }) {
-    const { live, addBeside } = useContext(CanvasContext);
+    const { live, addBeside, opening } = useContext(CanvasContext);
     const size = node[LOOK]?.size;
     const field = useRef();
     const [value, setValue] = useState(() => live.text(id)?.toString() ?? "");
@@ -104,7 +106,7 @@ function TextEditor({ id, node, onDone }) {
             return onDone();
         }
         const follow = (event, transaction) => {
-            if (!transaction.local || transaction.origin === live.undo) {
+            if (!transaction.local || live.undo.has?.(transaction.origin) || transaction.origin === live.undo) {
                 let { selectionStart: start, selectionEnd: end } = field.current;
                 let index = 0;
                 for (const part of event.delta) {
@@ -127,6 +129,14 @@ function TextEditor({ id, node, onDone }) {
         live.share({ editing: id });
         field.current.focus();
         field.current.setSelectionRange(value.length, value.length);
+        if (opening.current === id) {
+            opening.current = null;
+        }
+        if (text.toString() !== value) {
+            // Typed since the field was made.
+            caret.current = [text.length, text.length];
+            setValue(text.toString());
+        }
         return () => {
             text.unobserve(follow);
             live.share({ editing: null });
@@ -185,7 +195,7 @@ function Note({ node, onEdit, onShown }) {
     useLayoutEffect(() => onShown(body.current), []);
     return (
         <>
-            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} style={size ? { fontSize: size } : undefined} onDoubleClick={onEdit}>
+            <div ref={body} className={`uk-body ${author ? "has-author" : ""}`} style={size ? { fontSize: size } : undefined} data-step={size ? stepOf(size) : undefined} onDoubleClick={onEdit}>
                 {node.text ? <Markdown text={node.text} /> : canWrite && !node.color && <span className="uk-hint">{t("Double-click to write")}</span>}
             </div>
             {author && <small className="uk-author">{author}</small>}
@@ -225,13 +235,52 @@ const TextNode = memo(function TextNode({ id, data, selected }) {
     );
 });
 
-/** What a task card says: its title, then where it stands. Without `onOpen` the title is not a button. */
-export function TaskBody({ record, t, onOpen }) {
-    const Title = onOpen ? Button : "div";
+// The states of a task in Odoo, each with the sign that Odoo gives it.
+const STATES = {
+    "01_in_progress": ["open"],
+    "02_changes_requested": ["changes", "M8 4.3v4.4M8 11.5v.01"],
+    "03_approved": ["approved"],
+    "1_done": ["done", "M4.9 8.3l2.2 2.2 4-4.7"],
+    "1_canceled": ["canceled", "M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"],
+    "04_waiting_normal": ["waiting", "M4.5 2h7M4.5 14h7M5.5 2v2.5L8 8l2.5-3.5V2M5.5 14v-2.5L8 8l2.5 3.5V14"],
+};
+function State({ state }) {
+    const [look, sign] = STATES[state?.id] || [];
+    return look ? (
+        <svg className={`uk-state is-${look}`} viewBox="0 0 16 16" role="img">
+            <title>{state.name}</title>
+            {look !== "waiting" && <circle cx="8" cy="8" r="6.5" />}
+            {sign && <path d={sign} />}
+        </svg>
+    ) : null;
+}
+
+/** Where a task stands: its state, and its stage in the colour of how far that is in the project. `gap`: what separates it from the words before. */
+export function Standing({ record: { stage, state }, gap }) {
+    if (!stage) {
+        // Nothing to say of a task that is simply open.
+        return STATES[state?.id] && state.id !== "01_in_progress" ? <>{gap}<State state={state} /></> : null;
+    }
+    const far = typeof stage.progress === "number";
     return (
         <>
-            <Title className={`uk-title ${onOpen ? "nodrag" : ""}`} onClick={onOpen} title={onOpen ? t("Open") : record.name}>
-                {record.closed ? "✓ " : record.waiting ? "⏸ " : ""}
+            {gap}
+            <span className={`uk-stage ${far ? "is-step" : ""}`} style={far ? { "--uk-far": stage.progress } : undefined}>
+                <State state={state} />
+                <span className="uk-stage-name">{stage.name}</span>
+            </span>
+        </>
+    );
+}
+
+/** What a task card says: its title, then where it stands. Without `onOpen` the title is not a button. `staged`: its column says its stage. */
+export function TaskBody({ record, t, onOpen, staged }) {
+    const Title = onOpen ? Button : "div";
+    const chip = record.stage && !staged;
+    return (
+        <>
+            <Title className="uk-title" onClick={onOpen} title={onOpen ? t("Open") : record.name}>
+                {!chip && <Standing record={{ state: record.state }} />}
                 {record.priority > 0 && <span className="uk-star">{"★".repeat(record.priority)} </span>}
                 {record.name}
             </Title>
@@ -239,8 +288,8 @@ export function TaskBody({ record, t, onOpen }) {
                 <div className="uk-meta"><span className="uk-stage">{record.kind}</span></div>
             ) : (
                 <div className="uk-meta">
-                    {record.stage && <span className="uk-stage">{record.stage.name}</span>}
-                    {record.deadline && <span className={record.late ? "is-late" : ""}>{record.deadline}</span>}
+                    {chip && <Standing record={record} />}
+                    {record.deadline && <span className={record.late ? "is-late" : ""}>{new Date(record.deadline).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" })}</span>}
                     <span className="uk-users">{record.users.map((user) => user.name.split(" ")[0]).join(", ") || t("Unassigned")}</span>
                 </div>
             )}
@@ -248,14 +297,17 @@ export function TaskBody({ record, t, onOpen }) {
     );
 }
 
+const LISTED = 15;
 const RecordNode = memo(function RecordNode({ id, data, selected, width, height }) {
-    const { t, records, openRecord, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
+    const { t, live, records, openRecord, mismatches, applyZone, putAway, canWrite } = useContext(CanvasContext);
     const ref = data.node[RECORD];
     const record = records[recordKey(ref)];
     const mismatch = mismatches[id];
     const note = besideLink(data.node);
     const body = useRef();
-    useFit(body, record && !record.hidden && JSON.stringify([record, note]));
+    // The tasks of a column all have the same size, as in a Kanban.
+    const isListed = data.node[HOME] === TASKS;
+    useFit(body, record && !record.hidden && !isListed && JSON.stringify([record, note]));
     if (!record || record.hidden) {
         return (
             <Frame id={id} node={{ width, height }} selected={selected} className="uk-record is-hidden">
@@ -265,8 +317,8 @@ const RecordNode = memo(function RecordNode({ id, data, selected, width, height 
     }
     return (
         <Frame id={id} node={data.node} selected={selected} className={`uk-record ${record.closed ? "is-closed" : ""}`}>
-            <div ref={body} className="uk-body" data-sizes="12 34">
-                <TaskBody record={record} t={t} onOpen={() => openRecord(record)} />
+            <div ref={body} className="uk-body" data-sizes="12 34" {...(isListed && { style: { fontSize: LISTED }, "data-step": stepOf(LISTED) })}>
+                <TaskBody record={record} t={t} onOpen={() => openRecord(record)} staged={isListed && live.tasks.groupBy === "stage_id"} />
                 {note && <div className="uk-note"><Markdown text={note} /></div>}
                 {record.fields?.length > 0 && (
                     <dl className="uk-fields">
@@ -286,11 +338,14 @@ const RecordNode = memo(function RecordNode({ id, data, selected, width, height 
     );
 });
 
-/** As large on the screen at every zoom, and never wider than the zone. */
-function GroupLabel({ width, ...props }) {
+/** How much larger than close by the name of a zone gets, inside a canvas on a plan. */
+const INSIDE = 3;
+/** As large on the screen at every zoom, and never wider than the zone. `inside` a canvas on a plan, its zones step back from afar. */
+function GroupLabel({ width, inside, ...props }) {
     const zoom = useZoom((zoom) => zoom);
+    const scale = inside ? Math.min(1 / zoom, INSIDE) : 1 / zoom;
     // From very far, a small zone has no room for its name.
-    return width * zoom > 45 && <div className="uk-group-label" style={{ transform: `scale(${1 / zoom})`, maxWidth: `${zoom * 100}%` }} {...props} />;
+    return width * zoom > 45 && scale * zoom > 0.6 && <div className="uk-group-label" style={{ transform: `scale(${scale})`, maxWidth: `${100 / scale}%` }} {...props} />;
 }
 
 const GroupNode = memo(function GroupNode({ id, data, selected }) {
@@ -305,7 +360,7 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
     };
     return (
         <Frame id={id} node={node} selected={selected} className={`uk-group ${zone ? "is-zone" : ""}`} minHeight={80}>
-            <GroupLabel width={node.width} onDoubleClick={() => canWrite && !node[LOCK] && edit(true)}>
+            <GroupLabel width={node.width} inside={node[HOME] !== undefined} onDoubleClick={() => canWrite && !node[LOCK] && edit(true)}>
                 {editing ? (
                     <input
                         className="nodrag"
@@ -332,55 +387,101 @@ const GroupNode = memo(function GroupNode({ id, data, selected }) {
     );
 });
 
-const FileNode = memo(function FileNode({ id, data, selected }) {
-    const { live, version } = useContext(CanvasContext);
-    const { file } = data.node;
-    const [source, setSource] = useState(null);
-    const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file || "");
-    const last = useRef();
-    useEffect(() => {
-        // In another version it is most often the same image: the one on the screen stays until the answer.
-        last.current === file || setSource(null);
-        last.current = file;
-        if (!isImage) {
-            return;
-        }
-        let url;
-        let gone = false;
-        let timer;
-        const load = async () => {
-            const blob = url ? null : await live.image(file, version);
-            if (gone || url) {
-                return;
-            }
-            if (blob) {
-                url = URL.createObjectURL(blob);
-                setSource(url);
-            } else if (blob === null) {
-                setSource(false);
-            } else {
-                setSource(null);
-                clearTimeout(timer);
-                timer = setTimeout(load, 10000);
-            }
-        };
-        // Added offline by someone, it arrives after its card.
-        const arrived = (path = file) => path === file && load();
-        live.imageListeners.add(arrived);
-        load();
-        return () => {
-            gone = true;
-            clearTimeout(timer);
-            live.imageListeners.delete(arrived);
-            url && URL.revokeObjectURL(url);
-        };
-    }, [file, version]);
+/** On the plan of a project: a canvas with its cards or without them, or the tasks that Odoo lists. */
+const BoardNode = memo(function BoardNode({ id, data: { node }, selected }) {
+    const { t, live, host, canWrite, editing, setEditing } = useContext(CanvasContext);
+    const { canvas, closed, ready, name = node.label } = node[FRAME];
+    const canRename = canWrite && host.renameBoard && canvas !== undefined && !node[LOCK];
     return (
-        <Frame id={id} node={data.node} selected={selected} className={source ? "uk-image" : "uk-file"}>
-            {source ? <img src={source} alt={file.split("/").pop()} draggable={false} /> : <div className="uk-body" aria-busy={isImage && source === null}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>}
+        <Frame id={id} node={node} selected={selected} className="uk-group uk-board">
+            <GroupLabel width={node.width} title={canRename ? t("Double-click to rename") : undefined} onDoubleClick={() => canRename && setEditing(id)}>
+                {editing === id && canRename ? <BoardName canvas={canvas} name={name} onDone={() => setEditing((current) => (current === id ? null : current))} /> : <span className="uk-group-name">{name}</span>}
+            </GroupLabel>
+            {closed && canWrite && <div className="uk-body uk-waiting"><Button className="uk-more nodrag" title={t("For everyone on this plan")} onClick={() => live.setClosed(canvas, false)}>{t("Show its cards")}</Button></div>}
+            {ready === false && <div className="uk-body uk-waiting">{t("Connecting…")}</div>}
         </Frame>
     );
 });
+
+/** The name belongs to Odoo. When it cannot be saved now, the field stays with what was typed. */
+function BoardName({ canvas, name, onDone }) {
+    const { host, fail } = useContext(CanvasContext);
+    const [typed, setTyped] = useState(name);
+    const [saving, setSaving] = useState(false);
+    const save = async () => {
+        const wanted = typed.trim();
+        if (saving || !wanted || wanted === name) {
+            return saving || onDone();
+        }
+        setSaving(true);
+        try {
+            await host.renameBoard(canvas, wanted);
+            onDone();
+        } catch (error) {
+            fail(error);
+        }
+        setSaving(false);
+    };
+    return (
+        <input
+            className="nodrag"
+            autoFocus
+            value={typed}
+            readOnly={saving}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setTyped(event.target.value)}
+            onBlur={save}
+            onKeyDown={(event) => {
+                event.stopPropagation();
+                event.key === "Enter" && save();
+                event.key === "Escape" && onDone();
+            }}
+        />
+    );
+}
+
+const ColumnNode = memo(function ColumnNode({ data: { node } }) {
+    const { t, live } = useContext(CanvasContext);
+    const { key, title, count, more } = node[COLUMN];
+    // Read from further than its cards.
+    const size = useZoom((zoom) => Math.min(38, Math.max(18, Math.round(14 / zoom))));
+    return (
+        <div className="uk-node uk-group uk-column">
+            <div className="uk-column-head" style={{ fontSize: size }}><span className="uk-group-name">{title}</span><span className="uk-count">{count}</span></div>
+            {more > 0 && <Button className="uk-more" onClick={() => live.tasks.more(key)}>{t("Show %s more", more)}</Button>}
+        </div>
+    );
+});
+
+const FileNode = memo(function FileNode(props) {
+    const Card = /\.(png|jpe?g|gif|webp)$/i.test(props.data.node.file || "") ? PictureNode : NoteNode;
+    return <Card {...props} />;
+});
+
+function NoteNode({ id, data, selected, busy = false, failed = false }) {
+    const { file } = data.node;
+    return (
+        <Frame id={id} node={data.node} selected={selected} className="uk-file">
+            <div className="uk-body" aria-busy={busy} data-failed={failed || undefined}>📄 <span className="uk-wikilink nodrag" data-note={file}>{(file || "").split("/").pop().replace(/\.md$/, "")}</span></div>
+        </Frame>
+    );
+}
+
+function PictureNode(props) {
+    const { id, data, selected, positionAbsoluteX: x, positionAbsoluteY: y } = props;
+    const { file, width, height } = data.node;
+    const { small, sharp, busy, failed } = usePicture(useContext(CanvasContext), file, { id, x, y, width, height });
+    if (!small) {
+        return <NoteNode {...props} busy={busy} failed={failed} />;
+    }
+    const name = file.split("/").pop();
+    return (
+        <Frame id={id} node={data.node} selected={selected} className="uk-image">
+            <img src={small} alt={sharp ? "" : name} draggable={false} decoding="sync" hidden={Boolean(sharp)} aria-busy={busy} data-failed={failed || undefined} />
+            {sharp && <img src={sharp} alt={name} draggable={false} decoding="sync" />}
+        </Frame>
+    );
+}
 
 const LinkNode = memo(function LinkNode({ id, data, selected }) {
     const { url = "", [PREVIEW]: preview = {} } = data.node;
@@ -423,5 +524,8 @@ const safe = (Card) =>
     });
 
 // "area", not "group": React Flow draws its own frame around that name.
-export const nodeTypes = { text: safe(TextNode), record: safe(RecordNode), area: safe(GroupNode), file: safe(FileNode), link: safe(LinkNode) };
-export const kindOf = (node) => (isRecord(node) ? "record" : node.type === "group" ? "area" : nodeTypes[node.type] ? node.type : "text");
+export const nodeTypes = {
+    text: safe(TextNode), record: safe(RecordNode), area: safe(GroupNode), file: safe(FileNode), link: safe(LinkNode), frame: safe(BoardNode), board: safe(BoardNode), column: safe(ColumnNode),
+};
+const planned = (node) => (node[FRAME] ? (node[FRAME].closed ? "board" : "frame") : node[COLUMN] && "column");
+export const kindOf = (node) => planned(node) || (isRecord(node) ? "record" : node.type === "group" ? "area" : nodeTypes[node.type] ? node.type : "text");

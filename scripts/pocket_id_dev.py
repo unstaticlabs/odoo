@@ -90,8 +90,8 @@ TAILSCALE_NETWORK = ipaddress.ip_network("100.64.0.0/10")
 
 
 POCKET_ID_IMAGE = (
-    "ghcr.io/pocket-id/pocket-id:v3.1.0@"
-    "sha256:89d9e93bd17d938421e803efa8b36053586718e261dcb4417be010abb823d958"
+    "ghcr.io/pocket-id/pocket-id:v3.3.0@"
+    "sha256:61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75"
 )
 # An env file made before v3 pins an upstream v2 image. The bootstrap uses the
 # v3 admin API, so such a pin moves to POCKET_ID_IMAGE. Any other image, such

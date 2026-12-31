@@ -396,3 +396,15 @@ msgstr "Appliquez les étiquettes Banque et Relevé bancaire à l’original dan
 #. module: usl_documents_accounting
 msgid "The exact Documents version is not linked to this bank statement."
 msgstr "La version exacte dans Documents n’est pas liée à ce relevé bancaire."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Several Documents records are linked to this statement with the exact official PDF. A Documents administrator must choose one before retrying."
+msgstr "Plusieurs enregistrements Documents contenant exactement le PDF officiel sont liés à ce relevé. Un administrateur Documents doit en choisir un avant de réessayer."
+
+#. module: usl_documents_accounting
+#. odoo-python
+#: code:addons/usl_documents_accounting/models/bank_statement.py:0
+msgid "Documents evidence repaired: the exact official statement version was retained and %(count)s conflicting link(s) were deactivated without deleting their documents."
+msgstr "Justificatif Documents réparé : la version exacte du relevé officiel a été conservée et %(count)s lien(s) en conflit ont été désactivés sans supprimer leurs documents."

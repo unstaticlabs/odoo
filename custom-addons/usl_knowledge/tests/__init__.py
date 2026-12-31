@@ -4,3 +4,6 @@ from . import test_obsidian
 from . import test_repository
 from . import test_live_pass
 from . import test_canvas_view
+from . import test_note
+from . import test_search
+from . import test_plan

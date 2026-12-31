@@ -25,7 +25,7 @@ await build({
     entryPoints: ["../obsidian/src/main.js"],
     outfile: "../obsidian/dist/main.js",
     format: "cjs",
-    external: ["obsidian"],
+    external: ["obsidian", "@codemirror/*", "@lezer/common", "@lezer/highlight", "@lezer/lr"],
 });
 // The three files Obsidian expects in .obsidian/plugins/usl-canvas/.
 await rename("../obsidian/dist/main.css", "../obsidian/dist/styles.css");

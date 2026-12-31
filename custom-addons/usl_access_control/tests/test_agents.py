@@ -1818,7 +1818,7 @@ class TestAutonomousAgents(TransactionCase):
 
     def test_active_agent_submits_atomic_low_trust_feedback(self):
         agent = self._create_agent()
-        project = self.env["project.project"].create({"name": "[DEV] Odoo MCP"})
+        project = self.env["project.project"].create({"name": "[QA] Feedback board"})
         stage = self.env["project.task.type"].create(
             {"name": "Inbox", "sequence": 0, "project_ids": [Command.set(project.ids)]},
         )
@@ -1894,9 +1894,200 @@ class TestAutonomousAgents(TransactionCase):
                 },
             )
 
+    def _submit_feedback(self, agent, project, stage, *, call_context=None, **values):
+        context = UslAgentJson2Controller._agent_call_context(
+            context=call_context or {},
+            agent=agent,
+            model_name="usl.agent",
+            method_name="submit_mcp_feedback",
+            access="collaboration",
+        )
+        environment = {
+            "USL_MCP_FEEDBACK_PROJECT_ID": str(project),
+            "USL_MCP_FEEDBACK_STAGE_ID": str(stage),
+        }
+        with patch.object(agent_feedback_module.os, "getenv", side_effect=lambda name, default=None: environment.get(name, default)):
+            return self.env["usl.agent"].with_user(agent.user_id).with_context(context).submit_mcp_feedback({
+                "category": "usability",
+                "impact": "minor",
+                "title": "Synthetic feedback",
+                "summary": "A made-up observation.",
+                **values,
+            })
+
+    def test_feedback_destination_follows_ids_when_names_and_company_change(self):
+        agent = self._create_agent()
+        company = self.env["res.company"].create({"name": "Feedback Board Company"})
+        # The Agent has no access to this company or to this private board.
+        project = self.env["project.project"].create({
+            "name": "[QA] Feedback board",
+            "company_id": company.id,
+            "privacy_visibility": "followers",
+        })
+        stage = self.env["project.task.type"].create(
+            {"name": "Inbox", "project_ids": [Command.set(project.ids)]},
+        )
+        self.assertNotIn(company, agent.user_id.company_ids)
+        self._submit_feedback(agent, project.id, stage.id)
+        project.name = "[QA] Renamed board"
+        stage.name = "New"
+        result = self._submit_feedback(agent, project.id, stage.id)
+        task = self.env["project.task"].browse(result["task_id"])
+        self.assertEqual((task.project_id, task.stage_id), (project, stage))
+        # The submission opens nothing else: the board stays closed to the Agent.
+        with self.assertRaises(AccessError):
+            project.with_user(agent.user_id).check_access("read")
+        with self.assertRaises(AccessError):
+            task.with_user(agent.user_id).check_access("read")
+
+    def test_feedback_leaves_a_private_board_of_the_same_company_closed(self):
+        # An Agent also sees what its owner sees, so this owner manages no project.
+        project_user = self.env.ref("project.group_project_user")
+        owner = self._create_user("agent.project.owner", self.group_user, project_user)
+        agent = self.env["usl.agent"].with_user(self.owner).create({
+            "name": "Project Agent",
+            "purpose": "Exercise feedback without access to the board.",
+            "owner_id": owner.id,
+            "company_id": self.company.id,
+            "company_ids": [Command.set(self.company.ids)],
+            "delegated_group_ids": [Command.set(project_user.ids)],
+            "access_mode": "read_write",
+        })
+        project = self.env["project.project"].create({
+            "name": "[QA] Private board",
+            "company_id": self.company.id,
+            "privacy_visibility": "followers",
+        })
+        stage = self.env["project.task.type"].create(
+            {"name": "Inbox", "project_ids": [Command.set(project.ids)]},
+        )
+        partner = agent.user_id.partner_id
+        parent = self.env["project.task"].create({"name": "[QA] Parent", "project_id": project.id})
+        self.assertTrue(
+            self.env["project.task"].with_user(agent.user_id).has_access("read"),
+            "The Agent needs the model access, or the next checks prove nothing.",
+        )
+        self.assertFalse(project.with_user(agent.user_id).has_access("read"))
+        # A real Agent user is committed long before its call: leave no computed
+        # value of the new user pending, or the call would write it as the Agent.
+        self.env.flush_all()
+        for call_context in (
+            {},
+            # The caller sends the RPC context. It must change nothing.
+            {
+                "default_user_ids": agent.user_id.ids,
+                "default_parent_id": parent.id,
+                "usl_feedback_direct_create": True,
+            },
+        ):
+            with self.subTest(call_context=call_context):
+                result = self._submit_feedback(agent, project.id, stage.id, call_context=call_context)
+                task = self.env["project.task"].browse(result["task_id"])
+                self.assertEqual((task.project_id, task.stage_id), (project, stage))
+                self.assertFalse(task.parent_id)
+                for record in (project, task):
+                    with self.assertRaises(AccessError):
+                        record.with_user(agent.user_id).check_access("read")
+                self.assertFalse(task.user_ids)
+                self.assertNotIn(partner, task.message_partner_ids | project.message_partner_ids)
+
+    def _feedback_board(self):
+        board = self.env.ref("usl_feedback.project_product_feedback", raise_if_not_found=False)
+        if not board:
+            self.skipTest("usl_feedback is not installed")
+        return board
+
+    def test_feedback_reaches_the_product_feedback_board_for_each_category(self):
+        board = self._feedback_board()
+        agent = self._create_agent()
+        runs = self.env["usl.feedback.agent.run"]
+        before = runs.search_count([])
+        bug = {
+            "expected_behavior": "The action succeeds.",
+            "actual_behavior": "The action was denied.",
+            "reproduction_steps": ["Call the tool"],
+        }
+        for stage_xmlid in ("stage_feedback_new", "stage_feedback_triaged"):
+            stage = self.env.ref(f"usl_feedback.{stage_xmlid}")
+            for category, card_category, details in (
+                ("bug", "bug", bug),
+                ("feature_request", "improvement", {}),
+                ("documentation_gap", "improvement", {}),
+                ("usability", "ux", {}),
+            ):
+                with self.subTest(stage=stage_xmlid, category=category):
+                    result = self._submit_feedback(
+                        agent, board.id, stage.id, category=category, **details,
+                    )
+                    self.assertEqual((result["project_id"], result["stage_id"]), (board.id, stage.id))
+                    task = self.env["project.task"].browse(result["task_id"])
+                    self.assertEqual((task.project_id, task.stage_id), (board, stage))
+                    self.assertEqual(task.usl_feedback_category, card_category)
+                    self.assertEqual(task.usl_feedback_reporter_id, agent.user_id)
+                    self.assertEqual(task.usl_feedback_company_id, agent.company_id)
+                    self.assertEqual(task.usl_feedback_agent_state, "triaged")
+                    self.assertFalse(task.usl_feedback_context_included)
+                    self.assertFalse(task.company_id)
+                    self.assertFalse(task.user_ids)
+                    # The native path subscribes the reporter, and nobody else.
+                    self.assertEqual(task.message_partner_ids, agent.user_id.partner_id)
+                    self.assertIn("Low-trust report", task.description)
+                    self.assertTrue(task.message_ids.filtered(
+                        lambda message: "[agent-feedback]" in message.body,
+                    ))
+        self.assertEqual(runs.search_count([]), before, "The feedback assistant must not start.")
+
+    def test_feedback_refuses_another_feedback_board(self):
+        shipped = self._feedback_board()
+        agent = self._create_agent()
+        board = self.env["project.project"].create(
+            {"name": "[QA] Second feedback board", "usl_feedback_project": True},
+        )
+        stage = self.env["project.task.type"].create(
+            {"name": "Inbox", "project_ids": [Command.set((board | shipped).ids)]},
+        )
+        tasks = self.env["project.task"].with_context(active_test=False)
+        before = tasks.search_count([])
+        with self.assertRaisesRegex(UserError, "Product Feedback"):
+            self._submit_feedback(agent, board.id, stage.id)
+        self.assertEqual(tasks.search_count([]), before)
+
+    def test_feedback_refuses_a_destination_the_operator_did_not_configure(self):
+        agent = self._create_agent()
+        projects = self.env["project.project"].create([
+            {"name": "[QA] Feedback board"},
+            {"name": "[QA] Other board"},
+        ])
+        stage, other_stage, loose_stage = self.env["project.task.type"].create([
+            {"name": "Inbox", "project_ids": [Command.set(projects[0].ids)]},
+            {"name": "Inbox", "project_ids": [Command.set(projects[1].ids)]},
+            {"name": "Inbox", "project_ids": False, "user_id": False},
+        ])
+        before = self.env["project.task"].with_context(active_test=False).search_count([])
+        for project_id, stage_id in (
+            ("", ""),
+            (projects[0].id, ""),
+            ("\u00b2", stage.id),
+            (projects[0].id, "\u00b2"),
+            (projects[0].id, other_stage.id),
+            (projects[0].id, loose_stage.id),
+        ):
+            with self.subTest(project=project_id, stage=stage_id), self.assertRaises(UserError):
+                self._submit_feedback(agent, project_id, stage_id)
+        # The caller has no field to name a destination.
+        for field in ("project_id", "stage_id"):
+            with self.subTest(field=field), self.assertRaises(ValidationError):
+                self._submit_feedback(agent, projects[0].id, stage.id, **{field: projects[1].id})
+        projects[0].active = False
+        with self.assertRaises(UserError):
+            self._submit_feedback(agent, projects[0].id, stage.id)
+        self.assertEqual(
+            self.env["project.task"].with_context(active_test=False).search_count([]), before,
+        )
+
     def test_feedback_requires_authenticated_root_scope_and_strict_fields(self):
         agent = self._create_agent()
-        project = self.env["project.project"].create({"name": "[DEV] Odoo MCP"})
+        project = self.env["project.project"].create({"name": "[QA] Feedback board"})
         stage = self.env["project.task.type"].create(
             {"name": "Inbox", "sequence": 0, "project_ids": [Command.set(project.ids)]},
         )

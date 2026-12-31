@@ -634,7 +634,9 @@ Completed proofs use `usl-disposable-recovery-proof/v3` and retain the preserved
 source failures as private context. Existing v2 passed receipts remain readable.
 This recovery comparison does not clear, retry or acknowledge business work.
 Generic release, admission and smoke validation retain their zero-failed-work
-rule, so the existing backlog still needs its own operational follow-up.
+rule, except for documents: smoke never refuses for them, and the comparison
+before and after the upgrade accepts those that failed before it. The existing
+backlog still needs its own operational follow-up.
 
 ### Keep the last usable-service proof
 

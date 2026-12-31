@@ -48,6 +48,9 @@ the steps below.
 3. Choose the companies it may work in and, per application, **No access**,
    **Read-only** or one of your own access levels. A new Agent starts
    read-only everywhere; widen only what the assistant needs.
+   The Agent gets exactly the companies you leave selected, never more than
+   you have. If you remove the default company, the form selects another one
+   from your selection.
 4. Save. Identity administration, credentials, secrets and Irreversible
    Actions are never delegable, whatever you choose here; Settings is, when
    you hold it yourself.
@@ -97,6 +100,19 @@ Everything the Agent reads or changes follows Odoo's own rules in your
 company context. Losing an access right yourself removes it from the Agent at
 once; suspending the Agent (**Suspend** on its form) blocks every key
 immediately.
+
+### When an assignment is refused
+
+An Agent can assign only a person who belongs to a company of its call. The
+refusal says which record is concerned and how to correct it:
+
+- The person belongs to a company that the Agent has, but that the call does
+  not include. The refusal names the person and the company. Ask the assistant
+  to add that company to the call.
+- The person belongs to no company of the Agent. The refusal gives only the ID
+  that the assistant sent, because the Agent cannot read the name. Open that
+  user in Odoo, then add one of their companies to the Agent or select someone
+  else.
 
 ## Related
 

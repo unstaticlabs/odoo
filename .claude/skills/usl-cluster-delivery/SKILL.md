@@ -297,7 +297,15 @@ is right to.
 8. **Every place this brief was wrong**, unclear or missing a step. Be specific:
    the command, what it did, what the brief said it would do. The brief's defects
    are worth as much as the pull request.
-9. **Your token usage**, if you can see it.
+9. **Your token usage**, if you can measure it:
+   `python3 -I <skills folder>/usl-lead-review/tokens.py - '=deliver:<slug>'`
+   counts your own transcript up to that moment (`usl-lead-review/tokens.md`
+   explains it). Only a delivery agent that runs inside a workflow can use it: launched
+   directly by the conductor, `=` matches another agent's usage, so report none. Report it; do not write it to `usl_feedback_tokens`. The lead
+   measures your transcript once you return and writes it, so the delivery is
+   counted once.
+   Also report any BRICE component your work moved, with its new value and why:
+   the lead rewrites the score.
 
 **You cannot reach the Lead mid-flight.** There is no channel back until you
 return, and at 3am nobody is awake. When you hit a decision you would normally
@@ -310,7 +318,36 @@ branch in `usl_feedback_branch` on every card of the cluster, as soon as the pul
 request exists. When there is no pull request, use whichever external URL shows the
 work. The field is how a reader opens the work from the card; Valentin had to add it
 by hand on card 3509 (2026-11-09), so an empty field on a card with a pull request is
-a defect of the delivery.
+a defect of the delivery. If Odoo refuses the write because you are not a Feedback
+Maintainer, put both values in the handoff for the lead.
+
+## Keep the card's score and tokens current
+
+The board only works if the numbers move with the card, from allocation to
+closure (card 3860). Use the real field names on
+`project.task`:
+
+| Field | Holds |
+|---|---|
+| `usl_feedback_score` | the BRICE score after the stage multiplier |
+| `usl_feedback_tokens` | output tokens the agents spent on the card, measured, cumulative |
+| `allocated_hours` | E, the effort estimate |
+| `github_url` (label "Link") | the pull request, or any URL where the work is visible |
+| `usl_feedback_pr_url` | kept for history only; do not write it |
+| `usl_feedback_branch` | the branch |
+
+You write neither number. The lead does, from what you report, for **every card of
+the cluster**:
+
+- **Tokens:** do not write `usl_feedback_tokens`. The lead measures your
+  transcript after you return (`usl-lead-review/tokens.md`) and adds it to the
+  card each time you hand back. One writer, so the delivery is counted once.
+- **Score:** do not write `usl_feedback_score`. If what you learned changed a BRICE
+  component (a failing test that reproduces the bug pins C at 5; a verdict of
+  "already fixed" or "misdescribed" changes R or I), name the component, its new
+  value and why in the handoff (item 9). The lead recomputes the score per
+  `usl-feedback-triage` and writes it with the multiplier of the stage the card
+  lands in.
 
 ## Never
 

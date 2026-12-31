@@ -442,9 +442,11 @@ class TestDelegatedOwnerDomains(HttpCase):
                 "name": "[QA owner domains] Refused", "project_id": project.id,
                 "user_ids": [Command.set(only_a.ids)],
             })
-        # The refusal names the field and the model, as it did before.
+        # The refusal names the field, the person and the company to add. This
+        # Agent also works in that company, so it may read the name.
         self.assertIn("Failed to write field project.task.user_ids", str(refused.exception))
-        self.assertIn("User (res.users)", str(refused.exception))
+        self.assertIn(f"{only_a.name} (res.users, ID {only_a.id})", str(refused.exception))
+        self.assertIn(self.company.name, str(refused.exception))
 
     def test_agent_assigns_a_user_through_the_other_chatter_paths(self):
         agent = self._two_company_agent()

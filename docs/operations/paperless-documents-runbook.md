@@ -52,6 +52,44 @@ through Paperless. Check that search finds their text, the originals download
 unchanged, and the previews use the configured PDF/A profile. The renderer's health
 endpoint only confirms that it is ready to receive a request.
 
+## Upgrading and rolling back Paperless
+
+**Index rebuild on every version change of the search schema.** Paperless 3.6
+changed the full-text index schema from 4 to 5. The first start of 3.6 runs
+`document_index reindex --if-needed` in the `init-search-index` step, before
+the webserver starts. Until it ends, Paperless answers nothing, and the Odoo
+Documents calls to it (search, previews, archiving) fail or wait. Measured on
+the 3.6.2 overlay image under the staging limits (768m, one CPU), upgrading from
+3.5.1 with the archive's order of magnitude of 2,000 documents (about 7 KB of
+text each): 8 s and 275 MiB for the rebuild itself, 41 s from container start to
+the first HTTP answer. The time and memory grow with the archive: 10,000
+documents took 24 to 38 s and 446 MiB, and 30,000 documents took 111 s and
+789 MiB, which exceeds the 768m limit and spills into swap (still completes).
+The healthcheck start period is 300 s. Rolling back to 3.5.1 rebuilds the index
+once more (schema 5 back to 4), with the same unavailability.
+
+**Rolling back in place (3.6 to 3.5.1) needs one extra step.** 3.6 signs the
+values it stores in the Django cache, and 3.5.1 cannot read them: until the
+entries expire (about 50 minutes) cached reads such as
+`/api/documents/<id>/metadata/` answer HTTP 500. After the 3.5.1 webserver is up,
+delete the Django cache keys, which all start with `:1:`, and nothing else
+(`PAPERLESS_REDIS_PREFIX` is unset here; a prefix would come first in the key).
+Run it from the project directory of the stack being rolled back.
+Do not flush the whole database: the Celery queue and task results live in the
+same Redis database and a flush drops queued work.
+
+```bash
+docker compose --profile paperless exec -T paperless-broker sh -c \
+  "valkey-cli --scan --pattern ':1:*' | xargs -r -n 100 valkey-cli unlink"
+```
+
+The command prints the number of keys removed. Sessions survive, because they
+fall back to the database. Check with
+`valkey-cli --scan --pattern ':1:*'`, which must list nothing, and reload a
+document. Release rollbacks use a broker volume per generation and do not need
+this step; it is for a manual rollback that keeps the current broker volume.
+Upgrading needs nothing: 3.6 treats unsigned entries as misses.
+
 ## User and permission reconciliation
 
 Pocket ID subjects map to existing Odoo users. Odoo company and record rules

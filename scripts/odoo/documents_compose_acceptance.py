@@ -44,8 +44,8 @@ marker = os.environ.get("USL_DOCUMENTS_ACCEPTANCE_ID") or "qa-real-service"
 compatibility = client.compatibility()
 check(compatibility["api_version"] == "10", "Paperless API v10 contract")
 check(
-    compatibility["server_version"] == "3.5.1",
-    "Paperless qualified 3.5.1 server",
+    compatibility["server_version"] == "3.6.3",
+    "Paperless qualified 3.6.3 server",
 )
 policy = client.ensure_fail_closed_ingestion_policy()
 check(

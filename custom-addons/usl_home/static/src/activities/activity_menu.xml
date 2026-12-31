@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- An open dropdown takes Tab and the arrow keys and moves only between its `o-navigable`
+         items. The stock menu has none, so the keyboard could open it but reach nothing in it. -->
+    <t t-inherit="mail.ActivityMenu" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o-mail-ActivityGroup')]" position="attributes">
+            <attribute name="class" add="o-navigable" separator=" "/>
+            <attribute name="role">menuitem</attribute>
+            <attribute name="tabindex">0</attribute>
+        </xpath>
+        <xpath expr="//div[@name='activityGroups']/span" position="attributes">
+            <attribute name="class" add="o-navigable" separator=" "/>
+            <attribute name="role">menuitem</attribute>
+            <attribute name="tabindex">0</attribute>
+        </xpath>
+    </t>
+</templates>

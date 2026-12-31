@@ -65,16 +65,20 @@ class TestCanvasView(TransactionCase):
         self.assertTrue(zone["color"])
         self.assertTrue(scene["movable"])
         self.assertFalse(self.scene(self.member, "date_deadline:month")["movable"])
+        self.tasks[0].date_deadline = "2030-01-12 12:00:00"
         found = self.as_user(self.member).cards("project.project", [], "stage_id", self.projects.ids)
         self.assertEqual({card["name"] for card in found["cards"]}, {"In Demo: open", "In Demo: shared"})
+        self.assertEqual({card["deadline"] for card in found["cards"]}, {"2030-01-12", False}, "the page writes the date")
         self.assertEqual(found["columns"][f"{self.open.id}:{self.ideas.id}"], self.tasks[0].ids)
+        self.assertEqual({(card["stage"], card["state"]["id"]) for card in found["cards"]}, {(False, "01_in_progress")}, "the column says the stage")
+        [card] = self.as_user(self.member).cards("project.task", [("id", "=", self.tasks[0].id)], "priority", [0])["cards"]
+        self.assertEqual((card["stage"]["name"], type(card["stage"]["progress"])), ("Ideas", float))
 
     def test_the_tasks_of_a_hidden_project_stay_hidden(self):
         for project in (self.private, self.elsewhere):
             domain = [("project_id", "=", project.id)]
             scene = self.as_user(self.member).scene("project.task", domain, "stage_id", project_id=project.id)
             self.assertEqual([(zone["title"], zone["count"], zone["columns"]) for zone in scene["zones"]], [(False, 0, [])])
-            self.assertFalse(scene["can_create"])
             self.assertFalse(self.as_user(self.member).cards("project.task", domain, "stage_id", [0])["cards"])
 
     def test_a_portal_user_sees_no_more_than_in_kanban(self):
@@ -100,22 +104,9 @@ class TestCanvasView(TransactionCase):
             {"name": "Not for everyone", "project_id": self.open.id, "stage_id": self.ideas.id, "company_id": mine.id}
         )
         self.assertFalse(self.open.company_id)
-        for model, domain, zones in (
-            ("project.project", [("id", "=", self.open.id)], self.open.ids),
-            ("project.task", [("project_id", "=", self.open.id)], self.open.ids),
-        ):
-            cards = {card["id"]: card for card in self.as_user(self.member).cards(model, domain, "stage_id", zones)["cards"]}
-            self.assertEqual((cards[hidden.id]["name"], cards[hidden.id]["label"]), ("Not for everyone", f"Task #{hidden.id}"))
-            self.assertEqual(cards[self.tasks[0].id]["label"], "In Demo: open")
-
-    def test_a_canvas_is_offered_only_for_titles_every_reader_may_know(self):
-        Map = self.as_user(self.member)
-        domain = [("project_id", "=", self.open.id)]
-        offered = {
-            name: Map.scene("project.task", domain, name, project_id=self.open.id)["can_create"]
-            for name in ("stage_id", "milestone_id", "priority", "date_deadline:month", "parent_id", "partner_id", "user_ids", "personal_stage_type_id", "name")
-        }
-        self.assertEqual([name for name, can in offered.items() if can], ["stage_id", "milestone_id", "priority", "date_deadline:month"])
+        refs = [{"model": "project.task", "id": task.id} for task in (hidden, self.tasks[0])]
+        cards = self.as_user(self.member).read_cards(self.open.id, refs)
+        self.assertEqual([(card["name"], card["label"]) for card in cards], [("Not for everyone", f"Task #{hidden.id}"), ("In Demo: open", "In Demo: open")])
 
     def test_each_project_has_its_own_milestones(self):
         projects = self.open + self.shared

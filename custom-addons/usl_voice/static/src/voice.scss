@@ -63,6 +63,33 @@ body:has(.o-mail-ChatWindow:not(.d-none)) {
 .o-usl-dictation-above {
     transform: translateY(-100%);
 }
+// In a search box the controls sit inside, at its end: anchored by the middle of their right edge.
+// The box keeps that room free of text, for the microphone at all times and for the wider controls
+// while they are shown, so they never cover the query, a suggestion or a button.
+.o-usl-dictation-inside {
+    transform: translate(-100%, -50%);
+}
+@mixin o-usl-dictation-room($pointer, $finger) {
+    padding-right: $pointer;
+    @media (pointer: coarse) {
+        padding-right: $finger;
+    }
+}
+.o_searchview .o_searchview_input {
+    @include o-usl-dictation-room(32px, 40px);
+}
+body:has(.o-usl-dictation-inside .o-usl-dictation-pill) .o_searchview {
+    .o_searchview_input_container, .o_searchview_input {
+        min-width: 0; // on a phone, that room must not push the box over the button beside it
+    }
+    .o_searchview_input {
+        @include o-usl-dictation-room(136px, 160px);
+    }
+}
+// The last seconds count down in words.
+body:has(.o-usl-dictation-inside .o-usl-voice-meter .fw-bold) .o_searchview .o_searchview_input {
+    @include o-usl-dictation-room(190px, 216px);
+}
 .o-usl-dictation-pill {
     padding: 2px;
     gap: 2px;

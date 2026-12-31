@@ -3,7 +3,7 @@
     <record id="embedded_action_canvases" model="ir.embedded.actions">
         <field name="parent_res_model">project.project</field>
         <field name="sequence">5</field>
-        <field name="name">Shared canvases</field>
+        <field name="name">Notes and canvases</field>
         <field name="parent_action_id" ref="project.act_project_project_2_project_task_all"/>
         <field name="python_method">action_usl_open_canvases</field>
         <field name="groups_ids" eval="[(4, ref('project.group_project_user'))]"/>
@@ -17,7 +17,7 @@
             <div name="button_box" position="inside">
                 <button name="action_usl_open_canvases" type="object" class="oe_stat_button" icon="fa-object-group"
                         invisible="not usl_canvas_count" groups="project.group_project_user">
-                    <field name="usl_canvas_count" widget="statinfo" string="Shared canvases"/>
+                    <field name="usl_canvas_count" widget="statinfo" string="Notes and canvases"/>
                 </button>
             </div>
         </field>

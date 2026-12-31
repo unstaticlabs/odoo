@@ -9,6 +9,13 @@
 > it. Nothing below was updated: it is the record as it stood, kept for the
 > measurements it holds. The `ssh odoo` reading recipe no longer prints anything.
 
+> **Cause found on 2026-12-24.** Each Pocket ID sign-in stored a new access
+> token, and Odoo derived every session of the person from its value, so a
+> sign-in on one device ended the sessions of the others. The table below ruled
+> this out by mistake: "only ever moves at their own login" is the cause itself.
+> See "Several devices" in
+> [`docs/product/pocket-id-sso.md`](../../product/pocket-id-sso.md).
+
 People are signed out of Odoo and have to go through Pocket ID again. The
 reflex is to blame the release: it was blamed, and it was wrong. This records
 what was measured, what it ruled out, and the instrumentation that will name

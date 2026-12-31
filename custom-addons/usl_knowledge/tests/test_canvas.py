@@ -147,6 +147,62 @@ class TestCanvas(CanvasCase):
         canvas.write({"name": "Renamed", "project_id": self.project.id})
         self.assertEqual((canvas.name, canvas.path), ("Renamed", "Demo studio/Vision.canvas"))
 
+    def test_a_card_tells_how_far_a_task_is(self):
+        def said(task, person=self.member):
+            self.env.invalidate_all()
+            [card] = self.canvas.with_user(person).read_records(self.refs(task))
+            return card["stage"] and card["stage"]["progress"], card["state"]["id"]
+
+        ideas, doing = self.stages
+        later = self.project.type_ids.filtered(lambda stage: stage.usl_reactivation_role == "later")
+        shipped, icebox, former = self.env["project.task.type"].create(
+            [{"name": name, "fold": True, "project_ids": [(4, self.project.id)]} for name in ("Shipped", "Icebox", "Former")]
+        )
+        self.project.type_ids -= self.project.type_ids - ideas - doing - later - shipped - icebox - former
+        for at, stage in enumerate((ideas, doing, former, shipped, later, icebox)):
+            stage.sequence = at
+        former.active = False
+        found = {}
+        for stage in (ideas, doing, shipped, later, icebox):
+            self.task.stage_id = stage
+            found[stage] = said(self.task)[0]
+        # A folded column counts, unless it comes after Later; an archived one never does.
+        self.assertEqual(found, {ideas: 0, doing: 0.5, shipped: 1, later: False, icebox: False})
+        # Columns in the order of the board: moving one changes how far its tasks are.
+        ideas.sequence, doing.sequence = 1, 0
+        self.task.stage_id = ideas
+        self.assertEqual(said(self.task)[0], 0.5)
+        # On a roadmap Later comes first, and the work goes on after it.
+        later.sequence = -1
+        self.task.stage_id = shipped
+        self.assertEqual(said(self.task)[0], 0.67)
+        self.task.stage_id = later
+        self.assertIs(said(self.task)[0], False)
+        # Another project that shares a column has its own way to it.
+        ideas.sequence, doing.sequence, later.sequence = 0, 1, 4
+        other = self.env["project.project"].create({"name": "Another board", "type_ids": [(6, 0, (doing + shipped).ids)]})
+        elsewhere = self.env["project.task"].create({"name": "Start there", "project_id": other.id, "stage_id": doing.id})
+        self.task.stage_id = doing
+        both = self.canvas.read_records(self.refs(elsewhere, self.task))
+        self.assertEqual([card["stage"]["progress"] for card in both], [0, 0.5])
+        # A stage that the board no longer shows is as far as the column before it, and moves no other.
+        gone = self.task.copy()
+        self.project.type_ids -= doing
+        gone.stage_id, self.task.stage_id = doing, shipped
+        last = self.task.copy()
+        last.stage_id = icebox
+        for at, expected in ((1, [0, 1, False]), (5, [False, 1, False])):
+            doing.sequence = at
+            cards = self.canvas.read_records(self.refs(gone, self.task, last))
+            self.assertEqual([card["stage"]["progress"] for card in cards], expected)
+        self.task.state = "1_done"
+        self.assertEqual(said(self.task)[1], "1_done")
+        # A task of a project that this person does not follow, and one of no project.
+        self.hidden.user_ids = self.member
+        self.assertIsNot(said(self.hidden)[0], False)
+        own = self.env["project.task"].with_user(self.member).create({"name": "Buy a present", "project_id": False})
+        self.assertEqual(said(own), (False, "01_in_progress"))
+
     def test_the_file_names_only_what_every_reader_can_open(self):
         partner = self.env["res.partner"].create({"name": "Demo partner"})
         refs = [*self.refs(self.task, self.hidden), {"model": "res.partner", "id": partner.id}]

@@ -4,7 +4,7 @@ import test from "node:test";
 import { arrange, beside, readingOrder, sameZones, smooth, snap, tidied } from "../src/arrange.js";
 import { starts } from "../src/starts.js";
 import {
-    besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, pictured, react, reactions, resized, textChange, textSize, touch, zonesUnder,
+    COLUMN, FRAME, HOME, TASKS, besideLink, carried, copies, edgeSides, freeSlot, headHalf, homeOf, imageName, inkOn, insideGroup, loosePoints, named, nextItem, onlyLink, packFree, pictured, react, reactions, resized, textChange, textSize, touch, whyRefused, zonesUnder,
 } from "../src/model.js";
 import { pictureScale } from "../src/picture.js";
 
@@ -224,6 +224,7 @@ test("copies are tied to each other, and never make a second zone for a stage", 
     assert.ok(!("x-odoo-zone" in made.nodes[0]) && !["z", "a"].includes(made.nodes[0].id));
     assert.deepEqual(made.edges.map(({ fromNode, toNode }) => [fromNode, toNode]), [made.nodes.map(({ id }) => id)]);
     assert.deepEqual(copies({ nodes: [zone] }, 0, 0, () => false).nodes[0]["x-odoo-zone"], { value: 7 });
+    copies({ nodes: [zone] }, 10, 20, (link, copy) => assert.deepEqual([link, copy.x, copy.y], [{ value: 7 }, 10, 20]));
 });
 
 test("a task copied to another canvas keeps its note and not its name", () => {
@@ -265,6 +266,15 @@ test("Enter continues a list, and ends it on an empty line", () => {
     assert.deepEqual(nextItem("- [x] done"), { remove: 0, insert: "\n- [ ] " });
     assert.deepEqual(nextItem("- one\n- "), { remove: 2, insert: "" });
     assert.equal(nextItem("just text"), null);
+});
+
+test("an image keeps its name, in letters that an address takes", () => {
+    assert.match(imageName({ name: "Vue d'été (2).PNG", type: "image/png" }), /^Vue-d-été-2-[0-9a-f]{16}\.png$/);
+    // The cut of a long name never leaves half of a letter.
+    assert.match(encodeURIComponent(imageName({ name: `a${"𠮷".repeat(40)}`, type: "image/webp" })), /^a(%F0%A0%AE%B7){29}-[0-9a-f]{16}\.webp$/);
+    assert.equal(imageName({ name: "a.svg", type: "image/svg+xml" }), undefined);
+    const why = (reason) => whyRefused(new Error(reason), { name: "a.svg" }, (text, name) => text.replace("%s", name)).message;
+    assert.deepEqual(["type", "size", "away"].map(why), ["“a.svg” is not a PNG, JPEG, GIF or WebP image.", "“a.svg” is larger than 20 MB.", "away"]);
 });
 
 test("each person gives an emoji once, and takes it back", () => {
@@ -321,4 +331,56 @@ test("what a canvas can start from is made of cards that stand apart", () => {
     const links = (at) => made[at][1]().nodes.map(({ "x-odoo-zone": { field, value } }) => [field, value]);
     assert.deepEqual(links(0), [["stage_id", 3], ["stage_id", 4]]);
     assert.deepEqual(links(1), [["milestone_id", 4], ["milestone_id", false]], "a reached milestone is over");
+});
+
+// -- the plan of a project: cards of several canvases --------------------------
+
+const onPlan = [
+    { id: "board-1", type: "group", x: 0, y: 0, width: 600, height: 400, [FRAME]: { part: 1, canvas: 1, name: "Bricks" } },
+    { id: "board-2", type: "group", x: 500, y: 0, width: 600, height: 400, [FRAME]: { part: 2, canvas: 2, name: "Heat" } },
+    { id: "1/zone", type: "group", x: 80, y: 80, width: 500, height: 200, [HOME]: 1, "x-odoo-zone": { model: "project.task", field: "stage_id", value: 5 } },
+    { id: "1/a", type: "text", x: 480, y: 100, width: 60, height: 60, [HOME]: 1, "x-odoo": { model: "project.task", id: 7 } },
+    { id: "2/a", type: "text", x: 510, y: 100, width: 60, height: 60, [HOME]: 2, "x-odoo": { model: "project.task", id: 7 } },
+    { id: "note", type: "text", x: 500, y: 120, width: 60, height: 60 },
+];
+const named1 = (nodes) => nodes.map(({ id }) => id);
+
+test("a canvas on a plan moves with all it holds, and with nothing that lies over it", () => {
+    const [bricks, heat, zone] = onPlan;
+    assert.deepEqual(named1(carried(onPlan, bricks)), ["1/zone", "1/a"]);
+    assert.deepEqual(named1(carried(onPlan, heat)), ["2/a"]);
+    assert.deepEqual(named1(carried(onPlan, zone)), ["1/a"]);
+});
+
+test("a zone of a canvas gives its stage to the tasks of that canvas alone", () => {
+    const [, , zone, card, other] = onPlan;
+    assert.deepEqual(zonesUnder(onPlan, card), [zone]);
+    assert.deepEqual(zonesUnder(onPlan, other), []);
+    assert.equal(homeOf(onPlan, other, { field: "stage_id", value: 5 }), undefined);
+    assert.ok(homeOf(onPlan, card, { field: "stage_id", value: 5 }));
+});
+
+test("a zone drawn on the plan holds the canvases inside it, with their cards", () => {
+    const around = { id: "around", type: "group", x: -100, y: -100, width: 1400, height: 700 };
+    assert.deepEqual(named1(carried([around, ...onPlan], around)), named1(onPlan));
+});
+
+test("a copy leaves the canvases and the tasks of a plan, which are there once, with what they hold", () => {
+    const around = { id: "around", type: "group", x: -100, y: -100, width: 2400, height: 700 };
+    const over = { id: "over", type: "group", x: 470, y: 90, width: 120, height: 120 };
+    const block = { id: "tasks", type: "group", x: 1400, y: 0, width: 600, height: 400, [FRAME]: { part: TASKS } };
+    const column = { id: "tasks/1", type: "group", x: 1420, y: 60, width: 280, height: 300, [HOME]: TASKS, [COLUMN]: { key: "1" } };
+    const task = { id: "task-7", type: "text", x: 1430, y: 100, width: 260, height: 90, [HOME]: TASKS, "x-odoo": { model: "project.task", id: 7 } };
+    const all = [around, over, ...onPlan, block, column, task];
+    const edges = [{ id: "in", fromNode: "over", toNode: "note" }, { id: "out", fromNode: "note", toNode: "1/a" }];
+    const copied = (...chosen) => named1(packFree(all, edges, chosen).nodes);
+    assert.deepEqual(copied(around), ["around", "over", "note"]);
+    assert.deepEqual(packFree(all, edges, [around]).edges.map(({ id }) => id), ["in"]);
+    assert.deepEqual(copied(onPlan[0], block), []);
+    // As a rectangle drawn inside a canvas, or in the block, chooses them.
+    assert.deepEqual([copied(onPlan[0], onPlan[3]), copied(block, task)], [["1/a"], ["task-7"]]);
+    assert.deepEqual(copied(around, onPlan[0], onPlan[3], block, task), ["around", "over", "note"]);
+    // Cards of a canvas that stays out of the group, and a task alone.
+    assert.deepEqual(copied(over), ["over", "1/a", "2/a", "note"]);
+    assert.deepEqual([copied(task), copied(column)], [["task-7"], ["task-7"]]);
 });

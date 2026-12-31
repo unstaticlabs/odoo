@@ -1,13 +1,16 @@
-from unittest.mock import patch
+from contextlib import contextmanager
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from asgiref.sync import async_to_sync
+from asgiref.sync import async_to_sync, sync_to_async
 from django.contrib.auth.models import Permission
 from django.test import override_settings
 from documents.models import Document
+from paperless_ai.chat import CHAT_ERROR_MESSAGE, stream_chat_with_documents
 from paperless_ai.client import AIClient
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from paperless_personal_ai.models import PersonalAIProfile
 from paperless_personal_ai.runtime import (
     GENERATION_UNAVAILABLE,
     PersonalAIGenerationError,
@@ -19,6 +22,20 @@ from paperless_personal_ai.service import (
     update_personal_ai_profile,
 )
 from paperless_personal_ai.tests.base import PersonalAIKeyFileMixin
+
+
+async def async_chunks(*chunks):
+    for chunk in chunks:
+        yield chunk
+
+
+def collect(chunks) -> list:
+    """Drain an async stream from sync test code, on the test's own thread."""
+
+    async def drain() -> list:
+        return [chunk async for chunk in chunks]
+
+    return async_to_sync(drain)()
 
 
 @override_settings(AI_ENABLED=True)
@@ -154,10 +171,10 @@ class TestPersonalAIRuntimeBoundary(PersonalAIKeyFileMixin, APITestCase):
             mime_type="application/pdf",
             owner=other,
         )
-        native_chat.return_value = iter(("answer",))
+        native_chat.return_value = async_chunks("answer")
         config = resolve_personal_llm_config(self.user.pk, "document_chat")
 
-        chunks = list(
+        chunks = collect(
             stream_personal_document_chat(
                 query_str="Tell me",
                 user_id=self.user.pk,
@@ -183,8 +200,8 @@ class TestPersonalAIRuntimeBoundary(PersonalAIKeyFileMixin, APITestCase):
             api_key="chat-secret",
             document_chat_enabled=True,
         )
-        # A generator, like the real stream: the ASGI wrapper closes it.
-        stream_chat.return_value = (chunk for chunk in ("answer",))
+        # An async generator, like the real stream since Paperless 3.6.
+        stream_chat.return_value = async_chunks("answer")
 
         response = self.client.post(
             "/api/documents/chat/",
@@ -193,13 +210,183 @@ class TestPersonalAIRuntimeBoundary(PersonalAIKeyFileMixin, APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        # Paperless 3.5 serves chat as an async stream (ASGI-safe).
-        async def read_parts() -> list[bytes]:
-            return [part async for part in response.streaming_content]
-
-        self.assertEqual(b"".join(async_to_sync(read_parts)()), b"answer")
+        self.assertEqual(b"".join(collect(response.streaming_content)), b"answer")
         self.assertEqual(stream_chat.call_args.kwargs["user_id"], self.user.pk)
         self.assertEqual(
             stream_chat.call_args.kwargs["document_id"],
             self.document.pk,
         )
+
+
+class ProviderRejection(Exception):
+    """A provider error that carries the request it rejected."""
+
+    status_code = 400
+
+
+@override_settings(AI_ENABLED=True)
+class TestPersonalChatStream(PersonalAIKeyFileMixin, APITestCase):
+    """Drive the patched Paperless chat stream with a fake index and provider."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.mapped_user("chat-user")
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="view_document"),
+        )
+        self.other = self.mapped_user("chat-other-owner")
+        self.document = Document.objects.create(
+            title="Chat document",
+            content="Chat document body",
+            checksum="personal-chat-stream",
+            mime_type="application/pdf",
+            owner=self.user,
+        )
+        update_personal_ai_profile(
+            self.user,
+            api_key="stream-secret",
+            document_chat_enabled=True,
+        )
+        self.config = resolve_personal_llm_config(self.user.pk, "document_chat")
+        self.provider_closed = False
+
+        @contextmanager
+        def empty_store():
+            store = MagicMock()
+            store.indexed_document_ids.return_value = set()
+            yield store
+
+        retriever = MagicMock()
+        retriever.retrieve.return_value = [
+            MagicMock(
+                metadata={
+                    "document_id": str(self.document.pk),
+                    "title": self.document.title,
+                },
+            ),
+        ]
+        for target, kwargs in (
+            ("paperless_ai.chat.read_store", {"new": empty_store}),
+            ("paperless_ai.chat.load_or_build_index", {}),
+            ("llama_index.core.retrievers.VectorIndexRetriever", {"return_value": retriever}),
+        ):
+            patcher = patch(target, **kwargs)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        client_patcher = patch("paperless_ai.chat.AIClient")
+        self.client_class = client_patcher.start()
+        self.addCleanup(client_patcher.stop)
+        synthesizer_patcher = patch(
+            "llama_index.core.response_synthesizers.get_response_synthesizer",
+        )
+        self.synthesizer = synthesizer_patcher.start().return_value
+        self.addCleanup(synthesizer_patcher.stop)
+
+    def answer(self, *chunks, between=None):
+        """A provider stream; `between` runs after the first chunk is sent."""
+
+        async def provider():
+            try:
+                for index, chunk in enumerate(chunks):
+                    yield chunk
+                    if index == 0 and between is not None:
+                        await sync_to_async(between)()
+            finally:
+                self.provider_closed = True
+
+        async def forwarder():
+            async for chunk in stream.response_gen:
+                yield chunk
+
+        stream = MagicMock(async_response_gen=forwarder)
+        stream.response_gen = provider()
+        return stream
+
+    def chat(self):
+        return collect(
+            stream_personal_document_chat(
+                query_str="Tell me",
+                user_id=self.user.pk,
+                document_id=self.document.pk,
+                output_language=None,
+                client_config=self.config,
+            ),
+        )
+
+    def test_answer_uses_the_personal_configuration(self):
+        self.synthesizer.asynthesize = AsyncMock(
+            return_value=self.answer("first", "second"),
+        )
+
+        output = self.chat()
+
+        self.assertEqual(output[:2], ["first", "second"])
+        self.client_class.assert_called_once_with(self.config)
+
+    def test_access_revoked_during_the_answer_stops_it(self):
+        def revoke():
+            Document.objects.filter(pk=self.document.pk).update(owner=self.other)
+
+        self.synthesizer.asynthesize = AsyncMock(
+            return_value=self.answer("first", "second", "third", between=revoke),
+        )
+
+        output = self.chat()
+
+        self.assertEqual(output, ["first", CHAT_ERROR_MESSAGE])
+        self.assertTrue(self.provider_closed)
+
+    def test_chat_switched_off_during_the_answer_stops_it(self):
+        def switch_off():
+            PersonalAIProfile.objects.filter(user=self.user).update(
+                document_chat_enabled=False,
+            )
+
+        self.synthesizer.asynthesize = AsyncMock(
+            return_value=self.answer("first", "second", between=switch_off),
+        )
+
+        output = self.chat()
+
+        self.assertEqual(output, ["first", CHAT_ERROR_MESSAGE])
+        self.assertTrue(self.provider_closed)
+
+    def test_unrestricted_chat_is_refused_before_any_retrieval(self):
+        def allow(_document_ids):
+            return None
+
+        output = collect(
+            stream_chat_with_documents(
+                "Tell me",
+                Document.objects.filter(pk=self.document.pk),
+                unrestricted=True,
+                client_config=self.config,
+                authorization_check=allow,
+            ),
+        )
+
+        self.assertEqual(output, [CHAT_ERROR_MESSAGE])
+        self.client_class.assert_not_called()
+
+    def test_rejected_prompt_is_logged_without_the_provider_message(self):
+        rejection = ProviderRejection("Authorization: Bearer stream-secret")
+        self.synthesizer.asynthesize = AsyncMock(
+            side_effect=[rejection, self.answer("smaller prompt answer")],
+        )
+
+        with self.assertLogs("paperless_ai.chat", "WARNING") as logs:
+            output = self.chat()
+
+        self.assertEqual(output[0], "smaller prompt answer")
+        self.assertNotIn("stream-secret", "\n".join(logs.output))
+
+    def test_failed_retry_is_logged_without_the_provider_message(self):
+        rejection = ProviderRejection("Authorization: Bearer stream-secret")
+        self.synthesizer.asynthesize = AsyncMock(side_effect=[rejection, rejection])
+
+        with self.assertLogs("paperless_ai.chat", "WARNING") as logs:
+            output = self.chat()
+
+        self.assertEqual(output, [CHAT_ERROR_MESSAGE])
+        self.assertNotIn("stream-secret", "\n".join(logs.output))
+        self.assertTrue(all(record.exc_info is None for record in logs.records))

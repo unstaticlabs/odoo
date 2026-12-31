@@ -38,8 +38,8 @@ documentation work done in the code.
 
 | Module | Fields with help | Fields | Coverage |
 | --- | --- | --- | --- |
-| `rebuild_account_migration` | 83 | 908 | 9 % |
-| `usl_access_control` | 2 | 56 | 4 % |
+| `rebuild_account_migration` | 83 | 909 | 9 % |
+| `usl_access_control` | 3 | 63 | 5 % |
 | `usl_accounting` | 27 | 361 | 7 % |
 | `usl_b2c` | 22 | 343 | 6 % |
 | `usl_b2c_ingest` | 39 | 135 | 29 % |
@@ -52,7 +52,7 @@ documentation work done in the code.
 | `usl_home` | 0 | 19 | 0 % |
 | `usl_locale` | 1 | 1 | 100 % |
 | `usl_platform_billing` | 9 | 98 | 9 % |
-| `usl_pocketid` | 9 | 40 | 22 % |
-| `usl_project` | 6 | 8 | 75 % |
+| `usl_pocketid` | 10 | 41 | 24 % |
+| `usl_project` | 7 | 13 | 54 % |
 | `usl_sign` | 6 | 384 | 2 % |
 | `usl_tese_payroll` | 3 | 174 | 2 % |

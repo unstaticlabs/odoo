@@ -4,7 +4,7 @@
     <div class="spinner-border spinner-border-sm" role="status">
       <span class="visually-hidden" i18n>Loading...</span>
     </div>
-  } @else if (error() && !profile()) {
+  } @else if (!loaded()) {
     <div class="alert alert-warning" role="alert">{{ error() }}</div>
   } @else {
     <div [formGroup]="form">
@@ -55,7 +55,7 @@
       </p>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary btn-sm" (click)="save()"
-          [disabled]="saving() || testing()" i18n>Save or replace key</button>
+          [disabled]="saving() || testing() || !hasChanges()" i18n>Save or replace key</button>
         <button type="button" class="btn btn-outline-primary btn-sm" (click)="testConnection()"
           [disabled]="saving() || testing() || !profile()?.api_key_configured" i18n>Test connection</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="disable()"

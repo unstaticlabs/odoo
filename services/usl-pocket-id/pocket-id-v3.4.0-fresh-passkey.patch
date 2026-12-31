@@ -1,8 +1,8 @@
 diff --git a/backend/internal/common/env_config.go b/backend/internal/common/env_config.go
-index d027fb73..bd4e4e08 100644
+index 5a619a59..c991dbd1 100644
 --- a/backend/internal/common/env_config.go
 +++ b/backend/internal/common/env_config.go
-@@ -80,6 +80,10 @@ type EnvConfigSchema struct {
+@@ -81,6 +81,10 @@ type EnvConfigSchema struct {
  	DisableRateLimiting       bool             `env:"DISABLE_RATE_LIMITING"`
  	VersionCheckDisabled      bool             `env:"VERSION_CHECK_DISABLED"`
  	StaticApiKey              string           `env:"STATIC_API_KEY" options:"file"`
@@ -41,10 +41,10 @@ index 00000000..ff76b48e
 +	return strings.Trim(EnvConfig.FreshPasskeyClientIDs, ", ") != ""
 +}
 diff --git a/backend/internal/model/client.go b/backend/internal/model/client.go
-index f389de8f..db6702db 100644
+index 0438326b..984b50ec 100644
 --- a/backend/internal/model/client.go
 +++ b/backend/internal/model/client.go
-@@ -6,6 +6,7 @@ import (
+@@ -7,6 +7,7 @@ import (
  	"slices"
  	"time"
  
@@ -52,7 +52,7 @@ index f389de8f..db6702db 100644
  	datatype "github.com/pocket-id/pocket-id/backend/internal/model/types"
  	"github.com/pocket-id/pocket-id/backend/internal/utils"
  )
-@@ -78,6 +79,11 @@ type Client struct {
+@@ -79,6 +80,11 @@ type Client struct {
  	ClaimMappingPolicyId  *string
  }
  
@@ -65,10 +65,10 @@ index f389de8f..db6702db 100644
  func IsValidTokenDurationMinutes(minutes int64) bool {
  	return minutes >= MinTokenDurationMinutes && minutes <= MaxTokenDurationMinutes
 diff --git a/backend/internal/oidc/authorization_service.go b/backend/internal/oidc/authorization_service.go
-index 520aa2dc..f46e059c 100644
+index a1c68731..f4de7d76 100644
 --- a/backend/internal/oidc/authorization_service.go
 +++ b/backend/internal/oidc/authorization_service.go
-@@ -194,7 +194,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
+@@ -200,7 +200,7 @@ func (s *authorizationService) authorize(ctx context.Context, input authorizeInp
  
  		created, err := s.createInteractionSession(ctx, input.requester, input.requestParams, "", interactionRequirements{
  			AuthenticationRequired:   true,
@@ -77,16 +77,16 @@ index 520aa2dc..f46e059c 100644
  			AccountSelectionRequired: prompt.has("select_account"),
  			ConsentRequired:          prompt.has("consent"),
  		})
-@@ -386,7 +386,7 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
+@@ -392,7 +392,7 @@ func (s *authorizationService) resolveRequirements(ctx context.Context, req auth
  
  	requirements := interactionRequirements{
- 		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, req.client.SkipConsent, req.prompt),
+ 		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, skipsConsent(req.client.Client, audience), req.prompt),
 -		ReauthenticationRequired: req.prompt.has("login") || req.client.RequiresReauthentication || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
 +		ReauthenticationRequired: req.prompt.has("login") || req.client.RequiresReauthentication || req.client.RequiresFreshPasskey() || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
  		AccountSelectionRequired: req.prompt.has("select_account"),
  		AuthenticationRequired:   false,
  	}
-@@ -425,11 +425,24 @@ func (s *authorizationService) buildAuthorizedSession(req authorizeRequest, inte
+@@ -431,11 +431,24 @@ func (s *authorizationService) buildAuthorizedSession(req authorizeRequest, inte
  		requestedAt = req.now
  	}
  
@@ -112,7 +112,7 @@ index 520aa2dc..f46e059c 100644
  // interactionRequestQuery returns the authorize parameters stored for the interaction
  // session, so the handler can rebuild the re-entry request server-side.
  func (s *authorizationService) interactionRequestQuery(ctx context.Context, interactionID string) (query url.Values, err error) {
-@@ -754,6 +767,9 @@ func (s *authorizationService) completeReauthenticationStep(ctx context.Context,
+@@ -760,6 +773,9 @@ func (s *authorizationService) completeReauthenticationStep(ctx context.Context,
  	if reauthenticationToken == "" {
  		return apperror.MissingField("reauthenticationToken")
  	}
@@ -122,17 +122,17 @@ index 520aa2dc..f46e059c 100644
  	reauthenticatedAt, err := s.reauth.ConsumeReauthenticationToken(ctx, dbFromContext(ctx, s.db), reauthenticationToken, userID)
  	if err != nil {
  		return err
-@@ -873,7 +889,7 @@ func (s *authorizationService) interactionRequirementsForUser(ctx context.Contex
+@@ -879,7 +895,7 @@ func (s *authorizationService) interactionRequirementsForUser(ctx context.Contex
  
  	return interactionRequirements{
- 		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, interactionSession.Client.SkipConsent, prompt),
+ 		ConsentRequired:          consentRequired(hasAlreadyAuthorizedClient, skipsConsent(interactionSession.Client, audience), prompt),
 -		ReauthenticationRequired: prompt.has("login") || interactionSession.Client.RequiresReauthentication || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
 +		ReauthenticationRequired: prompt.has("login") || interactionSession.Client.RequiresReauthentication || interactionSession.Client.RequiresFreshPasskey() || maxAgeReauthenticationRequired || grantsAdminAccess(audience, grantedScopes),
  		AccountSelectionRequired: prompt.has("select_account"),
  		AuthenticationRequired:   false,
  	}, nil
 diff --git a/backend/internal/oidc/client.go b/backend/internal/oidc/client.go
-index f61cc2cd..3ea3c163 100644
+index 178338ca..7ff99f70 100644
 --- a/backend/internal/oidc/client.go
 +++ b/backend/internal/oidc/client.go
 @@ -49,6 +49,10 @@ func (c Client) GetRedirectURIs() []string {
@@ -161,7 +161,7 @@ index f61cc2cd..3ea3c163 100644
  
  func (c Client) IsPublic() bool {
 diff --git a/backend/internal/oidc/discovery_handler.go b/backend/internal/oidc/discovery_handler.go
-index 05ccfbec..a2a8d678 100644
+index bf68839b..e2264a3b 100644
 --- a/backend/internal/oidc/discovery_handler.go
 +++ b/backend/internal/oidc/discovery_handler.go
 @@ -99,6 +99,7 @@ func (h *discoveryHandler) computeServerMetadata(ctx context.Context) ([]byte, e
@@ -174,7 +174,7 @@ index 05ccfbec..a2a8d678 100644
  		"subject_types_supported":                        []string{"public"},
 diff --git a/backend/internal/oidc/fresh_passkey_usl_test.go b/backend/internal/oidc/fresh_passkey_usl_test.go
 new file mode 100644
-index 00000000..1ace2626
+index 00000000..b7a6d814
 --- /dev/null
 +++ b/backend/internal/oidc/fresh_passkey_usl_test.go
 @@ -0,0 +1,166 @@
@@ -188,7 +188,7 @@ index 00000000..1ace2626
 +	"testing"
 +	"time"
 +
-+	"github.com/pocket-id/fosite"
++	"github.com/pocket-id/fosite/v2"
 +	"github.com/stretchr/testify/require"
 +	"gorm.io/gorm"
 +
@@ -392,10 +392,10 @@ index 00000000..a12d3b45
 +	require.False(t, consumedAt.IsZero())
 +}
 diff --git a/backend/internal/webauthn/service.go b/backend/internal/webauthn/service.go
-index b48f2d79..9126005d 100644
+index ac7dbdb9..0c64f1bd 100644
 --- a/backend/internal/webauthn/service.go
 +++ b/backend/internal/webauthn/service.go
-@@ -548,7 +548,7 @@ func (s *Service) CreateReauthenticationTokenWithSession(ctx context.Context, pr
+@@ -565,7 +565,7 @@ func (s *Service) CreateReauthenticationTokenWithSession(ctx context.Context, pr
  		tx.Rollback()
  	}()
  
@@ -404,7 +404,7 @@ index b48f2d79..9126005d 100644
  	if err != nil {
  		return "", err
  	}
-@@ -619,7 +619,7 @@ func (s *Service) CreateReauthenticationTokenWithWebauthn(ctx context.Context, s
+@@ -636,7 +636,7 @@ func (s *Service) CreateReauthenticationTokenWithWebauthn(ctx context.Context, s
  	}
  
  	// Create reauthentication token
@@ -413,7 +413,7 @@ index b48f2d79..9126005d 100644
  	if err != nil {
  		return "", err
  	}
-@@ -724,11 +724,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
+@@ -741,11 +741,13 @@ func (s *Service) ConsumeReauthenticationToken(ctx context.Context, tx *gorm.DB,
  	return reauthToken.CreatedAt.UTC(), nil
  }
  

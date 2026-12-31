@@ -5,6 +5,7 @@ from markupsafe import Markup, escape
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.misc import clean_context
 
 from ..exceptions import AgentPolicyAccessError
 
@@ -16,6 +17,13 @@ _TAG_NAMES = {
     "feature_request": ("MCP", "Agent Feedback", "Feature"),
     "documentation_gap": ("MCP", "Agent Feedback", "Docs"),
     "usability": ("MCP", "Agent Feedback"),
+}
+# Category of the card on a product feedback board (usl_feedback).
+_BOARD_CATEGORIES = {
+    "bug": "bug",
+    "feature_request": "improvement",
+    "documentation_gap": "improvement",
+    "usability": "ux",
 }
 _FEEDBACK_FIELDS = frozenset(
     {
@@ -99,14 +107,26 @@ class UslAgentFeedback(models.Model):
 
         project_id = self._feedback_destination_id("USL_MCP_FEEDBACK_PROJECT_ID")
         stage_id = self._feedback_destination_id("USL_MCP_FEEDBACK_STAGE_ID")
+        # The operator configures the destination by ID, and the caller cannot
+        # choose it. Names stay free to change. The stage must list the project,
+        # so a wrong pair of IDs is refused instead of filing in another board.
         project = self.env["project.project"].sudo().browse(project_id).exists()
         stage = self.env["project.task.type"].sudo().browse(stage_id).exists()
-        if not project or not project.active or project.name != "[DEV] Odoo MCP":
+        if not project or not project.active:
             raise UserError(_("The configured MCP feedback project is unavailable."))
-        if not stage or stage.name.strip().casefold() != "inbox":
-            raise UserError(_("The configured MCP feedback Inbox stage is unavailable."))
-        if stage.project_ids and project not in stage.project_ids:
+        if not stage or not stage.active:
+            raise UserError(_("The configured MCP feedback stage is unavailable."))
+        if project not in stage.project_ids:
             raise UserError(_("The configured MCP feedback stage does not belong to the project."))
+        # usl_feedback is optional here. Its boards accept only cards with a
+        # reporter, and its own create path files them on the shipped board only.
+        on_feedback_board = "usl_feedback_project" in project._fields and project.usl_feedback_project
+        if on_feedback_board and project != self.env.ref(
+            "usl_feedback.project_product_feedback", raise_if_not_found=False,
+        ):
+            raise UserError(
+                _("The configured MCP feedback project is a feedback board, but not the Product Feedback board."),
+            )
 
         correlation_id = _bounded_text(feedback, "correlation_id", maximum=128) or "unknown"
         submitted_at = fields.Datetime.now()
@@ -148,15 +168,31 @@ class UslAgentFeedback(models.Model):
         tags = self.env["project.tags"].sudo().search(
             [("name", "in", list(_TAG_NAMES[category]))],
         )
-        task = self.env["project.task"].with_user(agent.user_id).sudo().create(
-            {
-                "name": f"[Agent feedback] {title}",
-                "project_id": project.id,
-                "stage_id": stage.id,
-                "description": description,
-                "tag_ids": [Command.set(tags.ids)],
-            },
+        values = {
+            "name": f"[Agent feedback] {title}",
+            "project_id": project.id,
+            "stage_id": stage.id,
+            "description": description,
+            "tag_ids": [Command.set(tags.ids)],
+            # Project assigns the creator by default, and an assignee can read
+            # and change the task on a board that is closed to them.
+            "user_ids": [],
+        }
+        if on_feedback_board:
+            values["usl_feedback_category"] = _BOARD_CATEGORIES[category]
+        # The caller controls the RPC context, so its defaults must not reach
+        # this elevated create, and it must not select the feedback path.
+        task = (
+            self.env["project.task"]
+            .with_user(agent.user_id)
+            .with_context(clean_context(self.env.context))
+            .with_context(usl_feedback_direct_create=on_feedback_board)
+            .sudo()
+            .create(values)
         )
+        if not on_feedback_board:
+            # Project also subscribes the creator, and a follower can read the task.
+            task.message_unsubscribe(partner_ids=agent.user_id.partner_id.ids)
         task.message_post(
             body=Markup("<p><strong>[agent-feedback]</strong> Submitted by %s.</p>")
             % escape(agent.name),
@@ -174,6 +210,6 @@ class UslAgentFeedback(models.Model):
     @api.model
     def _feedback_destination_id(self, name):
         value = os.getenv(name, "").strip()
-        if not value.isdigit() or int(value) <= 0:
+        if not value.isdecimal() or int(value) <= 0:
             raise UserError(_("The MCP feedback destination is not configured."))
         return int(value)
