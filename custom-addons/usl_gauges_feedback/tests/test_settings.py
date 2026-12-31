@@ -4,7 +4,7 @@ from odoo.modules.module import get_module_path
 from odoo.tests import TransactionCase, tagged
 
 from .common import IntakeFixture
-from odoo.addons.usl_gauges_feedback.models.intake_settings import ENABLED_KEY
+from odoo.addons.usl_gauges_feedback.models.intake_settings import ENABLED_KEY, service_identity
 
 
 @tagged("post_install", "-at_install", "usl_gauges_feedback")
@@ -30,6 +30,30 @@ class TestSettings(IntakeFixture, TransactionCase):
                        {"gauges_feedback_firebase_project": "Not A Project"}):
             with self.subTest(values), self.assertRaises(ValidationError):
                 self.save(gauges_feedback_enabled=True, **values)
+
+    def test_only_the_opening_creates_the_service_identity(self):
+        self.service.unlink()
+        users = self.env["res.users"].with_context(active_test=False)
+        before = users.search([])
+        receipt = self.env["usl.gauges.feedback.receipt"]
+        self.assertFalse(receipt._policy())
+        self.save(gauges_feedback_enabled=False)
+        self.assertEqual(users.search([]), before)
+        self.save(gauges_feedback_enabled=True)
+        service = service_identity(self.env)
+        self.assertEqual(users.search([]) - before, service)
+        self.assertFalse(service.active)
+        self.assertEqual(service.company_ids, self.env.ref("base.main_company"))
+        self.assertEqual(service.all_group_ids, self.env.ref("usl_gauges_feedback.group_intake"))
+        self.assertTrue(receipt._policy())
+        self.save(gauges_feedback_enabled=False)
+        self.save(gauges_feedback_enabled=True)
+        self.assertEqual(users.search([]) - before, service)
+
+    def test_an_upgrade_keeps_the_service_identity(self):
+        record = self.env["ir.model.data"].search([("module", "=", "usl_gauges_feedback"), ("name", "=", "user_intake")])
+        self.assertEqual(record.res_id, self.service.id)
+        self.assertTrue(record.noupdate)
 
     def test_caps_are_positive(self):
         for name in ("gauges_feedback_account_hour", "gauges_feedback_account_day", "gauges_feedback_total_day"):

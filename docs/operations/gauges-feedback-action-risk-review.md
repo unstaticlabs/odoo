@@ -17,7 +17,7 @@ that anybody can create. The token limits abuse. It does not make the text true.
 | P1 | Closed by default. Closed also if the board or the Firebase project is missing. Refused before the body is read | `controllers/main.py::_admit` |
 | P2 | RS256 token, exact project, exact issuer, dates, Google's public keys only | `services/firebase.py` |
 | P3 | Closed field list. The board and column come from settings, in a clean context | `services/submission.py`, `models/receipt.py` |
-| P4 | No Odoo session. An inactive identity with one group adds cards to one board | `security/` |
+| P4 | No Odoo session. An inactive identity with one group adds cards to one board. Odoo creates it when a person first opens the entry point | `security/`, `models/intake_settings.py` |
 | P5 | One plain JPEG, checked before the reader opens it, written again | `services/jpeg.py` |
 | P6 | Bounded text without control, direction or hidden characters, escaped | `services/submission.py`, `models/receipt.py` |
 | P7 | The tag and the first line of the card say that the author is not verified | `models/receipt.py` |

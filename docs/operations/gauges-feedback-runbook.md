@@ -77,7 +77,10 @@ reads Google's public keys there and calls no other address.
 4. In **Gauges App**, choose the board and enter the Firebase project ID.
 5. Check the limits. The defaults are 3 for each account and hour, 10 for each
    account and day, and 50 for each UTC day in total.
-6. Select **Gauges App Feedback** and save.
+6. Select **Gauges App Feedback** and save. The first time, Odoo also creates the
+   inactive user `usl-gauges-feedback-intake`, which writes the cards. The module
+   does not create it during an installation, because the release check refuses an
+   upgrade that adds a user.
 7. Send one feedback from the app. Check the card, its tag and its image.
 
 ## Respond to abuse

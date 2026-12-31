@@ -5,16 +5,6 @@
         <field name="comment">Technical identity of the entry point. Give it to no person.</field>
     </record>
 
-    <!-- Inactive, so that nobody can sign in with it. It has no other group,
-         so it can do only what the rules below allow. -->
-    <record id="user_intake" model="res.users" context="{'no_reset_password': True}">
-        <field name="name">Gauges app feedback</field>
-        <field name="login">usl-gauges-feedback-intake</field>
-        <field name="password"/>
-        <field name="group_ids" eval="[Command.set([ref('usl_gauges_feedback.group_intake')])]"/>
-        <field name="active" eval="False"/>
-    </record>
-
     <record id="rule_intake_project" model="ir.rule">
         <field name="name">Gauges feedback: its board only</field>
         <field name="model_id" ref="project.model_project_project"/>
