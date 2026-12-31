@@ -49,6 +49,25 @@ msgstr "Une fiche n’apparaît qu’une fois par canvas."
 
 #. module: usl_knowledge
 #. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "Ask for 1 to %s items of a canvas at a time."
+msgstr "Demandez de 1 à %s éléments d’un canvas à la fois."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "The canvas service could not read this canvas. Try again in a moment."
+msgstr ""
+"Le service des canvas n’a pas pu lire ce canvas. Réessayez dans un instant."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "The canvas service does not answer. Try again in a moment."
+msgstr "Le service des canvas ne répond pas. Réessayez dans un instant."
+
+#. module: usl_knowledge
+#. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
 "There is already a repository for all projects. Remove it first: %s."
@@ -1030,6 +1049,29 @@ msgstr ""
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "The project no longer has the milestone of this zone."
 msgstr "Le projet n’a plus le jalon de cette zone."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid ""
+"This canvas cannot be read right now: its file has just moved, or holds "
+"something that no canvas can show. Try again in a moment."
+msgstr ""
+"Ce canvas ne peut pas être lu pour l’instant : son fichier vient de changer "
+"de place, ou contient quelque chose qu’aucun canvas ne peut montrer. "
+"Réessayez dans un instant."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This canvas does not exist, or you may not open it."
+msgstr "Ce canvas n’existe pas, ou vous ne pouvez pas l’ouvrir."
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This cursor does not come from a page of a canvas."
+msgstr "Ce curseur ne vient pas d’une page d’un canvas."
 
 #. module: usl_knowledge
 #. odoo-python

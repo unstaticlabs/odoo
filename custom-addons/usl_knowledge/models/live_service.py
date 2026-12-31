@@ -93,6 +93,33 @@ def move(env, old, path, edits, **said):
         raise UserError(_("The notes service could not do this, so nothing changed. Try again in a moment."))
 
 
+def read(canvas):
+    """What a canvas says now, also what people on it have not saved yet.
+
+    Call it once Odoo has checked who asks. The pass only reads this one canvas, for a minute,
+    and never leaves Odoo: the live service takes it on no other route.
+    """
+    url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
+    if not url:
+        raise UserError(_("Live canvases are not set up on this server."))
+    token = _sign(canvas.env, {"aud": "read", "path": canvas.path}, NOTICE_SECONDS)
+    try:
+        answer = requests.post(f"{url.rstrip('/')}/read", data=token, timeout=(3, 30))
+    except requests.RequestException as error:
+        _logger.warning("The live service did not read a canvas: %s", error)
+        raise UserError(_("The canvas service does not answer. Try again in a moment.")) from error
+    if answer.status_code == 409:
+        raise UserError(_("This canvas cannot be read right now: its file has just moved, or holds something that no canvas can show. Try again in a moment."))
+    try:
+        said = answer.json() if answer.ok else None
+    except ValueError:
+        said = None
+    if not isinstance(said, dict) or not all(isinstance(said.get(kind), list) for kind in ("nodes", "edges")):
+        _logger.warning("The live service could not read a canvas: %s", answer.status_code)
+        raise UserError(_("The canvas service could not read this canvas. Try again in a moment."))
+    return said
+
+
 def _send(url, notices):
     for event, token in notices:
         try:

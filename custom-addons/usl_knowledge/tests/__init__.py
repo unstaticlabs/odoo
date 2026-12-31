@@ -7,3 +7,4 @@ from . import test_canvas_view
 from . import test_note
 from . import test_search
 from . import test_plan
+from . import test_canvas_read
