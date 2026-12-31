@@ -73,7 +73,9 @@ reads Google's public keys there and calls no other address.
 
 1. Test on staging first, with a test account of the app.
 2. Check who can read the board. A card can hold the e-mail address of a user.
-3. Sign in as an administrator and open **Project > Configuration > Settings**.
+3. Sign in as an administrator and open **Project > Configuration > Settings**. This
+   administrator also needs **Irreversible Actions**, because Odoo protects each
+   stored setting and the creation of a user.
 4. In **Gauges App**, choose the board and enter the Firebase project ID.
 5. Check the limits. The defaults are 3 for each account and hour, 10 for each
    account and day, and 50 for each UTC day in total.
@@ -88,8 +90,8 @@ reads Google's public keys there and calls no other address.
 Odoo refuses requests above a limit. It also plans one activity a day, for each
 kind of limit, for the manager of the board. Odoo sends no e-mail for it.
 
-1. Clear **Gauges App Feedback** and save. The next request gets
-   `503 unavailable`, and Odoo reads no body.
+1. As an administrator with **Irreversible Actions**, clear **Gauges App Feedback**
+   and save. The next request gets `503 unavailable`, and Odoo reads no body.
 2. Look at the new cards. Archive or delete the ones that are abuse.
 3. If the requests continue, block the path at the gateway.
 

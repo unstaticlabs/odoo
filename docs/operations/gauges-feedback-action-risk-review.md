@@ -36,6 +36,9 @@ PostgreSQL transactions that commit.
 - The controller runs the register as superuser. The register and the counters
   are read-only for administrators, and no other group can read them.
 - The card is written without superuser rights, as the service identity.
+- The first opening creates the service identity. The guards of the stored
+  settings and of `res.users.create` stay in force, so a person needs
+  **Irreversible Actions** to open or close the entry point.
 - The attachment uses superuser rights for one creation, because native Odoo
   requires write access to the card. Its name, type and card are fixed.
 - The signal uses superuser rights to add one activity for the board manager.

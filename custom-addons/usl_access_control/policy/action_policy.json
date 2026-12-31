@@ -224475,7 +224475,7 @@
       "domain": "projects",
       "evidence_id": "gauges-feedback-intake-20261224",
       "id": "gauges-feedback.settings",
-      "rationale": "Runs inside the native settings form, which only administrators can apply. Superuser access is limited to the board flag, to the companies of the service identity and to its creation. That identity takes no value from the form: it is inactive, has no password and has only the group of the entry point.",
+      "rationale": "Runs inside the native settings form, which only administrators can apply. Superuser access is limited to the board flag, to the companies of the service identity and to its creation. That identity takes no value from the form: it is inactive, has no password and has only the group of the entry point. The caller keeps its uid, so the protected guards of ir.config_parameter and res.users.create refuse the opening to an administrator without Irreversible Actions.",
       "reviewed_digests": {
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:_create_service_identity:sudo:1": "c769adbd0f1cb11e62d1b1ab45ae9e2e799e2570028f68b22df781ddaa316744",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:1": "27c06081eab74c34476825611a968da8e79d061ff03ca219077c11b0d733fb8b",

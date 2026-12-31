@@ -1,7 +1,7 @@
 """P1: a person opens the entry point, with complete settings."""
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.modules.module import get_module_path
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 from .common import IntakeFixture
 from odoo.addons.usl_gauges_feedback.models.intake_settings import ENABLED_KEY, service_identity
@@ -49,6 +49,28 @@ class TestSettings(IntakeFixture, TransactionCase):
         self.save(gauges_feedback_enabled=False)
         self.save(gauges_feedback_enabled=True)
         self.assertEqual(users.search([]) - before, service)
+
+    def test_the_opening_needs_the_irreversible_actions_right(self):
+        capability = self.env.ref("usl_access_control.group_irreversible_actions", raise_if_not_found=False)
+        if not capability:
+            self.skipTest("usl_access_control is not installed")
+        self.service.unlink()
+        administrator = new_test_user(
+            self.env, "gauges.administrator", groups="base.group_system,project.group_project_manager")
+        Settings = self.env["res.config.settings"].with_user(administrator)
+        with self.assertRaises(AccessError):
+            Settings.create({"gauges_feedback_enabled": True}).set_values()
+        self.assertFalse(service_identity(self.env))
+        administrator.group_ids += capability
+        Settings.create({"gauges_feedback_enabled": True}).set_values()
+        service = service_identity(self.env)
+        self.assertTrue(service)
+        self.assertFalse(service.active)
+        self.assertTrue(self.env["usl.gauges.feedback.receipt"]._policy())
+        # The product protects each stored setting, so the closing needs the right too.
+        administrator.group_ids -= capability
+        with self.assertRaises(AccessError):
+            Settings.create({"gauges_feedback_enabled": False}).set_values()
 
     def test_an_upgrade_keeps_the_service_identity(self):
         record = self.env["ir.model.data"].search([("module", "=", "usl_gauges_feedback"), ("name", "=", "user_intake")])
