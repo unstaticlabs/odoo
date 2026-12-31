@@ -860,3 +860,37 @@ test(`the default filters of a stale property link keep their context`, async ()
     expect(await facets()).toEqual(["As pie"]);
     expect(mode()).toBe("pie");
 });
+
+/** Only a date property gets the default interval of the search; a date field keeps its row. */
+test(`rows by a plain date field keep their interval after a refresh`, async () => {
+    const { search, pivot } = Kettle._views;
+    Kettle._views.search = search.replace("'group_by': 'day'", "'group_by': 'day:week'");
+    Kettle._views.pivot = `<pivot><field name="day" type="row"/></pivot>`;
+    try {
+        await openAction(13);
+        expect(rows()).toEqual(["Total", "March 2019"]);
+        await contains(".o_pivot tbody th:contains(March 2019)").click();
+        await contains(".o-dropdown--menu .o_menu_item:contains(Foo)").click();
+        await animationFrame();
+        expect(rows()).toEqual(["Total", "March 2019", "yop"]);
+        const before = getURLGroupBy();
+        expect(before).toEqual(["day", "foo"]);
+        await reopenURL();
+        expect(".o_notification").toHaveCount(0);
+        expect(rows()).toInclude("March 2019");
+        expect(rows()).not.toInclude("W10 2019");
+        expect(getURLGroupBy()).toEqual(before);
+    } finally {
+        Object.assign(Kettle._views, { search, pivot });
+    }
+});
+
+for (const [label, groupBy] of [["cut short", '["foo"'], ["null", "null"]]) {
+    test(`a grouping ${label} beside a valid domain still warns`, async () => {
+        const domain = encodeURIComponent('[["foo","=","yop"]]');
+        await openLink(11, {}, `&domain=${domain}&groupBy=${encodeURIComponent(groupBy)}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Warning: Not all shared filters applied");
+    });
+}
