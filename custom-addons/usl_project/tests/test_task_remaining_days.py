@@ -19,6 +19,12 @@ class TestTaskRemainingDays(TransactionCase):
             with self.subTest(view=xmlid):
                 self.assertEqual(self._deadline_widgets(xmlid), ["usl_task_remaining_days"])
 
+    def test_only_the_task_card_view_sets_the_45_day_deadline(self):
+        views = self.env["ir.ui.view"].with_context(active_test=False).search(
+            [("arch_db", "like", "usl_task_remaining_days")]
+        )
+        self.assertEqual(views, self.env.ref("usl_project.project_task_kanban_remaining_days"))
+
     def test_other_task_views_keep_the_native_deadline(self):
         xmlids = [
             "project.view_task_tree2",

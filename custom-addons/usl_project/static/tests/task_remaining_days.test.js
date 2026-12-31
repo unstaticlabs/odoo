@@ -1,6 +1,6 @@
 import { expect, test } from "@odoo/hoot";
 import { queryAllTexts, queryOne } from "@odoo/hoot-dom";
-import { mockDate } from "@odoo/hoot-mock";
+import { mockDate, mockTimeZone } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { defineModels, fields, models, mountView, serverState } from "@web/../tests/web_test_helpers";
 import "../src/task_remaining_days";
@@ -13,11 +13,18 @@ class DeadlineTask extends models.Model {
     date_deadline = fields.Date();
 }
 
-defineMailModels();
-defineModels([DeadlineTask]);
+// The task deadline is a date and time; days are counted in the user's zone.
+class DeadlineMoment extends models.Model {
+    _name = "deadline.moment";
+    name = fields.Char();
+    date_deadline = fields.Datetime();
+}
 
-function setDeadlines(deadlines) {
-    DeadlineTask._records = deadlines.map((date, index) => ({
+defineMailModels();
+defineModels([DeadlineTask, DeadlineMoment]);
+
+function setDeadlines(deadlines, Model = DeadlineTask) {
+    Model._records = deadlines.map((date, index) => ({
         id: index + 1, name: `Synthetic task ${index + 1}`, date_deadline: date,
     }));
 }
@@ -29,8 +36,8 @@ function kanbanArch(widget) {
     </t></templates></kanban>`;
 }
 
-async function mountKanban(widget = "usl_task_remaining_days") {
-    await mountView({ type: "kanban", resModel: "deadline.task", arch: kanbanArch(widget) });
+async function mountKanban(widget = "usl_task_remaining_days", resModel = "deadline.task") {
+    await mountView({ type: "kanban", resModel, arch: kanbanArch(widget) });
 }
 
 function deadlineTexts() {
@@ -88,7 +95,22 @@ test("today, past deadlines and empty deadlines keep the native text and colours
     expect(deadlineDiv(0)).toHaveClass(["fw-bold", "text-warning"]);
     expect(deadlineDiv(1)).toHaveClass(["fw-bold", "text-danger"]);
     expect(deadlineDiv(2)).toHaveClass(["fw-bold", "text-danger"]);
-    expect(deadlineDiv(4)).not.toHaveClass(["fw-bold", "text-warning", "text-danger"]);
+    // A list would pass as soon as one class is missing: check each one.
+    for (const className of ["fw-bold", "text-warning", "text-danger"]) {
+        expect(deadlineDiv(4)).not.toHaveClass(className);
+    }
+});
+
+test("a date-time deadline turns from 45 to 46 days at local midnight", async () => {
+    mockTimeZone(2);
+    mockDate("2017-10-08 15:35:11");
+    setDeadlines([
+        "2017-11-21 22:10:00", // 22 Nov 00:10 local: +45
+        "2017-11-22 21:50:00", // 22 Nov 23:50 local: +45
+        "2017-11-22 22:10:00", // 23 Nov 00:10 local: +46
+    ], DeadlineMoment);
+    await mountKanban("usl_task_remaining_days", "deadline.moment");
+    expect(deadlineTexts()).toEqual(["In 45 days", "In 45 days", "Next month"]);
 });
 
 test("the exact date stays in the tooltip and the native field class stays", async () => {
