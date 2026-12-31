@@ -20,6 +20,7 @@ from .intake_settings import (
     FIREBASE_PROJECT_KEY,
     TOTAL_DAY_DEFAULT,
     TOTAL_DAY_KEY,
+    service_identity,
 )
 
 _logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ class GaugesFeedbackReceipt(models.Model):
             return None
         firebase_project = settings.get_str(FIREBASE_PROJECT_KEY)
         board = self.env["project.project"].sudo().search([("usl_gauges_feedback_board", "=", True)], limit=1)
-        if not board or not firebase.PROJECT_PATTERN.fullmatch(firebase_project):
+        if not board or not service_identity(self.env) or not firebase.PROJECT_PATTERN.fullmatch(firebase_project):
             return None
         return Policy(
             board.id,
@@ -166,7 +167,7 @@ class GaugesFeedbackReceipt(models.Model):
 
     @api.model
     def _create_card(self, submission, account, image, policy):
-        service = self.env.ref("usl_gauges_feedback.user_intake")
+        service = service_identity(self.env)
         board = self.env["project.project"].sudo().browse(policy.project_id)
         # A narrow identity without superuser rights writes the card, so its
         # access rules limit what a defect in this module can reach. The clean

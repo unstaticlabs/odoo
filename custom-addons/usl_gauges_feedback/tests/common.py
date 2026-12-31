@@ -18,6 +18,8 @@ from odoo.addons.usl_gauges_feedback.models.intake_settings import (
     ENABLED_KEY,
     FIREBASE_PROJECT_KEY,
     TOTAL_DAY_KEY,
+    _create_service_identity,
+    service_identity,
 )
 from odoo.addons.usl_gauges_feedback.services import firebase
 
@@ -132,7 +134,7 @@ class IntakeFixture:
         cls.parameters.set_int(ACCOUNT_DAY_KEY, 10)
         cls.parameters.set_int(TOTAL_DAY_KEY, 50)
         cls.env["usl.gauges.feedback.day"].search([]).unlink()
-        cls.service = cls.env.ref("usl_gauges_feedback.user_intake")
+        cls.service = service_identity(cls.env) or _create_service_identity(cls.env)
 
     def start_google(self):
         firebase.forget_keys()

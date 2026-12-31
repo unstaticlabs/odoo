@@ -17,7 +17,7 @@ that anybody can create. The token limits abuse. It does not make the text true.
 | P1 | Closed by default. Closed also if the board or the Firebase project is missing. Refused before the body is read | `controllers/main.py::_admit` |
 | P2 | RS256 token, exact project, exact issuer, dates, Google's public keys only | `services/firebase.py` |
 | P3 | Closed field list. The board and column come from settings, in a clean context | `services/submission.py`, `models/receipt.py` |
-| P4 | No Odoo session. An inactive identity with one group adds cards to one board | `security/` |
+| P4 | No Odoo session. An inactive identity with one group adds cards to one board. Odoo creates it when a person first opens the entry point | `security/`, `models/intake_settings.py` |
 | P5 | One plain JPEG, checked before the reader opens it, written again | `services/jpeg.py` |
 | P6 | Bounded text without control, direction or hidden characters, escaped | `services/submission.py`, `models/receipt.py` |
 | P7 | The tag and the first line of the card say that the author is not verified | `models/receipt.py` |
@@ -36,6 +36,9 @@ PostgreSQL transactions that commit.
 - The controller runs the register as superuser. The register and the counters
   are read-only for administrators, and no other group can read them.
 - The card is written without superuser rights, as the service identity.
+- The first opening creates the service identity. The guards of the stored
+  settings and of `res.users.create` stay in force, so a person needs
+  **Irreversible Actions** to open or close the entry point.
 - The attachment uses superuser rights for one creation, because native Odoo
   requires write access to the card. Its name, type and card are fixed.
 - The signal uses superuser rights to add one activity for the board manager.

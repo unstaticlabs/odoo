@@ -21,7 +21,8 @@ of fields and at most one JPEG.
 
 - Odoo checks the token with Google's public keys. It stores no secret.
 - An inactive user in a new group writes the card. That user can read one board
-  and add cards to it. It cannot change or delete a card.
+  and add cards to it. It cannot change or delete a card. Odoo creates the user
+  when a person first opens the route, not during the installation.
 - A Python parser accepts one plain JPEG and removes its metadata before Pillow
   reads it. Odoo keeps only the image that it wrote again.
 - A register holds one row for each reference. The register row, the counters,
