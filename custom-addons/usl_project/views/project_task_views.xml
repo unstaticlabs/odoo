@@ -157,4 +157,14 @@
             </field>
         </field>
     </record>
+    <record id="project_task_kanban_remaining_days" model="ir.ui.view">
+        <field name="name">project.task.kanban.remaining.days</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//t[@t-name='card']//field[@name='date_deadline']" position="attributes">
+                <attribute name="widget">usl_task_remaining_days</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>
