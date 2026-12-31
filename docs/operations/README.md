@@ -27,6 +27,7 @@ activation or domain-specific response:
 - [Sign](sign-runbook.md)
 - [Odoo MCP](odoo-mcp.md)
 - [Personal Gemini](personal-gemini-runbook.md)
+- [Gauges app feedback](gauges-feedback-runbook.md)
 - [Shine bank export](shine-bank-export-runbook.md)
 - [Importing channel exports](b2c-channel-imports.md)
 - [Rolling out the money-handler statements](b2c-statements-rollout-runbook.md)
