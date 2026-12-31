@@ -34,10 +34,11 @@ patch(SearchModel.prototype, {
         const specs = parseJSON(urlGroupBy, []);
         const items = Object.values(this.searchItems);
         // The search offers no group for some properties (html, separator): the server refuses them.
-        const isOffered = (name) =>
-            this.searchViewFields[name.split(".")[0]]?.type !== "properties" ||
-            !name.includes(".") ||
-            items.some((i) => ["groupBy", "dateGroupBy"].includes(i.type) && i.fieldName === name);
+        // Read the type of the property, not its group: the task board adds none before this.
+        const isOffered = (name) => {
+            const field = this.searchViewFields[name];
+            return !field?.relatedPropertyField || !["html", "separator"].includes(field.type);
+        };
         const isDateOrField = (name) =>
             items.every((i) => !i.isProperty || i.fieldName !== name || i.type === "dateGroupBy");
         const isKnown = (spec) =>
