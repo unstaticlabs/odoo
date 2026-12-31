@@ -742,17 +742,42 @@ test(`a link grouped by a deleted property opens the default view and says so`, 
 test(`a link grouped by a property opens the default view when the properties cannot be read`, async () => {
     answerPropertyGroups();
     offerPropertyGroups();
-    onRpc("report.kettle", "web_search_read", ({ kwargs }) => {
-        if ("details_definition" in kwargs.specification) {
-            throw makeServerError({ type: "AccessError", message: "No access" });
-        }
-    });
+    refusePropertyDefinitions();
     await openLink(11, {}, `&groupBy=${encodeURIComponent('["details.label"]')}`);
     expect(".o_error_dialog").toHaveCount(0);
     expect(".o_notification").toHaveText("Shared filters couldn't be applied");
     expect(await facets()).toEqual([]);
     expect(reads.at(-1).groupby).toEqual([]);
 });
+
+/** Property definitions that the person cannot read anymore. */
+function refusePropertyDefinitions() {
+    onRpc("report.kettle", "web_search_read", ({ kwargs }) => {
+        if ("details_definition" in kwargs.specification) {
+            throw makeServerError({ type: "AccessError", message: "No access" });
+        }
+    });
+}
+
+for (const [label, spec, refuse] of [
+    ["names a deleted property", "details.gone", false],
+    ["cannot read the properties", "details.label", true],
+]) {
+    test(`a pivot link that ${label} opens the default rows and says so once`, async () => {
+        const groupings = answerPropertyGroups();
+        offerPropertyGroups();
+        if (refuse) {
+            refusePropertyDefinitions();
+        }
+        await openLink(12, {}, `&groupBy=${encodeURIComponent(JSON.stringify([spec]))}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(rows()).toEqual(["Total", "Fifth", "First", "Fourth", "Second", "Third"]);
+        expect([...groupings.flat(), ...reads.flatMap((read) => read.groupby)]).not.toInclude(spec);
+        expect(decodeURIComponent(url().search)).not.toInclude("details.");
+    });
+}
 
 test(`the default filters of a stale property link keep their context`, async () => {
     answerPropertyGroups();
