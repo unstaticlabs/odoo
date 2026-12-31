@@ -3,6 +3,8 @@
 The core search loads the property definitions before it reads a grouping by a property, for every
 view. A fresh list does not load the bundle of the graph and the pivot, so the checks of a grouping
 by a property must load with every view. A unit test cannot show this: its bundle loads them all.
+The project task board restores such a grouping through its own scoped call: these checks must
+keep it.
 """
 
 import json
@@ -13,8 +15,7 @@ from odoo.tests import HttpCase, new_test_user, tagged
 
 CHECK = """
 (async () => {
-    const { outcome, property } = %s;
-    const view = ".o_list_view .o_list_table";
+    const { outcome, property, view, group } = %s;
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const texts = (selector) =>
         [...document.querySelectorAll(selector)].map((node) => node.textContent.trim());
@@ -31,7 +32,7 @@ CHECK = """
     const actual = {
         opened: Boolean(document.querySelector(view)),
         facets: texts(".o_searchview_facet .o_facet_values"),
-        groups: texts(".o_group_header .o_group_name"),
+        groups: group ? texts(group) : null,
         groupBy: groupBy && JSON.parse(groupBy),
     };
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -41,7 +42,7 @@ CHECK = """
         actual.opened &&
         (outcome === "grouped"
             ? same(actual.facets, ["Due: Month"]) &&
-              actual.groups[0] === "March 2019" &&
+              (!group || actual.groups[0] === "March 2019") &&
               same(actual.groupBy, [property + ":month"])
             : actual.facets.includes("Open") &&
               !actual.facets.some((facet) => facet.startsWith("Due")) &&
@@ -67,9 +68,13 @@ CASES = [
     ("an interval on a property that is not a date", [f"{LABEL}:month"], "default"),
     ("a property that the search offers no group for", [NOTE], "default"),
 ]
+# The kanban of the task action is the project task board, with its own scoped restore.
+BOARD_CASES = [CASES[0], CASES[1], CASES[4]]
+LIST = (".o_list_view .o_list_table", ".o_group_header .o_group_name")
+BOARD = (".o_kanban_view .o_kanban_renderer", None)
 
 
-class UrlGroupByListCase:
+class UrlGroupByCase:
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -102,24 +107,38 @@ class UrlGroupByListCase:
             ],
         })
 
-    def _check_cases(self):
-        for label, group_by, outcome in CASES:
+    def _check(self, path, cases, view_and_group):
+        view, group = view_and_group
+        for label, group_by, outcome in cases:
             with self.subTest(label):
-                url = f"/odoo/action-{self.action.id}?groupBy={quote(json.dumps(group_by))}"
-                spec = {"outcome": outcome, "property": DUE}
+                url = f"{path}groupBy={quote(json.dumps(group_by))}"
+                spec = {"outcome": outcome, "property": DUE, "view": view, "group": group}
                 self.browser_js(url, CHECK % json.dumps(spec), login="link_reader", timeout=90)
 
+    def _check_list(self):
+        self._check(f"/odoo/action-{self.action.id}?", CASES, LIST)
+
+    def _check_board(self):
+        board = "/odoo/action-project.action_view_all_task?view_type=kanban&"
+        self._check(board, BOARD_CASES, BOARD)
+
 
 @tagged("post_install", "-at_install", "usl_url_group_by_ui")
-class TestUrlGroupByListDesktop(UrlGroupByListCase, HttpCase):
+class TestUrlGroupByDesktop(UrlGroupByCase, HttpCase):
     def test_list_link_grouped_by_a_property(self):
-        self._check_cases()
+        self._check_list()
+
+    def test_board_link_grouped_by_a_property(self):
+        self._check_board()
 
 
 @tagged("post_install", "-at_install", "usl_url_group_by_ui")
-class TestUrlGroupByListMobile(UrlGroupByListCase, HttpCase):
+class TestUrlGroupByMobile(UrlGroupByCase, HttpCase):
     browser_size = "390x844"
     touch_enabled = True
 
     def test_list_link_grouped_by_a_property(self):
-        self._check_cases()
+        self._check_list()
+
+    def test_board_link_grouped_by_a_property(self):
+        self._check_board()
