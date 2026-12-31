@@ -214,8 +214,9 @@ tests pass without it.
   patched in `static/src/url_group_by/url_group_by.js`, which loads with every
   view (`web.assets_backend`): it refuses a URL grouping by a property that is
   not well formed and gives a date property without interval its default one.
-  It relies on `_toggleGroupBys`, `INTERVAL_OPTIONS` and `isProperty` on the
-  search items. Check these names at an upgrade.
+  It relies on `_toggleGroupBys`, `INTERVAL_OPTIONS`, `isProperty` on the
+  search items, and the type and `relatedPropertyField` of a property in
+  `searchViewFields`. Check these names at an upgrade.
   Remove both when upstream keeps these settings in the URL.
   The contract is [`docs/product/navigation.md`](navigation.md); its tests
   live under `addons/web/static/tests/search/` and
@@ -246,12 +247,15 @@ tests pass without it.
   URL groups by a property is now restored too. The guards for a URL grouping
   that is not well formed (`url_group_by.js` of `usl_home`) load with every
   view as well, so such a link opens the default view with the message, as
-  before this block; `test_url_group_by_ui.py` of `usl_home` opens
-  a list on a fresh page to prove it. The project task board is the exception:
-  its search model (`usl_project`, `TaskSwimlaneSearchModel`) turns the block
-  off during its load and keeps its own restore, which asks for the one
-  requested property through a scoped call, so that a property this call
-  refuses stays out (see [Task swimlanes](task-swimlanes.md)). The tests
+  before this block; `test_url_group_by_ui.py` of `usl_home` opens a list on a
+  fresh page to prove it. The project task board is the exception: its search
+  model (`usl_project`, `TaskSwimlaneSearchModel`) turns the block off during
+  its load and keeps its own restore, which asks for the one requested property
+  through a scoped call, so that a property this call refuses stays out (see
+  [Task swimlanes](task-swimlanes.md)). The guards run on the board too, and
+  read the property from the search fields that this call fills: the same
+  browser test opens the board on a fresh page and checks that a valid
+  grouping stays. The tests
   `a graph grouped by the property …` and `a pivot grouped by a property keeps
   its default filters out after a refresh` in `report_link.test.js` fail
   without the block; `the default filters of a stale property link keep their
