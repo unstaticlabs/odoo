@@ -150,17 +150,22 @@ patch(SearchModel.prototype, {
      * It ignores a date property without interval: the menu gives it its default one. A date
      * field without interval stays as written, as the pivot reads it, and the core gets the
      * original text whenever nothing is added, so it still reports a text that does not parse.
+     * It drops an interval on a property that is not a date and still reports success.
      */
     _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
         const specs = parseJSON(urlGroupBy, []);
+        const items = Object.values(this.searchItems);
+        const isDateOrField = (name) =>
+            items.every((i) => !i.isProperty || i.fieldName !== name || i.type === "dateGroupBy");
         const isKnown = (spec) =>
             typeof spec === "string" &&
-            (!spec.includes(":") || Object.hasOwn(INTERVAL_OPTIONS, spec.split(":")[1]));
+            (!spec.includes(":") ||
+                (Object.hasOwn(INTERVAL_OPTIONS, spec.split(":")[1]) &&
+                    isDateOrField(spec.split(":")[0])));
         if (!listOf(isKnown)(specs)) {
             urlApplyStatus.anyErrors = true; // as for an unknown field
             return;
         }
-        const items = Object.values(this.searchItems);
         const withInterval = (spec) => {
             const item = items.find(
                 (i) => i.isProperty && i.type === "dateGroupBy" && i.fieldName === spec
