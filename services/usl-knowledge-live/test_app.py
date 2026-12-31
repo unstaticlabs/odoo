@@ -489,6 +489,30 @@ class PassTest(unittest.IsolatedAsyncioTestCase):
         finally:
             app.store.rooms.pop(path, None)
 
+    async def test_a_canvas_that_moves_while_it_is_read(self):
+        await app.store.prepare()
+        source, target = "Moving/V.canvas", "Moving/W.canvas"
+        rooms.write_atomic(app.store.resolve(source), json.dumps({"nodes": [{"id": "a", "type": "text", "text": "plan", "x": 0, "y": 0, "width": 250, "height": 60}], "edges": []}).encode())
+        app.store.room(source).save()
+        del app.store.rooms[source]
+        last_state, loop, moved = app.store._last_state, asyncio.get_running_loop(), []
+
+        def move(path):
+            # Odoo moves it between the reading of the file and that of the state.
+            if not moved:
+                moved.append(path)
+                asyncio.run_coroutine_threadsafe(app.store.move(source, target, []), loop).result(20)
+            return last_state(path)
+
+        with patch.object(app, "_ask_odoo", return_value={"aud": "read", "path": source, "exp": time.time() + 60}), patch.object(app.store, "_last_state", side_effect=move):
+            # Its old place holds nothing any more: an answer would say that the canvas has no card.
+            self.assertEqual(await self.request("POST", "/read", b"reading"), (409, b'{"error":"moved"}'))
+        self.assertEqual(moved, [source])
+        app.passes.clear()
+        with patch.object(app, "_ask_odoo", return_value={"aud": "read", "path": target, "exp": time.time() + 60}):
+            status, body = await self.request("POST", "/read", b"reading")
+        self.assertEqual((status, [node["text"] for node in json.loads(body)["nodes"]]), (200, ["plan"]))
+
     async def test_when_odoo_does_not_answer(self):
         with patch.object(app, "_ask_odoo", side_effect=urllib.error.URLError("down")):
             self.assertEqual((await self.request("GET", "/image?path=a.png", token="x"))[0], 503)

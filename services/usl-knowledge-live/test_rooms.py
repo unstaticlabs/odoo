@@ -1126,6 +1126,26 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.nodes("Shop/Plan.canvas")["a"]["text"], "A")
         self.assertEqual(self.nodes("Studio/Index.canvas")["card"]["file"], "Shop/Plan.canvas")
 
+    async def test_a_reading_that_a_move_crosses_gives_what_is_there_after_it(self):
+        self.canvas({"id": "a", "type": "text", "text": "A", "x": 0, "y": 0, "width": 9, "height": 9})
+        await self.store.prepare()
+        self.store.room("Studio/Board.canvas").save()
+        self.store.rooms.clear()
+        stored, loop, moved = self.store.stored, asyncio.get_running_loop(), []
+
+        def read_then_move(path):
+            found = stored(path)
+            # The thread read the new place before the canvas came, and the move ends before the thread does.
+            if not moved:
+                moved.append(path)
+                asyncio.run_coroutine_threadsafe(self.store.move("Studio/Board.canvas", "Shop/Plan.canvas", []), loop).result(20)
+            return found
+
+        with patch.object(self.store, "stored", side_effect=read_then_move):
+            read, problem = await self.store.look("Shop/Plan.canvas")
+        self.assertEqual(moved, ["Shop/Plan.canvas"])
+        self.assertEqual(([node["text"] for node in read["nodes"]], problem), (["A"], None))
+
     async def test_a_move_that_the_readers_of_another_folder_may_not_know(self):
         self.note("one\n", "Closed/Plan.md")
         for path in ("Closed/Board.canvas", "Open/Board.canvas", "Open/Shown.canvas"):
