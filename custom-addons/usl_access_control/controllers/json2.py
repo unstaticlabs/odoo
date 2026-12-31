@@ -22,6 +22,7 @@ from ..models.agent_secrets import (
     AGENT_HIDDEN_API_MODELS,
     is_agent_secret_field,
     sanitize_agent_payload,
+    specification_selects_agent_secret,
 )
 from .json2_field_errors import field_error_message
 from odoo.addons.rpc.controllers.json2 import WebJson2Controller
@@ -265,6 +266,8 @@ class UslAgentJson2Controller(WebJson2Controller):
         if any(
             is_agent_secret_field(field_name, model_name=model_name)
             for field_name in requested_fields
+        ) or specification_selects_agent_secret(
+            agent.env, model_name, kwargs.get("specification"),
         ):
             raise AgentPolicyAccessError(
                 _("Secret fields are not available to Agents."),
