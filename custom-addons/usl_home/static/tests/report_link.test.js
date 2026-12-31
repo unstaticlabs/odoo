@@ -797,6 +797,23 @@ for (const [id, spec] of [
     });
 }
 
+for (const id of [11, 12]) {
+    test(`a link of action ${id} grouped by a date property without interval groups by month`, async () => {
+        const groupings = answerPropertyGroups();
+        offerPropertyGroups();
+        await openLink(id, {}, `&groupBy=${encodeURIComponent('["details.due"]')}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(0);
+        expect(await facets()).toEqual(["Due: Month"]);
+        const grouped = [...groupings.flat(), ...reads.flatMap((read) => read.groupby)];
+        expect(grouped).toInclude("details.due:month");
+        expect(getURLGroupBy()).toEqual(["details.due:month"]);
+        if (id === 12) {
+            expect(rows()).toEqual(["Total", "None"]);
+        }
+    });
+}
+
 /** A restored pivot comes from the saved search, which did not read the URL: nothing was refused. */
 const chooseParent = () => contains(".o-dropdown--menu .o_menu_item:contains(Parent)").click();
 const chooseLabel = async () => {
