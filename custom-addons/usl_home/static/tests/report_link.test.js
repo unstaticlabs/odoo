@@ -810,6 +810,28 @@ for (const id of [11, 12]) {
     });
 }
 
+/** The search offers no group for an html property, and the server refuses to group by it. */
+for (const id of [11, 12]) {
+    test(`a link of action ${id} grouped by a property that the search does not offer says so`, async () => {
+        const definitions = Kettle._records[0].details_definition;
+        definitions.push({ name: "note_html", string: "Note", type: "html" });
+        try {
+            const groupings = answerPropertyGroups();
+            offerPropertyGroups();
+            await openLink(id, {}, `&groupBy=${encodeURIComponent('["details.note_html"]')}`);
+            expect(".o_error_dialog").toHaveCount(0);
+            expect(".o_notification").toHaveCount(1);
+            expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+            expect(await facets()).toEqual([]);
+            const grouped = [...groupings.flat(), ...reads.flatMap((read) => read.groupby)];
+            expect(grouped).not.toInclude("details.note_html");
+            expect(decodeURIComponent(url().search)).not.toInclude("details.note_html");
+        } finally {
+            definitions.pop();
+        }
+    });
+}
+
 for (const id of [11, 12]) {
     test(`a link of action ${id} grouped by a date property without interval groups by month`, async () => {
         const groupings = answerPropertyGroups();
