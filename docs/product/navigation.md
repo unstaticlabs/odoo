@@ -42,9 +42,11 @@ groups or rows and shows *Shared filters couldn't be applied* once; its URL
 then no longer names the property. A URL grouping whose date interval does not
 exist (for example `:fortnight`), on a field or on a property, opens the
 default view with the same message. A URL grouping by a date property without
-interval groups it by month, as the *Group By* menu does. A pivot that the person leaves and comes
-back to (breadcrumb, browser Back) keeps the rows they chose, also when they
-are grouped by a property.
+interval groups it by month, as the *Group By* menu does. A date field without
+interval stays as written: a pivot keeps such rows, by month, and its URL does
+not change. A pivot that the person leaves and comes back to (breadcrumb,
+browser Back) keeps the rows they chose, also when they are grouped by a
+property.
 
 The settings of a URL apply to the first load only. What the person chooses
 afterwards wins, also after a new search. A setting is ignored when the view

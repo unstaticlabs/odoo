@@ -147,7 +147,9 @@ patch(SearchModel.prototype, {
 
     /**
      * The search activates a date grouping without checking its interval, and its facet breaks.
-     * It ignores a date grouping without interval: the menu gives it its default one.
+     * It ignores a date property without interval: the menu gives it its default one. A date
+     * field without interval stays as written, as the pivot reads it, and the core gets the
+     * original text whenever nothing is added, so it still reports a text that does not parse.
      */
     _createUrlGroupBy(urlGroupBy, urlApplyStatus) {
         const specs = parseJSON(urlGroupBy, []);
@@ -160,10 +162,17 @@ patch(SearchModel.prototype, {
         }
         const items = Object.values(this.searchItems);
         const withInterval = (spec) => {
-            const item = items.find((i) => i.type === "dateGroupBy" && i.fieldName === spec);
+            const item = items.find(
+                (i) => i.isProperty && i.type === "dateGroupBy" && i.fieldName === spec
+            );
             return item ? `${spec}:${item.defaultIntervalId || DEFAULT_INTERVAL}` : spec;
         };
-        return super._createUrlGroupBy(JSON.stringify(specs.map(withInterval)), urlApplyStatus);
+        const mapped = specs.map(withInterval);
+        const changed = mapped.some((spec, index) => spec !== specs[index]);
+        return super._createUrlGroupBy(
+            changed ? JSON.stringify(mapped) : urlGroupBy,
+            urlApplyStatus
+        );
     },
 
     /** An address with settings alone shows a view without filters: the default ones stay out. */
@@ -250,9 +259,12 @@ function useReportLink(viewType, controller) {
         searchModel.globalContext,
         fields
     );
-    // The search gives a date grouping without interval its default one.
+    // The search gives a date property without interval its default one; a field stays as written.
     const withSearchInterval = (spec) =>
-        searchModel.groupBy.find((gb) => gb.startsWith(`${spec}:`)) ?? spec;
+        (typeof spec === "string" &&
+            spec.includes(".") &&
+            searchModel.groupBy.find((gb) => gb.startsWith(`${spec}:`))) ||
+        spec;
     const parsedRows = parseJSON(urlGroupBy, []);
     const urlRows = Array.isArray(parsedRows) ? parsedRows.map(withSearchInterval) : parsedRows;
     // A search that read the URL loads the property definitions first: a property it did not
