@@ -222219,6 +222219,25 @@
     },
     {
       "action_keys": [
+        "rpc:usl.knowledge.canvas.mcp_read"
+      ],
+      "classification": "read_only",
+      "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
+      "domain": "projects",
+      "evidence_id": "knowledge-canvas-read-20261231",
+      "id": "read_only.projects.knowledge_canvas_read_20261231",
+      "overrides": {
+        "rpc:usl.knowledge.canvas.mcp_read": {
+          "rationale": "Reviewed 2026-12-31 in docs/operations/knowledge-canvas-read-action-risk-review.md: checks read access to the canvas and to its project with the caller's rights before anything else, gives one refusal for every hidden or missing canvas, then reads the canvas once from the live service with a one-minute read pass that stays in Odoo. Neither Odoo nor the live service writes anything."
+        }
+      },
+      "rationale": "Normalized source plus resolved delegates contain no reachable mutation sink; the one request to the live service, through live_service.read, only reads, as its own tests prove.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.canvas.mcp_read": "115a6a556219fe46dd559e716b6a7495963fb20ea89f53e79ead3a7f05d3a1a3"
+      }
+    },
+    {
+      "action_keys": [
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/canvas/<int:canvas_id>/<string:method>",
         "ui:usl_knowledge.view_task_form:button:object:action_usl_open_canvases:1"
       ],
@@ -223435,6 +223454,25 @@
     },
     {
       "action_keys": [
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1"
+      ],
+      "classification": "system_internal",
+      "consequence": "Runs only as an internal helper, detected sink, or scheduler-owned job rather than an ordinary actor entry point.",
+      "domain": "projects",
+      "evidence_id": "knowledge-canvas-read-20261231",
+      "id": "system_internal.projects.knowledge_canvas_read_20261231",
+      "overrides": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1": {
+          "reachability_proof": "Module function of usl_knowledge, called only by usl.knowledge.canvas.mcp_read once it has checked the caller's access; not an ordinary actor entry point by itself. It posts a signed read pass to the /read route of the live service, which changes nothing."
+        }
+      },
+      "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
+      "reviewed_digests": {
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1": "12e41f0c3b2d2dd447c0dcbcc1abff4ff3d200deb922ad7e6b2ee38b7ae68211"
+      }
+    },
+    {
+      "action_keys": [
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/links",
         "rpc:usl.knowledge.passage.web_save_offline",
         "ui:usl_knowledge.cron_meaning_ir_actions_server"
@@ -224479,6 +224517,21 @@
         "custom-addons/usl_knowledge/tests/test_obsidian.py::TestObsidian.test_the_key_acts_as_its_owner_on_canvases_only",
         "custom-addons/usl_knowledge/tests/test_obsidian.py::TestObsidian.test_without_a_valid_key",
         "custom-addons/usl_knowledge/tests/test_live_pass.py::TestLivePass.test_only_what_odoo_signed_is_confirmed"
+      ]
+    },
+    "knowledge-canvas-read-20261231": {
+      "contract": "An Agent reads one shared canvas as people see it now, with its own rights: read access to the canvas and to its project, as when a person opens it. A note, a deleted canvas, one that does not exist and one that the caller cannot open give the same answer. Odoo signs a one-minute pass for that canvas alone, with the audience read and no right to write, and keeps it. The live service takes it on /read only, refuses it everywhere else, and reads without opening, writing or committing anything. A record on a card is only its model and number.",
+      "tests": [
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasRead.test_a_reader_gets_the_cards_the_zones_and_the_links",
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasRead.test_the_pass_only_reads_one_canvas_and_stays_in_odoo",
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasRead.test_who_cannot_open_it_learns_nothing",
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasRead.test_a_large_canvas_comes_whole_in_pages",
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasRead.test_the_plan_gives_only_its_own_notes_and_arrows",
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasRead.test_when_the_live_service_cannot_answer",
+        "custom-addons/usl_knowledge/tests/test_canvas_read.py::TestCanvasReadByAnAgent.test_a_read_only_agent_reads_a_canvas_of_its_project",
+        "services/usl-knowledge-live/test_app.py::PassTest.test_odoo_reads_a_canvas_as_people_see_it_now",
+        "services/usl-knowledge-live/test_app.py::PassTest.test_the_reading_pass_reads_one_canvas_and_opens_nothing",
+        "services/usl-knowledge-live/test_rooms.py::RoomTest.test_a_reading_finds_what_the_next_visit_opens_and_changes_nothing"
       ]
     },
     "knowledge-comments-20261223": {

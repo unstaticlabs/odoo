@@ -1,8 +1,15 @@
 # Canvas reading action review
 
-The review adds one RPC, `usl.knowledge.canvas.mcp_read`, classified
-`read_only`. It removes no action and changes the risk class of none. The module
-closure stays the tracked one.
+The runtime discovery of the tracked closure (170 modules) adds two keys and
+removes none. No other digest changes; the other `usl_knowledge` entries only
+move to new line numbers.
+
+- `rpc:usl.knowledge.canvas.mcp_read`, classified `read_only`;
+- `sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1`,
+  the request to the live service, classified `system_internal` as the other
+  requests of `live_service.py` are.
+
+Both use the evidence family `knowledge-canvas-read-20261231`.
 
 ## What it does
 
@@ -30,10 +37,10 @@ rights of the caller, never with `sudo()` for the access check:
 ## Why it is read-only
 
 - Odoo: no create, write, unlink, raw SQL, message or file. The private helpers
-  only shape the answer. The discovered surface lists no sink for it.
-- The live service: one network request, which the static analysis does not see
-  because it goes through the module function `live_service.read`, as the other
-  requests to the service do. `/read` changes nothing there: an open document is
+  only shape the answer. The discovered surface lists no sink for the RPC.
+- The live service: one network request. The discovery records it as the sink
+  of the module function `live_service.read`, not of the RPC, as for the other
+  requests to the service. It is a reading: `/read` changes nothing there. An open document is
   exported, and a canvas that nobody has open is rebuilt in memory from its file,
   its state and its journal. It opens no document, and writes, repairs, sets
   aside and commits nothing. `services/usl-knowledge-live/test_app.py` and

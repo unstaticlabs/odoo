@@ -28815,6 +28815,7 @@
     "rpc:usl.knowledge.canvas.hierarchy_read",
     "rpc:usl.knowledge.canvas.mail_allowed_qweb_expressions",
     "rpc:usl.knowledge.canvas.mail_get_partner_fields",
+    "rpc:usl.knowledge.canvas.mcp_read",
     "rpc:usl.knowledge.canvas.name_search",
     "rpc:usl.knowledge.canvas.open_info",
     "rpc:usl.knowledge.canvas.preview_link",
