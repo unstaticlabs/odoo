@@ -222244,6 +222244,25 @@
     },
     {
       "action_keys": [
+        "rpc:usl.knowledge.canvas.mcp_search_cards"
+      ],
+      "classification": "read_only",
+      "consequence": "Returns data, metadata, navigation, or a computed result without changing Odoo or an external system.",
+      "domain": "projects",
+      "evidence_id": "knowledge-canvas-search-20261231",
+      "id": "read_only.projects.knowledge_canvas_search_20261231",
+      "overrides": {
+        "rpc:usl.knowledge.canvas.mcp_search_cards": {
+          "rationale": "Reviewed 2026-12-31 in docs/operations/knowledge-canvas-search-action-risk-review.md: ranks only the passages of the canvases that mcp_read would open for the caller, as a subquery built with the caller's rights before the threshold and the limit, then reads each canvas in the answer once through live_service.read, as mcp_read does. The question goes to the model of meaning, which stores nothing. Neither Odoo nor the live service writes anything."
+        }
+      },
+      "rationale": "Normalized source plus resolved delegates contain no reachable mutation sink; its raw SQL only reads the derived index, and its requests to the live service go through live_service.read, which only reads.",
+      "reviewed_digests": {
+        "rpc:usl.knowledge.canvas.mcp_search_cards": "9afe02b0b7036b008d9a01843192bfe7813213ee7e51838cd446fc7cfd1dc48c"
+      }
+    },
+    {
+      "action_keys": [
         "route:jsonrpc:ANY:/usl_knowledge/obsidian/canvas/<int:canvas_id>/<string:method>",
         "ui:usl_knowledge.view_task_form:button:object:action_usl_open_canvases:1"
       ],
@@ -223452,8 +223471,8 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas._compute_excerpt:sudo:1": "aa4383cc25af148482c02c0fd829007d7e086c4fe284be2bdc657f4d11b1e612",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas._compute_relevance:sudo:1": "0a5056988c6152af1d9c8d7d275479a4c2e289930fcb463fb790175ff894a845",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas.write:orm_write:1": "87132a0857bc521a5cb4e03e01af4375e177f45308d2414c62892111510b7d33",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1": "babdd84396108f70b6edd41bd48bcb42f6e18efb81c2ccba1858c814b25d1874",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1": "aaa9229bd12b3074d336074026f2cd813cad035fa6d5265b5bbff38c98484cfb",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1": "a7c0f6e57d5ed609202af2218d56bcec372a0d150afc30098effa553a0ddafed",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1": "e91f4f2d9e22dff6c3cbd7cb5c72bc74d765fcb8895f2bf2f130b8e187569bb0",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage.init:raw_sql_mutation:1": "1befb0d48b2538cbb2cc380bb73e679ab8352a0b011805e0fb614bec3ac48a84",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:move:external_call:1": "6e7e1a8a6adce34c7070a6a152bb73b07fbc1e48d180bd4595c1a517eb50eb89"
       }
@@ -224999,6 +225018,25 @@
         "services/usl-knowledge-live/test_app.py::PassTest.test_odoo_reads_a_canvas_as_people_see_it_now",
         "services/usl-knowledge-live/test_app.py::PassTest.test_the_reading_pass_reads_one_canvas_and_opens_nothing",
         "services/usl-knowledge-live/test_rooms.py::RoomTest.test_a_reading_finds_what_the_next_visit_opens_and_changes_nothing"
+      ]
+    },
+    "knowledge-canvas-search-20261231": {
+      "contract": "An Agent finds the text cards of the shared canvases that it may open whose meaning is nearest to a question, with its own rights: the canvases are those that mcp_read would open, and they are filtered before the ranking, so a card of another canvas is never returned, counted, or put in the place of another one. Each canvas in the answer is read once from the live service, so the text and the zones are those of now and a deleted card is left out. A card of an Odoo record is never found. Without meaning, the answer says so and searches by words. The index keeps one passage for each text card, and reads once more the canvases of the index before cards, with no migration.",
+      "tests": [
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_each_text_card_is_one_passage",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_the_plan_gives_only_its_own_text_cards",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_canvas_indexed_before_its_cards_is_read_again_once",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_people_find_a_canvas_by_the_meaning_of_a_card",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_question_in_other_words_finds_the_card",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_of_a_canvas_one_cannot_open_never_takes_a_place",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_is_left_out",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_without_meaning_the_words_find_the_cards",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_of_a_record_never_gives_its_text",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_when_the_live_service_does_not_answer",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_limits",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_the_search_is_read_only_in_the_inventory",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearchByAnAgent.test_a_read_only_agent_finds_the_cards_of_its_projects_by_meaning",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearchByAnAgent.test_a_read_only_agent_finds_the_cards_of_its_projects_by_words"
       ]
     },
     "knowledge-comments-20261223": {
