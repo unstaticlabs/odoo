@@ -798,6 +798,19 @@ for (const [id, spec] of [
 }
 
 for (const id of [11, 12]) {
+    test(`a link of action ${id} with an interval on a property that is not a date says so`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openLink(id, {}, `&groupBy=${encodeURIComponent('["details.label:month"]')}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(await facets()).toEqual([]);
+        expect(decodeURIComponent(url().search)).not.toInclude("details.label");
+    });
+}
+
+for (const id of [11, 12]) {
     test(`a link of action ${id} grouped by a date property without interval groups by month`, async () => {
         const groupings = answerPropertyGroups();
         offerPropertyGroups();
