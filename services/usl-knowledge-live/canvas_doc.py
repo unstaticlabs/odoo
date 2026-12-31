@@ -25,6 +25,11 @@ ENDS = ("fromNode", "toNode")
 CONTENT = ("text", "label", "url", "file", *ENDS)
 _NODE_ORDER = ["id", "type", "text", "file", "subpath", "url", "x", "y", "width", "height", "color", "label"]
 _EDGE_ORDER = ["id", "fromNode", "fromSide", "fromEnd", "toNode", "toSide", "toEnd", "color", "label"]
+# What Odoo reads of a card and of an arrow: what they say and where they are, not how they look.
+SHOWN = {
+    "nodes": ("id", "type", "text", "file", "url", "x", "y", "width", "height", "label", RECORD_KEY, ZONE_KEY),
+    "edges": ("id", "fromNode", "toNode", "label"),
+}
 
 
 def plain(value):
@@ -96,6 +101,11 @@ def says(data: dict) -> bool:
 def version(data: dict) -> dict:
     """What an earlier version said, for the page that shows it."""
     return data
+
+
+def shown(data: dict) -> dict:
+    """The cards and the arrows of a canvas, each with the keys of `SHOWN` that it has."""
+    return {kind: [{key: item[key] for key in keys if key in item} for item in data[kind]] for kind, keys in SHOWN.items()}
 
 
 def words(raw: str) -> str:

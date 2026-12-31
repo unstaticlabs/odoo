@@ -664,6 +664,59 @@ class Store:
             self.rooms[path] = Room(self, path)
         return self.rooms[path]
 
+    def peek(self, path: str) -> dict:
+        """What a canvas or a note says at this moment, for a reader that changes nothing.
+
+        An open document holds what people wrote, saved or not. Without one, its last state,
+        the changes that the journal holds after it, and the file give what the next visit
+        opens, as `Room` does, in memory only: nothing is opened, written, repaired or set
+        aside. Raise ValueError for a path that no document can have, or for a file that
+        cannot be read when nothing else says what it holds.
+        """
+        self.resolve(path)
+        if room := self.rooms.get(path):
+            return room.kind.export(room.doc, room.base)
+        return self.stored(path)
+
+    def stored(self, path: str) -> dict:
+        """What `peek` finds when nobody has the document open. It opens none, so it can run in a thread."""
+        file, kind = self.resolve(path), kind_of(path)
+        raw = file.read_bytes() if file.is_file() else b""
+        if not (last := self._last_state(path)):
+            doc, data = Doc(), kind.read(raw.decode())
+            kind.fill(doc, data)
+            return kind.export(doc, data)
+        doc, base, base_state = last
+        # As `Room.read_outside_edits`: an empty file is a copy that stopped half-way, one that
+        # cannot be read waits to be repaired, and what another program saved is merged.
+        if raw.strip():
+            with contextlib.suppress(Exception):
+                data = kind.parse(raw.decode())
+                if data not in (base, kind.export(doc, base)):
+                    kind.merge_file(doc, base_state, base, data)
+        return kind.export(doc, base)
+
+    def _last_state(self, path: str) -> tuple[Doc, dict, bytes] | None:
+        """The document as `Room._load_state` finds it, without the repairs that it writes."""
+        try:
+            header, _, blob = (self.state_root / f"{state_name(path)}.state").read_bytes().partition(b"\n")
+            saved = json.loads(header)
+            base_state, state = blob[: saved["split"]], blob[saved["split"] :]
+            written, offset = saved["journal"]
+            doc = Doc()
+            doc.apply_update(state)
+        except Exception:
+            # None, or one that the next visit sets aside: it starts from the file.
+            return None
+        written = written[-7:]
+        for journal in journals(self.state_root, path):
+            if (month := journal.path.name[-7:]) >= written:
+                # A change that cannot be read ends what its journal gives, as when it is set aside.
+                with contextlib.suppress(ValueError):
+                    for _moment, _whole, update in journal.read(offset if month == written else 0):
+                        doc.apply_update(update)
+        return doc, saved["base"], base_state
+
     def gone_file(self, path: str) -> Path:
         """Tells that a note was deleted: a page that was left open does not write it again."""
         return self.state_root / f"{state_name(path)}.gone"

@@ -25,6 +25,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
+import canvas_doc
 import pictures
 from repositories import Repositories
 from reports import Reports
@@ -292,6 +293,33 @@ async def move(request) -> Response:
         return Response(status_code=503)
 
 
+async def read(request) -> Response:
+    """Odoo reads a canvas as people see it now, also what they did not save yet. Nothing changes.
+
+    Odoo checked who asks and signs a pass for this alone: no other route takes it, and this
+    one takes no other pass. A canvas that nobody has open stays closed.
+    """
+    try:
+        path = (await read_pass((await request.body()).decode(), "read"))["path"]
+        if PurePosixPath(path).suffix != ".canvas":
+            raise ValueError("Not a canvas")
+        store.resolve(path)
+    except (OSError, ValueError, KeyError, TypeError):
+        return Response(status_code=403)
+    if store.left(path, time.time()):
+        # Odoo gives another place soon: a reading here would find nothing.
+        return JSONResponse({"error": "moved"}, status_code=409)
+    try:
+        # A file and its journal can be long to read: not while people wait for their changes.
+        data = store.peek(path) if path in store.rooms else await asyncio.to_thread(store.stored, path)
+    except ValueError:
+        return JSONResponse({"error": "unreadable"}, status_code=409)
+    except OSError:
+        _logger.exception("A canvas cannot be read")
+        return Response(status_code=503)
+    return JSONResponse(canvas_doc.shown(data))
+
+
 async def health(request) -> Response:
     return JSONResponse({"status": "ok"})
 
@@ -320,6 +348,7 @@ app = Starlette(
         Route("/records/changed", record_changed, methods=["POST"]),
         Route("/repositories", follow_repositories, methods=["POST"]),
         Route("/move", move, methods=["POST"]),
+        Route("/read", read, methods=["POST"]),
         Route("/healthz", health),
     ],
     middleware=[Middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])],

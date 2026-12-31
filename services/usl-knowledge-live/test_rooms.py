@@ -247,6 +247,62 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(restarted.epoch, epoch)
         self.assertNotIn("n3", {n["id"] for n in c.export(restarted.doc)["nodes"]})
 
+    def disk(self):
+        """Every file of the canvases and of their state, journals included."""
+        return {str(file): file.read_bytes() for top in (self.root, self.state) for file in sorted(top.rglob("*")) if file.is_file() and ".git" not in file.parts}
+
+    def opened(self, path="V.canvas"):
+        """What the next visit shows, from what is on the disk: a service that starts again."""
+        room = rooms.Store(self.root, self.state).room(path)
+        return c.export(room.doc, room.base)
+
+    async def test_a_reading_finds_what_the_next_visit_opens_and_changes_nothing(self):
+        before = self.disk()
+        read = self.store.peek("V.canvas")
+        self.assertEqual((self.disk(), self.store.rooms), (before, {}))
+        self.assertEqual(read, self.opened())
+        # People write, and nothing is saved yet.
+        room = self.store.room("V.canvas")
+        client = rooms.Client(None, ANNA, can_write=True)
+        room.join(client)
+        self.edit(room, client, lambda nodes: (nodes["n2"]["text"].insert(0, "one "), live(nodes)))
+        before, state = self.disk(), room.doc.get_update()
+        read = self.store.peek("V.canvas")
+        self.assertEqual((self.disk(), room.doc.get_update()), (before, state))
+        self.assertEqual(({n["id"]: n.get("text") for n in read["nodes"]}["live"], len(read["nodes"])), ("live", 6))
+        # The service stops before it saves, with a change cut in two. Obsidian moves a card meanwhile.
+        self.edit(room, client, lambda nodes: nodes["n2"]["text"].insert(0, "two "))
+        with room.journal.path.open("ab") as file:
+            file.write(b"cut by the crash")
+        outside = json.loads(SAMPLE)
+        outside["nodes"][4]["x"] = -999
+        (self.root / "V.canvas").write_text(c.serialize(outside), "utf-8")
+        restarted = rooms.Store(self.root, self.state)
+        before = self.disk()
+        read = restarted.peek("V.canvas")
+        self.assertEqual((self.disk(), restarted.rooms), (before, {}))
+        cards = {n["id"]: n for n in read["nodes"]}
+        self.assertEqual((cards["n2"]["text"], cards["n3"]["x"], cards["live"]["text"]), ("two one Été 👋 plan", -999, "live"))
+        self.assertEqual(read, self.opened())
+
+    async def test_a_reading_of_a_canvas_that_is_new_or_unreadable(self):
+        self.assertEqual(self.store.peek("Studio/New.canvas"), {"nodes": [], "edges": []})
+        self.assertFalse((self.root / "Studio").exists())
+        (self.root / "Odd.canvas").write_text('{"nodes": "none"}', "utf-8")
+        with self.assertRaises(ValueError):
+            self.store.peek("Odd.canvas")
+        # Its document says what people wrote on it before: that is what they see.
+        (self.root / "Odd.canvas").write_text(SAMPLE, "utf-8")
+        self.store.room("Odd.canvas").save()
+        self.store.rooms.clear()
+        (self.root / "Odd.canvas").write_text('{"nodes": "none"}', "utf-8")
+        before = self.disk()
+        self.assertEqual(len(self.store.peek("Odd.canvas")["nodes"]), 5)
+        self.assertEqual(self.disk(), before)
+        for path in ("../V.canvas", ".trash/V.canvas", "V.png"):
+            with self.assertRaises(ValueError):
+                self.store.peek(path)
+
     async def test_offline_work_finds_the_same_history_before_any_edit(self):
         epoch = self.store.room("V.canvas").epoch
         self.assertEqual(rooms.Store(self.root, self.state).room("V.canvas").epoch, epoch)
