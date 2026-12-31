@@ -37,8 +37,9 @@ They are written also when the default filters of the action are removed and the
 URL would be plain, because a plain URL applies those filters again. A grouping
 by a custom property, a date property with its interval included, survives a
 refresh like any other grouping. When the property was deleted, or its
-definitions cannot be read, the view opens with its defaults and the same
-message.
+definitions cannot be read, the graph or the pivot opens with its default
+groups or rows and shows *Shared filters couldn't be applied* once; its URL
+then no longer names the property.
 
 The settings of a URL apply to the first load only. What the person chooses
 afterwards wins, also after a new search. A setting is ignored when the view

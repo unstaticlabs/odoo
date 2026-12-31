@@ -236,12 +236,20 @@ tests pass without it.
   it shows *Shared filters couldn't be applied*, a graph loses its group and a
   pivot gets back the default filters that the person removed. A failed load
   keeps that behaviour, and the getter caches are dropped afterwards, because
-  the definitions are read with a context that has no query yet. The tests
+  the definitions are read with a context that has no query yet. The block
+  runs for every view that uses the core search model: a list or a kanban whose
+  URL groups by a property is now restored too, but only the graph and the
+  pivot are tested. The project task board is the exception: its search model
+  (`usl_project`, `TaskSwimlaneSearchModel`) turns the block off during its
+  load and keeps its own restore, which asks for the one requested property
+  through a scoped call, so that a property this call refuses stays out (see
+  [Task swimlanes](task-swimlanes.md)). The tests
   `a graph grouped by the property …` and `a pivot grouped by a property keeps
   its default filters out after a refresh` in `report_link.test.js` fail
   without the block; `the default filters of a stale property link keep their
   context` fails without the cache reset. Remove the block when upstream
-  reopens a URL grouped by a property with these tests green.
+  reopens a URL grouped by a property with these tests green; then also remove
+  the override of `fillSearchViewItemsProperty` in `TaskSwimlaneSearchModel`.
 
 ### Saving on leaving the page — `web`
 
