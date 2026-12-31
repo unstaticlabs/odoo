@@ -779,6 +779,24 @@ for (const [label, spec, refuse] of [
     });
 }
 
+for (const [id, spec] of [
+    [11, "details.due:fortnight"],
+    [12, "details.due:fortnight"],
+    [11, "day:fortnight"],
+    [12, "day:fortnight"],
+]) {
+    test(`a link of action ${id} grouped by ${spec} opens the default view and says so`, async () => {
+        answerPropertyGroups();
+        offerPropertyGroups();
+        await openLink(id, {}, `&groupBy=${encodeURIComponent(JSON.stringify([spec]))}`);
+        expect(".o_error_dialog").toHaveCount(0);
+        expect(".o_notification").toHaveCount(1);
+        expect(".o_notification").toHaveText("Shared filters couldn't be applied");
+        expect(await facets()).toEqual([]);
+        expect(decodeURIComponent(url().search)).not.toInclude("fortnight");
+    });
+}
+
 /** A restored pivot comes from the saved search, which did not read the URL: nothing was refused. */
 const chooseParent = () => contains(".o-dropdown--menu .o_menu_item:contains(Parent)").click();
 const chooseLabel = async () => {
