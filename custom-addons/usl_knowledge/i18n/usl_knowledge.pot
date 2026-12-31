@@ -46,8 +46,26 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_search.py:0
+msgid "Ask a question of 1 to %s characters."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_search.py:0
+msgid "Ask for 1 to %s cards at a time."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "Ask for 1 to %s items of a canvas at a time."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_search.py:0
+msgid "Give the number of a project, or none."
 msgstr ""
 
 #. module: usl_knowledge
@@ -179,6 +197,7 @@ msgstr ""
 
 #. module: usl_knowledge
 #: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_comment__card
+#: model:ir.model.fields,field_description:usl_knowledge.field_usl_knowledge_passage__card_key
 msgid "Card"
 msgstr ""
 
@@ -961,6 +980,13 @@ msgstr ""
 #. module: usl_knowledge
 #: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_canvas__place
 msgid "The folder of the file, inside the one of its project."
+msgstr ""
+
+#. module: usl_knowledge
+#: model:ir.model.fields,help:usl_knowledge.field_usl_knowledge_passage__card_key
+msgid ""
+"The identifier of the text card of a canvas that this passage is. Empty for "
+"a part of a note."
 msgstr ""
 
 #. module: usl_knowledge
