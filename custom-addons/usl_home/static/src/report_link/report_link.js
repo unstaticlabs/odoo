@@ -228,7 +228,16 @@ function useReportLink(viewType, controller) {
         fields
     );
     const urlRows = parseJSON(urlGroupBy, []);
-    if (viewType === "pivot" && urlRows.length && listOf(isPivotGroupBy)(urlRows, fields)) {
+    // The search loads the property definitions first: a property it did not apply is deleted
+    // or unreadable, and its rows would only bring the message back at each refresh.
+    const isApplied = (spec) =>
+        !spec.split(":")[0].includes(".") || searchModel.groupBy.includes(spec);
+    if (
+        viewType === "pivot" &&
+        urlRows.length &&
+        listOf(isPivotGroupBy)(urlRows, fields) &&
+        urlRows.every(isApplied)
+    ) {
         settings[rowsKey] = urlRows; // else the default rows of the action win at the first load
     }
 
