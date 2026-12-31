@@ -13,6 +13,7 @@ from odoo.tests import TransactionCase, tagged
 from odoo.tests.common import release_test_lock
 
 from .common import feedback
+from odoo.addons.usl_gauges_feedback.models.intake_settings import _create_service_identity, service_identity
 from odoo.addons.usl_gauges_feedback.models.receipt import Policy
 from odoo.addons.usl_gauges_feedback.services import submission
 
@@ -35,6 +36,9 @@ class TestReceiptRace(TransactionCase):
             env.flush_all()
             board.usl_gauges_feedback_board = True
             self.board_id = board.id
+            self.new_service_id = False
+            if not service_identity(env):
+                self.new_service_id = _create_service_identity(env).id
             self.stage_ids = board.type_ids.ids
             env.flush_all()
             cr.commit()
@@ -51,6 +55,10 @@ class TestReceiptRace(TransactionCase):
             env["usl.gauges.feedback.receipt"].search([("reference", "in", self.references)]).unlink()
             env["usl.gauges.feedback.usage"].search([]).unlink()
             env["usl.gauges.feedback.day"].search([]).unlink()
+            service = env["res.users"].browse(self.new_service_id or [])
+            partner = service.partner_id
+            service.unlink()
+            partner.unlink()
             env.flush_all()
             env["project.project"].browse(self.previous).usl_gauges_feedback_board = True
             env.flush_all()

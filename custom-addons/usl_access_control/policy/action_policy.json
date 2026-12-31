@@ -112666,7 +112666,7 @@
         "rpc:project.task.type.create": "ea3a374b631f27ceb76f36fc760620f67a090a6cd165e30119612c3d6cf96c77",
         "rpc:project.task.type.write": "4871f29449f11aec1257c8b5bd36fdee4396b64fe2e6684861fb07b830d594bd",
         "rpc:project.task.write": "6afcca33910584edc16be07e811f68d06eff5e8a937ca2fdc1eaeb220bec764d",
-        "rpc:res.config.settings.set_values": "e14687c0ef33a7e21ab126ebd645c70d195cf145d86644ee82eed5deea8fdc80"
+        "rpc:res.config.settings.set_values": "7fa0ccf83dff180e92565f7120c03ec24875088192b104002080c0deff58e70a"
       }
     },
     {
@@ -224518,24 +224518,30 @@
     },
     {
       "action_keys": [
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:_create_service_identity:sudo:1",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:1",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:2",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:3",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.get_values:sudo:1",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:orm_write:1",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:1",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:2"
       ],
       "classification": "operational",
-      "consequence": "Reads or changes the flag of the one board that receives the feedback.",
+      "consequence": "Reads or changes the flag of the one board that receives the feedback, and creates the fixed service identity when an administrator first opens the entry point.",
       "domain": "projects",
       "evidence_id": "gauges-feedback-intake-20261224",
       "id": "gauges-feedback.settings",
-      "rationale": "Runs inside the native settings form, which only administrators can apply. Superuser access is limited to the board flag and to the companies of the fixed service identity.",
+      "rationale": "Runs inside the native settings form, which only administrators can apply. Superuser access is limited to the board flag, to the companies of the service identity and to its creation. That identity takes no value from the form: it is inactive, has no password and has only the group of the entry point. The caller keeps its uid, so the protected guards of ir.config_parameter and res.users.create refuse the opening to an administrator without Irreversible Actions.",
       "reviewed_digests": {
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:1": "d524bec14c8de5d6567a2be00629f6e2988a4f223a218f0fb1ccf57a09c8b6bb",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:2": "ebdf0448cb4cf6556fbe1cdfae56e9c09806e5b0bcdc4a5ca9457fbd54dce3f0",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:_create_service_identity:sudo:1": "c769adbd0f1cb11e62d1b1ab45ae9e2e799e2570028f68b22df781ddaa316744",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:1": "27c06081eab74c34476825611a968da8e79d061ff03ca219077c11b0d733fb8b",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:2": "b678c58da5531cfffdf5545f259813236ed5e7bb321bb90d98bf9ee3e0bafa26",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:3": "56f3c9647046a1dd624752d8664f7b2a3f2604b3a03e5d713d1dd9c3941e449c",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.get_values:sudo:1": "7977e86c9c08d1d8a83cd794b1114344cc865a67f7b092f238df63599c6fdf1c",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:1": "d0571f613e155fc0ee1d74088ff15630fdc30ae5880b415b5b47e4a4caf09c90",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:2": "2dfd16b3823fa601f5c4a0dce26bba1b39a59f79e3c510bb96dd7c6e660e6e7f"
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:orm_write:1": "4619f0cc87f3a90ab1796fb26957c32f502c35b980e8585aa18ec30ce645013a",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:1": "ad4d0b7deeecc6c082c2cbfe004a4e238c577003fb0abbd65b096c51477cbe6d",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:2": "5a3b269dd80d4301fac8be09dc65a2ad5b801ed32366a57faf0ceaa5dd1d01eb"
       }
     },
     {
@@ -224567,12 +224573,12 @@
       "reviewed_digests": {
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._cap_reached:sudo:1": "c2db5be47e83c35ea5239e45c61cb441f802af8981c563951fa9fbd7766af84f",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._cap_reached:sudo:2": "3964a3c124906b68c11f1cb16c26cedea8bbfadca9283452fd852cfdbb9f24f7",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:orm_create:1": "d35c358c9e554d63aa03e39d4bb9a3a0cd17f61006c600b073e34ef497a59bdc",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:orm_create:2": "75c88ffd99906bc2baecec8f3ce98044f9b8bc7f4d06bcf47662784c555efe53",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:sudo:1": "c1b49cd8f8c87bc412c9fabf96e8d6360c66827e9a53b12be5d0191474495991",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:sudo:2": "f15244c906b881b13a76dc4a83b2bdce05ce39623d7473ee166bc5ff240f5c44",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._policy:sudo:1": "a9c2eb7eb77cc2c0ff721a5624235c0b2bb7ee3888029ae6c8f5ce88b901b4e0",
-        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._policy:sudo:2": "caa57fa89409590626395dd8fb749eba5b9ff5fa8d2da970f2d7959edec13176",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:orm_create:1": "ff706eac3f2a7048537aab732f55ebde4dfcaa33e7cf524e68852a1a3e9b2d46",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:orm_create:2": "ffb5f19a78408cb350dcabaf876cfb4605568a8a63febc3b8a5102047b1b01bd",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:sudo:1": "2625f34341d75a68db56695478c9dcd88a4fcf3b66f48c6c92ced41d8fdf9c6c",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:sudo:2": "0e913bbe9d3906ac62c216db49fe7854258bba6aa1017cd890d147d268ee7bba",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._policy:sudo:1": "6f10bd0b9d66a86196b156c3ef6e570ba2b6369823f2a80a83150b4ebcf3d338",
+        "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._policy:sudo:2": "6cd9db4d9fb48c4aa4f8f6a1183ef5b374b8f30ce88b267eedffc79e64150e18",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:orm_create:1": "53f3be370b64810750e44859ed2ab35248590e4469beb209f4fc80b26a1fe120",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:orm_create:2": "cc3ec7134707b26e06907b6da885b73881eb6682c8715bce51d45bdcfceead36",
         "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._receive:orm_write:1": "2ca007b4189dd6e8e1ad4c8bd456687bb754f0c3828bdaf8e16266793260e227",

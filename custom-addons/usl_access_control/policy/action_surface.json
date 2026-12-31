@@ -1116872,7 +1116872,7 @@
           "path": "addons/hr_expense/models/res_config_settings.py"
         },
         {
-          "line": 56,
+          "line": 85,
           "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         },
         {
@@ -1117855,7 +1117855,7 @@
         "rpc:res.config.settings.with_context",
         "rpc:stock.picking.type.search"
       ],
-      "digest": "e14687c0ef33a7e21ab126ebd645c70d195cf145d86644ee82eed5deea8fdc80",
+      "digest": "7fa0ccf83dff180e92565f7120c03ec24875088192b104002080c0deff58e70a",
       "guards": [],
       "key": "rpc:res.config.settings.set_values",
       "kind": "rpc",
@@ -1117881,7 +1117881,7 @@
       ],
       "parents": [],
       "risk_flags": [],
-      "runtime_digest": "6a686da57523749a9a23fae2b91f776c8f4c5b128e8b2f9d85dc2fd537a20a33",
+      "runtime_digest": "c0e0f41279729edb0d84bec2897bccae9ea3c849afc66b9df7603003cdbc97d6",
       "sinks": [
         "orm_create",
         "orm_write",
@@ -1117945,12 +1117945,12 @@
           "path": "addons/hr_expense/models/res_config_settings.py"
         },
         {
-          "line": 60,
-          "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
-        },
-        {
           "line": 76,
           "path": "custom-addons/usl_feedback/models/res_config_settings.py"
+        },
+        {
+          "line": 89,
+          "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         },
         {
           "path": "custom-addons/usl_feedback/models/res_config_settings.py"
@@ -1725320,7 +1725320,22 @@
       ]
     },
     {
-      "digest": "d524bec14c8de5d6567a2be00629f6e2988a4f223a218f0fb1ccf57a09c8b6bb",
+      "digest": "c769adbd0f1cb11e62d1b1ab45ae9e2e799e2570028f68b22df781ddaa316744",
+      "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:_create_service_identity:sudo:1",
+      "kind": "sink",
+      "modules": [
+        "usl_gauges_feedback"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 24,
+          "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
+        }
+      ]
+    },
+    {
+      "digest": "27c06081eab74c34476825611a968da8e79d061ff03ca219077c11b0d733fb8b",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1725329,13 +1725344,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 34,
+          "line": 63,
           "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         }
       ]
     },
     {
-      "digest": "ebdf0448cb4cf6556fbe1cdfae56e9c09806e5b0bcdc4a5ca9457fbd54dce3f0",
+      "digest": "b678c58da5531cfffdf5545f259813236ed5e7bb321bb90d98bf9ee3e0bafa26",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1725344,7 +1725359,22 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 34,
+          "line": 63,
+          "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
+        }
+      ]
+    },
+    {
+      "digest": "56f3c9647046a1dd624752d8664f7b2a3f2604b3a03e5d713d1dd9c3941e449c",
+      "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings._check_gauges_feedback:sudo:3",
+      "kind": "sink",
+      "modules": [
+        "usl_gauges_feedback"
+      ],
+      "sink_kind": "sudo",
+      "sources": [
+        {
+          "line": 63,
           "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         }
       ]
@@ -1725362,13 +1725392,31 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 56,
+          "line": 85,
           "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         }
       ]
     },
     {
-      "digest": "d0571f613e155fc0ee1d74088ff15630fdc30ae5880b415b5b47e4a4caf09c90",
+      "digest": "4619f0cc87f3a90ab1796fb26957c32f502c35b980e8585aa18ec30ce645013a",
+      "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:orm_write:1",
+      "kind": "sink",
+      "modules": [
+        "usl_gauges_feedback"
+      ],
+      "parents": [
+        "rpc:res.config.settings.set_values"
+      ],
+      "sink_kind": "orm_write",
+      "sources": [
+        {
+          "line": 89,
+          "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
+        }
+      ]
+    },
+    {
+      "digest": "ad4d0b7deeecc6c082c2cbfe004a4e238c577003fb0abbd65b096c51477cbe6d",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1725380,13 +1725428,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 60,
+          "line": 89,
           "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         }
       ]
     },
     {
-      "digest": "2dfd16b3823fa601f5c4a0dce26bba1b39a59f79e3c510bb96dd7c6e660e6e7f",
+      "digest": "5a3b269dd80d4301fac8be09dc65a2ad5b801ed32366a57faf0ceaa5dd1d01eb",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/intake_settings.py:res.config.settings.set_values:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1725398,7 +1725446,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 60,
+          "line": 89,
           "path": "custom-addons/usl_gauges_feedback/models/intake_settings.py"
         }
       ]
@@ -1725413,7 +1725461,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 117,
+          "line": 118,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725428,13 +1725476,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 117,
+          "line": 118,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
     },
     {
-      "digest": "d35c358c9e554d63aa03e39d4bb9a3a0cd17f61006c600b073e34ef497a59bdc",
+      "digest": "ff706eac3f2a7048537aab732f55ebde4dfcaa33e7cf524e68852a1a3e9b2d46",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1725443,13 +1725491,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 168,
+          "line": 169,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
     },
     {
-      "digest": "75c88ffd99906bc2baecec8f3ce98044f9b8bc7f4d06bcf47662784c555efe53",
+      "digest": "ffb5f19a78408cb350dcabaf876cfb4605568a8a63febc3b8a5102047b1b01bd",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:orm_create:2",
       "kind": "sink",
       "modules": [
@@ -1725458,13 +1725506,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 168,
+          "line": 169,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
     },
     {
-      "digest": "c1b49cd8f8c87bc412c9fabf96e8d6360c66827e9a53b12be5d0191474495991",
+      "digest": "2625f34341d75a68db56695478c9dcd88a4fcf3b66f48c6c92ced41d8fdf9c6c",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1725473,13 +1725521,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 168,
+          "line": 169,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
     },
     {
-      "digest": "f15244c906b881b13a76dc4a83b2bdce05ce39623d7473ee166bc5ff240f5c44",
+      "digest": "0e913bbe9d3906ac62c216db49fe7854258bba6aa1017cd890d147d268ee7bba",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._create_card:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1725488,13 +1725536,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 168,
+          "line": 169,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
     },
     {
-      "digest": "a9c2eb7eb77cc2c0ff721a5624235c0b2bb7ee3888029ae6c8f5ce88b901b4e0",
+      "digest": "6f10bd0b9d66a86196b156c3ef6e570ba2b6369823f2a80a83150b4ebcf3d338",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._policy:sudo:1",
       "kind": "sink",
       "modules": [
@@ -1725503,13 +1725551,13 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 69,
+          "line": 70,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
     },
     {
-      "digest": "caa57fa89409590626395dd8fb749eba5b9ff5fa8d2da970f2d7959edec13176",
+      "digest": "6cd9db4d9fb48c4aa4f8f6a1183ef5b374b8f30ce88b267eedffc79e64150e18",
       "key": "sink:usl_gauges_feedback:custom-addons/usl_gauges_feedback/models/receipt.py:usl.gauges.feedback.receipt._policy:sudo:2",
       "kind": "sink",
       "modules": [
@@ -1725518,7 +1725566,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 69,
+          "line": 70,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725533,7 +1725581,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 87,
+          "line": 88,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725548,7 +1725596,7 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 87,
+          "line": 88,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725563,7 +1725611,7 @@
       "sink_kind": "orm_write",
       "sources": [
         {
-          "line": 87,
+          "line": 88,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725578,7 +1725626,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 87,
+          "line": 88,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725593,7 +1725641,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 87,
+          "line": 88,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725608,7 +1725656,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 87,
+          "line": 88,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1725623,7 +1725671,7 @@
       "sink_kind": "sudo",
       "sources": [
         {
-          "line": 141,
+          "line": 142,
           "path": "custom-addons/usl_gauges_feedback/models/receipt.py"
         }
       ]
@@ -1802825,7 +1802873,7 @@
       "manifest_sha256": "8e7f423d31f34ec560559b2d1ee996005815b098a05f124d63750b86b874fa4b",
       "name": "usl_gauges_feedback",
       "origin": "custom",
-      "source_sha256": "fbe327f2fc349c48a227bd03cbe862d90e4344df6cac68fa5593070317fb677c",
+      "source_sha256": "ceca5d40db88e09f56ea3f52d37a760e7123c88ebff4f863b05dead61e963512",
       "version": "saas~19.3.1.0.0"
     },
     {

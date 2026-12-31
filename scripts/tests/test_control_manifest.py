@@ -5,6 +5,8 @@ import re
 import sqlite3
 import unittest
 from contextlib import closing
+from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from operations.control_manifest import (
     ControlManifestError,
@@ -255,6 +257,20 @@ class SemanticReleaseDefinitionTests(unittest.TestCase):
                 changed = copy.deepcopy(original)
                 changed[section] = replacement
                 self.assertNotEqual(release_definitions_digest(original), release_definitions_digest(changed))
+
+
+class ProductDataTests(unittest.TestCase):
+    def test_no_module_data_adds_a_user(self):
+        """Installing such a module changes ``users``, so the release refuses it."""
+        addons = Path(__file__).resolve().parents[2] / "custom-addons"
+        found = [
+            f"{path.relative_to(addons)}: {record.get('id')}"
+            for path in sorted(addons.glob("*/**/*.xml"))
+            if not {"tests", "demo", "static"} & set(path.relative_to(addons).parts)
+            for record in ET.parse(path).iter("record")
+            if record.get("model") == "res.users"
+        ]
+        self.assertEqual(found, [])
 
 
 if __name__ == "__main__":
