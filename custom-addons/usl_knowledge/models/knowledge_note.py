@@ -389,6 +389,9 @@ class KnowledgeNote(models.Model):
                 if here.text != file["text"]:
                     here.write(values)
                     here._list_records()
+                elif here.kind == "canvas" and here.changed_at != at:
+                    # Saved again with the same words: a card may be another one now. The search by meaning reads its cards again.
+                    here.to_read = True
                 continue
             if here and not here._is_made_again(file["text"], at, file.get("stays")):
                 continue

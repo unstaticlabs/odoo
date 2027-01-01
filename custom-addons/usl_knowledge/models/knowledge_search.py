@@ -313,7 +313,9 @@ class KnowledgeSearch(models.Model):
         """
         self.ensure_one()
         cards = self._mcp_parts(live_service.read(self))["cards"]
-        return [(card["id"], self.name, card["text"]) for card in cards if card["kind"] == "text" and (card["text"] or "").strip()]
+        # A database does not hold NUL, as the live service knows for the saved words.
+        texts = ((card["id"], (card["text"] or "").replace("\0", "")) for card in cards if card["kind"] == "text")
+        return [(card, self.name, text) for card, text in texts if text.strip()]
 
     # -- found by an Agent ----------------------------------------------------
 
@@ -389,13 +391,17 @@ class KnowledgeSearch(models.Model):
                          WHERE passage.card_key IS NOT NULL AND passage.embedding_model = %s AND passage.canvas_id IN %s
                          ORDER BY passage.canvas_id, passage.card_key, likeness DESC)
                SELECT canvas_id, card_key, likeness FROM near
-                WHERE likeness >= %s AND likeness >= (SELECT max(likeness) FROM near) - %s
+                WHERE likeness >= %s
                 ORDER BY likeness DESC, canvas_id, card_key LIMIT %s""",
-            str(vectors[0]), model[2], allowed.subselect(), FAR, BEHIND_BEST, 2 * limit,
+            str(vectors[0]), model[2], allowed.subselect(), FAR, 2 * limit,
         ))
-        readings, found = {}, []
+        readings, found, best = {}, [], None
         for canvas_id, key, likeness in rows:
+            # As far behind the nearest card that is still there as `search_related` allows: a deleted one sets nothing.
+            if best is not None and likeness < best - BEHIND_BEST:
+                break
             if card := self.browse(canvas_id)._mcp_live_cards(readings).get(key):
+                best = likeness if best is None else best
                 found.append({**card, "relevance": round(likeness, 2)})
                 if len(found) == limit:
                     break

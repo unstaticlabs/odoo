@@ -14,9 +14,24 @@ job that this change teaches to keep one passage for each text card:
 
 They keep their entry and their classification, `system_internal` in
 `system_internal.projects.knowledge_notes_20261224`: they still only write the
-derived index, from the scheduler. Only their reviewed digests move. The other
-`usl_knowledge` entries move to new line numbers, and the source digest of
-`usl_knowledge` changes. No other module moves.
+derived index, from the scheduler. Only their reviewed digests move.
+
+The seven sinks of `usl.knowledge.canvas._take_report`, the method that takes
+the report of the live service, also change digest, and only digest:
+
+- `sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_create:1`
+- `sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:orm_write:1` to `:orm_write:5`
+- `sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_note.py:usl.knowledge.canvas._take_report:sudo:1`
+
+The method gains one branch: a canvas with a project that is saved again with
+the same words, at another time than its last change, gets `to_read`, so the
+scheduled job reads its cards again (a card may have been replaced by another
+one with the same text). It writes only that flag of the derived index, on a
+file that the report already names, and changes no text, name, date or right.
+The sinks keep their entry and their classification, `system_internal` in
+`system_internal.projects.knowledge_notes_20261224`. The other `usl_knowledge`
+entries move to new line numbers, and the source digest of `usl_knowledge`
+changes. No other module moves.
 
 ## What it does
 
@@ -36,9 +51,11 @@ never with `sudo()` for the access check:
    question of a person does today in `search_related`. The ranking is one SQL
    query on `usl_knowledge_passage` limited to the passages of that set
    (`canvas_id IN` the subquery) and to the passages of a card. The filter
-   comes before the ranking, the threshold relative to the best card and the
-   `LIMIT`: a card of a canvas that the caller cannot open is never returned,
-   never counted, and never takes the place of another one.
+   comes before the ranking, the threshold and the `LIMIT`: a card of a canvas
+   that the caller cannot open is never returned, never counted, and never
+   takes the place of another one. The threshold relative to the best card is
+   applied after the live reading, from the best card still on its canvas, so
+   a deleted card hides no other.
 4. By words, when this server cannot tell the meaning (no model, no vectors, or
    the model does not answer this time), it searches the canvases with the
    existing `search_text` domain and the caller's rights, at most ten of them.
@@ -97,9 +114,11 @@ The text of a card is content that people wrote. The docstring of
 `custom-addons/usl_knowledge/tests/test_canvas_search.py` covers the index (one
 passage for each text card, none for a record, a file, a link or an empty card,
 the plan, a card whose text did not change keeps its vector, the canvases of
-the old index read once, a live service that does not answer), the search by
-meaning (a question in other words, the nearest first, the zones, one reading
-for each canvas), the rights (a canvas that the caller cannot open never takes
+the old index read once, a live service that does not answer, a card replaced
+by another one with the same words, a card with a NUL character), the search
+by meaning (a question in other words, the nearest first, the zones, one
+reading for each canvas, a deleted card that does not hide the others), the
+rights (a canvas that the caller cannot open never takes
 the place of another, with `limit=1`; no count; no reading of its canvas), a
 card deleted since the index, a card of a record, the plan, the search by words
 when this server cannot tell the meaning, the limits, a live service that does

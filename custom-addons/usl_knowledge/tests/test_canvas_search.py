@@ -1,4 +1,5 @@
 import json
+from datetime import UTC
 from unittest.mock import Mock, patch
 
 import requests
@@ -175,6 +176,35 @@ class TestCanvasIndex(SearchCase):
         self.index()
         self.post.assert_not_called()
 
+    def test_a_card_replaced_by_one_with_the_same_words_is_read_again(self):
+        """The saved words do not change, but the card does: the canvas is read again."""
+        self.with_meaning()
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."))
+        self.index()
+        Files = self.env["usl.knowledge.canvas"]
+        saved = int(self.canvas.changed_at.replace(tzinfo=UTC).timestamp())
+        # The same report again, as after a restart of the live service: nothing to read.
+        Files._take_report([{"path": self.canvas.path, "text": self.canvas.text, "at": saved}])
+        self.assertFalse(self.canvas.to_read)
+        # Somebody replaces the card with another one of the same words, and saves.
+        self.boards[self.canvas.path]["nodes"] = [card("c-copy", text="The kiln reaches 1240 degrees.")]
+        Files._take_report([{"path": self.canvas.path, "text": self.canvas.text, "at": saved + 60}])
+        self.index()
+        self.assertEqual(self.parts(self.canvas), [("c-copy", "Vision", "The kiln reaches 1240 degrees.")])
+        self.assertEqual(self.found(self.search(self.member, QUESTION)), ["c-copy"])
+
+    def test_a_card_with_a_nul_character_is_kept_without_it(self):
+        """A database does not hold NUL: the card loses it, and the other files of the run are read."""
+        self.with_meaning()
+        roadmap = self.env["usl.knowledge.canvas"].create({"name": "Roadmap", "project_id": self.project.id})
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."))
+        self.board(roadmap, card("c-road", text="Decided: glaze in spring."))
+        # Its saved words have none: the live service takes it out of its report.
+        self.boards[self.canvas.path]["nodes"][0]["text"] = "The kiln\x00 reaches 1240 degrees."
+        self.index()
+        self.assertEqual(self.parts(self.canvas), [("c-kiln", "Vision", "The kiln reaches 1240 degrees.")])
+        self.assertEqual(self.parts(roadmap), [("c-road", "Roadmap", "Decided: glaze in spring.")])
+
     def test_people_find_a_canvas_by_the_meaning_of_a_card(self):
         self.with_meaning()
         self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."), card("c-party", 300, text="Budget for the summer party."))
@@ -244,6 +274,15 @@ class TestCanvasSearch(SearchCase):
         # Somebody deletes it, and nothing has saved the canvas yet.
         self.boards[self.canvas.path]["nodes"].pop()
         self.assertEqual(self.found(self.search(self.member, QUESTION)), ["c-kiln"])
+
+    def test_a_card_gone_from_the_canvas_does_not_hide_the_others(self):
+        """The nearest card that is still there sets how far behind the others may be."""
+        self.with_meaning()
+        self.board(self.canvas, card("c-old", text="The old kiln, hot as ever."), card("c-new", 300, text="Decided: a new kiln."))
+        self.index()
+        self.boards[self.canvas.path]["nodes"].pop(0)
+        said = self.search(self.member, QUESTION)
+        self.assertEqual([(one["id"], one["relevance"]) for one in said["cards"]], [("c-new", 0.71)])
 
     def test_without_meaning_the_words_find_the_cards(self):
         shop = self.env["project.project"].create({"name": "Demo: shop", "privacy_visibility": "employees"})
