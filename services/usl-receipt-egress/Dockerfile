@@ -1,6 +1,6 @@
 FROM golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS build
-ARG SMOKESCREEN_COMMIT=dfc1430b2d14ecbe2624d1805314ec34deaa320f
-ADD https://codeload.github.com/stripe/smokescreen/tar.gz/dfc1430b2d14ecbe2624d1805314ec34deaa320f /tmp/smokescreen.tar.gz
+ARG SMOKESCREEN_COMMIT=05f967da62becd36a3eff60c02af8ffe7383f839
+ADD https://codeload.github.com/stripe/smokescreen/tar.gz/05f967da62becd36a3eff60c02af8ffe7383f839 /tmp/smokescreen.tar.gz
 RUN echo "2b1c36ce711e56da9a2a7b3a571b87159d032523f8d7c65d8c69894bc1575ce5  /tmp/smokescreen.tar.gz" | sha256sum --check \
     && mkdir /src \
     && tar --extract --gzip --file /tmp/smokescreen.tar.gz --directory /src --strip-components=1
