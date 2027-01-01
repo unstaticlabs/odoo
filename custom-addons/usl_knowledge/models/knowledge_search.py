@@ -379,7 +379,8 @@ class KnowledgeSearch(models.Model):
 
     @api.model
     def _mcp_question(self, query, limit):
-        if not isinstance(query, str) or not query.strip() or len(query) > QUESTION:
+        # By words, the question goes to the database: it loses what the database cannot hold, as the text of a card does.
+        if not isinstance(query, str) or not (query := held(query)).strip() or len(query) > QUESTION:
             raise ValidationError(self.env._("Ask a question of 1 to %s characters.", QUESTION))
         if not self._mcp_number(limit) or not 1 <= limit <= MCP_FOUND_MOST:
             raise ValidationError(self.env._("Ask for 1 to %s cards at a time.", MCP_FOUND_MOST))
@@ -532,8 +533,8 @@ class KnowledgePassage(models.Model):
                     continue
                 refused = 0
             kept = self.search([("canvas_id", "=", file.id)])
-            # A passage that did not change keeps its vector.
-            same = {(passage.card_key or False, passage.heading, passage.text or ""): passage for passage in kept}
+            # A passage that did not change keeps its vector. A card's identifier as it is: "" is one too.
+            same = {(passage.card_key, passage.heading, passage.text or ""): passage for passage in kept}
             (kept - self.union(*(same[one] for one in wanted if one in same))).unlink()
             self.create([
                 {"canvas_id": file.id, "card_key": card, "heading": heading, "text": text}

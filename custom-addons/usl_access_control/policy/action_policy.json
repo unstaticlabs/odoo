@@ -223471,8 +223471,8 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas._compute_excerpt:sudo:1": "aa4383cc25af148482c02c0fd829007d7e086c4fe284be2bdc657f4d11b1e612",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas._compute_relevance:sudo:1": "0a5056988c6152af1d9c8d7d275479a4c2e289930fcb463fb790175ff894a845",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas.write:orm_write:1": "87132a0857bc521a5cb4e03e01af4375e177f45308d2414c62892111510b7d33",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1": "725587cae6544ad33bd73bcf710fadb5e07098d94e8191e69928f7c683f0ae7b",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1": "6c776467d4ec23f8224c8dcef416a27cb63c7b49c04a48a6b8965a2ebfdda848",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1": "a9ec9f5c05c8196999d494a22785ea558e893caa8b71ef740f47a06d3811ffff",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1": "33299d362083b4953c4fb6287e7fab714331105a0a9ed2e528db8102db5628ac",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage.init:raw_sql_mutation:1": "1befb0d48b2538cbb2cc380bb73e679ab8352a0b011805e0fb614bec3ac48a84",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:move:external_call:1": "6e7e1a8a6adce34c7070a6a152bb73b07fbc1e48d180bd4595c1a517eb50eb89"
       }
@@ -225027,7 +225027,7 @@
       ]
     },
     "knowledge-canvas-search-20261231": {
-      "contract": "An Agent finds the text cards of the shared canvases that it may open whose meaning is nearest to a question, with its own rights: the canvases are those that mcp_read would open, and they are filtered before the ranking, so a card of another canvas is never returned, counted, or put in the place of another one. Each canvas in the answer is read once from the live service, so the text and the zones are those of now and a deleted card is left out. A card of an Odoo record is never found. Without meaning, the answer says so and searches by words. The index keeps one passage for each text card, reads once more the canvases of the index before cards, with no migration, and reads a canvas again when it is saved with the same words. A card that the database cannot hold never stops the index: its text loses what the database refuses, and a card whose identifier it cannot hold gets no passage. A canvas that the live service answers for but cannot give keeps its passages and waits, while the others are read; after three such canvases in a row, or when the service does not answer, the others wait for the next run. Whoever may not read canvases gets an access error before the question goes to the model.",
+      "contract": "An Agent finds the text cards of the shared canvases that it may open whose meaning is nearest to a question, with its own rights: the canvases are those that mcp_read would open, and they are filtered before the ranking, so a card of another canvas is never returned, counted, or put in the place of another one. Each canvas in the answer is read once from the live service, so the text and the zones are those of now and a deleted card is left out. A card of an Odoo record is never found. Without meaning, the answer says so and searches by words. The index keeps one passage for each text card, reads once more the canvases of the index before cards, with no migration, and reads a canvas again when it is saved with the same words. A card that the database cannot hold never stops the index: its text loses what the database refuses, and a card whose identifier it cannot hold gets no passage. A canvas that the live service answers for but cannot give keeps its passages and waits, while the others are read; after three such canvases in a row, or when the service does not answer, the others wait for the next run. A canvas read starts that count again, and each minute a run starts at another file. A card whose identifier is empty keeps its vector. Whoever may not read canvases gets an access error before the question goes to the model, and a question loses what the database cannot hold, as the text of a card does.",
       "tests": [
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_each_text_card_is_one_passage",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_the_plan_gives_only_its_own_text_cards",
@@ -225038,6 +225038,9 @@
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_half_of_a_two_part_sign_never_stops_the_run",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_canvas_the_service_cannot_give_does_not_hold_back_the_others",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_service_that_refuses_every_canvas_is_not_asked_for_each",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_canvases_refused_in_front_of_another_do_not_hold_it_back_for_ever",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_refusals_that_are_not_in_a_row_do_not_stop_the_run",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_card_whose_identifier_is_empty_keeps_its_vector",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_people_find_a_canvas_by_the_meaning_of_a_card",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_question_in_other_words_finds_the_card",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_of_a_canvas_one_cannot_open_never_takes_a_place",
@@ -225047,6 +225050,7 @@
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_is_left_out",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_does_not_hide_the_others",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_without_meaning_the_words_find_the_cards",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_question_loses_what_the_database_cannot_hold",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_of_a_record_never_gives_its_text",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_is_left_out_of_the_words_too",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_when_the_live_service_does_not_answer",

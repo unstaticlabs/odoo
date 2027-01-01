@@ -55,7 +55,7 @@ none. Four reviewed digests move, and no classification:
 - The two sinks of `usl.knowledge.passage._cron_read` above (`orm_create:1`,
   `raw_sql_mutation:1`), still `system_internal`: the job now goes on with the
   next canvases when the live service answers but cannot give one, stops after
-  three such canvases in a row, starts each run at another file, and keeps out
+  three such canvases in a row, starts each minute at another file, and keeps out
   of the index what the database cannot hold. It writes the same derived
   index, from the scheduler, and nothing else.
 - `sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1`,
@@ -72,6 +72,27 @@ The other `usl_knowledge` entries only change line numbers, and the source
 digest of `usl_knowledge` changes. The two compiled runtime policies do not
 change.
 
+## Revision 2 (2027-01-01)
+
+The second lead review sent back two tests, one small change and four
+sentences. A third runtime discovery of the tracked closure, built from
+scratch (171 modules), adds no key and removes none. Two reviewed digests
+move, and no classification:
+
+- The two sinks of `usl.knowledge.passage._cron_read` above (`orm_create:1`,
+  `raw_sql_mutation:1`), still `system_internal`: a card whose identifier is
+  the empty text now keeps its passage and its vector when its canvas is read
+  again with nothing changed. The job writes the same derived index, from the
+  scheduler, and nothing else.
+
+The entry of `rpc:usl.knowledge.canvas.mcp_search_cards` does not move: its
+question now loses what the database cannot hold (NUL, and `?` for half of a
+two-part sign) in the private helper `_mcp_question`, before the search by
+words or by meaning, and is refused when only blanks are left. It still writes
+nothing. The other `usl_knowledge` entries only change line numbers, and the
+source digest of `usl_knowledge` changes. The two compiled runtime policies do
+not change.
+
 ## What it does
 
 `mcp_search_cards` gives an Agent the text cards of the shared canvases that it
@@ -81,8 +102,10 @@ never with `sudo()` for the access check:
 
 1. It checks that the caller may read `usl.knowledge.canvas`, as
    `search_related` does, so a caller without that right costs no request to
-   the model. Then it checks the question (1 to 2,048 characters), the limit
-   (1 to 25) and the optional project.
+   the model. Then it checks the question, the limit (1 to 25) and the
+   optional project. The question loses what the database cannot hold, as
+   the text of a card does (NUL, and `?` for half of a two-part sign), and is
+   refused unless 1 to 2,048 characters are left, not all blank.
 2. It builds the set of canvases that `mcp_read` would open for this caller: a
    shared canvas with a project, searched with the caller's rights, whose
    project the caller can read, archived projects included as
@@ -142,16 +165,31 @@ again once.
   the same message as before.
 - After three such canvases in a row, or when the service does not answer at
   all or is not set up, the job stops reading canvases for this run, keeps
-  every passage, and tries again at its next run. Each run starts at another
-  file, so canvases that the service keeps refusing do not stay in front of
-  the others. The notes go on in every case.
+  every passage, and tries again at its next run. A canvas read starts the
+  count again: refusals that are not in a row do not stop the run.
+- The file that a run starts at moves once a minute, so canvases that the
+  service keeps refusing do not stay in front of the others for ever. It does
+  not move within a minute: while vectors are left to compute, Odoo runs the
+  job again at once, at least ten times (`MIN_RUNS_PER_JOB` in `ir_cron.py`,
+  through `_commit_progress`). These runs start at the same file, and each of
+  them asks again for a canvas that stays refused.
+- The notes go on among the 200 files of a run (`READ_FILES`). A canvas that
+  keeps `to_read` keeps its place among these 200: with 200 such canvases
+  sorted before a note, that note waits, and so do the canvases of the old
+  index.
 - A text loses what the database cannot hold, as the live service does for
   the saved words: NUL, and `?` for half of a two-part sign. A card whose
   identifier the database cannot hold as it is gets no passage: cleaned, it
   would no longer be the identifier by which the search finds the card on its
-  canvas. The live service gives a NUL as it is (a file may hold `\u0000`);
-  it reads a file that holds half of a two-part sign as `unreadable`, with no
-  card.
+  canvas. So a search never finds that card, by meaning or by words;
+  `mcp_read` still gives it. The live service gives a NUL as it is (a file
+  may hold `\u0000`). Half of a two-part sign does not come from a file: the
+  service reads such a file as `unreadable`. With no kept state, it gives no
+  card; with a kept state, or while people have the canvas open, it gives the
+  cards that people had before, with `unreadable` (`Store.stored` and
+  `Store.peek` in `rooms.py`), as the docstring of `mcp_read` says.
+- A card whose identifier is the empty text is a card like the others: read
+  again with nothing changed, it keeps its passage and its vector.
 
 The table is derived: it holds no original data, and only `base.group_system`
 can read it, as before.
@@ -180,7 +218,10 @@ the old index read once, a live service that does not answer, a card replaced
 by another one with the same words, a card with a NUL character, an identifier
 with a NUL character and a text with half of a two-part sign that never stop
 the run, a canvas that the service cannot give that holds back no other, a
-service that refuses every canvas asked three times only), the search by
+service that refuses every canvas asked three times only, three refused
+canvases in front of a readable one that a run starting later reads,
+refusals that are not in a row that do not stop the run, a card whose
+identifier is empty that keeps its vector), the search by
 meaning (a question in other words, the nearest first, the zones, the text of
 now, one reading for each canvas, a deleted card that does not hide the
 others), the rights (two nearer cards of a canvas that the caller cannot open
@@ -188,6 +229,7 @@ never take the place of another, with `limit=1`; a card of such a canvas, more
 than `BEHIND_BEST` nearer, sets no threshold; no count; no reading of its
 canvas; a caller without read access to canvases costs the model nothing), a
 card deleted since the index, a card of a record, the plan, the search by words
-when this server cannot tell the meaning, the limits, a live service that does
+when this server cannot tell the meaning, a question that loses what the
+database cannot hold on that path, the limits, a live service that does
 not answer, and a read-only Agent at the JSON-2 boundary, by meaning (with two
 nearer cards in a closed project) and by words.

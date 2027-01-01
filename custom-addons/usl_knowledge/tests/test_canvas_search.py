@@ -1,5 +1,6 @@
 import json
 from datetime import UTC
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import requests
@@ -296,6 +297,63 @@ class TestCanvasIndex(SearchCase):
         self.assertEqual(self.parts(note), [(False, "Firing", "The kiln cools down.")])
         self.assertEqual(canvases.filtered("to_read"), canvases)
 
+    def index_at(self, minute):
+        """One run of the job at this minute, which sets the file it starts at: no result depends on the clock."""
+        self.post.reset_mock()
+        with patch.object(knowledge_search, "time", SimpleNamespace(time=lambda: 60.0 * minute + 1)):
+            self.index()
+
+    def only_these_to_read(self, names, refused):
+        """Canvases with these names, the only files to read, and the live service refusing those of `refused`."""
+        Files = self.env["usl.knowledge.canvas"]
+        Files.with_context(active_test=False).search([]).to_read = False
+        canvases = Files.create([{"name": name, "project_id": self.project.id} for name in names])
+        for one in canvases:
+            self.board(one, card("c-kiln", text="The kiln reaches 1240 degrees."))
+        self.refusing({one.path: Mock(status_code=409, ok=False) for one in canvases if one.name in refused})
+        # The order of the files, and so of a run that starts at the first.
+        self.assertEqual(Files.search([("to_read", "=", True)]).mapped("name"), names)
+        return canvases
+
+    def test_canvases_refused_in_front_of_another_do_not_hold_it_back_for_ever(self):
+        """Each minute, a run starts at another file."""
+        self.with_meaning()
+        *stuck, good = self.only_these_to_read(["Stuck 0", "Stuck 1", "Stuck 2", "Zed good"], refused={"Stuck 0", "Stuck 1", "Stuck 2"})
+        # The run that starts at the first refused canvas stops before the readable one.
+        self.index_at(minute=0)
+        self.assertEqual(self.read_paths(), [one.path for one in stuck])
+        self.assertEqual((self.parts(good), good.to_read), ([], True))
+        # A run that starts later reads it.
+        self.index_at(minute=1)
+        self.assertEqual(self.read_paths(), [one.path for one in (*stuck[1:], good, stuck[0])])
+        self.assertEqual((self.parts(good), good.to_read), ([("c-kiln", "Zed good", "The kiln reaches 1240 degrees.")], False))
+
+    def test_refusals_that_are_not_in_a_row_do_not_stop_the_run(self):
+        """A canvas read starts the count again."""
+        self.with_meaning()
+        names = [f"Board {number}" for number in range(8)]
+        canvases = self.only_these_to_read(names, refused=set(names[0::2]))
+        refused, readable = canvases[0::2], canvases[1::2]
+        self.index_at(minute=0)
+        # Four refusals in one run, with a readable canvas after each: all eight asked, the four read.
+        self.assertEqual(self.read_paths(), canvases.mapped("path"))
+        self.assertEqual([self.parts(one) for one in readable], [[("c-kiln", one.name, "The kiln reaches 1240 degrees.")] for one in readable])
+        self.assertEqual((readable.filtered("to_read"), refused.filtered("to_read")), (readable.browse(), refused))
+
+    def test_a_card_whose_identifier_is_empty_keeps_its_vector(self):
+        """"" is the identifier of a card too: read again with nothing changed, it goes to the model no more."""
+        self.with_meaning()
+        self.board(self.canvas, card("", text="The kiln reaches 1240 degrees."), card("c-party", 300, text="Budget for the summer party."))
+        self.index()
+        kept = self.Passage.search([("canvas_id", "=", self.canvas.id)])
+        self.assertEqual(self.parts(self.canvas), [("", "Vision", "The kiln reaches 1240 degrees."), ("c-party", "Vision", "Budget for the summer party.")])
+        self.embed.reset_mock()
+        self.canvas.to_read = True
+        self.index()
+        self.embed.assert_not_called()
+        self.assertEqual(self.Passage.search([("canvas_id", "=", self.canvas.id)]), kept)
+        self.assertEqual(self.found(self.search(self.member, QUESTION)), [""])
+
     def test_people_find_a_canvas_by_the_meaning_of_a_card(self):
         self.with_meaning()
         self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."), card("c-party", 300, text="Budget for the summer party."))
@@ -432,6 +490,25 @@ class TestCanvasSearch(SearchCase):
         self.assertEqual(self.found(self.search(self.member, "couches émaillage", project_id=shop.id)), ["c-bowl"])
         # The same words in both: the canvas that the search of words puts first, the newer one.
         self.assertEqual(self.found(self.search(self.member, "emaillage", limit=1)), ["c-bowl"])
+
+    def test_a_question_loses_what_the_database_cannot_hold(self):
+        """By words, the question goes to the database: no NUL, and `?` for half of a two-part sign."""
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."), card("c-party", 300, text="Budget for the summer party."))
+        # No model of meaning, or a model that does not answer.
+        for reason, model in (("disabled", None), ("unavailable", MODEL)):
+            with (
+                patch.object(knowledge_search, "_configured_model", return_value=model),
+                patch.object(type(self.Passage), "_has_vectors", return_value=True),
+                patch.object(knowledge_search, "_embeddings", return_value=None),
+            ):
+                for question, relevance in (("kiln\x00 reaches", 1), ("kiln \ud83d reaches", 0.8)):
+                    with self.subTest(meaning=reason, question=repr(question)):
+                        said = self.search(self.member, question)
+                        self.assertEqual((said["by"], said["meaning"]), ("words", reason))
+                        self.assertEqual([(one["id"], one["relevance"]) for one in said["cards"]], [("c-kiln", relevance)])
+                # Nothing left to ask.
+                with self.subTest(meaning=reason, question="NUL only"), self.assertRaises(ValidationError):
+                    self.search(self.member, "\x00 \x00")
 
     def test_a_card_of_a_record_never_gives_its_text(self):
         self.without_meaning()

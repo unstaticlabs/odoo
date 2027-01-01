@@ -1727818,7 +1727818,7 @@
       ]
     },
     {
-      "digest": "725587cae6544ad33bd73bcf710fadb5e07098d94e8191e69928f7c683f0ae7b",
+      "digest": "a9ec9f5c05c8196999d494a22785ea558e893caa8b71ef740f47a06d3811ffff",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1",
       "kind": "sink",
       "modules": [
@@ -1727827,13 +1727827,13 @@
       "sink_kind": "orm_create",
       "sources": [
         {
-          "line": 494,
+          "line": 495,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
     },
     {
-      "digest": "6c776467d4ec23f8224c8dcef416a27cb63c7b49c04a48a6b8965a2ebfdda848",
+      "digest": "33299d362083b4953c4fb6287e7fab714331105a0a9ed2e528db8102db5628ac",
       "key": "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1",
       "kind": "sink",
       "modules": [
@@ -1727842,7 +1727842,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 494,
+          "line": 495,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1727860,7 +1727860,7 @@
       "sink_kind": "raw_sql_mutation",
       "sources": [
         {
-          "line": 476,
+          "line": 477,
           "path": "custom-addons/usl_knowledge/models/knowledge_search.py"
         }
       ]
@@ -1802889,7 +1802889,7 @@
       "manifest_sha256": "ed7f63fe929cc5931e72de4f895a29d7e1f68224248a07b2be8f23cd282510b6",
       "name": "usl_knowledge",
       "origin": "custom",
-      "source_sha256": "6d9a493a279f62efc9c3c7f543d4dc2aba1f4caa4a15f402ca948baa37e9f3f1",
+      "source_sha256": "52169047830e509518241a2093ba99ae744184410ca6f84bb29b92a15ba30f99",
       "version": "saas~19.3.0.8.0"
     },
     {
