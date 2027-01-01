@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_intake_project,project.project gauges feedback,project.model_project_project,group_intake,1,0,0,0
+access_intake_stage,project.task.type gauges feedback,project.model_project_task_type,group_intake,1,0,0,0
+access_intake_tag,project.tags gauges feedback,project.model_project_tags,group_intake,1,0,0,0
+access_intake_task,project.task gauges feedback,project.model_project_task,group_intake,1,0,1,0
+access_receipt_system,usl.gauges.feedback.receipt system,model_usl_gauges_feedback_receipt,base.group_system,1,0,0,0
+access_usage_system,usl.gauges.feedback.usage system,model_usl_gauges_feedback_usage,base.group_system,1,0,0,0
+access_day_system,usl.gauges.feedback.day system,model_usl_gauges_feedback_day,base.group_system,1,0,0,0

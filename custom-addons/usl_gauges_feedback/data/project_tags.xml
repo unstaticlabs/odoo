@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="tag_from_app" model="project.tags">
+        <field name="name">Gauges app: author not verified</field>
+        <field name="color">3</field>
+    </record>
+</odoo>

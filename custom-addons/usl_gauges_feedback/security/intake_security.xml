@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="group_intake" model="res.groups">
+        <field name="name">Gauges Feedback Entry Point</field>
+        <field name="comment">Technical identity of the entry point. Give it to no person.</field>
+    </record>
+
+    <record id="rule_intake_project" model="ir.rule">
+        <field name="name">Gauges feedback: its board only</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="groups" eval="[Command.link(ref('usl_gauges_feedback.group_intake'))]"/>
+        <field name="domain_force">[('usl_gauges_feedback_board', '=', True)]</field>
+    </record>
+    <record id="rule_intake_stage" model="ir.rule">
+        <field name="name">Gauges feedback: the columns of its board only</field>
+        <field name="model_id" ref="project.model_project_task_type"/>
+        <field name="groups" eval="[Command.link(ref('usl_gauges_feedback.group_intake'))]"/>
+        <field name="domain_force">[('project_ids.usl_gauges_feedback_board', '=', True)]</field>
+    </record>
+    <record id="rule_intake_task" model="ir.rule">
+        <field name="name">Gauges feedback: its own cards on its board only</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="groups" eval="[Command.link(ref('usl_gauges_feedback.group_intake'))]"/>
+        <field name="domain_force">[('project_id.usl_gauges_feedback_board', '=', True), ('create_uid', '=', user.id)]</field>
+    </record>
+</odoo>
