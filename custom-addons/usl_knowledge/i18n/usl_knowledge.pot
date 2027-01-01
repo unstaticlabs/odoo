@@ -46,6 +46,24 @@ msgstr ""
 
 #. module: usl_knowledge
 #. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "Ask for 1 to %s items of a canvas at a time."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "The canvas service could not read this canvas. Try again in a moment."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "The canvas service does not answer. Try again in a moment."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_repository.py:0
 msgid ""
 "There is already a repository for all projects. Remove it first: %s."
@@ -986,6 +1004,24 @@ msgstr ""
 #. odoo-python
 #: code:addons/usl_knowledge/models/knowledge_canvas.py:0
 msgid "The project no longer has the milestone of this zone."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This canvas does not exist, or you may not open it."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/live_service.py:0
+msgid "This canvas has just moved. Try again in a moment."
+msgstr ""
+
+#. module: usl_knowledge
+#. odoo-python
+#: code:addons/usl_knowledge/models/knowledge_canvas.py:0
+msgid "This cursor does not come from a page of a canvas."
 msgstr ""
 
 #. module: usl_knowledge

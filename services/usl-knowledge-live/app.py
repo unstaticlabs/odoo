@@ -25,6 +25,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
+import canvas_doc
 import pictures
 from repositories import Repositories
 from reports import Reports
@@ -35,6 +36,8 @@ ODOO = os.environ["USL_KNOWLEDGE_ODOO_URL"].rstrip("/")
 ORIGINS = [origin for origin in os.environ.get("USL_KNOWLEDGE_ALLOWED_ORIGINS", "").split(",") if origin]
 PROTOCOL = "usl-knowledge"
 IMAGE_LIMIT = 20 * 1024 * 1024
+# How long the pass of a reading lasts, as Odoo signs it (`NOTICE_SECONDS`): it tells when Odoo signed it.
+READING = 60
 
 # What Odoo said of each pass, and when. It is asked again after this many seconds, not for every
 # image: a person who loses access stops reading and writing within a minute.
@@ -292,6 +295,35 @@ async def move(request) -> Response:
         return Response(status_code=503)
 
 
+async def read(request) -> Response:
+    """Odoo reads a canvas as people see it now, also what they did not save yet. Nothing changes.
+
+    Odoo checked who asks and signs a pass for this alone: no other route takes it, and this
+    one takes no other pass. A canvas that nobody has open stays closed.
+    """
+    try:
+        claims = await read_pass((await request.body()).decode(), "read")
+        path, signed = claims["path"], claims["exp"] - READING
+        if PurePosixPath(path).suffix != ".canvas":
+            raise ValueError("Not a canvas")
+        store.resolve(path)
+    except (OSError, ValueError, KeyError, TypeError):
+        return Response(status_code=403)
+    if store.left(path, signed):
+        # Odoo gives another place soon: a reading here would find nothing, or another file.
+        return JSONResponse({"error": "moved"}, status_code=409)
+    try:
+        data, problem = await store.look(path)
+    except OSError:
+        _logger.exception("A canvas cannot be read")
+        return Response(status_code=503)
+    if store.left(path, signed):
+        # It moved while it was read.
+        return JSONResponse({"error": "moved"}, status_code=409)
+    # With what the pages say of its file: `unreadable`, or None.
+    return JSONResponse({**canvas_doc.shown(data), "problem": problem})
+
+
 async def health(request) -> Response:
     return JSONResponse({"status": "ok"})
 
@@ -320,6 +352,7 @@ app = Starlette(
         Route("/records/changed", record_changed, methods=["POST"]),
         Route("/repositories", follow_repositories, methods=["POST"]),
         Route("/move", move, methods=["POST"]),
+        Route("/read", read, methods=["POST"]),
         Route("/healthz", health),
     ],
     middleware=[Middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])],
