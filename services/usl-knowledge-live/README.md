@@ -142,6 +142,28 @@ Odoo sends `POST /move`, with a signed `{"aud": "move", "from", "to", "edits": [
 - What Git still changes under the old name goes to the new one. `moves.json`, in
   `USL_KNOWLEDGE_STATE`, holds the last 5,000 moves.
 
+## A canvas that Odoo reads
+
+Odoo sends `POST /read`, with a signed `{"aud": "read", "path"}` as its body, to read a canvas
+as people see it at that moment, for an Agent that may open it (`mcp_read` in Odoo).
+
+- The answer is `{"nodes", "edges", "problem"}`: of each card `id`, `type`, `text`, `file`,
+  `url`, the place, `label`, and what ties it to an Odoo record or a zone to a stage; of each
+  arrow `id`, `fromNode`, `toNode` and `label`. Colours and the marks of this service stay
+  out. `problem` is what the pages of the canvas are told of its file: `unreadable` when it
+  holds something that no canvas can show, then the cards are those that people had before,
+  or none; otherwise null.
+- An open document gives what people wrote, also what is not saved yet. Without one, the
+  last state, the journal after it and the file give what the next visit would open, as
+  after a stop: the reading opens no document and writes, repairs and commits nothing. When
+  a page opens or moves a document during such a reading, the reading starts again from
+  what is open.
+- 409 `moved` says that the file moved and Odoo does not know its new name yet, or did not
+  when it signed the pass: the moment of the signature counts, as for the pass of a page.
+- Odoo signs this pass for one minute, after it checked who asks, and keeps it: it is never
+  sent to a page or an Agent. `/live`, `/image` and `/history` refuse it, as they refuse
+  every pass that is not for a page, and `/read` refuses every other one.
+
 ## What Odoo knows of the files
 
 Odoo searches in the canvases and the notes, and follows the links between them. It
