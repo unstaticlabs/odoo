@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import requests
 
 from odoo import Command
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools import SQL, file_open
 
@@ -205,6 +205,97 @@ class TestCanvasIndex(SearchCase):
         self.assertEqual(self.parts(self.canvas), [("c-kiln", "Vision", "The kiln reaches 1240 degrees.")])
         self.assertEqual(self.parts(roadmap), [("c-road", "Roadmap", "Decided: glaze in spring.")])
 
+    def with_a_note_and_a_roadmap(self):
+        """A note and a second canvas, read in the same run as `self.canvas`."""
+        roadmap = self.env["usl.knowledge.canvas"].create({"name": "Roadmap", "project_id": self.project.id})
+        note = self.env["usl.knowledge.canvas"].create({"name": "Firing", "kind": "note", "project_id": self.project.id})
+        note.text = "The kiln cools down."
+        self.board(roadmap, card("c-road", text="Decided: glaze in spring."))
+        return note, roadmap
+
+    def assert_all_read(self, note, roadmap):
+        self.assertEqual(self.parts(note), [(False, "Firing", "The kiln cools down.")])
+        self.assertEqual(self.parts(roadmap), [("c-road", "Roadmap", "Decided: glaze in spring.")])
+        self.assertFalse((self.canvas | note | roadmap).filtered("to_read"))
+
+    def test_an_identifier_with_a_nul_character_never_stops_the_run(self):
+        """The database cannot hold it, and cleaned it would be another card's: that card gets no passage."""
+        self.with_meaning()
+        note, roadmap = self.with_a_note_and_a_roadmap()
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."), card("c-shelf", 300, text="Kiln shelf ordered after the meeting."))
+        # As the live service gives it for a file that holds one.
+        self.boards[self.canvas.path]["nodes"][0]["id"] = "c-\x00kiln"
+        self.index()
+        self.assertEqual(self.parts(self.canvas), [("c-shelf", "Vision", "Kiln shelf ordered after the meeting.")])
+        self.assert_all_read(note, roadmap)
+
+    def test_half_of_a_two_part_sign_never_stops_the_run(self):
+        """A text loses what the database cannot hold, as the live service does for the saved words."""
+        self.with_meaning()
+        note, roadmap = self.with_a_note_and_a_roadmap()
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."))
+        self.boards[self.canvas.path]["nodes"][0]["text"] = "The kiln \ud83d reaches 1240 degrees."
+        self.index()
+        self.assertEqual(self.parts(self.canvas), [("c-kiln", "Vision", "The kiln ? reaches 1240 degrees.")])
+        self.assert_all_read(note, roadmap)
+
+    def refusing(self, refusals):
+        """The live service, which answers for the files of `refusals` with what they give."""
+        answer = answering(self.boards, self.env)
+
+        def post(url, data, timeout):
+            return refusals.get(live_service.read_pass(self.env, data)["path"]) or answer(url, data, timeout)
+        self.post.side_effect = post
+
+    def test_a_canvas_the_service_cannot_give_does_not_hold_back_the_others(self):
+        self.with_meaning()
+        note, roadmap = self.with_a_note_and_a_roadmap()
+        bowls = self.env["usl.knowledge.canvas"].create({"name": "Bowls", "project_id": self.project.id})
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."))
+        self.board(bowls, card("c-bowl", text="Budget for the bowls party."))
+        old = self.Passage.create({"canvas_id": self.canvas.id, "heading": "Vision", "text": "The kiln reaches 1200 degrees."})
+        # The service answers, but cannot give these two: an error, and a body that is no canvas.
+        self.refusing({
+            self.canvas.path: Mock(status_code=503, ok=False),
+            bowls.path: Mock(status_code=200, ok=True, **{"json.return_value": {"nodes": "The kiln", "edges": []}}),
+        })
+        with self.assertLogs(knowledge_search.__name__, "WARNING") as logged:
+            for _run in range(3):
+                self.index()
+        self.assertEqual(self.parts(roadmap), [("c-road", "Roadmap", "Decided: glaze in spring.")])
+        self.assertEqual(self.parts(note), [(False, "Firing", "The kiln cools down.")])
+        self.assertFalse((note | roadmap).filtered("to_read"))
+        # They keep what they had, and wait: each run asks for them once.
+        self.assertEqual(self.parts(self.canvas), [(False, "Vision", "The kiln reaches 1200 degrees.")])
+        self.assertTrue(old.exists() and self.canvas.to_read and bowls.to_read)
+        paths = self.read_paths()
+        self.assertEqual([paths.count(one.path) for one in (self.canvas, bowls, roadmap)], [3, 3, 1])
+        # Their number only: neither what they say nor where the service is.
+        self.assertCountEqual(
+            [line.split(":", 2)[2] for line in logged.output],
+            [f"The live service cannot give canvas {one.id} to be read by meaning: it waits for the next run." for one in (self.canvas, bowls) for _run in range(3)],
+        )
+        # Whoever reads the canvas gets the same error as before.
+        with self.assertRaises(UserError) as caught:
+            self.env["usl.knowledge.canvas"].with_user(self.member).mcp_read(self.canvas.id)
+        self.assertIs(type(caught.exception), UserError)
+        self.assertEqual(str(caught.exception), "The canvas service could not read this canvas. Try again in a moment.")
+
+    def test_a_service_that_refuses_every_canvas_is_not_asked_for_each(self):
+        self.with_meaning()
+        self.env["usl.knowledge.canvas"].with_context(active_test=False).search([]).to_read = False
+        canvases = self.env["usl.knowledge.canvas"].create([{"name": f"Board {number}", "project_id": self.project.id} for number in range(5)])
+        note = self.env["usl.knowledge.canvas"].create({"name": "Firing", "kind": "note", "project_id": self.project.id})
+        note.text = "The kiln cools down."
+        self.refusing({one.path: Mock(status_code=409, ok=False) for one in canvases})
+        with self.assertLogs(knowledge_search.__name__, "INFO") as logged:
+            self.index()
+        # Three in a row, then the others wait.
+        self.assertEqual(self.post.call_count, 3)
+        self.assertEqual(logged.output[-1].split(":", 2)[2], "The live service refused 3 canvases in a row: the others wait for the next run.")
+        self.assertEqual(self.parts(note), [(False, "Firing", "The kiln cools down.")])
+        self.assertEqual(canvases.filtered("to_read"), canvases)
+
     def test_people_find_a_canvas_by_the_meaning_of_a_card(self):
         self.with_meaning()
         self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."), card("c-party", 300, text="Budget for the summer party."))
@@ -253,19 +344,52 @@ class TestCanvasSearch(SearchCase):
 
     def test_a_card_of_a_canvas_one_cannot_open_never_takes_a_place(self):
         self.with_meaning()
-        self.board(self.private_canvas, card("c-secret", text="The kiln reaches 1240 degrees."))
+        # More nearer cards than a search takes rows for, each one: a filter after the ranking would keep none.
+        self.board(self.private_canvas, card("c-secret", text="The kiln reaches 1240 degrees."), card("c-secret-2", 300, text="The oven is hot."))
         self.board(self.canvas, card("c-shelf", text="Kiln shelf ordered after the meeting."))
         self.index()
         self.post.reset_mock()
         said = self.search(self.member, QUESTION, limit=1)
         self.assertEqual(self.found(said), ["c-shelf"])
-        # Nothing tells that there was a nearer one: no count, and no reading of its canvas.
+        # Nothing tells that there were nearer ones: no count, and no reading of their canvas.
         self.assertEqual(set(said), {"cards", "by", "meaning"})
         self.assertEqual(self.read_paths(), [self.canvas.path])
         self.assertFalse(self.found(self.search(self.member, QUESTION, project_id=self.private.id)))
-        # Whoever may open it finds it first.
+        # Whoever may open it finds them first.
         self.private.message_subscribe(partner_ids=self.member.partner_id.ids)
-        self.assertEqual(self.found(self.search(self.member, QUESTION, limit=1)), ["c-secret"])
+        self.assertEqual(self.found(self.search(self.member, QUESTION, limit=2)), ["c-secret", "c-secret-2"])
+
+    def test_a_far_nearer_card_one_cannot_open_sets_no_threshold(self):
+        """A card of a closed canvas, more than BEHIND_BEST nearer, does not push the open one out."""
+        self.with_meaning()
+        self.board(self.private_canvas, card("c-secret", text="The kiln reaches 1240 degrees."), card("c-secret-2", 300, text="The oven is hot."))
+        self.board(self.canvas, card("c-new", text="Decided: a new kiln."))
+        self.index()
+        for limit in (1, 10):
+            with self.subTest(limit=limit):
+                said = self.search(self.member, QUESTION, limit=limit)
+                self.assertEqual([(one["id"], one["relevance"]) for one in said["cards"]], [("c-new", 0.71)])
+                self.assertGreater(1 - 0.71, knowledge_search.BEHIND_BEST)
+
+    def test_who_may_not_read_canvases_costs_the_model_nothing(self):
+        stranger = new_test_user(self.env, "canvas-search-stranger", groups="base.group_user")
+        self.assertTrue(self.project.with_user(stranger).has_access("read"))
+        self.enterContext(patch.object(knowledge_search, "_configured_model", return_value=MODEL))
+        self.enterContext(patch.object(type(self.Passage), "_has_vectors", return_value=True))
+        embed = self.enterContext(patch.object(knowledge_search, "_embeddings", side_effect=meaning))
+        with self.assertRaises(AccessError):
+            self.search(stranger, QUESTION)
+        embed.assert_not_called()
+        self.post.assert_not_called()
+
+    def test_the_answer_gives_the_text_of_now(self):
+        self.with_meaning()
+        self.board(self.canvas, card("c-kiln", text="The kiln reaches 1240 degrees."))
+        self.index()
+        # Somebody writes on the card, and nothing has read the canvas again yet.
+        self.boards[self.canvas.path]["nodes"][0]["text"] = "The kiln reaches 1300 degrees since the repair."
+        said = self.search(self.member, QUESTION)
+        self.assertEqual([(one["id"], one["text"]) for one in said["cards"]], [("c-kiln", "The kiln reaches 1300 degrees since the repair.")])
 
     def test_a_card_gone_from_the_canvas_is_left_out(self):
         self.with_meaning()
@@ -419,8 +543,8 @@ class TestCanvasSearchByAnAgent(HttpCase):
         self.enterContext(patch.object(knowledge_search, "_configured_model", return_value=MODEL))
         self.enterContext(patch.object(knowledge_search, "_embeddings", side_effect=meaning))
         self.enterContext(patch.object(type(self.env["ir.cron"]), "_commit_progress", return_value=100))
-        # The nearest card is in a project that this Agent cannot read.
-        self.board(self.closed_canvas, card("c-secret", text="The kiln reaches 1240 degrees."))
+        # The two nearest cards are in a project that this Agent cannot read.
+        self.board(self.closed_canvas, card("c-secret", text="The kiln reaches 1240 degrees."), card("c-secret-2", 300, text="The oven is hot."))
         self.board(self.canvas, card("c-shelf", text="Kiln shelf ordered after the meeting."))
         self.env["usl.knowledge.passage"]._cron_read()
         self.post.reset_mock()
@@ -431,7 +555,7 @@ class TestCanvasSearchByAnAgent(HttpCase):
         closed = self.call(query=QUESTION, project_id=self.closed.id)
         self.assertEqual((closed.status_code, closed.json()), (200, {"cards": [], "by": "meaning", "meaning": "ready"}))
         for said in (found, closed):
-            for secret in ("1240", "Closed"):
+            for secret in ("1240", "is hot", "Closed"):
                 self.assertNotIn(secret, said.text)
 
     def test_a_read_only_agent_finds_the_cards_of_its_projects_by_words(self):

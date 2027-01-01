@@ -8,6 +8,7 @@ Both give a relevance between 0 and 1.
 import json
 import logging
 import re
+import time
 from collections import defaultdict
 from string import punctuation
 from unicodedata import normalize
@@ -38,6 +39,9 @@ HEADING = TEXT_LIMIT - PASSAGE - 2
 BATCH = 32
 # The files that the job cuts in one run, canvases read again card by card included.
 READ_FILES = 200
+# After so many canvases in a row that the live service answers for but cannot give, the others
+# wait for the next run: a service that refuses them all is not asked for each of them each minute.
+REFUSED_IN_A_ROW = 3
 # How many cards an Agent finds in one search, unless it asks for fewer, and at most. Its
 # question is as long as what the model reads in all.
 MCP_FOUND, MCP_FOUND_MOST = 10, 25
@@ -79,6 +83,12 @@ def pattern(query):
 
 def words(query):
     return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", normalize("NFC", query))
+
+
+def held(text):
+    """What a database holds of a text, as the live service does for the saved words: no NUL, and
+    `?` for half of a two-part sign, which no text can be written with."""
+    return text.replace("\0", "").encode(errors="replace").decode()
 
 
 def mistaken(word):
@@ -310,11 +320,14 @@ class KnowledgeSearch(models.Model):
 
         Its saved words hold no card: the live service reads the canvas. A card of an Odoo record, a
         file, a link and a zone give none, and the plan of a project only its own text cards.
+
+        A text loses what the database cannot hold. An identifier that it cannot hold as it is
+        gives no passage: cleaned, it would no longer be that of the card, which the search finds
+        on the canvas by its identifier, and two cards could share it.
         """
         self.ensure_one()
-        cards = self._mcp_parts(live_service.read(self))["cards"]
-        # A database does not hold NUL, as the live service knows for the saved words.
-        texts = ((card["id"], (card["text"] or "").replace("\0", "")) for card in cards if card["kind"] == "text")
+        cards = self._mcp_parts(live_service.read(self, cannot=live_service.CannotRead))["cards"]
+        texts = ((card["id"], held(card["text"] or "")) for card in cards if card["kind"] == "text" and held(card["id"]) == card["id"])
         return [(card, self.name, text) for card, text in texts if text.strip()]
 
     # -- found by an Agent ----------------------------------------------------
@@ -347,6 +360,8 @@ class KnowledgeSearch(models.Model):
 
         When the live service does not answer, the search fails as `mcp_read` does.
         """
+        # Before the question goes anywhere: whoever may not read canvases costs the model nothing.
+        self.check_access("read")
         query, limit = self._mcp_question(query, limit)
         domain = Domain("kind", "=", "canvas") & Domain("project_id", "!=", False)
         # Not `in (None, False)`: 0 equals False.
@@ -480,8 +495,9 @@ class KnowledgePassage(models.Model):
         """Cut what changed into passages, then ask the model for the meaning of the new ones.
 
         A note is cut at its headings. A canvas gives one passage for each of its text cards, as the
-        live service reads it. When the service does not answer, the canvases keep their passages
-        and wait for the next run.
+        live service reads it. A canvas that the service answers for but cannot give keeps its
+        passages and waits for the next run, and the job reads the others. When the service does
+        not answer, or refuses several canvases in a row, all the canvases left wait.
         """
         model = _configured_model()
         if not model or not self._has_vectors():
@@ -489,8 +505,10 @@ class KnowledgePassage(models.Model):
         Files = self.env["usl.knowledge.canvas"].with_context(active_test=False)
         files = Files.search([("to_read", "=", True)], limit=READ_FILES)
         files |= Files.browse(self._read_by_cards(READ_FILES - len(files)))
-        live = True
-        for file in files:
+        # Each minute starts at another file: canvases that the service keeps refusing do not stay in front.
+        start = int(time.time() // 60) % len(files) if files else 0
+        live, refused = True, 0
+        for file in files[start:] + files[:start]:
             if not file.project_id:
                 wanted = []
             elif file.kind == "note":
@@ -500,10 +518,19 @@ class KnowledgePassage(models.Model):
             else:
                 try:
                     wanted = file._card_passages()
+                except live_service.CannotRead:
+                    # Its number only: neither what it says nor where the service is.
+                    _logger.warning("The live service cannot give canvas %s to be read by meaning: it waits for the next run.", file.id)
+                    refused += 1
+                    if refused == REFUSED_IN_A_ROW:
+                        _logger.info("The live service refused %s canvases in a row: the others wait for the next run.", refused)
+                        live = False
+                    continue
                 except UserError as error:
                     _logger.info("The canvases wait for the live service to be read by meaning: %s", error)
                     live = False
                     continue
+                refused = 0
             kept = self.search([("canvas_id", "=", file.id)])
             # A passage that did not change keeps its vector.
             same = {(passage.card_key or False, passage.heading, passage.text or ""): passage for passage in kept}

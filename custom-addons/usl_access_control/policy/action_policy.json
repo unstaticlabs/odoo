@@ -222253,12 +222253,12 @@
       "id": "read_only.projects.knowledge_canvas_search_20261231",
       "overrides": {
         "rpc:usl.knowledge.canvas.mcp_search_cards": {
-          "rationale": "Reviewed 2026-12-31 in docs/operations/knowledge-canvas-search-action-risk-review.md: ranks only the passages of the canvases that mcp_read would open for the caller, as a subquery built with the caller's rights before the threshold and the limit, then reads each canvas in the answer once through live_service.read, as mcp_read does. The question goes to the model of meaning, which stores nothing. Neither Odoo nor the live service writes anything."
+          "rationale": "Reviewed 2026-12-31 and 2027-01-01 in docs/operations/knowledge-canvas-search-action-risk-review.md: checks read access to usl.knowledge.canvas before the question goes to the model, then ranks only the passages of the canvases that mcp_read would open for the caller, as a subquery built with the caller's rights before the threshold and the limit, then reads each canvas in the answer once through live_service.read, as mcp_read does. The question goes to the model of meaning, which stores nothing. Neither Odoo nor the live service writes anything."
         }
       },
       "rationale": "Normalized source plus resolved delegates contain no reachable mutation sink; its raw SQL only reads the derived index, and its requests to the live service go through live_service.read, which only reads.",
       "reviewed_digests": {
-        "rpc:usl.knowledge.canvas.mcp_search_cards": "9afe02b0b7036b008d9a01843192bfe7813213ee7e51838cd446fc7cfd1dc48c"
+        "rpc:usl.knowledge.canvas.mcp_search_cards": "d4d8dbdeba7e390fc0cc0f99dd2ca58204822f60079445fe8596228ef5bae6c2"
       }
     },
     {
@@ -223471,8 +223471,8 @@
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas._compute_excerpt:sudo:1": "aa4383cc25af148482c02c0fd829007d7e086c4fe284be2bdc657f4d11b1e612",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas._compute_relevance:sudo:1": "0a5056988c6152af1d9c8d7d275479a4c2e289930fcb463fb790175ff894a845",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.canvas.write:orm_write:1": "87132a0857bc521a5cb4e03e01af4375e177f45308d2414c62892111510b7d33",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1": "a7c0f6e57d5ed609202af2218d56bcec372a0d150afc30098effa553a0ddafed",
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1": "e91f4f2d9e22dff6c3cbd7cb5c72bc74d765fcb8895f2bf2f130b8e187569bb0",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:orm_create:1": "725587cae6544ad33bd73bcf710fadb5e07098d94e8191e69928f7c683f0ae7b",
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage._cron_read:raw_sql_mutation:1": "6c776467d4ec23f8224c8dcef416a27cb63c7b49c04a48a6b8965a2ebfdda848",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/knowledge_search.py:usl.knowledge.passage.init:raw_sql_mutation:1": "1befb0d48b2538cbb2cc380bb73e679ab8352a0b011805e0fb614bec3ac48a84",
         "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:move:external_call:1": "6e7e1a8a6adce34c7070a6a152bb73b07fbc1e48d180bd4595c1a517eb50eb89"
       }
@@ -223493,7 +223493,7 @@
       },
       "rationale": "Runtime registry and source reachability facts provide no direct ordinary RPC/controller access; any reviewed parent or manual scheduler entry is classified separately.",
       "reviewed_digests": {
-        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1": "6c95f3f87ae46fef2a5c0c546783cc4d0f8b76a3704ac26ca5812efb0216a6d0"
+        "sink:usl_knowledge:custom-addons/usl_knowledge/models/live_service.py:read:external_call:1": "be1b3ea72700b9f479340b9c104327eadfef8ac6a9bc00dd0d2606494c184141"
       }
     },
     {
@@ -225027,20 +225027,28 @@
       ]
     },
     "knowledge-canvas-search-20261231": {
-      "contract": "An Agent finds the text cards of the shared canvases that it may open whose meaning is nearest to a question, with its own rights: the canvases are those that mcp_read would open, and they are filtered before the ranking, so a card of another canvas is never returned, counted, or put in the place of another one. Each canvas in the answer is read once from the live service, so the text and the zones are those of now and a deleted card is left out. A card of an Odoo record is never found. Without meaning, the answer says so and searches by words. The index keeps one passage for each text card, reads once more the canvases of the index before cards, with no migration, and reads a canvas again when it is saved with the same words.",
+      "contract": "An Agent finds the text cards of the shared canvases that it may open whose meaning is nearest to a question, with its own rights: the canvases are those that mcp_read would open, and they are filtered before the ranking, so a card of another canvas is never returned, counted, or put in the place of another one. Each canvas in the answer is read once from the live service, so the text and the zones are those of now and a deleted card is left out. A card of an Odoo record is never found. Without meaning, the answer says so and searches by words. The index keeps one passage for each text card, reads once more the canvases of the index before cards, with no migration, and reads a canvas again when it is saved with the same words. A card that the database cannot hold never stops the index: its text loses what the database refuses, and a card whose identifier it cannot hold gets no passage. A canvas that the live service answers for but cannot give keeps its passages and waits, while the others are read; after three such canvases in a row, or when the service does not answer, the others wait for the next run. Whoever may not read canvases gets an access error before the question goes to the model.",
       "tests": [
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_each_text_card_is_one_passage",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_the_plan_gives_only_its_own_text_cards",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_canvas_indexed_before_its_cards_is_read_again_once",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_card_replaced_by_one_with_the_same_words_is_read_again",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_card_with_a_nul_character_is_kept_without_it",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_an_identifier_with_a_nul_character_never_stops_the_run",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_half_of_a_two_part_sign_never_stops_the_run",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_canvas_the_service_cannot_give_does_not_hold_back_the_others",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_a_service_that_refuses_every_canvas_is_not_asked_for_each",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasIndex.test_people_find_a_canvas_by_the_meaning_of_a_card",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_question_in_other_words_finds_the_card",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_of_a_canvas_one_cannot_open_never_takes_a_place",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_far_nearer_card_one_cannot_open_sets_no_threshold",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_who_may_not_read_canvases_costs_the_model_nothing",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_the_answer_gives_the_text_of_now",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_is_left_out",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_does_not_hide_the_others",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_without_meaning_the_words_find_the_cards",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_of_a_record_never_gives_its_text",
+        "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_a_card_gone_from_the_canvas_is_left_out_of_the_words_too",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_when_the_live_service_does_not_answer",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_limits",
         "custom-addons/usl_knowledge/tests/test_canvas_search.py::TestCanvasSearch.test_the_search_is_read_only_in_the_inventory",

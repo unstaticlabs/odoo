@@ -93,11 +93,18 @@ def move(env, old, path, edits, **said):
         raise UserError(_("The notes service could not do this, so nothing changed. Try again in a moment."))
 
 
-def read(canvas):
+class CannotRead(UserError):
+    """The live service answered, but cannot give this one canvas: it just moved, or it could not read it."""
+
+
+def read(canvas, *, cannot=UserError):
     """What a canvas says now, also what people on it have not saved yet.
 
     Call it once Odoo has checked who asks. The pass only reads this one canvas, for a minute,
     and never leaves Odoo: the live service takes it on no other route.
+
+    `cannot` is the error when the service answers but cannot give this canvas. A caller gets a
+    `UserError` in any case; the job of the index asks for `CannotRead`, to go on with the others.
     """
     url = os.environ.get("USL_KNOWLEDGE_LIVE_URL")
     if not url:
@@ -110,7 +117,7 @@ def read(canvas):
         # Without its cause: the error that the caller gets would name the address of the service.
         raise UserError(canvas.env._("The canvas service does not answer. Try again in a moment.")) from None
     if answer.status_code == 409:
-        raise UserError(canvas.env._("This canvas has just moved. Try again in a moment."))
+        raise cannot(canvas.env._("This canvas has just moved. Try again in a moment."))
     try:
         said = answer.json() if answer.ok else None
     except ValueError:
@@ -121,7 +128,7 @@ def read(canvas):
         or said.get("problem") not in (None, "unreadable")
     ):
         _logger.warning("The live service could not read a canvas: %s", answer.status_code)
-        raise UserError(canvas.env._("The canvas service could not read this canvas. Try again in a moment."))
+        raise cannot(canvas.env._("The canvas service could not read this canvas. Try again in a moment."))
     return said
 
 
