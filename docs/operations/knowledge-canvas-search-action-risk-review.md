@@ -170,9 +170,11 @@ again once.
 - The file that a run starts at moves once a minute, so canvases that the
   service keeps refusing do not stay in front of the others for ever. It does
   not move within a minute: while vectors are left to compute, Odoo runs the
-  job again at once, at least ten times (`MIN_RUNS_PER_JOB` in `ir_cron.py`,
-  through `_commit_progress`). These runs start at the same file, and each of
-  them asks again for a canvas that stays refused.
+  job again at once, for at least ten runs and at least 120 seconds
+  (`MIN_RUNS_PER_JOB` and `MIN_TIME_PER_JOB` in `ir_cron.py`, through
+  `_commit_progress`), so a change of minute falls among them. The runs of the
+  same minute start at the same file, and each of them asks again for a
+  canvas that stays refused.
 - The notes go on among the 200 files of a run (`READ_FILES`). A canvas that
   keeps `to_read` keeps its place among these 200: with 200 such canvases
   sorted before a note, that note waits, and so do the canvases of the old
@@ -181,8 +183,10 @@ again once.
   the saved words: NUL, and `?` for half of a two-part sign. A card whose
   identifier the database cannot hold as it is gets no passage: cleaned, it
   would no longer be the identifier by which the search finds the card on its
-  canvas. So a search never finds that card, by meaning or by words;
-  `mcp_read` still gives it. The live service gives a NUL as it is (a file
+  canvas. So by meaning a search never finds that card, because it has no
+  passage. When this server cannot tell the meaning, the search goes by words
+  and finds it, with its identifier as it is. `mcp_read` gives it in both
+  cases. The live service gives a NUL as it is (a file
   may hold `\u0000`). Half of a two-part sign does not come from a file: the
   service reads such a file as `unreadable`. With no kept state, it gives no
   card; with a kept state, or while people have the canvas open, it gives the
